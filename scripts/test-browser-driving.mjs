@@ -57,7 +57,8 @@ try {
   await page.waitForFunction(() => window.__said.length > 0, null, { timeout: 10000 });
   const shown = await page.locator('[data-hpd-smoke="fc-agent-reply"]').innerText();
   const said = await page.evaluate(() => window.__said[window.__said.length - 1]);
-  assert.ok(said.length <= 220 && said.length < shown.length - 20,`said ${said.length} of ${shown.length}: ${said}`);
+  // A day with one short entry (29 Nov: 205 letters) has nothing to cut: then it just stays within 220.
+  assert.ok(said.length <= 220 && (shown.length <= 240 || said.length < shown.length - 20),`said ${said.length} of ${shown.length}: ${said}`);
   // 4) Silence: still listening after several quiet turns.
   const s0 = await page.evaluate(() => window.__starts);
   // Up to 15 s for 3 more starts (a fixed 5 s saw only 2 on the busy build machine, 11 Nov).
