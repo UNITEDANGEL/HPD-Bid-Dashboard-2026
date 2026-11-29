@@ -50,7 +50,7 @@ export type FieldPhoto = FieldMedia;
 
 import { idbRetry } from "./idb-retry";
 import { shadowUpsert } from "./unified-field-store";
-import { forgetJobVideos, keepVideoForBackup } from "./video-backup";
+import { forgetJobVideos, forgetVideo, keepVideoForBackup } from "./video-backup";
 
 export type FieldMediaCounts = Record<FieldMediaKind, number> & {
   images: number;
@@ -1172,6 +1172,27 @@ export async function clearFieldEvidence(jobId: string) {
   }
   await forgetJobVideos(cleanJobId).catch(() => undefined);
   return removed;
+}
+
+// 🗑 Delete one photo / video from this job card (owner, 28 Nov: "I should be able to delete any photo that the worker sent
+// and ask him to retake it").
+export async function deleteFieldMedia(id: string) {
+  const key = String(id || "").trim();
+  if (!key || !hasIndexedDb()) return false;
+  const db = await openDb();
+  try {
+    const transaction = db.transaction(STORE_NAME, "readwrite");
+    transaction.objectStore(STORE_NAME).delete(key);
+    await new Promise<void>((resolve, reject) => {
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = () => reject(transaction.error || new Error("Could not delete it."));
+      transaction.onabort = () => reject(transaction.error || new Error("Delete was aborted."));
+    });
+  } finally {
+    db.close();
+  }
+  await forgetVideo(key).catch(() => undefined);
+  return true;
 }
 
 // After the job is safe in Drive and emailed (you confirm on the job card): drop one video's data from this phone, keeping its

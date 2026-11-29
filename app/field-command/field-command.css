@@ -5348,3 +5348,14 @@ button.jc-worker-status.is-chat { display: block; width: 100%; text-align: left;
    one slid under the folded ☀️ Today button. "safe end" keeps them at the bottom but, when they do not fit, starts them at
    the top of their room (under ☀️ Today) and the rest scrolls. */
 .fc-app:has(.fc-chatbar) .fc-map-wrap .fc-map-hints { align-content: safe end; }
+
+/* 28 Nov: delete a photo / ask the worker to take it again, inside the photo viewer. */
+.fc-media-grid li { position: relative; }
+.fc-media-del { position: absolute; top: 6px; right: 6px; width: 40px; height: 40px; border-radius: 999px; border: 0; background: rgba(0,0,0,.6); color: #fff; font-size: 20px; }
+.fc-media-from-worker { display: block; margin: 4px 0; font: 800 13px/1.3 system-ui, sans-serif; color: #7c3aed; }
+.fc-media-ask { display: flex; flex-direction: column; gap: 6px; margin: 6px 0; padding: 8px; border-radius: 10px; background: #fff1f2; border: 2px solid #e11d48; }
+.fc-media-ask input { font: 600 16px system-ui, sans-serif; padding: 8px; border-radius: 8px; border: 1px solid #94a3b8; }
+.fc-media-ask button { min-height: 44px; border-radius: 10px; border: 0; font: 800 15px system-ui, sans-serif; background: #e2e8f0; color: #0f172a; }
+.fc-media-ask button.is-retake { background: #e11d48; color: #fff; }
+.fc-media-ask button.is-delete { background: #334155; color: #fff; }
+.fc-media-said { margin: 6px 12px; padding: 8px 12px; border-radius: 10px; background: #ecfdf5; color: #065f46; font: 800 15px/1.35 system-ui, sans-serif; }

@@ -5980,6 +5980,7 @@ export default function FieldCommandClient() {
   // 26 Nov (owner: "they automatically save for me" in Google): the job's folder in Drive where the worker's files are saved.
   const [workerFolder, setWorkerFolder] = useState<Record<string, string>>({});
   const [workerCount, setWorkerCount] = useState<Record<string, number>>({});
+  const [workerFiles, setWorkerFiles] = useState<Record<string, { id: string; side: "before" | "after"; taken?: string; where?: string }[]>>({});
   // 💬 Chat with the worker (owner, 26 Nov: "instead of WhatsApp can we communicate ... a chat or an app"): the same chat
   // the worker sees on the job link (Drive: HPD Worker Uploads / <job> / chat.json).
   type ChatMsg = { at: string; from: "boss" | "worker"; text: string };
@@ -6082,6 +6083,7 @@ export default function FieldCommandClient() {
       if (typeof listed.folder === "string" && /^[A-Za-z0-9_-]{10,200}$/.test(listed.folder)) setWorkerFolder((o) => ({ ...o, [id]: listed.folder }));
       const list = (listed.files || []) as { id: string; name: string; mimeType: string; side: "before" | "after"; done: boolean; taken?: string; where?: string }[];
       setWorkerCount((o) => ({ ...o, [id]: list.length }));
+      setWorkerFiles((o) => ({ ...o, [id]: list.map((f) => ({ id: f.id, side: f.side, taken: f.taken, where: f.where })) }));
       // 26 Nov (owner: "I should be able to see it from anywhere"): each phone / computer brings them in for itself (not only
       // the first one that opened the card): what this device already has is kept here and checked against its own photos.
       const gotKey = `hpd-worker-got-${id}`;
@@ -11542,7 +11544,17 @@ export default function FieldCommandClient() {
         );
       })() : null}
       {emailFor ? <EmailSheet people={emailList} job={emailFor.job} vt={!!emailFor.vt} visitDate={emailFor.visitDate || ""} line={emailFor.line || "touch"} onClose={() => setEmailFor(null)} onSent={(line) => setOutcomeMessage(`✉️ ${line}`)} /> : null}
-      {mediaView ? <MediaViewer jobId={mediaView.id} kind={mediaView.kind} onClose={() => setMediaView(null)} /> : null}
+      {mediaView ? <MediaViewer jobId={mediaView.id} kind={mediaView.kind} onClose={() => setMediaView(null)} workerFiles={workerFiles[mediaView.id] || []}
+        onRetake={async (fileId, note) => {
+          const r = await fetch("/api/drive/worker-retake", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ jobId: mediaView.id, fileId, note }) }).catch(() => null);
+          if (!r?.ok) return false;
+          const d = await r.json().catch(() => ({}));
+          if (Array.isArray(d.messages)) { setWorkerChat((o) => ({ ...o, [mediaView.id]: d.messages })); chatSeenNow(mediaView.id); }
+          setWorkerFiles((o) => ({ ...o, [mediaView.id]: (o[mediaView.id] || []).filter((f) => f.id !== fileId) }));
+          setWorkerCount((o) => ({ ...o, [mediaView.id]: Math.max(0, (o[mediaView.id] || 1) - 1) }));
+          return true;
+        }}
+        onChanged={() => { const j = selectedJob && jobId(selectedJob) === mediaView.id ? selectedJob : null; if (j) void refreshMediaCounts(j); }} /> : null}
       {workView ? (() => {
         const job = jobs.find((j) => jobId(j) === workView.id) || selectedJob;
         if (!job) return null;

@@ -80,6 +80,12 @@ export async function forgetJobVideos(jobId: string) {
   await run<void>("readwrite", (store) => { for (const entry of entries.values()) if (entry.jobId === jobId) store.delete(entry.id); });
 }
 
+// One item deleted from the job card (owner, 28 Nov: "delete any photo the worker sent"): forget its backup entry too.
+export async function forgetVideo(id: string) {
+  await dropEntry(id);
+  announce();
+}
+
 export async function keepVideoForBackup(media: FieldMedia, blob: Blob) {
   const { dataUrl: _video, ...meta } = media;
   await putEntry({ id: media.id, jobId: media.jobId, name: media.name, type: media.type, blob, total: blob.size, meta });

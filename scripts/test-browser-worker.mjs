@@ -127,6 +127,14 @@ try {
   await page.locator('[data-hpd-smoke="worker-chat-msg"][data-from="worker"]').waitFor({ timeout: 10000 });
   assert.equal(await page.locator('[data-hpd-smoke="worker-chat-input"]').inputValue(), "", "box empties after sending");
   assert.match(chatLog.slice(-1)[0].text, /I'm here, door is open/);
+  // 🔁 28 Nov: the boss asks for a retake: a red box on top; "Take it again" picks the spot and goes to that side.
+  chatLog.push({ at: "2026-11-28T14:00:00.000Z", from: "boss", text: "🔁 Please take this again: BEFORE photo · Kitchen. Too dark", retake: { side: "before", where: "Kitchen", video: false } });
+  await page.locator('[data-hpd-smoke="worker-retake"]').waitFor({ timeout: 25000 });
+  assert.match(await page.locator('[data-hpd-smoke="worker-retake"]').innerText(), /Please take this again: BEFORE photo · Kitchen\. Too dark/);
+  await page.locator('[data-hpd-smoke="worker-retake-go"]').click();
+  assert.match(await page.locator('[data-hpd-smoke="worker-spot-now"]').innerText(), /Taking photos in: Kitchen/);
+  await page.locator('[data-hpd-smoke="worker-photo-file-before"]').setInputFiles({ name: "IMG_2.jpg", mimeType: "image/jpeg", buffer: jpg });
+  await page.locator('[data-hpd-smoke="worker-retake"]').waitFor({ state: "detached", timeout: 20000 });
   // ✅ Job done goes into the chat (no WhatsApp). (Marked done earlier in this test: undo first.)
   if (/tap to undo/.test(await page.locator('[data-hpd-smoke="worker-done"]').innerText())) await page.locator('[data-hpd-smoke="worker-done"]').click();
   await page.locator('[data-hpd-smoke="worker-done"]').click();

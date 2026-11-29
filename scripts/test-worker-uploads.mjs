@@ -23,7 +23,7 @@ const fake = async (url, opt = {}) => {
     const kind = /value='([^']+)'/.exec(q)?.[1];
     const parent = /'([A-Za-z0-9_-]+)' in parents/.exec(q)?.[1];
     const name = /name = '([^']+)'/.exec(q)?.[1];
-    const found = files.filter((f) => (f.appProperties.hpdKind === kind || f.appProperties.hpdMediaId === kind) && (!parent || f.parents?.includes(parent)) && (!name || f.name === name));
+    const found = files.filter((f) => (f.appProperties.hpdKind === kind || f.appProperties.hpdMediaId === kind) && (!parent || f.parents?.includes(parent)) && (!name || f.name === name) && !(/trashed = false/.test(q) && f.trashed));
     return Response.json({ files: found });
   }
   if (u.pathname === "/drive/v3/files" && method === "POST") {
@@ -40,7 +40,7 @@ const fake = async (url, opt = {}) => {
     const f = files.find((x) => x.id === m[1]);
     if (!f) return new Response("", { status: 404 });
     if (u.searchParams.get("alt") === "media") return new Response(f.content ?? "JPEGBYTES", { headers: { "Content-Type": f.mimeType } });
-    if (method === "PATCH") { Object.assign(f.appProperties, JSON.parse(opt.body).appProperties); return Response.json({ id: f.id }); }
+    if (method === "PATCH") { const b = JSON.parse(opt.body); if (b.appProperties) Object.assign(f.appProperties, b.appProperties); if ("trashed" in b) f.trashed = b.trashed; return Response.json({ id: f.id }); }
     return Response.json(f);
   }
   if (u.hostname.endsWith(".workers.dev") && u.pathname === "/override") { stamps.push(JSON.parse(opt.body)); return Response.json({ ok: true }); }
@@ -137,4 +137,18 @@ assert.equal((await r.json()).messages.length, 2, "the worker sees the boss's an
 assert.equal(files.filter((f) => f.appProperties.hpdKind === "hpd-worker-chat").length, 1, "one chat file");
 r = await handleWorkerOwner(own({ jobId: "ER09998" }), "worker-chat-boss", {}, fake, env, async () => {});
 assert.deepEqual((await r.json()).messages, [], "no folder: empty, nothing created");
+// 🔁 Delete a worker photo and ask for it again: the file goes to Drive's trash, the chat gets the request.
+r = await handleWorkerOwner(own({ jobId: "ER08795", fileId: list[0].id, note: "Too dark, lights on" }), "worker-retake", {}, fake, env, async () => {});
+assert.equal(r.status, 200);
+const asked = (await r.json()).messages.slice(-1)[0];
+assert.equal(asked.from, "boss");
+assert.match(asked.text, /^🔁 Please take this again: BEFORE photo\. Too dark, lights on$/);
+assert.deepEqual(asked.retake, { side: "before", where: "", video: false });
+assert.equal(files.find((f) => f.id === list[0].id).trashed, true, "in Drive's trash (can come back for 30 days)");
+r = await handleWorkerOwner(own({ jobId: "ER08795" }), "worker-list", {}, fake, env, async () => {});
+assert.ok(!(await r.json()).files.some((f) => f.id === list[0].id), "no longer listed");
+r = await handleWorkerOwner(own({ jobId: "ER08795", fileId: job.id }), "worker-retake", {}, fake, env, async () => {});
+assert.equal(r.status, 403, "only this job's worker uploads");
+r = await handleWorkerOwner(own({ jobId: "ER09998", fileId: list[1].id }), "worker-retake", {}, fake, env, async () => {});
+assert.equal(r.status, 403, "not another job's file");
 console.log("worker upload tests passed");

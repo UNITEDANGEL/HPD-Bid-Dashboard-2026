@@ -32,6 +32,8 @@ try {
     if (b.text) chatLog.push({ at: new Date().toISOString(), from: "boss", text: b.text });
     return r.fulfill({ json: { messages: chatLog } });
   });
+  const retakes = [];
+  await c.route(/\/api\/drive\/worker-retake$/, async (r) => { const b = JSON.parse(r.request().postData() || "{}"); retakes.push(b); chatLog.push({ at: new Date().toISOString(), from: "boss", text: `🔁 Please take this again: BEFORE photo · Kitchen. ${b.note}`, retake: { side: "before", where: "Kitchen", video: false } }); return r.fulfill({ json: { messages: chatLog } }); });
   await c.route(/\/api\/drive\/worker-(ticket|list|file|done)/, async (r) => {
     const a = r.request().url().split("/").pop();
     const b = JSON.parse(r.request().postData() || "{}");
@@ -172,6 +174,24 @@ try {
   await (await chooser).setFiles([{ name: `${JOB}-Before-photos-1.jpg`, mimeType: "image/jpeg", buffer: buf }, { name: `${JOB}-After-photos-1.jpg`, mimeType: "image/jpeg", buffer: buf }, { name: "IMG_0001.jpg", mimeType: "image/jpeg", buffer: buf }]);
   await page.waitForFunction(() => /Saved on job/.test(document.querySelector('[data-hpd-smoke="jc-crew-msg"]')?.textContent || ""), null, { timeout: 20000 });
   assert.match(await page.locator('[data-hpd-smoke="jc-crew-msg"]').innerText(), /1 before \+ 2 after\. They go to your Drive \(HPD Photo Backup \/ EQ15239\)/);
+  // 🗑 / 🔁 28 Nov (owner: "delete any photo that the worker sent and ask him to retake it"): in 👁 See, the worker's photo
+  // says it came from the worker; 🗑 → a note → "Delete and ask to retake" removes it here and sends the request.
+  await page.locator('[data-hpd-smoke="jc-media-see-before"]').click();
+  await page.locator('[data-hpd-smoke="fc-media-viewer"]').waitFor({ timeout: 10000 });
+  const fromW = page.locator('[data-hpd-smoke="fc-media-item"]').filter({ has: page.locator('[data-hpd-smoke="fc-media-from-worker"]') });
+  await fromW.first().waitFor({ timeout: 10000 });
+  assert.match(await fromW.first().innerText(), /From your worker · Kitchen/);
+  const beforeN = await page.locator('[data-hpd-smoke="fc-media-item"]').count();
+  await fromW.first().locator('[data-hpd-smoke="fc-media-delete"]').click();
+  await page.locator('[data-hpd-smoke="fc-media-delete-no"]').click();
+  assert.equal(await page.locator('[data-hpd-smoke="fc-media-item"]').count(), beforeN, "Keep it: nothing deleted");
+  await fromW.first().locator('[data-hpd-smoke="fc-media-delete"]').click();
+  await page.locator('[data-hpd-smoke="fc-media-retake-note"]').fill("Too dark, lights on");
+  await page.locator('[data-hpd-smoke="fc-media-retake-yes"]').click();
+  await page.waitForFunction(() => /Your worker sees the retake request/.test(document.querySelector('[data-hpd-smoke="fc-media-said"]')?.textContent || ""), null, { timeout: 10000 });
+  assert.deepEqual(retakes, [{ jobId: JOB, fileId: "f0000000001", note: "Too dark, lights on" }]);
+  await page.waitForFunction((n) => document.querySelectorAll('[data-hpd-smoke="fc-media-item"]').length === n - 1, beforeN, { timeout: 10000 });
+  await page.locator('[data-hpd-smoke="fc-media-viewer-close"]').click();
   assert.deepEqual(errors, []);
   console.log("PASS crew share: worker photos come back into the job card (Before / After by name), job, address, the work, photos still needed, the super, map link; the tenant by default (untick leaves it out), where the work is, HPD's full description, before/after spots, the finish-by date, HPD's pages as pictures");
 } finally {

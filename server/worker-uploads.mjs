@@ -8,7 +8,7 @@
 //   - the owner's job card lists and pulls them in (worker-list, worker-file, worker-done, signed in), labeled Before / After.
 import { handleDriveVideos } from "./drive-videos.mjs";
 
-export const WORKER_OWNER_ACTIONS = ["worker-ticket", "worker-list", "worker-file", "worker-done", "worker-chat-boss"];
+export const WORKER_OWNER_ACTIONS = ["worker-ticket", "worker-list", "worker-file", "worker-done", "worker-chat-boss", "worker-retake"];
 export const WORKER_PUBLIC_ACTIONS = ["worker-start", "worker-piece", "worker-chat"];
 
 const DRIVE = "https://www.googleapis.com/drive/v3";
@@ -115,6 +115,30 @@ export async function handleWorkerOwner(request, action, authHeaders, fetcher, e
       if (!JOB_ID.test(job)) fail("Invalid job.", 400);
       const text = cleanText(body.text);
       return reply({ messages: await chat(drive, job, text ? { at: new Date().toISOString(), from: "boss", text } : null) });
+    }
+    // 🔁 28 Nov (owner: "delete any photo that the worker sent and ask him to retake it"): the worker's file goes to Drive's
+    // trash (back from there for 30 days) and the chat gets the request, which the worker's page shows in red until a new
+    // photo for that side and spot comes in.
+    if (action === "worker-retake") {
+      if (!JOB_ID.test(job)) fail("Invalid job.", 400);
+      const fileId = String(body.fileId || "");
+      if (!validId(fileId)) fail("Invalid file.", 400);
+      const meta = await call(`${DRIVE}/files/${fileId}?fields=id,name,ownedByMe,trashed,parents,appProperties`);
+      if (!meta.ok) fail(`Could not read Google Drive (HTTP ${meta.status}).`, meta.status === 404 ? 404 : 503);
+      const m = await meta.json();
+      const dir = await jobFolder(job, false);
+      if (!m.ownedByMe || m.appProperties?.hpdKind !== FILE_KIND || !dir || !(m.parents || []).includes(dir)) fail("Not this job's worker upload.", 403);
+      if (!m.trashed) {
+        const t = await call(`${DRIVE}/files/${fileId}?fields=id`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ trashed: true }) });
+        if (!t.ok) fail(`Could not delete it (HTTP ${t.status}).`);
+      }
+      const side = m.appProperties?.hpdSide === "after" ? "after" : "before";
+      const where = cleanText(m.appProperties?.hpdWhere || "").slice(0, 30);
+      const video = /\bvideo\b/i.test(m.name || "");
+      const note = cleanText(body.note).slice(0, 300);
+      const what = `${side === "after" ? "AFTER" : "BEFORE"} ${video ? "video" : "photo"}${where ? ` · ${where}` : ""}`;
+      const text = `🔁 Please take this again: ${what}.${note ? ` ${note}` : ""}`;
+      return reply({ messages: await chat(drive, job, { at: new Date().toISOString(), from: "boss", text, retake: { side, where, video } }) });
     }
     if (action === "worker-ticket") {
       if (!JOB_ID.test(job)) fail("Invalid job.", 400);

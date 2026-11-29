@@ -29,7 +29,11 @@ export default function WorkerPage() {
   const announced = useRef(false); // 📸 the first photo of this visit tells the boss's map "new from worker" (plan item 43)
   const [spot, setSpot] = useState("");
   const [typing, setTyping] = useState(false);
-  const [chat, setChat] = useState<{ at: string; from: "boss" | "worker"; text: string }[]>([]);
+  type Retake = { side: "before" | "after"; where: string; video: boolean };
+  const [chat, setChat] = useState<{ at: string; from: "boss" | "worker"; text: string; retake?: Retake }[]>([]);
+  // 🔁 28 Nov (owner: "delete any photo that the worker sent and ask him to retake it"): the boss's retake requests (from the
+  // chat) stay on top in red until a new photo / video for that side and spot is sent from this phone.
+  const [retook, setRetook] = useState<string[]>([]);
   const [draft, setDraft] = useState("");
   const [chatBusy, setChatBusy] = useState(false);
   const [chatErr, setChatErr] = useState("");
@@ -40,7 +44,7 @@ export default function WorkerPage() {
     setJob(j);
     setCut(workerHashCut(window.location.hash));
     setReady(true);
-    if (j) { try { const s = JSON.parse(localStorage.getItem(key(j.id)) || "{}"); setDone(s.done || {}); setFinished(!!s.finished); if (s.spot) setSpot(cleanSpot(s.spot)); if (s.sent) setSentCount({ before: Number(s.sent.before) || 0, after: Number(s.sent.after) || 0 }); } catch { /* private mode */ } }
+    if (j) { try { const s = JSON.parse(localStorage.getItem(key(j.id)) || "{}"); setDone(s.done || {}); setFinished(!!s.finished); if (s.spot) setSpot(cleanSpot(s.spot)); if (s.sent) setSentCount({ before: Number(s.sent.before) || 0, after: Number(s.sent.after) || 0 }); if (Array.isArray(s.retook)) setRetook(s.retook.map(String)); } catch { /* private mode */ } }
     // The short link has only the job number (+ apartment / tenant / super): the address, the work, where it is and HPD's
     // full description come from the site's public job list (no tenant data there).
     if (j && (!j.full || !j.address)) {
@@ -87,6 +91,8 @@ export default function WorkerPage() {
         }
       }
       set({ state: "sent", pct: 100 });
+      const fixed = openRetakes.current.filter((m) => m.retake!.side === x.side && m.retake!.video === x.video && (!m.retake!.where || m.retake!.where.toLowerCase() === x.spot.toLowerCase())).slice(0, 1).map((m) => m.at);
+      if (fixed.length) setRetook((o) => { const next = [...o, ...fixed].slice(-100); try { const k = key(job.id); const s0 = JSON.parse(localStorage.getItem(k) || "{}"); localStorage.setItem(k, JSON.stringify({ ...s0, retook: next })); } catch { /* private mode */ } return next; });
       setSentCount((c) => { const next = { ...c, [x.side]: c[x.side] + 1 }; try { const k = key(job.id); const o = JSON.parse(localStorage.getItem(k) || "{}"); localStorage.setItem(k, JSON.stringify({ ...o, sent: next })); } catch { /* private mode */ } return next; });
     } catch { set({ state: "failed" }); setMsg("No signal? Tap ↻ Send again."); }
   }
@@ -110,6 +116,9 @@ export default function WorkerPage() {
     return () => window.clearInterval(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [job?.id, job?.pass]);
+  const retakes = chat.filter((m) => m.from === "boss" && m.retake && !retook.includes(m.at));
+  const openRetakes = useRef(retakes);
+  openRetakes.current = retakes;
   // 🏷 The label printed on each photo (owner, 25 Nov): OMO, where in the building (from HPD's description: apartment /
   // bathroom / public hallway...), the address and the day it was taken.
   const buildingSpot = (j: WorkerJob) => j.where || (j.apt ? `Apt ${j.apt.replace(/^apt\.?\s*/i, "")}` : "");
@@ -165,6 +174,16 @@ export default function WorkerPage() {
         {/* 📸 Before / After (owner, 25 Nov): a Before and an After part, each with Photo, Video and From phone, as many as
             needed; each one is labeled BEFORE or AFTER and, with the link's pass, goes straight to the boss's job card. */}
         <h2 style={{ marginBottom: 4 }}>📸 Before and after</h2>
+        {retakes.map((m) => (
+          <div key={m.at} data-hpd-smoke="worker-retake" data-side={m.retake!.side} style={{ margin: "8px 0", padding: 12, borderRadius: 14, background: "rgba(255,69,58,.16)", border: "2px solid #ff453a" }}>
+            <p style={{ margin: 0, fontWeight: 800 }}>{m.text}</p>
+            <button type="button" data-hpd-smoke="worker-retake-go" style={{ ...big, background: "#ff453a", fontSize: 18, padding: 12 }} onClick={() => {
+              if (m.retake!.where) { setSpot(m.retake!.where); try { const k = key(job.id); const o = JSON.parse(localStorage.getItem(k) || "{}"); localStorage.setItem(k, JSON.stringify({ ...o, spot: m.retake!.where })); } catch { /* private mode */ } }
+              setMsg(`🔁 Now take the ${m.retake!.side.toUpperCase()} ${m.retake!.video ? "video" : "photo"} again${m.retake!.where ? ` (${m.retake!.where})` : ""}.`);
+              document.querySelector(`[data-hpd-smoke=worker-side-${m.retake!.side}]`)?.scrollIntoView({ block: "center", behavior: "smooth" });
+            }}>🔁 Take it again{m.retake!.where ? ` · ${m.retake!.where}` : ""}</button>
+          </div>
+        ))}
         <p style={{ opacity: 0.75, marginTop: 0, fontSize: 17 }}>Same spot before and after, lights on. Take as many photos and videos as you need.{extra.length ? ` Also: ${extra.join(", ")}.` : ""}</p>
         <div data-hpd-smoke="worker-spots" style={{ padding: 12, borderRadius: 16, background: "rgba(10,132,255,.10)", border: spot ? "2px solid transparent" : "2px dashed #0a84ff" }}>
           <p style={{ margin: "0 0 8px", fontWeight: 800 }} data-hpd-smoke="worker-spot-now">📍 {spot ? <>Taking photos in: <span style={{ color: "#0a84ff" }}>{spot}</span></> : "First tap where you are (📄 = from HPD's description):"}</p>

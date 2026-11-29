@@ -5,6 +5,9 @@
       "date": "Nov 28, 2026",
       "title": "Stuck jobs on the map and in the 6 PM alert",
       "items": [
+        "🔁 In 👁 See, your worker's photos and videos say \"👷 From your worker · room\". Tap 🗑, write why (e.g. too dark), then \"Delete and ask to retake\": it leaves the job card and your Drive (Drive's trash keeps it 30 days) and your worker gets the request.",
+        "🟥 Your worker sees it in red at the top of the job link with \"🔁 Take it again · Kitchen\": one tap picks the room and goes to Before or After. The red box goes away when the new photo is sent.",
+        "🗑 Any photo or video on the card can be deleted (\"Only delete it here\" / \"Keep it\").",
         "🗺 Stuck jobs first in Plan my day: a job whose Before photos are 3 or more days old and still has no After photo now goes to the front of the route, with the reason \"⏳ Stuck 5 days: get the After photos\", so you stop by and get them.",
         "🏁 Done, not sent on the map: a job whose work is done (or After photos came in) 2 or more days ago and whose paperwork still isn't sent to HPD gets a blue \"🏁 done, not sent 3d\" tag on its map pin, so it isn't forgotten.",
         "🌆 The 6 PM wrap-up alert now also names stuck jobs (Before photos 3 or more days old, still no After photo): \"⏳ stuck, call the worker: <job numbers> (days)\", longest stuck first, so you call the worker before the next day.",

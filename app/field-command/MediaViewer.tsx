@@ -6,13 +6,36 @@
 // backup (no whole video read into memory); an older video loads only when tapped.
 
 import { useEffect, useState } from "react";
-import { listFieldEvidenceLite, readFieldMedia, type FieldMediaLite } from "../../lib/field-photo-store";
+import { deleteFieldMedia, listFieldEvidenceLite, readFieldMedia, type FieldMediaLite } from "../../lib/field-photo-store";
 import { pairPhotos } from "../../lib/photo-pairs";
 import { getVideoEntry, STATUS_EVENT } from "../../lib/video-backup";
 
 type Item = FieldMediaLite & { url: string; inDrive: boolean; driveError: string; driveId: string };
 
-export default function MediaViewer({ jobId, kind, onClose }: { jobId: string; kind: "before" | "after"; onClose: () => void }) {
+// 🗑 / 🔁 28 Nov (owner: "I should be able to delete any photo that the worker sent and ask him to retake it"): each item can
+// be deleted from this card; one that came from the worker can also be sent back with a retake request (it leaves Drive too).
+export type WorkerFileRef = { id: string; side: "before" | "after"; taken?: string; where?: string };
+const isoOf = (t?: string) => { const n = Date.parse(t || ""); return Number.isFinite(n) ? new Date(n).toISOString() : ""; };
+
+export default function MediaViewer({ jobId, kind, onClose, workerFiles = [], onRetake, onChanged }: { jobId: string; kind: "before" | "after"; onClose: () => void;
+  workerFiles?: WorkerFileRef[]; onRetake?: (fileId: string, note: string) => Promise<boolean>; onChanged?: () => void }) {
+  const [asking, setAsking] = useState("");
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [said, setSaid] = useState("");
+  const [reload, setReload] = useState(0);
+  const fromWorker = (x: { kind: string; capturedAt: string }) => workerFiles.find((f) => f.side === x.kind && isoOf(f.taken) && isoOf(f.taken) === isoOf(x.capturedAt));
+  const drop = async (x: Item, retake: boolean) => {
+    if (busy) return;
+    setBusy(true);
+    const w = fromWorker(x);
+    if (retake && w && onRetake && !(await onRetake(w.id, note.trim()))) { setBusy(false); setSaid("⚠️ Couldn't reach your worker's folder (Google sign-in?). Nothing was deleted."); return; }
+    await deleteFieldMedia(x.id).catch(() => false);
+    setAsking(""); setNote(""); setBusy(false);
+    setSaid(retake && w ? "🔁 Deleted. Your worker sees the retake request on the job link (and in the chat)." : "🗑 Deleted from this job card.");
+    setReload((n) => n + 1);
+    onChanged?.();
+  };
   const [items, setItems] = useState<Item[] | null>(null);
   const [tab, setTab] = useState<"before" | "after" | "pairs">(kind);
   useEffect(() => {
@@ -34,7 +57,7 @@ export default function MediaViewer({ jobId, kind, onClose }: { jobId: string; k
     const again = () => void load();
     window.addEventListener(STATUS_EVENT, again);
     return () => { live = false; window.removeEventListener(STATUS_EVENT, again); for (const u of urls) URL.revokeObjectURL(u); };
-  }, [jobId]);
+  }, [jobId, reload]);
   const loadOld = async (id: string) => {
     const m = await readFieldMedia(id).catch(() => null);
     if (m?.dataUrl) setItems((list) => (list || []).map((x) => (x.id === id ? { ...x, url: m.dataUrl } : x)));
@@ -54,6 +77,7 @@ export default function MediaViewer({ jobId, kind, onClose }: { jobId: string; k
         ))}
         <button type="button" role="tab" aria-selected={tab === "pairs"} className={tab === "pairs" ? "is-on" : ""} data-hpd-smoke="fc-media-tab-pairs" onClick={() => setTab("pairs")}>Pairs <b>{pairs.length}</b></button>
       </div>
+      {said ? <p className="fc-media-said" role="status" data-hpd-smoke="fc-media-said">{said}</p> : null}
       <div className="fc-media-viewer-body">
         {items === null ? <p>Loading…</p> : tab === "pairs" ? (!pairs.length ? <p>No before/after photos on this phone yet.</p> : (
           <ol className="fc-media-pairs" data-hpd-smoke="fc-media-pairs">
@@ -74,7 +98,18 @@ export default function MediaViewer({ jobId, kind, onClose }: { jobId: string; k
                 {x.mediaType === "video"
                   ? (x.url ? <video src={x.url} controls playsInline preload="metadata" /> : <button type="button" className="fc-media-load" onClick={() => void loadOld(x.id)}>🎥 Tap to load this video</button>)
                   : <img src={x.url} alt={`${tab} photo ${i + 1}`} />}
-                <small>{x.mediaType === "video" ? "🎥" : "📷"} {i + 1}{x.capturedAt ? ` · ${new Date(x.capturedAt).toLocaleString("en-US", { timeZone: "America/New_York", month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" })}` : ""} · <span data-hpd-smoke="fc-media-drive">{x.inDrive ? (x.driveId ? <a href={`https://drive.google.com/file/d/${encodeURIComponent(x.driveId)}/view`} target="_blank" rel="noreferrer" data-hpd-smoke="fc-media-drive-open">☁️ Open in Drive</a> : "☁️ in Drive") : x.driveError ? `⚠ not in Drive yet: ${x.driveError}` : "📱 on this phone, going to Drive"}</span></small>
+                {fromWorker(x) ? <b className="fc-media-from-worker" data-hpd-smoke="fc-media-from-worker">👷 From your worker{fromWorker(x)?.where ? ` · ${fromWorker(x)?.where}` : ""}</b> : null}
+                {asking === x.id ? (
+                  <div className="fc-media-ask" data-hpd-smoke="fc-media-ask">
+                    {fromWorker(x) ? <>
+                      <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} placeholder="Why? e.g. too dark, show the whole window" data-hpd-smoke="fc-media-retake-note" />
+                      <button type="button" className="is-retake" disabled={busy} data-hpd-smoke="fc-media-retake-yes" onClick={() => void drop(x, true)}>{busy ? "…" : "🔁 Delete and ask to retake"}</button>
+                    </> : null}
+                    <button type="button" className="is-delete" disabled={busy} data-hpd-smoke="fc-media-delete-yes" onClick={() => void drop(x, false)}>🗑 {fromWorker(x) ? "Only delete it here" : "Yes, delete it"}</button>
+                    <button type="button" disabled={busy} data-hpd-smoke="fc-media-delete-no" onClick={() => { setAsking(""); setNote(""); }}>Keep it</button>
+                  </div>
+                ) : <button type="button" className="fc-media-del" aria-label="Delete" data-hpd-smoke="fc-media-delete" onClick={() => { setAsking(x.id); setNote(""); setSaid(""); }}>🗑</button>}
+                <small>{x.mediaType === "video" ? "🎥" : "📷"} {i + 1}{x.capturedAt ? ` · ${new Date(x.capturedAt).toLocaleString("en-US", { timeZone: "America/New_York", month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" })}` : ""} · <span data-hpd-smoke="fc-media-drive">{fromWorker(x) && !x.inDrive ? "☁️ in your Drive (HPD Worker Uploads)" : x.inDrive ? (x.driveId ? <a href={`https://drive.google.com/file/d/${encodeURIComponent(x.driveId)}/view`} target="_blank" rel="noreferrer" data-hpd-smoke="fc-media-drive-open">☁️ Open in Drive</a> : "☁️ in Drive") : x.driveError ? `⚠ not in Drive yet: ${x.driveError}` : "📱 on this phone, going to Drive"}</span></small>
               </li>
             ))}
           </ol>
