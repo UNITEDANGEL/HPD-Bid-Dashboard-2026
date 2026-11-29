@@ -611,20 +611,26 @@
     }
   ],
   "plan": {
-    "id": "2026-11-29-a",
+    "id": "2026-11-29-b",
     "title": "Next on the plan: every finished job sent to HPD fast",
     "items": [
-      {
-        "id": "plan-stuck-ask-after",
-        "icon": "📸",
-        "title": "Ask for After from Plan my day",
-        "why": "A stuck stop in Plan my day gets the \"Ask the worker for the After photo\" button, so you can ask before you drive there."
-      },
       {
         "id": "plan-done-morning",
         "icon": "🏁",
         "title": "Work done, not sent in the 8 AM alert",
         "why": "The morning alert also names jobs whose work is done 2+ days ago but the paperwork isn't sent to HPD, so they are sent first thing."
+      },
+      {
+        "id": "plan-stuck-tag-ask",
+        "icon": "📷",
+        "title": "Ask for After from the red stuck tag",
+        "why": "Tap the red \"⏳ stuck\" tag on a map pin and the note to your worker (job number, address, finish date) opens in the share sheet, like the 🏁 tag opens the paperwork."
+      },
+      {
+        "id": "plan-after-in-alert",
+        "icon": "📸",
+        "title": "After photos in: send it",
+        "why": "When the worker's After photos come in for a job, one phone alert says so and opens that job's paperwork preview, so it goes to HPD the same day."
       }
     ]
   }

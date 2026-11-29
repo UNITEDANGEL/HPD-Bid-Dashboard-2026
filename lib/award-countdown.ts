@@ -134,7 +134,8 @@ export function maturityWorkerText(list: Countdown[], addresses: Record<string, 
 // address, finish date; no tenant names or phones) for the share sheet.
 export function afterAskText(c: Countdown, address: string | null | undefined, today: string): string {
   const addr = String(address || "").replace(/\s+/g, " ").trim();
-  return [`Job ${c.omo}${addr ? ` - ${addr}` : ""}`, `Finish by ${finishByText(c.due, today)}`, "I have the Before photos but no After photos yet. Please take the After photos (and video) when the work is done and send them to me. Thanks!"].join("\n");
+  const by = finishByText(c.due, today);
+  return [`Job ${c.omo}${addr ? ` - ${addr}` : ""}`, ...(by ? [`Finish by ${by}`] : []), "I have the Before photos but no After photos yet. Please take the After photos (and video) when the work is done and send them to me. Thanks!"].join("\n");
 }
 
 // 🚧 Not started yet (plan, 25 Nov): maturity jobs with no visit and no photo yet (from the job's saved steps, or the

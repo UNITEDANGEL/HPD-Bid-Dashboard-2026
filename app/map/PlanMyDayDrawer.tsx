@@ -11,7 +11,7 @@ import { rejectedFixes, type RejectedFix } from "../../lib/rejected-fixer";
 import { nyToday, type Appointment } from "../../lib/appointments";
 import { countFieldPhotos, type FieldMediaKind } from "../../lib/field-photo-store";
 import { addJobNote } from "../../lib/job-notes";
-import { finishPlanBoost, finishStopLabel, jobFinishDays, photosStuckDays } from "../../lib/award-countdown";
+import { afterAskText, finishPlanBoost, finishStopLabel, jobFinishDays, photosStuckDays } from "../../lib/award-countdown";
 import { noAccessProofNote, noShowSmsHref, noShowWait, secondTryDay, secondTryNote, secondTrySmsHref } from "../../lib/no-access-proof";
 import {
   shadowUpsert,
@@ -53,6 +53,8 @@ type PlannedJob = {
   contactName: string;
   contactPhone: string;
   unit: string;
+  stuckDays?: number | null;
+  finishDue?: string;
 };
 
 const BOROUGHS = ["Queens", "Brooklyn", "Bronx", "Manhattan", "Staten Island"];
@@ -378,6 +380,8 @@ function rankJobs(plan: LocalPlan, origin: Point, source: JobRecord[]) {
       contactName: cleanTenantContactName(textValue(job, ["ItbTenantName", "TenantName", "tenantName", "ContactName", "contactName"])),
       contactPhone: cleanTenantPhone(textValue(job, ["ItbTenantPhone", "TenantPhone", "tenantPhone", "Phone", "phone"])),
       unit: cleanJobLocationText(textValue(job, ["ItbTenantApartment", "ApartmentUnit", "Location", "location"])),
+      stuckDays,
+      finishDue: textValue(job, ["WorkCompletionDate", "workCompletionDate", "Work Completion Date"]),
     });
   const ranked = [...required.map(scoreJob).sort((a, b) => b.score - a.score), ...candidates.map(scoreJob).sort((a, b) => b.score - a.score || (a.distance ?? 999) - (b.distance ?? 999))];
   const ordered = ranked.slice(0, plan.stopCount).map(toPlanned);
@@ -410,6 +414,7 @@ function selectableJob(record: JobRecord, origin?: Point, reason = "Selected by 
 export default function PlanMyDayDrawer({ records = [], openRequest = 0 }: { records?: JobRecord[]; openRequest?: number } = {}) {
   const chatRef = useRef<HTMLDivElement | null>(null);
   const [open, setOpen] = useState(false);
+  const [askAfterNote, setAskAfterNote] = useState<Record<string, string>>({});
   useEffect(() => { if (openRequest > 0) { setOpen(true); setMediaPaused(false); } }, [openRequest]);
   const [input, setInput] = useState("");
   const [conversationJobId, setConversationJobId] = useState("");
@@ -948,6 +953,15 @@ export default function PlanMyDayDrawer({ records = [], openRequest = 0 }: { rec
                 <article key={job.id} className={selectedIds.includes(job.id) ? "is-selected" : "is-unselected"}>
                   <label className="plan-my-day__select"><input type="checkbox" checked={selectedIds.includes(job.id)} onChange={() => toggleJob(job.id)} /><b>{index + 1}</b></label>
                   <div><strong>{job.id}</strong><span>{job.address || "Address unavailable"}</span><small>{job.borough || "Unknown borough"} · {job.distance === null ? "distance unavailable" : `${job.distance.toFixed(1)} mi`}</small><em>Why AI selected it: {job.reason}</em>
+                    {job.stuckDays !== null && job.stuckDays !== undefined ? <button type="button" className="plan-my-day__ask-after" data-hpd-smoke="plan-stuck-ask-after" data-omo={job.id} onClick={async () => {
+                      // 📷 Ask for After from Plan my day (plan, 29 Nov): the same note as the Home card (job number, address, finish date only).
+                      const text = afterAskText({ omo: job.id, due: job.finishDue || "", days: 0, given: null }, job.address, nyToday());
+                      try {
+                        if (navigator.share) { await navigator.share({ title: `After photos for ${job.id}`, text }); setAskAfterNote((n) => ({ ...n, [job.id]: `Asked for ${job.id}'s After photos ✓` })); return; }
+                        await navigator.clipboard.writeText(text); setAskAfterNote((n) => ({ ...n, [job.id]: `Copied ✓ Paste it in a text to your worker (${job.id}).` }));
+                      } catch (e) { if ((e as Error)?.name !== "AbortError") setAskAfterNote((n) => ({ ...n, [job.id]: "Couldn't share. Try again." })); }
+                    }} style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, width: "100%", margin: "8px 0", minHeight: 48, borderRadius: 12, border: "none", background: "#c2410c", color: "#fff", fontSize: 18, fontWeight: 800, cursor: "pointer" }}>📷 Ask worker for the After photo</button> : null}
+                    {askAfterNote[job.id] ? <small data-hpd-smoke="plan-stuck-ask-after-note" style={{ display: "block", fontSize: 16, fontWeight: 700 }}>{askAfterNote[job.id]}</small> : null}
                     <nav><button type="button" onClick={() => setViewingJobId(job.id)}>View Job</button><a href={`/jobs/${encodeURIComponent(job.id)}/`}>Full Page</a><a href={routeUrl(job, "google")} target="_blank" rel="noreferrer">Go Here</a><button type="button" onClick={() => moveJob(job.id, -1)} disabled={index === 0}>Move up</button><button type="button" onClick={() => moveJob(job.id, 1)} disabled={index === results.length - 1}>Move down</button></nav>
                   </div>
                 </article>
