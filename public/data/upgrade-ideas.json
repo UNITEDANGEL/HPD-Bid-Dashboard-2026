@@ -604,15 +604,9 @@
     }
   ],
   "plan": {
-    "id": "2026-11-28-b",
+    "id": "2026-11-28-c",
     "title": "Next on the plan: every finished job sent to HPD fast",
     "items": [
-      {
-        "id": "plan-stuck-first-route",
-        "icon": "🗺",
-        "title": "Stuck jobs first in Plan my day",
-        "why": "Plan my day puts jobs stuck 3+ days (Before photos, no After) at the front of the route, so you stop by and get the After photos."
-      },
       {
         "id": "plan-stuck-morning",
         "icon": "🌅",
@@ -624,6 +618,12 @@
         "icon": "📨",
         "title": "Tap the 🏁 tag to send",
         "why": "Tapping a job with the blue \"done, not sent\" tag on the map opens its paperwork preview right away, so it goes to HPD in two taps."
+      },
+      {
+        "id": "plan-stuck-ask-after",
+        "icon": "📸",
+        "title": "Ask for After from Plan my day",
+        "why": "A stuck stop in Plan my day gets the \"Ask the worker for the After photo\" button, so you can ask before you drive there."
       }
     ]
   }

@@ -11,7 +11,7 @@ import { rejectedFixes, type RejectedFix } from "../../lib/rejected-fixer";
 import { nyToday, type Appointment } from "../../lib/appointments";
 import { countFieldPhotos, type FieldMediaKind } from "../../lib/field-photo-store";
 import { addJobNote } from "../../lib/job-notes";
-import { finishPlanBoost, finishStopLabel, jobFinishDays } from "../../lib/award-countdown";
+import { finishPlanBoost, finishStopLabel, jobFinishDays, photosStuckDays } from "../../lib/award-countdown";
 import { noAccessProofNote, noShowSmsHref, noShowWait, secondTryDay, secondTryNote, secondTrySmsHref } from "../../lib/no-access-proof";
 import {
   shadowUpsert,
@@ -306,8 +306,16 @@ async function getOrigin(startMode: LocalPlan["startMode"]): Promise<{ point: Po
 let rejectedFixMap: Record<string, RejectedFix> = {};
 const needsRedoVisit = (job: JobRecord) => !!rejectedFixMap[jobId(job)]?.needsVisit;
 
+// ⏳ A stuck job (Before photos 3+ days old, no After) still needs a stop for the After photos, even when its status
+// says follow-up (e.g. partial); not when it is archived, completed or its paperwork is already sent.
+function stuckNeedsVisit(job: JobRecord) {
+  if (photosStuckDays(job) === null || String(job.PaperworkSentAt || "").trim()) return false;
+  const queue = jobQueue(job);
+  return queue !== "archived" && queue !== "completed";
+}
+
 function rankJobs(plan: LocalPlan, origin: Point, source: JobRecord[]) {
-  const records = source.filter((job) => needsRedoVisit(job) || !isClosed(job));
+  const records = source.filter((job) => needsRedoVisit(job) || !isClosed(job) || stuckNeedsVisit(job));
   const includeSet = new Set(plan.includeOmo);
   const excludeSet = new Set(plan.excludeOmo);
   const required = records.filter((job) => includeSet.has(jobId(job)) && !excludeSet.has(jobId(job)));
@@ -320,6 +328,8 @@ function rankJobs(plan: LocalPlan, origin: Point, source: JobRecord[]) {
     if (plan.avoidBoroughs.includes(borough)) return false;
     // Due today (2nd try or appointment) is planned whatever its job date; areas still apply.
     if (needsRedoVisit(job)) return true;
+    // ⏳ Stuck jobs (Before photos 3+ days old, no After) are planned whatever their job date; areas still apply.
+    if (photosStuckDays(job) !== null) return true;
     if (dueToday(job)) return !plan.priorities.includes("appointments") || hasAppointmentToday(job);
     if (plan.daysBack !== null) {
       const age = jobDateAgeDays(job);
@@ -344,15 +354,18 @@ function rankJobs(plan: LocalPlan, origin: Point, source: JobRecord[]) {
     if (due?.kind === "appointment") score += 1000 - due.order / 2;
     if (due?.kind === "second-try") score += 900;
     if (needsRedoVisit(job)) score += 1500;
+    // 🗺 Stuck jobs first (plan, 28 Nov): Before photos 3+ days old and still no After go to the front of the route.
+    const stuckDays = photosStuckDays(job);
+    if (stuckDays !== null) score += 2500 + Math.min(stuckDays, 30);
     if (urgent) score += plan.routePreference === "highest_priority" ? 1000 : 450;
     if (distance !== null) score += plan.routePreference === "shortest_drive" ? Math.max(0, 900 - distance * 35) : Math.max(0, 250 - distance * 10);
     // Closest HPD finish dates first (plan item 24): late jobs, then due today, tomorrow... (none after 14 days).
     const finishDays = jobFinishDays(job, today);
     score += plan.routePreference === "shortest_drive" ? finishPlanBoost(finishDays) / 2 : finishPlanBoost(finishDays);
-    return { job, lat, lng, distance, score, urgent, appointment, due, finishDays };
+    return { job, lat, lng, distance, score, urgent, appointment, due, finishDays, stuckDays };
   };
 
-  const toPlanned = ({ job, lat, lng, distance, urgent, appointment, due, finishDays }: ReturnType<typeof scoreJob>): PlannedJob => ({
+  const toPlanned = ({ job, lat, lng, distance, urgent, appointment, due, finishDays, stuckDays }: ReturnType<typeof scoreJob>): PlannedJob => ({
       id: jobId(job),
       address: textValue(job, ["BuildingAddress", "Building Address", "Address", "address", "Location", "location"]),
       borough: jobBoroughName(job),
@@ -360,7 +373,7 @@ function rankJobs(plan: LocalPlan, origin: Point, source: JobRecord[]) {
       lat,
       lng,
       distance,
-      reason: needsRedoVisit(job) ? `Redo: ${rejectedFixMap[jobId(job)].todo[0]}` : due ? due.label : appointment ? "Appointment today" : finishPlanBoost(finishDays) > 0 && finishDays !== null ? finishStopLabel(finishDays) : urgent ? "Urgent or overdue" : distance !== null ? "Good travel fit" : "Active job",
+      reason: stuckDays !== null ? `⏳ Stuck ${stuckDays} days: get the After photos` : needsRedoVisit(job) ? `Redo: ${rejectedFixMap[jobId(job)].todo[0]}` : due ? due.label : appointment ? "Appointment today" : finishPlanBoost(finishDays) > 0 && finishDays !== null ? finishStopLabel(finishDays) : urgent ? "Urgent or overdue" : distance !== null ? "Good travel fit" : "Active job",
       description: textValue(job, ["ItbPage3Description", "ITBDescription", "JobDescription", "Job_Description", "description"]),
       contactName: cleanTenantContactName(textValue(job, ["ItbTenantName", "TenantName", "tenantName", "ContactName", "contactName"])),
       contactPhone: cleanTenantPhone(textValue(job, ["ItbTenantPhone", "TenantPhone", "tenantPhone", "Phone", "phone"])),
