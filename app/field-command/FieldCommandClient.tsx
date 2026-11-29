@@ -4469,7 +4469,7 @@ export default function FieldCommandClient() {
                 // ⏳ Stuck (plan, 28 Nov): Before photos 3+ days old and still no After: the red tag from Home replaces the orange one.
                 // 🏁 Done, not sent (plan, 28 Nov) comes first: the work is finished, only the paperwork is left.
                 + (doneDays !== null
-                  ? `<span class="fc-needs-after is-done-not-sent${fromWorker ? " is-second" : ""}" data-hpd-smoke="fc-done-not-sent" data-days="${doneDays}">🏁 done, not sent ${doneDays}d</span>`
+                  ? `<span class="fc-needs-after is-done-not-sent${fromWorker ? " is-second" : ""}" data-hpd-smoke="fc-done-not-sent" data-days="${doneDays}" role="button" aria-label="Send the paperwork">🏁 done, not sent ${doneDays}d · send ›</span>`
                   : (showLabel || lit) && stuckDays !== null
                   ? `<span class="fc-needs-after is-stuck${fromWorker ? " is-second" : ""}" data-hpd-smoke="fc-stuck" data-days="${stuckDays}">⏳ stuck ${stuckDays} days</span>`
                   : (showLabel || lit) && pinNeedsAfter(job as Record<string, unknown>, left?.days) ? `<span class="fc-needs-after${fromWorker ? " is-second" : ""}" data-hpd-smoke="fc-needs-after">🟠 needs After</span>` : "");
@@ -4483,7 +4483,14 @@ export default function FieldCommandClient() {
               const old = !lit && staleIdsRef.current.has(jobId(job)) ? " is-old" : "";
               const icon = L.divIcon({ className: (big ? "fc-label-marker" : "fc-dot-marker") + zoomClass + old + (lit ? ` ${lit.cls}` : ""), html, iconSize: big ? [36, 42] : [18, 18], iconAnchor: big ? [18, 40] : [9, 9] });
               const marker = L.marker(position, { icon, title: lit ? `${title} - ${lit.tag}` : title, zIndexOffset: lit ? 3000 : showLabel ? 1000 : 0 });
-              marker.on("click", () => {
+              marker.on("click", (e: { originalEvent?: Event }) => {
+                // 📨 Tap the 🏁 tag to send (plan, 29 Nov): the blue "done, not sent" tag opens the paperwork preview right away
+                // (nothing is sent without the preview); the rest of the pin still opens the job card.
+                const target = e.originalEvent?.target as HTMLElement | null;
+                if (doneDays !== null && target?.closest?.(".is-done-not-sent")) {
+                  window.location.assign(paperworkNextHref(jobId(job), value(job, ["WorkflowStatus", "workflowStatus", "FieldOutcome", "fieldOutcome"])));
+                  return;
+                }
                 if (!big || location.jobs.length > 1) map.setView([location.lat, location.lng], Math.max(17, map.getZoom()));
                 else pinTapRef.current = true;
                 setSelectedJob(job);

@@ -3,8 +3,9 @@
   "versions": [
     {
       "date": "Nov 29, 2026",
-      "title": "Stuck jobs in the 8 AM alert",
+      "title": "Stuck jobs in the 8 AM alert · Tap 🏁 to send",
       "items": [
+        "📨 Tap 🏁 to send: on the map, tap the blue \"🏁 done, not sent · send ›\" tag on a pin and that job's paperwork opens right away. You see the preview first, then send it to HPD (the rest of the pin still opens the job card).",
         "🌅 The 8 AM alert now also names jobs stuck 3+ days (Before photos, no After yet), even when they are not due soon: \"⏳ stuck, stop by today: ER… (5d)\", so they go on the day's route."
       ]
     },

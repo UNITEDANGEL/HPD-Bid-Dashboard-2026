@@ -1,6 +1,6 @@
 {
   "note": "Claude's next upgrade ideas, shown in the app (🤖 Claude > 💡 Ideas, or ask the chat \"give me ideas\"). 👍 Do it turns one into a request. Claude keeps this list fresh: take out what was built, add new ones. Plain words, no tenant data. \"plan\" = the next items of docs/MASTER_PLAN.md: the app asks the owner \"✅ Do all\" and sends them as one request (\"(plan) Do all, in order ...\"); when they are live, put the next plan items here with a new id.",
-  "updated": "2026-11-24",
+  "updated": "2026-11-29",
   "ideas": [
     {
       "id": "helper-call-tenant",
@@ -22,6 +22,13 @@
       "kind": "new",
       "title": "HPD emails in 20 seconds",
       "why": "When you open the app, the robot sums up new HPD emails out loud: who wrote, which job, what they want."
+    },
+    {
+      "id": "done-send-next",
+      "icon": "🏁",
+      "kind": "new",
+      "title": "Send finished jobs one after another",
+      "why": "After you send one job with the blue \"done, not sent\" tag, the app opens the next one, so all finished paperwork goes to HPD in one sitting."
     },
     {
       "id": "quick-price-voice",
@@ -607,12 +614,6 @@
     "id": "2026-11-29-a",
     "title": "Next on the plan: every finished job sent to HPD fast",
     "items": [
-      {
-        "id": "plan-done-tag-send",
-        "icon": "📨",
-        "title": "Tap the 🏁 tag to send",
-        "why": "Tapping a job with the blue \"done, not sent\" tag on the map opens its paperwork preview right away, so it goes to HPD in two taps."
-      },
       {
         "id": "plan-stuck-ask-after",
         "icon": "📸",
