@@ -38,7 +38,7 @@ import { overnightLine } from "../../lib/overnight";
 import { lastHpdContact, prettyPhone } from "../../lib/hpd-contact";
 import { nextStop, nextStopLine, workInWords } from "../../lib/next-stop";
 import { followUpText, isRouteTime, photoGapLine, quietTenants, tomorrowRouteLine } from "../../lib/quiet-follow";
-import { isMondaySweepTime, mondaySweepLine, paperworkLeft as sweepLeft } from "../../lib/monday-sweep";
+import { doneNotSent, isMondaySweepTime, mondaySweepLine, paperworkLeft as sweepLeft } from "../../lib/monday-sweep";
 import { itbPdfUrl } from "../../lib/private-data";
 import { buildPriorities, dueText, type PriorityItem } from "../../lib/priorities";
 import { listCorrections, removeCorrection, type SavedCorrection, updateCorrection } from "../../lib/correction-store";
@@ -4454,6 +4454,8 @@ export default function FieldCommandClient() {
                 : "";
               const fromWorker = workerNew(job as Record<string, unknown>) && Boolean(showLabel || lit);
               const stuckDays = pinStuckDays(job as Record<string, unknown>, left?.days);
+              // 🏁 Done, not sent (plan, 28 Nov): work done / After photos saved 2+ days ago and the paperwork still not sent to HPD.
+              const doneDays = (showLabel || lit) ? doneNotSent({ awards: [job as Record<string, unknown>], sent: followRef.current?.sent, closed: followRef.current?.hpd, today: nyToday(), now: Date.now() })[0]?.days ?? null : null;
               const html = (showLabel || lit
                 ? jobPinHtml(job, meta, priority, visit.count, showLabel)
                 : `<span class="fc-job-dot" style="--pin-color:${meta.color}"></span>`)
@@ -4465,7 +4467,10 @@ export default function FieldCommandClient() {
                 + (fromWorker ? `<span class="fc-worker-new" data-hpd-smoke="fc-worker-new">📸 new from worker</span>` : "")
                 // 🟠 Needs After (plan item 45): Before photos but no After on a job due this week or late.
                 // ⏳ Stuck (plan, 28 Nov): Before photos 3+ days old and still no After: the red tag from Home replaces the orange one.
-                + ((showLabel || lit) && stuckDays !== null
+                // 🏁 Done, not sent (plan, 28 Nov) comes first: the work is finished, only the paperwork is left.
+                + (doneDays !== null
+                  ? `<span class="fc-needs-after is-done-not-sent${fromWorker ? " is-second" : ""}" data-hpd-smoke="fc-done-not-sent" data-days="${doneDays}">🏁 done, not sent ${doneDays}d</span>`
+                  : (showLabel || lit) && stuckDays !== null
                   ? `<span class="fc-needs-after is-stuck${fromWorker ? " is-second" : ""}" data-hpd-smoke="fc-stuck" data-days="${stuckDays}">⏳ stuck ${stuckDays} days</span>`
                   : (showLabel || lit) && pinNeedsAfter(job as Record<string, unknown>, left?.days) ? `<span class="fc-needs-after${fromWorker ? " is-second" : ""}" data-hpd-smoke="fc-needs-after">🟠 needs After</span>` : "");
               if (map.getZoom() >= 17 && location.jobs.length > 1) {

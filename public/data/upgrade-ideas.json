@@ -604,15 +604,9 @@
     }
   ],
   "plan": {
-    "id": "2026-11-28-a",
+    "id": "2026-11-28-b",
     "title": "Next on the plan: every finished job sent to HPD fast",
     "items": [
-      {
-        "id": "plan-done-not-sent-map",
-        "icon": "🏁",
-        "title": "Done, not sent: on the map",
-        "why": "A tag on the map pin when a job's work is done 2+ days ago but the paperwork isn't sent to HPD, so it's not forgotten."
-      },
       {
         "id": "plan-stuck-first-route",
         "icon": "🗺",
@@ -624,6 +618,12 @@
         "icon": "🌅",
         "title": "Stuck jobs in the 8 AM alert",
         "why": "The morning alert also names jobs stuck 3+ days (Before photos, no After), even when they are not due yet, so they go on the day's route."
+      },
+      {
+        "id": "plan-done-tag-send",
+        "icon": "📨",
+        "title": "Tap the 🏁 tag to send",
+        "why": "Tapping a job with the blue \"done, not sent\" tag on the map opens its paperwork preview right away, so it goes to HPD in two taps."
       }
     ]
   }
