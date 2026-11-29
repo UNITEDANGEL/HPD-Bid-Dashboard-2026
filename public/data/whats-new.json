@@ -2,6 +2,13 @@
   "note": "Plain-words list of changes, newest first. Add an entry with every change (shown in the app: tap the version at the bottom of the map).",
   "versions": [
     {
+      "date": "Nov 29, 2026",
+      "title": "Stuck jobs in the 8 AM alert",
+      "items": [
+        "🌅 The 8 AM alert now also names jobs stuck 3+ days (Before photos, no After yet), even when they are not due soon: \"⏳ stuck, stop by today: ER… (5d)\", so they go on the day's route."
+      ]
+    },
+    {
       "date": "Nov 28, 2026",
       "title": "Stuck jobs on the map and in the 6 PM alert",
       "items": [

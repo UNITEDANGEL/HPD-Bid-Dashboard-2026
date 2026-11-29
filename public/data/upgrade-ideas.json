@@ -604,15 +604,9 @@
     }
   ],
   "plan": {
-    "id": "2026-11-28-c",
+    "id": "2026-11-29-a",
     "title": "Next on the plan: every finished job sent to HPD fast",
     "items": [
-      {
-        "id": "plan-stuck-morning",
-        "icon": "🌅",
-        "title": "Stuck jobs in the 8 AM alert",
-        "why": "The morning alert also names jobs stuck 3+ days (Before photos, no After), even when they are not due yet, so they go on the day's route."
-      },
       {
         "id": "plan-done-tag-send",
         "icon": "📨",
@@ -624,6 +618,12 @@
         "icon": "📸",
         "title": "Ask for After from Plan my day",
         "why": "A stuck stop in Plan my day gets the \"Ask the worker for the After photo\" button, so you can ask before you drive there."
+      },
+      {
+        "id": "plan-done-morning",
+        "icon": "🏁",
+        "title": "Work done, not sent in the 8 AM alert",
+        "why": "The morning alert also names jobs whose work is done 2+ days ago but the paperwork isn't sent to HPD, so they are sent first thing."
       }
     ]
   }

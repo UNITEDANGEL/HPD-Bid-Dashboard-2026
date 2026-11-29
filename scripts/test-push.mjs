@@ -627,3 +627,27 @@ console.log("PASS phone alert finder: a different alert per kind: 💰 award (ch
   assert.doesNotMatch(quiet.body, /stuck/, "none stuck: no line");
   console.log(`PASS wrap-up names stuck jobs: "${w.body}"`);
 }
+// ⏳ Stuck jobs in the 8 AM alert (plan item 55): Before photos 3+ days old, no After yet, even when not due soon; longest first.
+{
+  const awards = [
+    { OMO: "ER09820", AwardDate: "11/05/26", WorkCompletionDate: "12/20/26" }, // Before 11/18, no After, not due soon: stuck 5d
+    { OMO: "ER09821", AwardDate: "11/05/26", WorkCompletionDate: "12/10/26" }, // worker Before 11/15, no After: stuck 8d
+    { OMO: "ER09822", AwardDate: "11/05/26", WorkCompletionDate: "12/20/26" }, // Before 11/22: too new
+    { OMO: "ER09823", AwardDate: "11/05/26", WorkCompletionDate: "12/20/26" }, // After saved: left out
+    { OMO: "ER09824", AwardDate: "11/05/26", WorkCompletionDate: "12/20/26" }, // sent to HPD: left out
+  ];
+  const records = {
+    ER09820: { BeforePhotoCount: 2, BeforePhotoAt: "2026-11-18T15:00:00Z" },
+    ER09821: { BeforePhotoCount: 3, WorkerNewAt: "2026-11-15T15:00:00Z" },
+    ER09822: { BeforePhotoCount: 1, BeforePhotoAt: "2026-11-22T15:00:00Z" },
+    ER09823: { BeforePhotoCount: 2, AfterPhotoCount: 2, BeforePhotoAt: "2026-11-15T15:00:00Z" },
+    ER09824: { BeforePhotoCount: 2, BeforePhotoAt: "2026-11-15T15:00:00Z" },
+  };
+  const now = Date.parse("2026-11-23T13:30:00Z"); // Mon 8:30 AM NY
+  const b = await morningBriefing({ conversations: { threads: [] }, bids: [], sent: { ER09824: { sentAt: "2026-11-21" } }, requests: {}, records, now, loadLib, awards, closed: {} });
+  assert.match(b.body, /⏳ stuck, stop by today: ER09821 \(7d\), ER09820 \(4d\)/, b.body);
+  assert.doesNotMatch(b.body.split("⏳")[1] || "", /ER0982[234]/, "too new, has After or sent: left out");
+  const quiet = await morningBriefing({ conversations: { threads: [] }, bids: [], sent: { ER09820: { sentAt: "x" }, ER09821: { sentAt: "x" }, ER09824: { sentAt: "x" } }, requests: {}, records, now, loadLib, awards, closed: {} });
+  assert.doesNotMatch(quiet.body, /stuck/, "none stuck: no line");
+  console.log(`PASS morning briefing names stuck jobs: "${b.body}"`);
+}
