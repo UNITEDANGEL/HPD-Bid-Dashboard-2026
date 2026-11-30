@@ -155,7 +155,7 @@ import { sayOmo } from "../../lib/alert-summary";
 import { addToLog, readLog, unreadCount } from "../../lib/notify-log";
 import { ALERT_KINDS, emailKind, emailTitle, kindOf, type AlertKind } from "../../lib/alert-kinds";
 import { milesLabel, nextJob } from "../../lib/next-job";
-import { awardCountdown, finishByText, pinNeedsAfter, pinStuckDays } from "../../lib/award-countdown";
+import { afterAskText, awardCountdown, finishByText, pinNeedsAfter, pinStuckDays } from "../../lib/award-countdown";
 import { workerNew } from "../../lib/worker-new";
 import { isTestJob, isTestModeJob, setTestJobLocation, setTestModeJob, testJobLocation, testJobPlace, TEST_JOB_ID, withTestJob } from "../../lib/test-job";
 
@@ -4471,7 +4471,7 @@ export default function FieldCommandClient() {
                 + (doneDays !== null
                   ? `<span class="fc-needs-after is-done-not-sent${fromWorker ? " is-second" : ""}" data-hpd-smoke="fc-done-not-sent" data-days="${doneDays}" role="button" aria-label="Send the paperwork">🏁 done, not sent ${doneDays}d · send ›</span>`
                   : (showLabel || lit) && stuckDays !== null
-                  ? `<span class="fc-needs-after is-stuck${fromWorker ? " is-second" : ""}" data-hpd-smoke="fc-stuck" data-days="${stuckDays}">⏳ stuck ${stuckDays} days</span>`
+                  ? `<span class="fc-needs-after is-stuck${fromWorker ? " is-second" : ""}" data-hpd-smoke="fc-stuck" data-days="${stuckDays}" role="button" aria-label="Ask the worker for the After photos">⏳ stuck ${stuckDays} days · ask ›</span>`
                   : (showLabel || lit) && pinNeedsAfter(job as Record<string, unknown>, left?.days) ? `<span class="fc-needs-after${fromWorker ? " is-second" : ""}" data-hpd-smoke="fc-needs-after">🟠 needs After</span>` : "");
               if (map.getZoom() >= 17 && location.jobs.length > 1) {
                 L.polyline([[location.lat, location.lng], position], { color: meta.color, weight: 1, opacity: 0.7, interactive: false }).addTo(layerGroupRef.current);
@@ -4489,6 +4489,27 @@ export default function FieldCommandClient() {
                 const target = e.originalEvent?.target as HTMLElement | null;
                 if (doneDays !== null && target?.closest?.(".is-done-not-sent")) {
                   window.location.assign(paperworkNextHref(jobId(job), value(job, ["WorkflowStatus", "workflowStatus", "FieldOutcome", "fieldOutcome"])));
+                  return;
+                }
+                // 📷 Ask for After from the red stuck tag (plan item 59, 30 Nov): the red "⏳ stuck" tag opens the share sheet with
+                // the note to the worker (job number, address, finish date; no tenant names or phones), copied if the phone can't share.
+                if (stuckDays !== null && target?.closest?.(".is-stuck")) {
+                  const omo = jobId(job);
+                  const text = afterAskText(left || { omo, due: "", days: 0, given: null }, value(job, ["BuildingAddress", "Address", "address", "Location", "location"]), nyToday());
+                  const say = (msg: string) => {
+                    const el = document.createElement("div");
+                    el.setAttribute("data-hpd-smoke", "fc-stuck-ask-note");
+                    el.textContent = msg;
+                    el.style.cssText = "position:fixed;left:16px;right:16px;bottom:96px;z-index:4000;padding:14px 16px;border-radius:14px;background:#991b1b;color:#fff;font-size:18px;font-weight:800;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.35)";
+                    document.body.appendChild(el);
+                    window.setTimeout(() => el.remove(), 4000);
+                  };
+                  (async () => {
+                    try {
+                      if (navigator.share) { await navigator.share({ title: `After photos for ${omo}`, text }); say(`Asked for ${omo}'s After photos ✓`); return; }
+                      await navigator.clipboard.writeText(text); say(`Copied ✓ Paste it in a text to your worker (${omo}).`);
+                    } catch (err) { if ((err as Error)?.name !== "AbortError") say("Couldn't share. Try again."); }
+                  })();
                   return;
                 }
                 if (!big || location.jobs.length > 1) map.setView([location.lat, location.lng], Math.max(17, map.getZoom()));

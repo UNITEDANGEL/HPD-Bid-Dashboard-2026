@@ -64,10 +64,16 @@ try {
   await page.locator('[data-hpd-smoke="fc-chatbar-input"]').fill("give me a tour");
   await page.locator('[data-hpd-smoke="fc-chatbar-send"]').click();
   await page.waitForFunction(() => /^🎬 New 1 of \d: /.test(document.querySelector('[data-hpd-smoke="fc-agent-reply"]')?.textContent || ""), null, { timeout: 15000 });
+  // The tour reads the newest What's new entry; a new day's first entry can have just one line (then Done ends the tour).
+  const tourCount = Number((await page.locator('[data-hpd-smoke="fc-agent-reply"]').textContent()).match(/^🎬 New 1 of (\d)/)[1]);
   await offer("^▶ Done$").click();
-  await page.waitForFunction(() => /^🎬 New 2 of /.test(document.querySelector('[data-hpd-smoke="fc-agent-reply"]')?.textContent || ""), null, { timeout: 15000 });
-  await offer("^▶ Stop$").click();
-  await page.waitForFunction(() => /OK, stopped/.test(document.querySelector('[data-hpd-smoke="fc-agent-reply"]')?.textContent || ""), null, { timeout: 15000 });
+  if (tourCount >= 2) {
+    await page.waitForFunction(() => /^🎬 New 2 of /.test(document.querySelector('[data-hpd-smoke="fc-agent-reply"]')?.textContent || ""), null, { timeout: 15000 });
+    await offer("^▶ Stop$").click();
+    await page.waitForFunction(() => /OK, stopped/.test(document.querySelector('[data-hpd-smoke="fc-agent-reply"]')?.textContent || ""), null, { timeout: 15000 });
+  } else {
+    await page.waitForFunction(() => /That's the tour/.test(document.querySelector('[data-hpd-smoke="fc-agent-reply"]')?.textContent || ""), null, { timeout: 15000 });
+  }
   await page.locator('[data-hpd-smoke="fc-agent-close"]').click().catch(() => {});
 
   // 📅 The week ahead: 7 days in the chat.

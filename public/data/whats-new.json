@@ -3,8 +3,9 @@
   "versions": [
     {
       "date": "Nov 30, 2026",
-      "title": "Your worker: rooms, 👍, clock in, one link for all jobs",
+      "title": "Ask for After from the stuck tag · Your worker: rooms, 👍, clock in, one link for all jobs",
       "items": [
+        "📷 On the map, the red \"⏳ stuck N days · ask ›\" tag is now a button: tap it and your phone's share sheet opens with the note to your worker (job number, address, finish date; no tenant names or phones), so you can ask for the After photos right from the map. If the phone can't share, the note is copied.",
         "✅ Your worker's job link lists every room from HPD's description with ✓ Before and ✓ After as the photos reach you, so nothing is missed. Tapping a room picks it.",
         "👍 In 👁 See, tap \"👍 Good photo\" on your worker's photo: your worker sees \"👍 Boss OK\" on it.",
         "🌑 A dark or blurry photo now shows on your worker's phone with the reason: 📷 Retake, or Send anyway (for a basement that really is dark).",

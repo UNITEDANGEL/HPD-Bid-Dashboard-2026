@@ -1,5 +1,6 @@
 // ⏳ Stuck jobs on the map (plan, 28 Nov): an awarded job whose Before photos reached the job 5 days ago with no After
 // shows the red "⏳ stuck 5 days" tag on its map pin (instead of the orange "needs After"); a job with its After shows none. iPhone size.
+// 📷 Ask for After from the red stuck tag (30 Nov): tapping the tag opens the share sheet with the note to the worker (job number, finish date).
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 
@@ -18,6 +19,7 @@ try {
   await c.route("**/data/sent_paperwork.json*", (r) => r.fulfill({ json: { jobs: {} } }));
   await c.route("**/data/hpd_job_status.json*", (r) => r.fulfill({ json: { jobs: {} } }));
   await c.route(/hpd-status-worker\.[^/]+\.workers\.dev/, (r) => r.fulfill({ json: { ok: true, overrides, accepted: [] } }));
+  await c.addInitScript(() => { window.__shared = []; navigator.share = async (d) => { window.__shared.push(d); }; });
   const page = await c.newPage();
   page.setDefaultTimeout(60000);
   const errors = [];
@@ -27,10 +29,17 @@ try {
   await page.waitForFunction(() => document.querySelectorAll(".leaflet-marker-icon, .fc-pin").length > 3, null, { timeout: 120000 });
   await page.waitForFunction(() => document.querySelectorAll('[data-hpd-smoke="fc-stuck"]').length > 0, null, { timeout: 30000 });
   const tags = await page.locator('[data-hpd-smoke="fc-stuck"], [data-hpd-smoke="fc-needs-after"]').evaluateAll((els) => els.map((e) => ({ smoke: e.getAttribute("data-hpd-smoke"), text: e.textContent, title: e.closest(".leaflet-marker-icon")?.getAttribute("title") || "" })));
-  assert.ok(tags.some((t) => t.title.startsWith(stuck) && t.smoke === "fc-stuck" && t.text === "⏳ stuck 5 days"), `stuck job has the red tag: ${JSON.stringify(tags)}`);
+  assert.ok(tags.some((t) => t.title.startsWith(stuck) && t.smoke === "fc-stuck" && t.text === "⏳ stuck 5 days · ask ›"), `stuck job has the red tag: ${JSON.stringify(tags)}`);
   assert.ok(!tags.some((t) => t.title.startsWith(stuck) && t.smoke === "fc-needs-after"), `stuck job doesn't also show the orange tag: ${JSON.stringify(tags)}`);
   await page.waitForFunction(() => [...document.querySelectorAll('[data-hpd-smoke="fc-stuck"]')].some((e) => getComputedStyle(e).backgroundColor === "rgb(153, 27, 27)"), null, { timeout: 15000 }); // red like Home
   assert.ok(!tags.some((t) => t.title.startsWith(done)), `job with its After has none: ${JSON.stringify(tags)}`);
+  // 📷 Tapping the red tag opens the share sheet with the note to the worker (the pin's job card doesn't open).
+  await page.waitForFunction((omo) => [...document.querySelectorAll(`.leaflet-marker-icon[title^="${omo}"] [data-hpd-smoke="fc-stuck"]`)].some((e) => e.getBoundingClientRect().height >= 20), stuck, { timeout: 30000 });
+  await page.locator('.leaflet-marker-icon[title^="' + stuck + '"] [data-hpd-smoke="fc-stuck"]').first().click();
+  await page.waitForFunction(() => window.__shared.length > 0, null, { timeout: 15000 });
+  const shared = await page.evaluate(() => window.__shared[0]);
+  assert.ok(shared.text.startsWith(`Job ${stuck}`) && /Finish by/.test(shared.text) && /After photos/.test(shared.text), `note to the worker: ${JSON.stringify(shared)}`);
+  await page.locator('[data-hpd-smoke="fc-stuck-ask-note"]').filter({ hasText: `Asked for ${stuck}'s After photos ✓` }).waitFor({ timeout: 10000 });
   assert.deepEqual(errors, []);
   console.log(`map stuck browser test passed (${stuck} tagged, ${done} none)`);
 } finally {

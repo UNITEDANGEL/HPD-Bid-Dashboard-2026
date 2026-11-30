@@ -2909,7 +2909,8 @@ button.fc-version-tag { pointer-events: auto; min-height: 24px; padding: 3px 9px
 .fc-worker-new { position: absolute; left: 26px; top: 12px; padding: 0 6px; border-radius: 8px; background: #7c3aed; color: #fff; border: 2px solid #fff; font: 900 11px/15px system-ui; white-space: nowrap; pointer-events: none; box-shadow: 0 1px 3px rgba(0,0,0,.35); }
 .fc-needs-after { position: absolute; left: 26px; top: 12px; padding: 0 6px; border-radius: 8px; background: #c2410c; color: #fff; border: 2px solid #fff; font: 900 11px/15px system-ui; white-space: nowrap; pointer-events: none; box-shadow: 0 1px 3px rgba(0,0,0,.35); }
 .fc-needs-after.is-second { top: 30px; }
-.fc-needs-after.is-stuck { background: #991b1b; }
+.fc-needs-after.is-stuck { background: #991b1b; pointer-events: auto; cursor: pointer; padding: 3px 8px; font-size: 13px; top: 8px; }
+.fc-needs-after.is-stuck.is-second { top: 30px; }
 .fc-needs-after.is-done-not-sent { background: #1d4ed8; pointer-events: auto; cursor: pointer; padding: 3px 8px; font-size: 13px; top: 8px; }
 .fc-needs-after.is-done-not-sent.is-second { top: 30px; }
 .is-glow-rejected .fc-glow-tag { border-color: #22c55e; }

@@ -615,12 +615,6 @@
     "title": "Next on the plan: every finished job sent to HPD fast",
     "items": [
       {
-        "id": "plan-stuck-tag-ask",
-        "icon": "📷",
-        "title": "Ask for After from the red stuck tag",
-        "why": "Tap the red \"⏳ stuck\" tag on a map pin and the note to your worker (job number, address, finish date) opens in the share sheet, like the 🏁 tag opens the paperwork."
-      },
-      {
         "id": "plan-after-in-alert",
         "icon": "📸",
         "title": "After photos in: send it",
