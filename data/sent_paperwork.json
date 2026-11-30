@@ -1,5 +1,5 @@
 {
-"generatedAt": "2026-11-30T17:18:21.251245+00:00",
+"generatedAt": "2026-11-30T17:29:07.005331+00:00",
 "since": "2026/11/16",
 "jobs": {
 "EN04541": [
@@ -21589,6 +21589,23 @@
 "subject": "SIGNED - ER01932 - No Access - 3885 BROADWAY, 10032"
 }
 ],
+"ER01935": [
+{
+"date": "2026-11-30",
+"to": "\"Lewis, Joy-Ann (HPD)\" <LewisJ@hpd.nyc.gov>",
+"file": "SIGNED - ER01935 - Refused Access.pdf",
+"outcome": "refused_access",
+"subject": "Fwd: SIGNED - ER01935 - Refused Access - 12 WEST 129 STREET, 10027",
+"via": "hpd-staff"
+},
+{
+"date": "2026-11-30",
+"to": "uac525@gmail.com",
+"file": "SIGNED - ER01935 - Refused Access.pdf",
+"outcome": "refused_access",
+"subject": "SIGNED - ER01935 - Refused Access - 12 WEST 129 STREET, 10027"
+}
+],
 "ER01987": [
 {
 "date": "2026-10-23",
@@ -21624,6 +21641,46 @@
 "outcome": "",
 "subject": "OMO No: ER02048 Issuer: ANTHONY DANTUONO Boro: Manhattan Bldg Address: 105, WEST 120 STREET",
 "via": "hpd-staff"
+},
+{
+"date": "2026-11-30",
+"to": "\"Lewis, Joy-Ann (HPD)\" <LewisJ@hpd.nyc.gov>",
+"file": "SIGNED - ER02048 - Work Completed.pdf",
+"outcome": "work_completed",
+"subject": "Fwd: SIGNED - ER02048 - Work Completed - 105 WEST 120 STREET, 10027",
+"via": "hpd-staff"
+},
+{
+"date": "2026-11-30",
+"to": "uac525@gmail.com",
+"file": "SIGNED - ER02048 - Work Completed.pdf",
+"outcome": "work_completed",
+"subject": "SIGNED - ER02048 - Work Completed - 105 WEST 120 STREET, 10027"
+},
+{
+"date": "2026-11-30",
+"to": "\"Lewis, Joy-Ann (HPD)\" <LewisJ@hpd.nyc.gov>",
+"file": "PHOTO-2026-09-11-13-08-53.jpg",
+"outcome": "",
+"subject": "Fwd: OMO No: ER02048 Issuer: ANTHONY DANTUONO Boro: Manhattan Bldg Address: 105, WEST 120 STREET",
+"via": "hpd-staff"
+}
+],
+"ER02160": [
+{
+"date": "2026-11-30",
+"to": "\"Lewis, Joy-Ann (HPD)\" <LewisJ@hpd.nyc.gov>",
+"file": "SIGNED - ER02160 - No Access.pdf",
+"outcome": "no_access",
+"subject": "Fwd: SIGNED - ER02160 - No Access - 1829 ADAM C POWELL BOULEVARD, 10026",
+"via": "hpd-staff"
+},
+{
+"date": "2026-11-30",
+"to": "uac525@gmail.com",
+"file": "SIGNED - ER02160 - No Access.pdf",
+"outcome": "no_access",
+"subject": "SIGNED - ER02160 - No Access - 1829 ADAM C POWELL BOULEVARD, 10026"
 }
 ],
 "ER02178": [
