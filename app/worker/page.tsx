@@ -3,7 +3,7 @@
 import { WORKER_OUTCOMES, workerOutcomeText, type WorkerOutcomeKey } from "../../lib/worker-outcome";
 import { useEffect, useRef, useState } from "react";
 import "../ios-app.css";
-import { readWorkerHash, readWorkerList, workerHashCut, workerJobHash, type WorkerJob, type WorkerListJob } from "../../lib/worker-link";
+import { addToWorkerList, readWorkerHash, readWorkerList, workerHashCut, workerJobHash, type WorkerJob, type WorkerListJob } from "../../lib/worker-link";
 import { workFull, workRooms, workWhere } from "../../lib/crew-share";
 import { jobSummary, lineText } from "../../lib/job-summary";
 import { judgePhoto } from "../../lib/worker-photo-quality";
@@ -61,8 +61,21 @@ export default function WorkerPage() {
   const [listHash, setListHash] = useState("");
 
   useEffect(() => {
-    const all = readWorkerList(window.location.hash);
-    try { if (all) localStorage.setItem("hpd-worker-list", window.location.hash); setListHash(all ? "" : localStorage.getItem("hpd-worker-list") || ""); } catch { /* private mode */ }
+    // 30 Nov (owner: "once the Worker clicks on the link, the job should be automatically added to the list"): every job
+    // link opened here joins this phone's job list (and a list link adds its jobs to it), so "‹ All my jobs" has them all.
+    let stored = "";
+    try { stored = localStorage.getItem("hpd-worker-list") || ""; } catch { /* private mode */ }
+    const incoming = readWorkerList(window.location.hash);
+    const one = incoming ? null : readWorkerHash(window.location.hash);
+    const merged = addToWorkerList(stored, incoming || (one?.pass ? [{ id: one.id, pass: one.pass, apt: one.apt }] : []));
+    try {
+      if (merged) localStorage.setItem("hpd-worker-list", merged);
+      // The job's own link (with the tenant and the super) is kept, so opening it from the list shows them too.
+      const linkKey = one ? `hpd-worker-link-${one.id}` : "";
+      if (one?.pass && window.location.hash.length >= (localStorage.getItem(linkKey) || "").length) localStorage.setItem(linkKey, window.location.hash);
+    } catch { /* private mode */ }
+    const all = incoming ? readWorkerList(merged) || incoming : null;
+    setListHash(all ? "" : merged);
     if (all) {
       setList(all);
       setReady(true);
@@ -219,6 +232,7 @@ export default function WorkerPage() {
   function save(d: Record<string, boolean>, f: boolean) { setDone(d); setFinished(f); if (job) { try { localStorage.setItem(key(job.id), JSON.stringify({ done: d, finished: f, sent: sentCount, spot })); } catch { /* private mode */ } } }
 
   // Opening a job from the list (or going back) only changes the # part: start the page fresh for it.
+  const savedLink = (id: string) => { try { const h = localStorage.getItem(`hpd-worker-link-${id}`) || ""; return /^#o=/.test(h) ? h : ""; } catch { return ""; } };
   const go = (e: React.MouseEvent<HTMLAnchorElement>) => { e.preventDefault(); window.location.hash = new URL(e.currentTarget.href).hash; window.location.reload(); };
   if (!ready) return <main className="ios-app" />;
   if (list) return (
@@ -233,7 +247,7 @@ export default function WorkerPage() {
           try { st = JSON.parse(localStorage.getItem(key(x.id)) || "{}"); } catch { /* private mode */ }
           const b = Number(st.sent?.before) || 0, a = Number(st.sent?.after) || 0;
           return (
-            <a key={x.id} href={`/worker/${workerJobHash(x)}`} onClick={go} data-hpd-smoke="worker-list-job" data-job={x.id} style={{ display: "block", margin: "10px 0", padding: 14, borderRadius: 16, border: `3px solid ${st.finished ? "#30a14e" : "#0a84ff"}`, color: "inherit", textDecoration: "none" }}>
+            <a key={x.id} href={`/worker/${savedLink(x.id) || workerJobHash(x)}`} onClick={go} data-hpd-smoke="worker-list-job" data-job={x.id} style={{ display: "block", margin: "10px 0", padding: 14, borderRadius: 16, border: `3px solid ${st.finished ? "#30a14e" : "#0a84ff"}`, color: "inherit", textDecoration: "none" }}>
               <b style={{ fontSize: 22 }}>{st.finished ? "✅ " : ""}{x.id}</b>
               <span style={{ display: "block" }}>📍 {r?.address || "…"}{x.apt ? `, apt ${x.apt}` : ""}</span>
               {r?.where ? <span style={{ display: "block", fontSize: 17 }}>🚪 {r.where}</span> : null}

@@ -205,6 +205,16 @@ try {
   await page.locator('[data-hpd-smoke="worker-list-job"][data-job="ER09354"]').click();
   await page.locator('[data-hpd-smoke="worker-rooms"]').waitFor({ timeout: 30000 });
   assert.deepEqual(await page.locator('[data-hpd-smoke="worker-room"]').evaluateAll((els) => els.map((e) => e.dataset.room)), ["Building entrance door", "Public hall"]);
+  // 30 Nov (owner: "once the Worker clicks on the link, the job should be automatically added to the list"): a new job's
+  // own link joins the worker's list by itself, and the list opens it with its tenant (the job's own link is kept).
+  await page.goto(`${baseUrl}/worker/#o=EQ15240&k=1a2.ABCDEFGHIJKLMNOPQRSTUV&t=Ana&p=7185550100`, { waitUntil: "load" });
+  await page.reload({ waitUntil: "load" });
+  await page.locator('[data-hpd-smoke="worker-job"]').waitFor({ timeout: 30000 });
+  await page.locator('[data-hpd-smoke="worker-clock-in"]').waitFor({ timeout: 10000 });
+  await page.locator('[data-hpd-smoke="worker-back-list"]').click();
+  await page.locator('[data-hpd-smoke="worker-list"]').waitFor({ timeout: 30000 });
+  assert.deepEqual(await page.locator('[data-hpd-smoke="worker-list-job"]').evaluateAll((els) => els.map((e) => e.dataset.job)), ["EQ15239", "EQ15489", "ER09354", "EQ15240"]);
+  assert.match(await page.locator('[data-hpd-smoke="worker-list-job"][data-job="EQ15240"]').getAttribute("href"), /#o=EQ15240&k=.*&t=Ana/);
   assert.deepEqual(errors, []);
   console.log("PASS worker view: job, navigate, call, BEFORE / AFTER photos and videos (labeled; straight to the job card with the pass, WhatsApp without), done; nothing about bids or money; job stays in the link");
 } finally { await browser.close(); }

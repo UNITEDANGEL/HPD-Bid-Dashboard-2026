@@ -6090,19 +6090,18 @@ ${link}`;
     if (nav.share) { try { await nav.share({ title: "Your HPD jobs", text }); setCrewMsg(`Sent: one link with ${jobsIn.length} jobs.`); } catch { setCrewMsg(""); } }
     else { try { await navigator.clipboard.writeText(text); setCrewMsg(`Copied: one link with ${jobsIn.length} jobs. Paste it in a text to your worker.`); } catch { setCrewMsg(text); } }
   }
-  const [workerPdf, setWorkerPdf] = useState<{ key: string; file: File } | null>(null);
   const [passTick, setPassTick] = useState(0);
+  // 30 Nov (owner: "one link for one job", not two taps): the worker's pass is fetched as soon as the job card opens, so
+  // 👷 Send to a worker opens the share sheet with the one link on the first tap (once per job per session).
+  const passAskedRef = useRef(new Set<string>());
   useEffect(() => {
-    if (!selectedJob || !hpdPages || hpdPages.id !== jobId(selectedJob) || !("files" in hpdPages)) return;
+    if (!selectedJob) return;
     const id = jobId(selectedJob);
-    // HPD's pages as one PDF (the message goes as the share's text, next to it).
-    const key = `${id}|pages|${hpdPages.files.length}`;
-    if (workerPdf?.key === key) return;
-    let gone = false;
-    void workerPacket(id, hpdPages.files, "", "").then((file) => { if (!gone) setWorkerPdf({ key, file }); }).catch(() => { /* the share falls back to the message */ });
-    return () => { gone = true; };
+    if (!id || isTestJob(id) || workerPassRef.current[id] || passAskedRef.current.has(id)) return;
+    passAskedRef.current.add(id);
+    void workerPass(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedJobId, hpdPages]);
+  }, [selectedJobId]);
   // 📸 New worker photos (plan item 43): the job card brought the worker's files in, so the "new from worker" tag goes away
   // on every phone (one small write, only when the tag was on).
   const workerSeenRef = useRef(new Map<string, string>()); // the 2-minute re-check may hold an older copy of the job: one write per batch
@@ -9509,6 +9508,16 @@ ${link}`;
                         <div ref={appointmentRef}>
                           {appointmentOpen && !savedOutcome ? <AppointmentEditor key={id} job={selectedJob} jobs={jobs.map(row => ({ ...row, id: jobId(row) }))} id={id} address={jobAddress(selectedJob)} contact={tenant.name} phone={tenant.phone} note={draft.note} save={a => saveAppointment(selectedJob, a)} /> : null}
                         </div>
+                        {/* 30 Nov (owner: "No access / Refused access even though we started the job, I need to be able to do
+                            those options"): after the before photos, the job can still end as No access, Refused or Done by others. */}
+                        {workStarted && !savedOutcome && current > 2 ? (
+                          <div className="jc-step-choices" data-hpd-smoke="jc-started-no-work">
+                            {noWorkOutcomes.map((key) => (
+                              <button key={key} type="button" className={draft.outcome === key ? "is-picked" : ""} data-hpd-smoke={`jc-started-${key.toLowerCase()}`} onClick={() => setOutcomeDrafts((prev) => ({ ...prev, [id]: { note: prev[id]?.note || "", outcome: prev[id]?.outcome === key ? "" : key } }))}>{OUTCOME_ICONS[key]} {FIELD_OUTCOMES[key]}</button>
+                            ))}
+                          </div>
+                        ) : null}
+                        {workStarted && !savedOutcome && current > 2 ? outcomeForm(noWorkOutcomes) : null}
                         {workStarted && !savedOutcome && current > 2 ? <button type="button" className="jc-step-more" data-hpd-smoke="jc-step-more-before" disabled={Boolean(mediaBusy)} onClick={() => requestMediaUpload("before", true)}>+ More before photos / video</button> : null}
                         {current > 2 ? stepMedia("before") : null}
                       </div>
@@ -9820,19 +9829,19 @@ ${link}`;
                       // 25 Nov (owner: "send the details like before with the navigation link and everything, but just send the pdf
                       // separate; the before / after pictures go back to the job card, not WhatsApp, labeled"): never a link without
                       // the job's upload pass (without it the worker's photos can't reach the job card).
+                      // 30 Nov (owner: "there should be just one link ... one link for one job"): ONE tap, ONE link. The pass is
+                      // fetched when the job card opens, so the share sheet opens on the first tap; the link opens the job
+                      // (navigate, the work, HPD's description, clock in, photos) and adds it to the worker's list by itself.
                       if (!workerPassRef.current[id]) {
-                        setCrewMsg("Getting the upload pass for your worker's photos…");
+                        setCrewMsg("Getting your worker's link…");
                         const got = await workerPass(id);
-                        setCrewMsg(got ? "✓ Ready: tap 👷 Send to a worker again." : "Sign in to Google in the app first (☰ → Google): the worker's photos go to the job card through it.");
-                        return;
+                        if (!got) { setCrewMsg("Sign in to Google in the app first (☰ → Google): the worker's photos go to the job card through it."); return; }
                       }
                       const { text } = crewMessage(selectedJob);
-                      const nav = navigator as Navigator & { share?: (d: { title: string; text?: string; files?: File[] }) => Promise<void>; canShare?: (d: { files: File[] }) => boolean };
-                      const pdf = workerPdf && workerPdf.key.startsWith(`${id}|pages|`) ? workerPdf.file : null;
-                      const withPdf = Boolean(pdf && nav.share && (!nav.canShare || nav.canShare({ files: [pdf] })));
-                      if (nav.share) { try { await nav.share(withPdf && pdf ? { title: `HPD job ${id}`, text, files: [pdf] } : { title: `HPD job ${id}`, text }); setCrewMsg(withPdf ? "Sent to your worker: the job details (job card link, navigation, the work, the super, the tenant) + HPD's PDF." : "Sent to your worker: the job details (job card link, navigation, the work, the super, the tenant)."); } catch { /* closed the share sheet */ } }
+                      const nav = navigator as Navigator & { share?: (d: { title: string; text?: string }) => Promise<void> };
+                      if (nav.share) { try { await nav.share({ title: `HPD job ${id}`, text }); setCrewMsg("Sent to your worker: one link with everything (navigate, the work, HPD's description, clock in, photos). It goes in the worker's job list by itself."); } catch (e) { setCrewMsg((e as Error)?.name === "NotAllowedError" ? "✓ Link ready: tap 👷 Send to a worker once more." : ""); } }
                       else { try { await navigator.clipboard.writeText(text); setCrewMsg("Copied: paste it in a text to your worker."); } catch { setCrewMsg(text); } }
-                    }}>{(() => { const hp = hpdPages && hpdPages.id === id ? hpdPages : null; return hp && "files" in hp && workerPdf?.key.startsWith(`${id}|pages|`) ? "👷 Send to a worker (details + HPD's PDF)" : hp && "busy" in hp ? "👷 Send to a worker (getting HPD's pages…)" : "👷 Send to a worker"; })()}</button>
+                    }}>👷 Send to a worker (one link)</button>
                     {/* 💬 26 Nov: the chat with the worker replaces the WhatsApp button (owner: "instead of WhatsApp ... a chat"). */}
                     <div className="jc-chat" data-hpd-smoke="jc-chat" onPointerDown={() => chatSeenNow(id)}>
                       <b>💬 Chat with your worker</b>

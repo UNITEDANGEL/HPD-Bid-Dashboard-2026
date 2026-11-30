@@ -12,6 +12,12 @@ the owner's tap. Dragon / ForexAgent is a separate program: never mixed in here.
 **Owner rule (12 Nov):** do not build ideas on your own. Build only plan items, or an idea after the owner taps Build. Auto-upgrade stays within the plan.
 ---
 
+## 👷 30 Nov: one link per job for the worker (app request 20261130165346, owner, ER02160: "There should be just one link ... one link for one job ... once the Worker clicks on the link, the job should be automatically added to the list ... No access / Refused access even though we started the job, I need to be able to do those options")
+
+1. ✓ 👷 Send to a worker: one tap (the photo pass is fetched when the job card opens), one link; no separate map link or HPD PDF (the job link has Navigate, the work, HPD's description, clock in, photos). Test: test-browser-crew-share.mjs.
+2. ✓ Worker page: every job link opened joins the worker's own list ("‹ All my jobs"), keeping the job's own link (tenant / super). lib/worker-link.ts addToWorkerList; tests: test-worker-link-short.mjs, test-browser-worker.mjs.
+3. ✓ Job card: after the work started (before photos), No access / Refused access / Done by others can still be saved. Test: test-browser-started-no-access.mjs.
+
 ## 🚪 30 Nov: the worker says why the job couldn't be done (app request 20261130162856, owner, ER00108: "we got no access or ... done by somebody else, partial work done or refused, that needs to be in the job card for the worker ... push it over there")
 
 1. ✓ Worker page: "Couldn't do the job?" with No access / Refused access / Done by someone else / Partial work + a note; sent into the job's chat (lib/worker-outcome.ts).

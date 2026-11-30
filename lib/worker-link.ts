@@ -93,3 +93,16 @@ export function readWorkerList(hash: string): WorkerListJob[] | null {
 }
 // The single job's link opened from the list (same page, just this job).
 export function workerJobHash(j: WorkerListJob) { return `#o=${j.id}&k=${encodeURIComponent(j.pass)}${j.apt ? `&a=${encodeURIComponent(j.apt)}` : ""}`; }
+// 30 Nov (owner: "once the Worker clicks on the link, the job should be automatically added to the list"): every job
+// link the worker opens joins the worker's own list on that phone (…/worker/#w=…), newest last, at most 30.
+export function addToWorkerList(listHash: string, jobs: WorkerListJob[]): string {
+  const out = [...(readWorkerList(listHash) || [])];
+  for (const j of jobs) {
+    if (!/^[A-Z]{2}\d{5,6}$/.test(j.id) || !PASS.test(j.pass)) continue;
+    const i = out.findIndex((x) => x.id === j.id);
+    const row = { id: j.id, pass: j.pass, ...(j.apt ? { apt: cleanApt(j.apt) } : i >= 0 && out[i].apt ? { apt: out[i].apt } : {}) };
+    if (i >= 0) out[i] = row; else out.push(row);
+  }
+  const keep = out.slice(-30);
+  return keep.length ? workerListLink("", keep).replace(/^\/worker\//, "") : "";
+}

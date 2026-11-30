@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { loadLib } from "./daily-report.mjs";
 
-const { workerLink, readWorkerHash, workerHashCut } = await loadLib("worker-link");
+const { workerLink, readWorkerHash, workerHashCut, addToWorkerList, readWorkerList } = await loadLib("worker-link");
 const { workFull, workWhere } = await loadLib("crew-share");
 const data = JSON.parse(readFileSync("public/data/COA_Fetcher_2026.json", "utf8"));
 const rows = Array.isArray(data) ? data : data.jobs || [];
@@ -27,4 +27,12 @@ assert.equal(workerHashCut(hash), false);
 assert.equal(workerHashCut("#o=ER0"), true, "a cut link is caught");
 assert.equal(workerHashCut("#j=eyJpZCI6"), true, "a cut old link is caught");
 assert.equal(workerHashCut(""), false);
+// 30 Nov: a job link the worker opens joins their list (no duplicates, the apartment kept, the newest pass wins).
+const P1 = "1a2.ABCDEFGHIJKLMNOPQRSTUV", P2 = "1a3.ABCDEFGHIJKLMNOPQRSTUV";
+let lh = addToWorkerList("", [{ id: "EQ15239", pass: P1, apt: "4B" }]);
+assert.equal(lh, `#w=EQ15239.${P1}.4B`);
+lh = addToWorkerList(lh, [{ id: "ER09354", pass: P1 }]);
+lh = addToWorkerList(lh, [{ id: "EQ15239", pass: P2 }]);
+assert.deepEqual(readWorkerList(lh), [{ id: "EQ15239", pass: P2, apt: "4B" }, { id: "ER09354", pass: P1 }]);
+assert.equal(addToWorkerList(lh, [{ id: "bad", pass: "x" }]), lh, "a bad job is left out");
 console.log(`PASS worker link short: ${worst.OMO} (${desc(worst).length}-letter description) -> ${link.length}-letter link (${link.slice(link.indexOf('/worker'))}); cut link caught`);

@@ -98,8 +98,12 @@ try {
   await page.locator('[data-hpd-smoke="jc-crew-send"]').click();
   await page.waitForFunction(() => window.__shared, null, { timeout: 5000 });
   const t1 = await page.evaluate(() => window.__shared.text);
-  // 20 Nov: the job card link comes first (the phone opens the first link), no map link (the card has Navigate).
-  assert.match(t1, new RegExp(`^HPD job ${JOB}\\n👷 Open your job card \\(photos, call, navigate\\): https?://\\S+/worker/#o=\\S+\\n📍 1207 1 AVENUE`));
+  // 30 Nov (owner: "one link for one job"): ONE tap (the pass came when the card opened), ONE link, no map link and no
+  // PDF next to it (the job link has Navigate, the work, HPD's description, clock in and the photos).
+  assert.match(t1, new RegExp(`^HPD job ${JOB}\\n👷 Open your job \\(navigate, the work, clock in, photos\\): https?://\\S+/worker/#o=\\S+\\n📍 1207 1 AVENUE`));
+  assert.equal((t1.match(/https?:\/\//g) || []).length, 1, "one link only");
+  assert.equal(await page.evaluate(() => (window.__shared.files || []).length), 0, "no separate PDF");
+  assert.match(await page.locator('[data-hpd-smoke="jc-crew-send"]').innerText(), /one link/);
   assert.ok(t1.includes(`&k=${PASS}`), "the link carries the job's upload pass");
   assert.match(t1, /\nThe work:\n• /);
   // 👷 Finish-by date (plan, 21 Nov): HPD's completion date in plain words with the days left / late.
@@ -143,25 +147,15 @@ try {
       assert.ok(shared.names.every((n) => /^EQ15239-HPD-page-\d\.jpg$/.test(n)), shared.names.join(","));
       assert.match(shared.text, /show them to the tenant/);
       console.log(`HPD pages shared: ${shared.names.join(", ")}`);
-      // 25 Nov, later (owner: "send the details like before with the navigation link and everything, but just send the pdf
-      // separate"): the job details as the message (job card link, 🧭 Navigate, the work, the super, the tenant) + HPD's pages
-      // as one PDF next to it.
-      await page.waitForFunction(() => /details \+ HPD's PDF/.test(document.querySelector('[data-hpd-smoke="jc-crew-send"]')?.textContent || ""), null, { timeout: 20000 });
+      // 30 Nov (owner: "one link for one job"): even with HPD's pages ready, Send to a worker is the one link, no PDF.
       await page.evaluate(() => { window.__shared = null; });
       await page.locator('[data-hpd-smoke="jc-crew-send"]').click();
       await page.waitForFunction(() => window.__shared, null, { timeout: 5000 });
-      const one = await page.evaluate(async () => { const f = (window.__shared.files || [])[0]; const b = f ? new Uint8Array(await f.arrayBuffer()) : new Uint8Array(); let bin = ""; for (const x of b) bin += String.fromCharCode(x); return { n: (window.__shared.files || []).length, name: f?.name, type: f?.type, text: window.__shared.text || "", b64: btoa(bin) }; });
-      assert.equal(one.n, 1, "one PDF");
-      assert.equal(one.name, "EQ15239 HPD work description.pdf");
-      assert.equal(one.type, "application/pdf");
-      assert.match(one.text, /^HPD job EQ15239\n👷 Open your job card \(photos, call, navigate\): https?:\/\/\S+\/worker\/#o=EQ15239&k=/);
-      assert.match(one.text, /\n🧭 Navigate: https:\/\/www\.google\.com\/maps\//);
+      const one = await page.evaluate(() => ({ n: (window.__shared.files || []).length, text: window.__shared.text || "" }));
+      assert.equal(one.n, 0, "no PDF next to the link");
+      assert.match(one.text, /^HPD job EQ15239\n👷 Open your job \(navigate, the work, clock in, photos\): https?:\/\/\S+\/worker\/#o=EQ15239&k=/);
+      assert.doesNotMatch(one.text, /🧭 Navigate: /);
       assert.match(one.text, /They go straight to the boss's job card, labeled\. No WhatsApp needed\./);
-      const { PDFDocument } = await import("pdf-lib");
-      const pdf = await PDFDocument.load(Buffer.from(one.b64, "base64"));
-      assert.equal(pdf.getPageCount(), Number(ready), "HPD's pages only");
-      if (process.env.SHOTS) (await import("node:fs")).writeFileSync(`${process.env.SHOTS}/worker-packet.pdf`, Buffer.from(one.b64, "base64"));
-      assert.match(await page.locator('[data-hpd-smoke="jc-crew-msg"]').innerText(), /the job details \(job card link, navigation, the work, the super, the tenant\) \+ HPD's PDF/);
     }
   }
   // Untick the tenant: left out.
