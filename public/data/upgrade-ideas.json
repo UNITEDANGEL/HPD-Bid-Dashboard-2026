@@ -619,6 +619,12 @@
         "icon": "📸",
         "title": "After photos in: send it",
         "why": "When the worker's After photos come in for a job, one phone alert says so and opens that job's paperwork preview, so it goes to HPD the same day."
+      },
+      {
+        "id": "plan-stuck-days-left",
+        "icon": "⏰",
+        "title": "Days left on the red stuck tag",
+        "why": "The red \"⏳ stuck\" tag on a map pin also says how many days are left to the finish date, so you call about the most urgent stuck job first."
       }
     ]
   }
