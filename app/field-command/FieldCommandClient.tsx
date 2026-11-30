@@ -4452,6 +4452,15 @@ export default function FieldCommandClient() {
           let focusElement: HTMLElement | null = null;
           // Once per redraw, not per job: the visible area (plus a margin).
           const visibleArea = map.getBounds().pad(0.1);
+          // 30 Nov (deploy check): a glowing pin (👉 Next, on site) is drawn whatever room there is, so other pins' chips
+          // keep clear of it too ("316d" ran under the 👉 Next pin when zoomed out).
+          const litSpots: { x: number; y: number; id: string }[] = [];
+          if (map.getZoom() < 17) for (const p of pointsRef.current) {
+            const pid = jobId(p.job);
+            if (!glowRef.current.get(pid) && !onSite(p.job as Record<string, unknown>)) continue;
+            const s = map.latLngToContainerPoint([p.lat, p.lng]);
+            litSpots.push({ x: s.x, y: s.y, id: pid });
+          }
           groupByLocation(pointsRef.current).forEach((location) => {
             // Off-screen places are skipped before any per-job work (status, visits, priority).
             if (!visibleArea.contains([location.lat, location.lng]) && map.getZoom() < 17) return;
@@ -4465,7 +4474,8 @@ export default function FieldCommandClient() {
               const priority = jobPriority(job);
               const title = `${jobId(job)} - ${meta.label} - ${priority.label} - ${visit.label} - ${visit.count} visits`;
               const screen = map.latLngToContainerPoint(position);
-              const showLabel = !staleIdsRef.current.has(jobId(job)) && reservePinLabel(screen.x, screen.y, occupied);
+              const nearLit = !litSpots.some((s) => s.id === jobId(job)) && litSpots.some((s) =>Math.abs(s.x - screen.x) < 86 && Math.abs(s.y - screen.y) < 44);
+              const showLabel = !staleIdsRef.current.has(jobId(job)) && !nearLit && reservePinLabel(screen.x, screen.y, occupied);
               const here = onSite(job as Record<string, unknown>);
               const lit = glowRef.current.get(jobId(job)) || (here ? { tag: `🔨 Working · ${duration(here.minutes)}`, cls: "is-glow is-glow-onsite" } : undefined);
               // 📍 Days left on the map (plan, 21 Nov): an awarded job not sent yet (HPD hasn't closed it) shows the days left to
