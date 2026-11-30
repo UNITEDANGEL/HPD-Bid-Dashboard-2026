@@ -101,6 +101,19 @@ console.log("PASS phone alert finder: a different alert per kind: 💰 award (ch
   console.log("PASS overdue notice: ER01987 alerts once (same key every hour, no 2-hour repeats)");
 }
 
+// 📸 After photos in: send it (plan item 60): one alert per visit that opens the paperwork preview; sent jobs left out.
+{
+  const records = { ER08795: { WorkerAfterAt: "2026-11-30T14:50:00Z", FieldOutcome: "WORK_COMPLETED" }, EQ11111: { WorkerAfterAt: "2026-11-30T14:40:00Z" }, EQ22222: { WorkerAfterAt: "2026-11-30T14:40:00Z" }, EQ33333: { WorkerNewAt: "2026-11-30T14:40:00Z" } };
+  const a = (await findAlerts({ conversations: { threads: [] }, bids: [], sent: { EQ22222: {} }, requests: {}, records, now: Date.parse("2026-11-30T15:00:00Z"), loadLib })).filter((x) => x.title.startsWith("📸"));
+  assert.deepEqual(a.map((x) => x.title), ["📸 After photos in for EQ11111", "📸 After photos in for ER08795"]);
+  assert.match(a[0].body, /send the paperwork/);
+  assert.equal(a[0].url, "/paperwork?job=EQ11111&media=all", "no outcome: the paperwork preview");
+  assert.equal(a[1].url, "/paperwork?job=ER08795&media=all&auto=package&outcome=work_completed", "outcome saved: the package preview");
+  const again = (await findAlerts({ conversations: { threads: [] }, bids: [], sent: { EQ22222: {} }, requests: {}, records, now: Date.parse("2026-11-30T16:00:00Z"), loadLib })).filter((x) => x.title.startsWith("📸"));
+  assert.deepEqual(again.map((x) => x.key), a.map((x) => x.key), "same key next run: sent once");
+  console.log("PASS After photos in: one alert per job that opens the paperwork");
+}
+
 // ⏳ A priced bid not faxed with under 45 minutes left: one alert per bid; sent bids and other days left out.
 {
   const rec = (omo, status, time, day = "2026-10-22") => [`BID-${omo}`, { omo, status, price: 1250, bidDue: day, bidDueTime: time }];

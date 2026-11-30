@@ -121,6 +121,13 @@ assert.equal(stamps.length, 1, "announce: one stamp");
 assert.equal(stamps[0].key, "ER08795");
 assert.deepEqual(Object.keys(stamps[0].patch), ["WorkerNewAt"], "only the time, nothing private");
 assert.ok(Date.parse(stamps[0].patch.WorkerNewAt) > Date.now() - 60000);
+// 📸 After photos in (plan item 60): the visit's first After photo also stamps WorkerAfterAt (one write); a Before one doesn't.
+r = await handleWorkerPublic(up({ "X-HPD-Job": "ER08795", "X-HPD-Pass": pass }, { ...photo, mediaId: "w-aft-b", afterIn: true, side: "before" }), "worker-start", env, fake, async () => "tok");
+assert.equal(stamps.length, 1, "afterIn on a Before photo: no stamp");
+r = await handleWorkerPublic(up({ "X-HPD-Job": "ER08795", "X-HPD-Pass": pass }, { ...photo, mediaId: "w-aft", afterIn: true, side: "after" }), "worker-start", env, fake, async () => "tok");
+assert.equal(r.status, 200);
+assert.equal(stamps.length, 2, "afterIn: one stamp");
+assert.deepEqual(Object.keys(stamps[1].patch).sort(), ["WorkerAfterAt", "WorkerNewAt"], "only times, nothing private");
 
 // 💬 Chat (26 Nov): the worker with the pass, the boss signed in; one chat.json per job.
 const say = (headers, body) => new Request("https://app.example.test/api/drive/worker-chat", { method: "POST", headers: { "Content-Type": "application/json", ...headers }, body: JSON.stringify(body) });

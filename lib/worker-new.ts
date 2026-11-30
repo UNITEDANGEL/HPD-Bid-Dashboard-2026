@@ -14,3 +14,21 @@ export function workerNewSet(overrides: Record<string, Record<string, unknown> |
   for (const [k, v] of Object.entries(overrides || {})) if (/^[A-Z]{2}\d{5,6}$/.test(k) && workerNew(v, now)) out.add(k);
   return out;
 }
+
+// 📸 After photos in: send it (plan item 60, 30 Nov): the worker's first After photo of a visit stamps WorkerAfterAt on the
+// job's shared entry; the phone alert job sends one alert per visit, "After photos in for <job>: tap to send the paperwork",
+// which opens the paperwork preview. Not for jobs already sent to HPD, closed or archived, or older than 2 days.
+export const AFTER_IN_HOURS = 48;
+export function afterPhotosIn(opts: { overrides: Record<string, Record<string, unknown> | null | undefined> | null | undefined; sent?: Record<string, unknown> | null; closed?: Record<string, unknown> | null; now?: number }): { omo: string; at: string; outcome: string }[] {
+  const now = opts.now ?? Date.now();
+  const out: { omo: string; at: string; outcome: string }[] = [];
+  for (const [omo, j] of Object.entries(opts.overrides || {})) {
+    if (!/^[A-Z]{2}\d{5,6}$/.test(omo) || !j) continue;
+    const at = ms(j.WorkerAfterAt);
+    if (!at || at > now + 300000 || now - at > AFTER_IN_HOURS * 3600000) continue;
+    if (opts.sent?.[omo] || opts.closed?.[omo] || j.PaperworkSentAt || j.PackageEmailedAt || j.InvoiceSentAt || j.HpdClosedReason) continue;
+    if (/archived/i.test(String(j.status || j.StatusOverride || "")) || j.ArchivedFromMap || j.ArchivedAt) continue;
+    out.push({ omo, at: String(j.WorkerAfterAt), outcome: String(j.FieldOutcome || j.fieldOutcome || "").trim().toUpperCase() });
+  }
+  return out.sort((a, b) => a.omo.localeCompare(b.omo));
+}

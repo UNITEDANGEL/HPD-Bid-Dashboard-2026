@@ -101,6 +101,17 @@ export async function findAlerts({ conversations, bids, sent, requests, now = Da
       out.push({ key: `e:${h(`${t.id}|${m.at}`)}`, kind, title, body: (summary ? summary.summarizeHpd({ kind, subject, text: m.text || "", omo }) : String(m.subject || t.subject || "")).slice(0, 160), url: kind === "rejection" ? `/map/?view=all&map=1&money=1&omo=${omo}` : kind === "award" ? `/map/?view=all&map=1&omo=${omo}` : `/map/?view=all&map=1&board=1&omo=${omo}`, tag: `t-${h(t.id)}` });
     }
   }
+  // 📸 After photos in: send it (plan item 60, 30 Nov): the worker's After photos came in (WorkerAfterAt, one per visit) and
+  // the paperwork isn't sent: one alert that opens the paperwork preview (nothing is sent until you tap send). OMO only.
+  if (loadLib) {
+    try {
+      const { afterPhotosIn } = await loadLib("worker-new");
+      const { paperworkNextHref } = await loadLib("field-next-action");
+      for (const a of afterPhotosIn({ overrides: records, sent, closed, now })) {
+        out.push({ key: `wa:${h(`${a.omo}|${a.at}`)}`, kind: "message", title: `📸 After photos in for ${a.omo}`, body: "Tap to send the paperwork to HPD (you see the preview first).", url: paperworkNextHref(a.omo, a.outcome), tag: `wa-${a.omo}` });
+      }
+    } catch { /* no After-photo alert this time */ }
+  }
   // Payment rejections (HPD's notices, last 7 days).
   for (const [omo, j] of Object.entries(requests?.jobs || {})) {
     const at = j?.rejectedAt;

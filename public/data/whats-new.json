@@ -3,8 +3,9 @@
   "versions": [
     {
       "date": "Nov 30, 2026",
-      "title": "Your date for start and finish · Ask for After from the stuck tag · Your worker: rooms, 👍, clock in, one link for all jobs",
+      "title": "After photos in: tap to send · Your date for start and finish · Ask for After from the stuck tag · Your worker: rooms, 👍, clock in, one link for all jobs",
       "items": [
+        "📸 When your worker's After photos come in for a job, your phone gets one alert: \"📸 After photos in for <job>: tap to send the paperwork to HPD\". Tapping it opens that job's paperwork preview (the signed package when the outcome is saved), so it can go to HPD the same day. Nothing is sent until you tap send. One alert per worker visit; jobs already sent, closed or archived get none.",
         "📅 Work completed on a past day: the day you pick on the job card is now both the work start and the finish date on the paperwork (ER03886: pick 9/14/26 and the package says started 9/14/26, completed 9/14/26). The app no longer swaps a day you picked for HPD's dates, and a start can't come after the finish.",
         "📷 On the map, the red \"⏳ stuck N days · ask ›\" tag is now a button: tap it and your phone's share sheet opens with the note to your worker (job number, address, finish date; no tenant names or phones), so you can ask for the After photos right from the map. If the phone can't share, the note is copied.",
         "✅ Your worker's job link lists every room from HPD's description with ✓ Before and ✓ After as the photos reach you, so nothing is missed. Tapping a room picks it.",

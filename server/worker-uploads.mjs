@@ -216,11 +216,13 @@ export async function handleWorkerOwner(request, action, authHeaders, fetcher, e
   }
 }
 
-export async function announceWorkerNew(env, fetcher, job, now = new Date()) {
+// 📸 After photos in: send it (plan item 60): the first After photo of a visit also stamps WorkerAfterAt, and the phone
+// alert job (scripts/send-push.mjs) sends "After photos in for <job>: tap to send the paperwork". Job number + time only.
+export async function announceWorkerNew(env, fetcher, job, now = new Date(), after = false) {
   if (!JOB_ID.test(job)) return false;
   const worker = String(env?.HPD_STATUS_WORKER_URL || "https://hpd-status-worker.uac525.workers.dev").replace(/\/$/, "");
   try {
-    const r = await fetcher(`${worker}/override`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: job, patch: { WorkerNewAt: now.toISOString() } }) });
+    const r = await fetcher(`${worker}/override`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: job, patch: { WorkerNewAt: now.toISOString(), ...(after ? { WorkerAfterAt: now.toISOString() } : {}) } }) });
     return r.ok;
   } catch { return false; }
 }
@@ -291,7 +293,8 @@ export async function handleWorkerPublic(request, action, env, fetcher, getAcces
     if (!start.ok || !SESSION_URL.test(session)) fail(`The upload could not start (HTTP ${start.status}).`);
     // 📸 New worker photos (plan item 43): the first photo of the worker's visit stamps the job's shared entry, so the
     // boss's map and Home card show "new from worker". Job number and time only; once per visit (status server limits).
-    if (body.announce === true) await announceWorkerNew(env, fetcher, job);
+    const afterIn = body.afterIn === true && side === "after";
+    if (body.announce === true || afterIn) await announceWorkerNew(env, fetcher, job, new Date(), afterIn);
     return reply({ session });
   } catch (e) {
     return reply({ error: e.status ? e.message : "The upload could not start. Try again." }, e.status || 503);
