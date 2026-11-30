@@ -1,4 +1,4 @@
-Fetcher run started: 2026-11-30T08:08:14.537Z
+Fetcher run started: 2026-11-30T11:31:27.210Z
 credentials.json validated as JSON.
 token.json validated as JSON.
 Credentials file exists. Starting 14-day fetcher pipeline.
@@ -25,9 +25,9 @@ JSON saved -> /home/runner/work/HPD-Bid-Dashboard-2026/HPD-Bid-Dashboard-2026/me
 
 === FETCHR MATCHER V5 DONE ===
 
-Downloading COA messages:   0%|          | 0/8 [00:00<?, ?it/s]Downloading COA messages:  12%|█▎        | 1/8 [00:00<00:00,  8.94it/s]Downloading COA messages:  25%|██▌       | 2/8 [00:00<00:00,  8.21it/s]Downloading COA messages:  38%|███▊      | 3/8 [00:00<00:00,  8.22it/s]Downloading COA messages:  50%|█████     | 4/8 [00:00<00:00,  8.74it/s]Downloading COA messages:  62%|██████▎   | 5/8 [00:00<00:00,  7.49it/s]Downloading COA messages:  75%|███████▌  | 6/8 [00:00<00:00,  7.99it/s]Downloading COA messages: 100%|██████████| 8/8 [00:00<00:00,  8.03it/s]Downloading COA messages: 100%|██████████| 8/8 [00:00<00:00,  8.08it/s]
-Geocoding COA addresses:   0%|          | 0/7 [00:00<?, ?it/s]Geocoding COA addresses: 100%|██████████| 7/7 [00:00<00:00, 222425.21it/s]
-Fetching ITBs for COA OMOs:   0%|          | 0/7 [00:00<?, ?it/s]Fetching ITBs for COA OMOs:  14%|█▍        | 1/7 [00:00<00:04,  1.40it/s]Fetching ITBs for COA OMOs:  29%|██▊       | 2/7 [00:01<00:02,  1.79it/s]Fetching ITBs for COA OMOs:  43%|████▎     | 3/7 [00:01<00:02,  1.96it/s]Fetching ITBs for COA OMOs:  57%|█████▋    | 4/7 [00:02<00:01,  2.06it/s]Fetching ITBs for COA OMOs:  71%|███████▏  | 5/7 [00:02<00:00,  2.09it/s]Fetching ITBs for COA OMOs:  86%|████████▌ | 6/7 [00:03<00:00,  2.08it/s]Fetching ITBs for COA OMOs: 100%|██████████| 7/7 [00:03<00:00,  2.07it/s]Fetching ITBs for COA OMOs: 100%|██████████| 7/7 [00:03<00:00,  2.00it/s]
+Downloading COA messages:   0%|          | 0/8 [00:00<?, ?it/s]Downloading COA messages:  12%|█▎        | 1/8 [00:00<00:01,  5.81it/s]Downloading COA messages:  25%|██▌       | 2/8 [00:00<00:00,  6.12it/s]Downloading COA messages:  38%|███▊      | 3/8 [00:00<00:00,  6.39it/s]Downloading COA messages:  50%|█████     | 4/8 [00:00<00:00,  7.09it/s]Downloading COA messages:  62%|██████▎   | 5/8 [00:00<00:00,  7.57it/s]Downloading COA messages:  75%|███████▌  | 6/8 [00:00<00:00,  7.79it/s]Downloading COA messages:  88%|████████▊ | 7/8 [00:00<00:00,  7.86it/s]Downloading COA messages: 100%|██████████| 8/8 [00:01<00:00,  7.74it/s]Downloading COA messages: 100%|██████████| 8/8 [00:01<00:00,  7.33it/s]
+Geocoding COA addresses:   0%|          | 0/7 [00:00<?, ?it/s]Geocoding COA addresses: 100%|██████████| 7/7 [00:00<00:00, 167772.16it/s]
+Fetching ITBs for COA OMOs:   0%|          | 0/7 [00:00<?, ?it/s]Fetching ITBs for COA OMOs:  14%|█▍        | 1/7 [00:00<00:04,  1.21it/s]Fetching ITBs for COA OMOs:  29%|██▊       | 2/7 [00:01<00:02,  1.69it/s]Fetching ITBs for COA OMOs:  43%|████▎     | 3/7 [00:01<00:02,  1.84it/s]Fetching ITBs for COA OMOs:  57%|█████▋    | 4/7 [00:02<00:01,  1.96it/s]Fetching ITBs for COA OMOs:  71%|███████▏  | 5/7 [00:02<00:01,  1.93it/s]Fetching ITBs for COA OMOs:  86%|████████▌ | 6/7 [00:03<00:00,  2.08it/s]Fetching ITBs for COA OMOs: 100%|██████████| 7/7 [00:03<00:00,  2.13it/s]Fetching ITBs for COA OMOs: 100%|██████████| 7/7 [00:03<00:00,  1.95it/s]
 
 
 ========== Safe merge fetcher output into dashboard data ==========
@@ -173,8 +173,9 @@ HPD requests: 46 OMOs HPD asked about (paperwork / status) from 27 staff emails 
 
 ========== Update HPD job status from NYC Open Data ==========
 $ node scripts/update-hpd-job-status.mjs
-HPD job status: 948 of 1030 jobs found, 182 still open at HPD, 766 closed
+HPD job status not updated: NYC Open Data answered 503
 
+WARNING: HPD job status was not refreshed: Update HPD job status from NYC Open Data failed with exit code 1
 
 ========== Update market awards from NYC Open Data ==========
 $ node scripts/update-market-awards.mjs
@@ -267,7 +268,7 @@ Junk-only description sample:
 PAPERWORK DATA QUALITY CHECKED
 
 
-Fetcher run finished: 2026-11-30T08:14:08.866Z
+Fetcher run finished: 2026-11-30T11:37:40.731Z
 {
   "fetchedCoaItems": 7,
   "fetchedItbItems": 7,
