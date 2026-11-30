@@ -5360,3 +5360,8 @@ button.jc-worker-status.is-chat { display: block; width: 100%; text-align: left;
 .fc-media-ask button.is-retake { background: #e11d48; color: #fff; }
 .fc-media-ask button.is-delete { background: #334155; color: #fff; }
 .fc-media-said { margin: 6px 12px; padding: 8px 12px; border-radius: 10px; background: #ecfdf5; color: #065f46; font: 800 15px/1.35 system-ui, sans-serif; }
+
+/* 👍 30 Nov: mark a worker's photo good (MediaViewer) */
+.fc-media-ok { display: block; width: 100%; margin: 4px 0; padding: 8px; border-radius: 10px; border: 2px solid #30a14e; background: transparent; color: #30a14e; font-weight: 800; font-size: 15px; }
+.fc-media-ok.is-on { background: #30a14e; color: #fff; }
+.jc-worker-basket { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }

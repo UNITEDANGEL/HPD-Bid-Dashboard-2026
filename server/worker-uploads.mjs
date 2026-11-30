@@ -8,7 +8,7 @@
 //   - the owner's job card lists and pulls them in (worker-list, worker-file, worker-done, signed in), labeled Before / After.
 import { handleDriveVideos } from "./drive-videos.mjs";
 
-export const WORKER_OWNER_ACTIONS = ["worker-ticket", "worker-list", "worker-file", "worker-done", "worker-chat-boss", "worker-retake"];
+export const WORKER_OWNER_ACTIONS = ["worker-ticket", "worker-list", "worker-file", "worker-done", "worker-chat-boss", "worker-retake", "worker-ok"];
 export const WORKER_PUBLIC_ACTIONS = ["worker-start", "worker-piece", "worker-chat"];
 
 const DRIVE = "https://www.googleapis.com/drive/v3";
@@ -103,6 +103,28 @@ async function chat({ call, findOne, jobFolder }, job, add) {
   return messages;
 }
 
+// 🕘 Clock in / out with the place (30 Nov idea list): the worker's phone sends where it is (if the worker allows it) and
+// how far that is from the building; it goes in the job's chat, so the boss sees the time and a map link.
+const num = (v, lo, hi) => (typeof v === "number" && Number.isFinite(v) && v >= lo && v <= hi ? v : null);
+export function clockEntry(c, at) {
+  if (!c || (c.kind !== "in" && c.kind !== "out")) return null;
+  const lat = num(c.lat, -90, 90), lng = num(c.lng, -180, 180);
+  const place = lat !== null && lng !== null ? { lat: Math.round(lat * 1e5) / 1e5, lng: Math.round(lng * 1e5) / 1e5 } : null;
+  const dist = place ? num(c.dist, 0, 2e7) : null;
+  const time = new Date(at).toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" });
+  const where = !place ? "place not shared" : dist === null ? "place shared" : dist <= 150 ? `at the building (${Math.round(dist)} m away)` : dist < 1000 ? `${Math.round(dist)} m from the building` : `${(dist / 1609.34).toFixed(1)} miles from the building`;
+  return { at, from: "worker", text: `${c.kind === "in" ? "🟢 Clocked in" : "🔴 Clocked out"} at ${time} · ${where}`, clock: { kind: c.kind, ...(place || {}), ...(dist !== null ? { dist: Math.round(dist) } : {}) } };
+}
+async function sentFiles({ call, jobFolder }, job) {
+  const dir = await jobFolder(job, false);
+  if (!dir) return [];
+  const q = `trashed = false and '${dir}' in parents and appProperties has { key='hpdKind' and value='${FILE_KIND}' }`;
+  const r = await call(`${DRIVE}/files?${new URLSearchParams({ q, fields: "files(name,appProperties)", pageSize: "300" })}`);
+  if (!r.ok) return [];
+  return ((await r.json()).files || []).map((f) => ({ mediaId: String(f.appProperties?.hpdMediaId || ""), side: f.appProperties?.hpdSide === "after" ? "after" : "before",
+    where: String(f.appProperties?.hpdWhere || ""), video: /\bvideo\b/i.test(f.name || ""), ok: f.appProperties?.hpdOk === "1" }));
+}
+
 // Signed-in owner (called from handleDriveAuth after its Google identity checks).
 export async function handleWorkerOwner(request, action, authHeaders, fetcher, env, keepOwner) {
   const drive = driveCalls(authHeaders, fetcher);
@@ -119,7 +141,7 @@ export async function handleWorkerOwner(request, action, authHeaders, fetcher, e
     // 🔁 28 Nov (owner: "delete any photo that the worker sent and ask him to retake it"): the worker's file goes to Drive's
     // trash (back from there for 30 days) and the chat gets the request, which the worker's page shows in red until a new
     // photo for that side and spot comes in.
-    if (action === "worker-retake") {
+    const jobUpload = async () => {
       if (!JOB_ID.test(job)) fail("Invalid job.", 400);
       const fileId = String(body.fileId || "");
       if (!validId(fileId)) fail("Invalid file.", 400);
@@ -128,6 +150,19 @@ export async function handleWorkerOwner(request, action, authHeaders, fetcher, e
       const m = await meta.json();
       const dir = await jobFolder(job, false);
       if (!m.ownedByMe || m.appProperties?.hpdKind !== FILE_KIND || !dir || !(m.parents || []).includes(dir)) fail("Not this job's worker upload.", 403);
+      return { fileId, m };
+    };
+    // 👍 30 Nov (idea list, owner: "build all 5"): the boss marks a worker's photo good; the worker's page shows "👍 Boss OK".
+    if (action === "worker-ok") {
+      const { fileId, m } = await jobUpload();
+      if (m.trashed) fail("This one was deleted.", 410);
+      const ok = body.ok !== false;
+      const p = await call(`${DRIVE}/files/${fileId}?fields=id`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ appProperties: { hpdOk: ok ? "1" : null } }) });
+      if (!p.ok) fail(`Could not mark it (HTTP ${p.status}).`);
+      return reply({ ok });
+    }
+    if (action === "worker-retake") {
+      const { fileId, m } = await jobUpload();
       if (!m.trashed) {
         const t = await call(`${DRIVE}/files/${fileId}?fields=id`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ trashed: true }) });
         if (!t.ok) fail(`Could not delete it (HTTP ${t.status}).`);
@@ -153,7 +188,7 @@ export async function handleWorkerOwner(request, action, authHeaders, fetcher, e
       const r = await call(`${DRIVE}/files?${new URLSearchParams({ q, fields: "files(id,name,mimeType,size,createdTime,appProperties)", pageSize: "200", orderBy: "createdTime" })}`);
       if (!r.ok) fail(`Could not read Google Drive (HTTP ${r.status}).`);
       const files = ((await r.json()).files || []).map((f) => ({ id: f.id, name: f.name, mimeType: f.mimeType, size: Number(f.size || 0), at: f.createdTime,
-        side: f.appProperties?.hpdSide === "after" ? "after" : "before", done: f.appProperties?.hpdOnCard === "1", taken: f.appProperties?.hpdTaken || f.createdTime, where: f.appProperties?.hpdWhere || "" }));
+        side: f.appProperties?.hpdSide === "after" ? "after" : "before", done: f.appProperties?.hpdOnCard === "1", taken: f.appProperties?.hpdTaken || f.createdTime, where: f.appProperties?.hpdWhere || "", ok: f.appProperties?.hpdOk === "1" }));
       // 26 Nov (owner: "they should save automatically in my Google"): the job's Drive folder, for the card's 📂 button.
       return reply({ files, folder: dir });
     }
@@ -202,8 +237,13 @@ export async function handleWorkerPublic(request, action, env, fetcher, getAcces
       try { b = JSON.parse(await request.text() || "{}"); } catch { fail("Invalid request.", 400); }
       const access = await getAccess();
       if (!access) fail("Your boss's Google sign-in needs renewing: ask your boss to open the app.", 503);
+      const drive = driveCalls({ Authorization: `Bearer ${access}` }, fetcher);
+      const at = new Date().toISOString();
+      const clock = clockEntry(b.clock, at);
       const text = cleanText(b.text);
-      return reply({ messages: await chat(driveCalls({ Authorization: `Bearer ${access}` }, fetcher), job, text ? { at: new Date().toISOString(), from: "worker", text } : null) });
+      const messages = await chat(drive, job, clock || (text ? { at, from: "worker", text } : null));
+      // ✅ The worker's own sent files (side, room, 👍) for the room checklist: no names, links or other jobs.
+      return reply(b.files === true ? { messages, files: await sentFiles(drive, job) } : { messages });
     }
     if (!request.headers.get("Content-Type")?.startsWith("application/json")) fail("JSON request required.", 415);
     let body;

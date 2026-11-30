@@ -87,17 +87,20 @@ try {
   // With the upload pass (k=…, 25 Nov): each one goes straight to the job card as soon as it's taken, in pieces, labeled.
   const ups = [];
   // 💬 26 Nov: the chat with the boss on the job page (same pass).
+  let remoteFiles = [];
+  const starts = [];
   const chatLog = [{ at: "2026-11-26T14:00:00.000Z", from: "boss", text: "Call me when you get there" }];
   await c.route(/\/api\/drive\/worker-chat$/, async (r) => {
     const h = r.request().headers();
     if (h["x-hpd-pass"] !== "1a2.ABCDEFGHIJKLMNOPQRSTUV") return r.fulfill({ status: 403, json: { error: "no pass" } });
     const b = JSON.parse(r.request().postData() || "{}");
-    if (b.text) chatLog.push({ at: new Date().toISOString(), from: "worker", text: b.text });
-    return r.fulfill({ json: { messages: chatLog } });
+    if (b.clock) chatLog.push({ at: new Date().toISOString(), from: "worker", text: `${b.clock.kind === "in" ? "🟢 Clocked in" : "🔴 Clocked out"} · ${b.clock.dist ?? "?"} m`, clock: b.clock });
+    else if (b.text) chatLog.push({ at: new Date().toISOString(), from: "worker", text: b.text });
+    return r.fulfill({ json: b.files ? { messages: chatLog, files: h["x-hpd-job"] === "EQ15239" ? remoteFiles : [] } : { messages: chatLog } });
   });
   await c.route(/\/api\/drive\/worker-(start|piece)/, async (r) => {
     const h = r.request().headers();
-    if (r.request().url().endsWith("worker-start")) { const b = JSON.parse(r.request().postData()); ups.push({ job: h["x-hpd-job"], pass: h["x-hpd-pass"], side: b.side, type: b.mimeType, n: b.n, where: b.where }); return r.fulfill({ json: { session: "https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&upload_id=abc" } }); }
+    if (r.request().url().endsWith("worker-start")) { const b = JSON.parse(r.request().postData()); starts.push(b); ups.push({ job: h["x-hpd-job"], pass: h["x-hpd-pass"], side: b.side, type: b.mimeType, n: b.n, where: b.where }); return r.fulfill({ json: { session: "https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&upload_id=abc" } }); }
     return r.fulfill({ json: { done: true, id: "f1" } });
   });
   await page.goto(`${baseUrl}/worker/#o=EQ15239&k=1a2.ABCDEFGHIJKLMNOPQRSTUV`, { waitUntil: "load" });
@@ -140,6 +143,58 @@ try {
   await page.locator('[data-hpd-smoke="worker-done"]').click();
   await page.waitForFunction(() => /Your boss sees it in the chat/.test(document.querySelector('[data-hpd-smoke="worker-msg"]')?.textContent || ""), null, { timeout: 10000 });
   assert.match(chatLog.slice(-1)[0].text, /HPD job EQ15239 is done/);
+  // ✅ 30 Nov idea list. Room checklist + 👍 from the boss: what reached the job card, per room.
+  remoteFiles = starts.map((b) => ({ mediaId: b.mediaId, side: b.side, where: b.where, video: b.mimeType.startsWith("video/"), ok: b.mediaId === bodies[0].mediaId }));
+  // 🕘 Clock in / out with the place (and how far from the building).
+  await c.grantPermissions(["geolocation"], { origin: baseUrl });
+  await c.setGeolocation({ latitude: 40.6501, longitude: -73.9496 });
+  await page.locator('[data-hpd-smoke="worker-clock-in"]').click();
+  await page.waitForFunction(() => document.querySelector('[data-hpd-smoke="worker-clock"]')?.getAttribute("data-state") === "in", null, { timeout: 15000 });
+  const inMsg = chatLog.find((m) => m.clock?.kind === "in");
+  assert.ok(inMsg && Math.abs(inMsg.clock.lat - 40.6501) < 1e-6 && Math.abs(inMsg.clock.lng + 73.9496) < 1e-6, "place sent");
+  assert.equal(await page.locator('[data-hpd-smoke="worker-clock-out"]').isEnabled(), true);
+  await page.locator('[data-hpd-smoke="worker-item-ok"]').first().waitFor({ timeout: 10000 });
+  const room = page.locator('[data-hpd-smoke="worker-room"][data-room="Back bedroom closet"]');
+  assert.equal(await room.getAttribute("data-before"), "1");
+  assert.equal(await room.getAttribute("data-after"), "2");
+  assert.match(await room.innerText(), /✅ Back bedroom closet[\s\S]*✓ Before 1[\s\S]*✓ After 2[\s\S]*👍1/);
+  assert.equal(await page.locator('[data-hpd-smoke="worker-room"][data-room="Kitchen"]').getAttribute("data-after"), "0", "Kitchen: before only");
+  assert.match(await page.locator('[data-hpd-smoke="worker-rooms-left"]').innerText(), /still need/);
+  await page.locator('[data-hpd-smoke="worker-clock-out"]').click();
+  await page.waitForFunction(() => document.querySelector('[data-hpd-smoke="worker-clock"]')?.getAttribute("data-state") === "out", null, { timeout: 15000 });
+  // 🌑 A dark photo: shown with the reason; Send anyway sends it, Retake drops it.
+  const dark = Buffer.from(await page.evaluate(() => { const c = document.createElement("canvas"); c.width = 400; c.height = 300; const x = c.getContext("2d"); x.fillStyle = "#050505"; x.fillRect(0, 0, 400, 300); return c.toDataURL("image/jpeg", 0.9).split(",")[1]; }), "base64");
+  const sentBefore = bodies.length;
+  await page.locator('[data-hpd-smoke="worker-photo-file-before"]').setInputFiles({ name: "IMG_3.jpg", mimeType: "image/jpeg", buffer: dark });
+  await page.locator('[data-hpd-smoke="worker-doubt"]').waitFor({ timeout: 10000 });
+  assert.match(await page.locator('[data-hpd-smoke="worker-doubt-why"]').innerText(), /Too dark/);
+  assert.equal(bodies.length, sentBefore, "not sent by itself");
+  await page.locator('[data-hpd-smoke="worker-doubt-send"]').click();
+  await page.locator('[data-hpd-smoke="worker-doubt"]').waitFor({ state: "detached", timeout: 5000 });
+  await page.waitForTimeout(1500);
+  assert.equal(bodies.length, sentBefore + 1, "sent anyway");
+  await page.locator('[data-hpd-smoke="worker-photo-file-before"]').setInputFiles({ name: "IMG_4.jpg", mimeType: "image/jpeg", buffer: dark });
+  await page.locator('[data-hpd-smoke="worker-doubt"]').waitFor({ timeout: 10000 });
+  await page.locator('[data-hpd-smoke="worker-doubt-retake"]').click();
+  await page.locator('[data-hpd-smoke="worker-doubt"]').waitFor({ state: "detached", timeout: 5000 });
+  assert.equal(bodies.length, sentBefore + 1, "retake: the dark one is not sent");
+  // 🗂 One link for all the worker's jobs: the list, then a job, then back to the list.
+  await page.goto(`${baseUrl}/worker/#w=EQ15239.1a2.ABCDEFGHIJKLMNOPQRSTUV.4B~EQ15489.1a2.ABCDEFGHIJKLMNOPQRSTUV~ER09354.1a2.ABCDEFGHIJKLMNOPQRSTUV`, { waitUntil: "load" });
+  await page.reload({ waitUntil: "load" });
+  await page.locator('[data-hpd-smoke="worker-list"]').waitFor({ timeout: 30000 });
+  assert.equal(await page.locator('[data-hpd-smoke="worker-list-job"]').count(), 3);
+  await page.waitForFunction(() => /395 MAPLE STREET/.test(document.querySelector('[data-hpd-smoke="worker-list-job"][data-job="EQ15489"]')?.textContent || ""), null, { timeout: 30000 });
+  assert.match(await page.locator('[data-hpd-smoke="worker-list-job"][data-job="EQ15239"]').innerText(), /apt 4B/);
+  await page.locator('[data-hpd-smoke="worker-list-job"][data-job="EQ15489"]').click();
+  await page.locator('[data-hpd-smoke="worker-job"]').waitFor({ timeout: 30000 });
+  assert.equal(await page.locator('[data-hpd-smoke="worker-id"]').innerText(), "EQ15489");
+  await page.locator('[data-hpd-smoke="worker-clock-in"]').waitFor({ timeout: 10000 });
+  await page.locator('[data-hpd-smoke="worker-back-list"]').click();
+  await page.locator('[data-hpd-smoke="worker-list"]').waitFor({ timeout: 30000 });
+  // One spot named several ways in HPD's description ("Building entrance door", "Entrance door", "Entrance") is one row.
+  await page.locator('[data-hpd-smoke="worker-list-job"][data-job="ER09354"]').click();
+  await page.locator('[data-hpd-smoke="worker-rooms"]').waitFor({ timeout: 30000 });
+  assert.deepEqual(await page.locator('[data-hpd-smoke="worker-room"]').evaluateAll((els) => els.map((e) => e.dataset.room)), ["Building entrance door", "Public hall"]);
   assert.deepEqual(errors, []);
   console.log("PASS worker view: job, navigate, call, BEFORE / AFTER photos and videos (labeled; straight to the job card with the pass, WhatsApp without), done; nothing about bids or money; job stays in the link");
 } finally { await browser.close(); }

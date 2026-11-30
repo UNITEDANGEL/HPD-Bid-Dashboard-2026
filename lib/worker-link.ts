@@ -67,3 +67,29 @@ function readWorkerJob(hash: string): WorkerJob | null {
       where: o.where ? String(o.where).slice(0, 200) : undefined, full: o.full ? String(o.full).slice(0, 1500) : undefined };
   } catch { return null; }
 }
+
+// 🗂 One link with all the worker's jobs (30 Nov idea list, owner: "build all 5"): …/worker/#w=ER09354.<pass>.4B~EQ15489.<pass>
+// Each job carries its own upload pass (and apartment); the address and the work come from the public job list. Tenant
+// and super phones stay off this link (one job's own link still has them).
+export type WorkerListJob = { id: string; pass: string; apt?: string };
+const PASS = /^[0-9a-z]{1,6}\.[A-Za-z0-9_-]{22}$/;
+const cleanApt = (a?: string) => String(a || "").replace(/^apt\.?\s*/i, "").replace(/[^A-Za-z0-9-]/g, "").slice(0, 10);
+export function workerListLink(origin: string, jobs: WorkerListJob[]) {
+  const parts = jobs.filter((j) => /^[A-Z]{2}\d{5,6}$/.test(j.id) && PASS.test(j.pass)).slice(0, 30)
+    .map((j) => [j.id, j.pass, cleanApt(j.apt)].filter(Boolean).join("."));
+  return `${origin.replace(/\/$/, "")}/worker/#w=${parts.join("~")}`;
+}
+export function readWorkerList(hash: string): WorkerListJob[] | null {
+  const m = /^#?w=([A-Za-z0-9_.~-]+)$/.exec(String(hash || ""));
+  if (!m) return null;
+  const out: WorkerListJob[] = [];
+  for (const part of m[1].split("~")) {
+    const [id, until, sig, apt] = part.split(".");
+    const pass = `${until}.${sig}`;
+    if (!/^[A-Z]{2}\d{5,6}$/.test(id || "") || !PASS.test(pass) || out.some((j) => j.id === id)) continue;
+    out.push({ id, pass, ...(apt ? { apt: cleanApt(apt) } : {}) });
+  }
+  return out.length ? out : null;
+}
+// The single job's link opened from the list (same page, just this job).
+export function workerJobHash(j: WorkerListJob) { return `#o=${j.id}&k=${encodeURIComponent(j.pass)}${j.apt ? `&a=${encodeURIComponent(j.apt)}` : ""}`; }

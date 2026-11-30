@@ -1,7 +1,7 @@
 // 👷 Worker -> job card (25 Nov): the short pass, the worker's upload (only with a pass, only into that job's folder,
 // labeled BEFORE / AFTER) and the owner's list / download / mark. No network: Google is faked.
 import assert from "node:assert/strict";
-import { makePass, checkPass, handleWorkerPublic, handleWorkerOwner } from "../server/worker-uploads.mjs";
+import { makePass, checkPass, handleWorkerPublic, handleWorkerOwner, clockEntry } from "../server/worker-uploads.mjs";
 
 const env = { HPD_DRIVE_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString("base64url") };
 const pass = await makePass(env, "ER08795");
@@ -151,4 +151,34 @@ r = await handleWorkerOwner(own({ jobId: "ER08795", fileId: job.id }), "worker-r
 assert.equal(r.status, 403, "only this job's worker uploads");
 r = await handleWorkerOwner(own({ jobId: "ER09998", fileId: list[1].id }), "worker-retake", {}, fake, env, async () => {});
 assert.equal(r.status, 403, "not another job's file");
+// 👍 Boss marks a worker photo good; the worker's page reads it back (with files: true), only this job's files.
+r = await handleWorkerOwner(own({ jobId: "ER08795", fileId: list[1].id, ok: true }), "worker-ok", {}, fake, env, async () => {});
+assert.equal(r.status, 200);
+assert.equal(files.find((f) => f.id === list[1].id).appProperties.hpdOk, "1");
+r = await handleWorkerOwner(own({ jobId: "ER08795" }), "worker-list", {}, fake, env, async () => {});
+assert.equal((await r.json()).files.find((f) => f.id === list[1].id).ok, true, "the boss's list shows it too");
+r = await handleWorkerPublic(say({ "X-HPD-Job": "ER08795", "X-HPD-Pass": pass }, { files: true }), "worker-chat", env, fake, async () => "tok");
+const mine = (await r.json()).files;
+assert.ok(mine.length >= 1 && mine.every((f) => Object.keys(f).sort().join() === "mediaId,ok,side,video,where"), "no names, ids or links");
+assert.equal(mine.filter((f) => f.ok).length, 1);
+r = await handleWorkerOwner(own({ jobId: "ER08795", fileId: list[0].id, ok: true }), "worker-ok", {}, fake, env, async () => {});
+assert.equal(r.status, 410, "a deleted one can't be marked");
+r = await handleWorkerOwner(own({ jobId: "ER09998", fileId: list[1].id, ok: true }), "worker-ok", {}, fake, env, async () => {});
+assert.equal(r.status, 403, "not another job's file");
+r = await handleWorkerOwner(own({ jobId: "ER08795", fileId: list[1].id, ok: false }), "worker-ok", {}, fake, env, async () => {});
+assert.equal(files.find((f) => f.id === list[1].id).appProperties.hpdOk, null, "taken back");
+// 🕘 Clock in / out with the place: in the chat, with the distance from the building.
+const at = "2026-11-30T14:02:00.000Z";
+assert.equal(clockEntry({ kind: "in", lat: 40.6612345, lng: -73.9512345, dist: 40 }, at).text, "🟢 Clocked in at 9:02 AM · at the building (40 m away)");
+assert.deepEqual(clockEntry({ kind: "in", lat: 40.6612345, lng: -73.9512345, dist: 40 }, at).clock, { kind: "in", lat: 40.66123, lng: -73.95123, dist: 40 });
+assert.equal(clockEntry({ kind: "out", lat: 40.7, lng: -73.9, dist: 5200 }, at).text, "🔴 Clocked out at 9:02 AM · 3.2 miles from the building");
+assert.equal(clockEntry({ kind: "out", lat: 40.7, lng: -73.9, dist: 400 }, at).text, "🔴 Clocked out at 9:02 AM · 400 m from the building");
+assert.equal(clockEntry({ kind: "in" }, at).text, "🟢 Clocked in at 9:02 AM · place not shared");
+assert.equal(clockEntry({ kind: "in", lat: 999, lng: 0 }, at).clock.lat, undefined, "bad numbers dropped");
+assert.equal(clockEntry({ kind: "lunch" }, at), null);
+r = await handleWorkerPublic(say({ "X-HPD-Job": "ER08795", "X-HPD-Pass": pass }, { clock: { kind: "in", lat: 40.66, lng: -73.95, dist: 30 }, text: "ignored with a clock" }), "worker-chat", env, fake, async () => "tok");
+const clocked = (await r.json()).messages.slice(-1)[0];
+assert.equal(clocked.from, "worker");
+assert.match(clocked.text, /^🟢 Clocked in at .* · at the building \(30 m away\)$/);
+assert.equal(clocked.clock.kind, "in");
 console.log("worker upload tests passed");

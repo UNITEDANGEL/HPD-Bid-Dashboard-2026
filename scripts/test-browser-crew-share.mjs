@@ -33,6 +33,8 @@ try {
     return r.fulfill({ json: { messages: chatLog } });
   });
   const retakes = [];
+  const oks = [];
+  await c.route(/\/api\/drive\/worker-ok$/, async (r) => { const b = JSON.parse(r.request().postData() || "{}"); oks.push(b); return r.fulfill({ json: { ok: b.ok } }); });
   await c.route(/\/api\/drive\/worker-retake$/, async (r) => { const b = JSON.parse(r.request().postData() || "{}"); retakes.push(b); chatLog.push({ at: new Date().toISOString(), from: "boss", text: `🔁 Please take this again: BEFORE photo · Kitchen. ${b.note}`, retake: { side: "before", where: "Kitchen", video: false } }); return r.fulfill({ json: { messages: chatLog } }); });
   await c.route(/\/api\/drive\/worker-(ticket|list|file|done)/, async (r) => {
     const a = r.request().url().split("/").pop();
@@ -62,10 +64,15 @@ try {
   assert.equal(await page.locator('[data-hpd-smoke="jc-crew-whatsapp"]').count(), 0, "chat instead of the WhatsApp button");
   await page.locator('[data-hpd-smoke="jc-chat-new"]').click();
   await page.locator('[data-hpd-smoke="jc-chat-new"]').waitFor({ state: "detached", timeout: 5000 });
+  // 🕘 30 Nov: the worker clocked in (with the place): a line on the card with the time and hours, a 📍 link in the chat.
+  chatLog.push({ at: new Date(Date.now() - 90 * 60000).toISOString(), from: "worker", text: "🟢 Clocked in at 9:02 AM · at the building (40 m away)", clock: { kind: "in", lat: 40.6501, lng: -73.9496, dist: 40 } });
   await page.locator('[data-hpd-smoke="jc-chat-input"]').fill("Jose has it, basement door");
   await page.locator('[data-hpd-smoke="jc-chat-send"]').click();
   await page.locator('[data-hpd-smoke="jc-chat-msg"][data-from="boss"]').waitFor({ timeout: 10000 });
-  assert.deepEqual(chatLog.map((m) => m.from), ["worker", "boss"]);
+  await page.locator('[data-hpd-smoke="jc-worker-clock"]').waitFor({ timeout: 10000 });
+  assert.match(await page.locator('[data-hpd-smoke="jc-worker-clock"]').innerText(), /🕘 Worker today: in \d{1,2}:\d\d [AP]M · still on site · 1 h (29|30|31) m$/);
+  assert.equal(await page.locator('[data-hpd-smoke="jc-chat-place"]').getAttribute("href"), "https://www.google.com/maps/search/?api=1&query=40.6501,-73.9496");
+  assert.deepEqual(chatLog.map((m) => m.from), ["worker", "worker", "boss"]);
   // 26 Nov (owner: "it didn't save to the job card ... I should be able to see it from anywhere"): the status sits on the card;
   // opening it again doesn't bring them in twice; another phone (nothing saved there yet) brings them in even though Drive
   // already says "on the card".
@@ -181,6 +188,11 @@ try {
   const fromW = page.locator('[data-hpd-smoke="fc-media-item"]').filter({ has: page.locator('[data-hpd-smoke="fc-media-from-worker"]') });
   await fromW.first().waitFor({ timeout: 10000 });
   assert.match(await fromW.first().innerText(), /From your worker · Kitchen/);
+  // 👍 30 Nov: mark the worker's photo good (the worker's page shows "Boss OK").
+  await fromW.first().locator('[data-hpd-smoke="fc-media-ok"]').click();
+  await page.waitForFunction(() => /sees “Boss OK”/.test(document.querySelector('[data-hpd-smoke="fc-media-said"]')?.textContent || ""), null, { timeout: 10000 });
+  assert.deepEqual(oks, [{ jobId: JOB, fileId: "f0000000001", ok: true }]);
+  assert.match(await fromW.first().locator('[data-hpd-smoke="fc-media-ok"]').innerText(), /Good · told your worker/);
   const beforeN = await page.locator('[data-hpd-smoke="fc-media-item"]').count();
   await fromW.first().locator('[data-hpd-smoke="fc-media-delete"]').click();
   await page.locator('[data-hpd-smoke="fc-media-delete-no"]').click();
@@ -192,6 +204,17 @@ try {
   assert.deepEqual(retakes, [{ jobId: JOB, fileId: "f0000000001", note: "Too dark, lights on" }]);
   await page.waitForFunction((n) => document.querySelectorAll('[data-hpd-smoke="fc-media-item"]').length === n - 1, beforeN, { timeout: 10000 });
   await page.locator('[data-hpd-smoke="fc-media-viewer-close"]').click();
+  // 🗂 30 Nov: one link with all the worker's jobs (each with its own pass).
+  await page.locator('[data-hpd-smoke="jc-basket-add"]').click();
+  assert.match(await page.locator('[data-hpd-smoke="jc-basket-list"]').innerText(), new RegExp(`In the list: ${JOB}`));
+  await page.evaluate(() => { window.__shared = null; });
+  await page.locator('[data-hpd-smoke="jc-basket-send"]').click();
+  await page.waitForFunction(() => window.__shared, null, { timeout: 10000 });
+  const listText = await page.evaluate(() => window.__shared.text);
+  assert.match(listText, new RegExp(`Your HPD jobs \\(1\\): ${JOB}`));
+  assert.ok(listText.includes(`/worker/#w=${JOB}.${PASS}`), listText);
+  await page.locator('[data-hpd-smoke="jc-basket-clear"]').click();
+  await page.locator('[data-hpd-smoke="jc-basket-add"]').waitFor();
   assert.deepEqual(errors, []);
   console.log("PASS crew share: worker photos come back into the job card (Before / After by name), job, address, the work, photos still needed, the super, map link; the tenant by default (untick leaves it out), where the work is, HPD's full description, before/after spots, the finish-by date, HPD's pages as pictures");
 } finally {

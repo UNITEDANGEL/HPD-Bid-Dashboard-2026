@@ -2,6 +2,17 @@
   "note": "Plain-words list of changes, newest first. Add an entry with every change (shown in the app: tap the version at the bottom of the map).",
   "versions": [
     {
+      "date": "Nov 30, 2026",
+      "title": "Your worker: rooms, 👍, clock in, one link for all jobs",
+      "items": [
+        "✅ Your worker's job link lists every room from HPD's description with ✓ Before and ✓ After as the photos reach you, so nothing is missed. Tapping a room picks it.",
+        "👍 In 👁 See, tap \"👍 Good photo\" on your worker's photo: your worker sees \"👍 Boss OK\" on it.",
+        "🌑 A dark or blurry photo now shows on your worker's phone with the reason: 📷 Retake, or Send anyway (for a basement that really is dark).",
+        "🟢 Your worker taps \"I'm here: clock in\" and \"Leaving: clock out\". You see the time and how far they were from the building in the chat (📍 where), and the hours on the job card.",
+        "🗂 On a job card: \"➕ Add to my worker's job list\" on each job, then \"📤 Send N jobs in one link\". Your worker opens one link with all their jobs."
+      ]
+    },
+    {
       "date": "Nov 29, 2026",
       "title": "Work done in the 8 AM alert · Ask for After from Plan my day · Stuck jobs in the 8 AM alert · Tap 🏁 to send",
       "items": [

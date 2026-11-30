@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import "../ios-app.css";
-import { readWorkerHash, workerHashCut, type WorkerJob } from "../../lib/worker-link";
+import { readWorkerHash, readWorkerList, workerHashCut, workerJobHash, type WorkerJob, type WorkerListJob } from "../../lib/worker-link";
 import { workFull, workRooms, workWhere } from "../../lib/crew-share";
 import { jobSummary, lineText } from "../../lib/job-summary";
 import { judgePhoto } from "../../lib/worker-photo-quality";
@@ -17,6 +17,12 @@ type Item = { key: string; side: "before" | "after"; file: File; url: string; vi
 const SPOTS = ["Kitchen", "Bathroom", "Bedroom", "Living room", "Hallway", "Ceiling", "Window", "Door", "Stairs", "Basement", "Boiler room", "Roof", "Outside"];
 const cleanSpot = (v: string) => { const t = String(v || "").replace(/[^\p{L}\p{N} #'-]/gu, "").replace(/\s+/g, " ").trim().slice(0, 30); return t ? t[0].toUpperCase() + t.slice(1) : ""; };
 
+function metersBetween(a: number, b: number, c: number, d: number) {
+  const r = Math.PI / 180, dLat = (c - a) * r, dLng = (d - b) * r;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a * r) * Math.cos(c * r) * Math.sin(dLng / 2) ** 2;
+  return Math.round(2 * 6371000 * Math.asin(Math.sqrt(h)));
+}
+
 export default function WorkerPage() {
   const [job, setJob] = useState<WorkerJob | null>(null);
   const [ready, setReady] = useState(false);
@@ -30,7 +36,7 @@ export default function WorkerPage() {
   const [spot, setSpot] = useState("");
   const [typing, setTyping] = useState(false);
   type Retake = { side: "before" | "after"; where: string; video: boolean };
-  const [chat, setChat] = useState<{ at: string; from: "boss" | "worker"; text: string; retake?: Retake }[]>([]);
+  const [chat, setChat] = useState<{ at: string; from: "boss" | "worker"; text: string; retake?: Retake; clock?: { kind: "in" | "out" } }[]>([]);
   // 🔁 28 Nov (owner: "delete any photo that the worker sent and ask him to retake it"): the boss's retake requests (from the
   // chat) stay on top in red until a new photo / video for that side and spot is sent from this phone.
   const [retook, setRetook] = useState<string[]>([]);
@@ -38,8 +44,37 @@ export default function WorkerPage() {
   const [chatBusy, setChatBusy] = useState(false);
   const [chatErr, setChatErr] = useState("");
   const [sentCount, setSentCount] = useState<{ before: number; after: number }>({ before: 0, after: 0 });
+  // ✅ 30 Nov idea list (owner: "build all 5"): what reached the job card (room checklist, 👍 from the boss), photos the
+  // check didn't like (the worker decides: retake or send anyway), clock in / out with the place, and one link for all jobs.
+  type Sent = { mediaId: string; side: "before" | "after"; where: string; video: boolean; ok: boolean };
+  const [remote, setRemote] = useState<Sent[] | null>(null);
+  const [doubt, setDoubt] = useState<{ key: string; side: "before" | "after"; file: File; url: string; reason: string; spot: string }[]>([]);
+  const [spotAt, setSpotAt] = useState<{ lat: number; lng: number } | null>(null);
+  const [clockBusy, setClockBusy] = useState(false);
+  const [list, setList] = useState<WorkerListJob[] | null>(null);
+  const [listRows, setListRows] = useState<Record<string, { address: string; by: string; where: string }>>({});
+  const [listHash, setListHash] = useState("");
 
   useEffect(() => {
+    const all = readWorkerList(window.location.hash);
+    try { if (all) localStorage.setItem("hpd-worker-list", window.location.hash); setListHash(all ? "" : localStorage.getItem("hpd-worker-list") || ""); } catch { /* private mode */ }
+    if (all) {
+      setList(all);
+      setReady(true);
+      void fetch("/data/COA_Fetcher_2026.json").then((r) => r.json()).then((d) => {
+        const rows: Record<string, unknown>[] = Array.isArray(d) ? d : d?.jobs || [];
+        const out: Record<string, { address: string; by: string; where: string }> = {};
+        for (const x of all) {
+          const row = rows.find((y) => String(y.OMO || "") === x.id);
+          if (!row) continue;
+          const s = (k: string) => String(row[k] || "").trim();
+          const text = ["ItbPage3Description", "JobDescription", "Job_Description"].map(s).sort((a, b) => b.length - a.length)[0];
+          out[x.id] = { address: s("BuildingAddress").replace(/,\s*\d{5}$/, ""), by: s("WorkCompletionDate"), where: workWhere(text, x.apt) || "" };
+        }
+        setListRows(out);
+      }).catch(() => { /* the job numbers still show */ });
+      return;
+    }
     const j = readWorkerHash(window.location.hash);
     setJob(j);
     setCut(workerHashCut(window.location.hash));
@@ -53,6 +88,8 @@ export default function WorkerPage() {
         const row = rows.find((x) => String(x.OMO || "") === j.id);
         if (!row) { if (!j.address) setLookup("missing"); return; }
         const s = (k: string) => String(row[k] || "").trim();
+        const lat = Number(row.Latitude ?? row.latitude), lng = Number(row.Longitude ?? row.longitude);
+        if (Number.isFinite(lat) && Number.isFinite(lng) && (lat || lng)) setSpotAt({ lat, lng });
         const text = ["ItbPage3Description", "JobDescription", "Job_Description"].map(s).sort((a, b) => b.length - a.length)[0];
         const full = workFull(text);
         const apt = j.apt || s("ApartmentUnit") || s("ItbTenantApartment") || undefined;
@@ -98,13 +135,14 @@ export default function WorkerPage() {
   }
   // 💬 Chat with the boss (owner, 26 Nov: "instead of WhatsApp can we communicate ... a chat or an app"): on this page, with
   // the link's pass; the boss answers from the job card. Looks for new messages every 15 seconds while the page is open.
-  async function talk(text = "") {
+  async function talk(text = "", clock?: Record<string, unknown>) {
     if (!job?.pass) return false;
     try {
-      const r = await fetch("/api/drive/worker-chat", { method: "POST", headers: { "X-HPD-Job": job.id, "X-HPD-Pass": job.pass, "Content-Type": "application/json" }, body: JSON.stringify(text ? { text } : {}) });
+      const r = await fetch("/api/drive/worker-chat", { method: "POST", headers: { "X-HPD-Job": job.id, "X-HPD-Pass": job.pass, "Content-Type": "application/json" }, body: JSON.stringify({ ...(text ? { text } : {}), ...(clock ? { clock } : {}), files: true }) });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) { setChatErr(d.error || "No signal? Try again."); return false; }
       setChat(Array.isArray(d.messages) ? d.messages : []);
+      if (Array.isArray(d.files)) setRemote(d.files);
       setChatErr("");
       return true;
     } catch { setChatErr("No signal? Try again."); return false; }
@@ -116,6 +154,24 @@ export default function WorkerPage() {
     return () => window.clearInterval(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [job?.id, job?.pass]);
+  // 🕘 Clock in / out: the phone's place (when the worker allows it) and how far it is from the building.
+  async function clockIt(kind: "in" | "out") {
+    if (clockBusy) return;
+    setClockBusy(true);
+    const pos = await new Promise<GeolocationPosition | null>((res) => {
+      if (!navigator.geolocation) { res(null); return; }
+      navigator.geolocation.getCurrentPosition(res, () => res(null), { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });
+    });
+    const c: Record<string, unknown> = { kind };
+    if (pos) {
+      c.lat = pos.coords.latitude; c.lng = pos.coords.longitude;
+      if (spotAt) c.dist = metersBetween(pos.coords.latitude, pos.coords.longitude, spotAt.lat, spotAt.lng);
+    }
+    const ok = await talk("", c);
+    setClockBusy(false);
+    setMsg(ok ? `${kind === "in" ? "🟢 Clocked in" : "🔴 Clocked out"}: your boss sees it${pos ? " with your place" : " (your place wasn't shared)"}.` : "Not sent: no signal? Tap again.");
+  }
+  const lastClock = [...chat].reverse().find((m) => m.clock)?.clock?.kind || "";
   const retakes = chat.filter((m) => m.from === "boss" && m.retake && !retook.includes(m.at));
   const openRetakes = useRef(retakes);
   openRetakes.current = retakes;
@@ -128,23 +184,61 @@ export default function WorkerPage() {
     e.target.value = "";
     void (async () => {
       const good: Item[] = [];
-      const bad: string[] = [];
+      const bad: typeof doubt = [];
       for (const f0 of fl) {
-        let f = f0;
-        const video = f.type.startsWith("video/") || /\.(mov|mp4|m4v|3gp|webm)$/i.test(f.name);
-        if (!video) { const v = await judgePhoto(f); if (!v.ok) { bad.push(v.reason || "Not clear."); continue; } }
-        if (!video && job) { try { f = await labelWorkerPhoto(f, { jobId: job.id, side, address: place(job), location: spot ? `${spot.toUpperCase()} · ${buildingSpot(job)}`.replace(/ · $/, "") : buildingSpot(job) }); } catch { /* kept as taken: the job card labels it */ } }
-        const n = items.filter((y) => y.side === side && y.video === video && y.spot === spot).length + good.filter((y) => y.video === video).length + 1;
-        good.push({ key: `${job?.id}-${side}-${spot}-${f.size}-${f.lastModified}-${n}`.replace(/[^\w:.+-]/g, "").slice(0, 100), side, file: f, url: URL.createObjectURL(f), video, state: "local", pct: 0, n, spot });
+        const video = f0.type.startsWith("video/") || /\.(mov|mp4|m4v|3gp|webm)$/i.test(f0.name);
+        // 🌑 Too dark / blurry (30 Nov): shown with the reason; the worker retakes it or sends it anyway (a dark basement).
+        if (!video) { const v = await judgePhoto(f0); if (!v.ok) { bad.push({ key: `${f0.size}-${f0.lastModified}-${Math.random().toString(36).slice(2, 7)}`, side, file: f0, url: URL.createObjectURL(f0), reason: v.reason || "Not clear.", spot }); continue; } }
+        good.push(await makeItem(side, f0, video, spot, good));
       }
+      if (bad.length) setDoubt((o) => [...o, ...bad]);
       if (good.length) { setItems((o) => [...o, ...good]); save({ ...done, [side === "before" ? "Before photos" : "After photos"]: true }, finished); }
-      setMsg(bad.length ? `📷 ${bad[0]}${bad.length > 1 ? ` (${bad.length} photos need a retake)` : ""}` : good.length ? `✓ ${good.length} ${side.toUpperCase()}${spot ? ` (${spot})` : ""} added.` : "");
+      setMsg(bad.length ? `📷 ${bad[0].reason.replace(/, then retake\.$/, ".")} Look at it below: 📷 Retake or Send anyway.` : good.length ? `✓ ${good.length} ${side.toUpperCase()}${spot ? ` (${spot})` : ""} added.` : "");
       if (job?.pass) for (const x of good) await send(x);
     })();
   }
+  async function makeItem(side: "before" | "after", f0: File, video: boolean, where: string, more: Item[] = []): Promise<Item> {
+    let f = f0;
+    if (!video && job) { try { f = await labelWorkerPhoto(f, { jobId: job.id, side, address: place(job), location: where ? `${where.toUpperCase()} · ${buildingSpot(job)}`.replace(/ · $/, "") : buildingSpot(job) }); } catch { /* kept as taken: the job card labels it */ } }
+    const n = items.filter((y) => y.side === side && y.video === video && y.spot === where).length + more.filter((y) => y.video === video).length + 1;
+    return { key: `${job?.id}-${side}-${where}-${f.size}-${f.lastModified}-${n}`.replace(/[^\w:.+-]/g, "").slice(0, 100), side, file: f, url: URL.createObjectURL(f), video, state: "local", pct: 0, n, spot: where };
+  }
+  async function sendAnyway(d: (typeof doubt)[number]) {
+    setDoubt((o) => o.filter((x) => x.key !== d.key));
+    const x = await makeItem(d.side, d.file, false, d.spot);
+    setItems((o) => [...o, x]);
+    setMsg(`✓ Sent anyway: ${d.side.toUpperCase()}${d.spot ? ` (${d.spot})` : ""}.`);
+    if (job?.pass) await send(x);
+  }
   function save(d: Record<string, boolean>, f: boolean) { setDone(d); setFinished(f); if (job) { try { localStorage.setItem(key(job.id), JSON.stringify({ done: d, finished: f, sent: sentCount, spot })); } catch { /* private mode */ } } }
 
+  // Opening a job from the list (or going back) only changes the # part: start the page fresh for it.
+  const go = (e: React.MouseEvent<HTMLAnchorElement>) => { e.preventDefault(); window.location.hash = new URL(e.currentTarget.href).hash; window.location.reload(); };
   if (!ready) return <main className="ios-app" />;
+  if (list) return (
+    <main className="ios-app" data-hpd-smoke="worker-list">
+      <div className="ios-statusbar-spacer" />
+      <header className="ios-navbar"><span className="ios-navbar-eyebrow">Your jobs</span><h1 className="ios-large-title">{list.length} job{list.length === 1 ? "" : "s"}</h1></header>
+      <div className="ios-content" style={{ fontSize: 20, lineHeight: 1.45 }}>
+        <p style={{ fontSize: 17, opacity: 0.8, marginTop: 0 }}>Tap a job to see the work and send its before and after photos.</p>
+        {list.map((x) => {
+          const r = listRows[x.id];
+          let st: { finished?: boolean; sent?: { before?: number; after?: number } } = {};
+          try { st = JSON.parse(localStorage.getItem(key(x.id)) || "{}"); } catch { /* private mode */ }
+          const b = Number(st.sent?.before) || 0, a = Number(st.sent?.after) || 0;
+          return (
+            <a key={x.id} href={`/worker/${workerJobHash(x)}`} onClick={go} data-hpd-smoke="worker-list-job" data-job={x.id} style={{ display: "block", margin: "10px 0", padding: 14, borderRadius: 16, border: `3px solid ${st.finished ? "#30a14e" : "#0a84ff"}`, color: "inherit", textDecoration: "none" }}>
+              <b style={{ fontSize: 22 }}>{st.finished ? "✅ " : ""}{x.id}</b>
+              <span style={{ display: "block" }}>📍 {r?.address || "…"}{x.apt ? `, apt ${x.apt}` : ""}</span>
+              {r?.where ? <span style={{ display: "block", fontSize: 17 }}>🚪 {r.where}</span> : null}
+              <small style={{ display: "block", fontSize: 16, opacity: 0.8 }}>{r?.by ? `⏰ ${finishByText(r.by, nyDay())} · ` : ""}📸 {b} before · {a} after sent{st.finished ? " · done" : ""}</small>
+            </a>
+          );
+        })}
+        <p style={{ opacity: 0.6, fontSize: 15, marginTop: 24 }}>Only the jobs your boss gave you are shown here.</p>
+      </div>
+    </main>
+  );
   if (!job) return (
     <main className="ios-app" data-hpd-smoke="worker-empty">
       <div className="ios-statusbar-spacer" />
@@ -162,11 +256,18 @@ export default function WorkerPage() {
   return (
     <main className="ios-app" data-hpd-smoke="worker-job">
       <div className="ios-statusbar-spacer" />
+      {listHash ? <a href={`/worker/${listHash}`} onClick={go} data-hpd-smoke="worker-back-list" style={{ display: "inline-block", margin: "4px 16px 0", fontSize: 18, fontWeight: 700, color: "#0a84ff", textDecoration: "none" }}>‹ All my jobs</a> : null}
       <header className="ios-navbar"><span className="ios-navbar-eyebrow">Your job</span><h1 className="ios-large-title" data-hpd-smoke="worker-id">{job.id}</h1></header>
       <div className="ios-content" style={{ fontSize: 20, lineHeight: 1.45 }}>
         <p data-hpd-smoke="worker-address"><strong>📍 {job.address ? addr : lookup === "missing" ? "Address not found: call your boss" : "Loading the job…"}</strong>{job.by ? <><br /><span data-hpd-smoke="worker-finish-by">⏰ HPD expects it done by {/\(\d+ days? (left|late)\)|due today/.test(job.by) ? job.by : finishByText(job.by, nyDay())}</span></> : null}</p>
         {job.where ? <p data-hpd-smoke="worker-where" style={{ padding: "12px 14px", borderRadius: 12, background: "rgba(10,132,255,.12)", fontWeight: 700 }}>🚪 Where: {job.where}</p> : null}
         <a style={big} href={maps} data-hpd-smoke="worker-nav">🧭 Navigate</a>
+        {job.pass ? (
+          <div data-hpd-smoke="worker-clock" data-state={lastClock || "none"} style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginTop: 10 }}>
+            <button type="button" disabled={clockBusy} data-hpd-smoke="worker-clock-in" onClick={() => void clockIt("in")} style={{ ...big, marginTop: 0, fontSize: 18, padding: 14, background: lastClock === "in" ? "#6e6e73" : "#30a14e" }}>{clockBusy ? "…" : lastClock === "in" ? "🟢 Clocked in" : "🟢 I'm here: clock in"}</button>
+            <button type="button" disabled={clockBusy || lastClock !== "in"} data-hpd-smoke="worker-clock-out" onClick={() => void clockIt("out")} style={{ ...big, marginTop: 0, fontSize: 18, padding: 14, background: lastClock === "in" ? "#ff453a" : "#6e6e73", opacity: lastClock === "in" ? 1 : 0.6 }}>🔴 Leaving: clock out</button>
+          </div>
+        ) : null}
         {job.contact ? <a style={{ ...big, background: "#30a14e" }} href={tel(job.contact.phone)} data-hpd-smoke="worker-call-super">📞 Call {job.contact.name}{job.contact.note ? ` (${job.contact.note})` : ""}</a> : null}
         {job.tenant?.phone ? <a style={{ ...big, background: "#30a14e" }} href={tel(job.tenant.phone)} data-hpd-smoke="worker-call-tenant">📞 Call tenant{job.tenant.name ? ` ${job.tenant.name}` : ""}</a> : null}
         {job.work.length ? <><h2>The work</h2><ul data-hpd-smoke="worker-work">{job.work.map((w, i) => <li key={i}>{w}</li>)}</ul></> : null}
@@ -185,6 +286,37 @@ export default function WorkerPage() {
           </div>
         ))}
         <p style={{ opacity: 0.75, marginTop: 0, fontSize: 17 }}>Same spot before and after, lights on. Take as many photos and videos as you need.{extra.length ? ` Also: ${extra.join(", ")}.` : ""}</p>
+        {(() => {
+          // ✅ Room checklist: every room HPD's description names (and any spot already used), with what reached the job card.
+          const sentKeys = new Set((remote || []).map((f) => f.mediaId));
+          const all = [...(remote || []).map((f) => ({ side: f.side, where: f.where, ok: f.ok })), ...items.filter((x) => x.state === "sent" && !sentKeys.has(x.key)).map((x) => ({ side: x.side, where: x.spot, ok: false }))];
+          // HPD's description often names one spot several ways ("Building entrance door", "Entrance door", "Entrance"):
+          // the shorter names inside a longer one are left out, unless photos were already taken under that name.
+          const used = new Set(all.map((f) => f.where.toLowerCase()));
+          const words = (x: string) => ` ${x.toLowerCase().split(/\s+/).join(" ")} `;
+          const inside = (r: string) => hpdRooms.some((o) => o.length > r.length && words(o).includes(words(r)));
+          const rooms = [...hpdRooms.filter((r) => used.has(r.toLowerCase()) || !inside(r)), ...all.map((f) => f.where)].filter((v, i, a) => v && a.findIndex((y) => y.toLowerCase() === v.toLowerCase()) === i);
+          if (!rooms.length) return null;
+          const of = (r: string) => all.filter((f) => f.where.toLowerCase() === r.toLowerCase());
+          const left = rooms.filter((r) => !(of(r).some((f) => f.side === "before") && of(r).some((f) => f.side === "after"))).length;
+          return (
+            <div data-hpd-smoke="worker-rooms" style={{ margin: "8px 0 12px", padding: 12, borderRadius: 16, border: "2px solid #30a14e" }}>
+              <p style={{ margin: "0 0 6px", fontWeight: 800 }} data-hpd-smoke="worker-rooms-left">{left ? `✅ Rooms: ${left} still need${left === 1 ? "s" : ""} photos` : "✅ Every room has a before and an after"}</p>
+              {rooms.map((r) => {
+                const f = of(r), b = f.filter((y) => y.side === "before").length, a = f.filter((y) => y.side === "after").length, ok = f.filter((y) => y.ok).length;
+                return (
+                  <button key={r} type="button" data-hpd-smoke="worker-room" data-room={r} data-before={b} data-after={a} onClick={() => { setSpot(r); setTyping(false); setMsg(`📍 Taking photos in: ${r}`); try { const k = key(job.id); const o = JSON.parse(localStorage.getItem(k) || "{}"); localStorage.setItem(k, JSON.stringify({ ...o, spot: r })); } catch { /* private mode */ } }}
+                    style={{ display: "flex", width: "100%", alignItems: "center", gap: 8, margin: "4px 0", padding: "8px 10px", borderRadius: 12, border: 0, fontSize: 17, textAlign: "left", background: spot.toLowerCase() === r.toLowerCase() ? "rgba(10,132,255,.18)" : "rgba(120,120,128,.12)", color: "inherit" }}>
+                    <b style={{ flex: 1 }}>{b && a ? "✅" : "⬜"} {r}</b>
+                    <span style={{ color: b ? "#30a14e" : "#ff9f0a", fontWeight: 700 }}>{b ? `✓ Before ${b}` : "Before"}</span>
+                    <span style={{ color: a ? "#30a14e" : "#8e8e93", fontWeight: 700 }}>{a ? `✓ After ${a}` : "After"}</span>
+                    {ok ? <span data-hpd-smoke="worker-room-ok">👍{ok}</span> : null}
+                  </button>
+                );
+              })}
+            </div>
+          );
+        })()}
         <div data-hpd-smoke="worker-spots" style={{ padding: 12, borderRadius: 16, background: "rgba(10,132,255,.10)", border: spot ? "2px solid transparent" : "2px dashed #0a84ff" }}>
           <p style={{ margin: "0 0 8px", fontWeight: 800 }} data-hpd-smoke="worker-spot-now">📍 {spot ? <>Taking photos in: <span style={{ color: "#0a84ff" }}>{spot}</span></> : "First tap where you are (📄 = from HPD's description):"}</p>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
@@ -217,11 +349,28 @@ export default function WorkerPage() {
                   <input type="file" accept="image/*,video/*" multiple hidden data-hpd-smoke={`worker-lib-${side}`} onChange={(e) => addFiles(side, e)} />
                 </label>
               </div>
+              {doubt.filter((d) => d.side === side).map((d) => (
+                <div key={d.key} data-hpd-smoke="worker-doubt" data-side={side} style={{ display: "flex", gap: 10, alignItems: "center", marginTop: 10, padding: 10, borderRadius: 12, background: "rgba(255,159,10,.15)", border: "2px solid #ff9f0a" }}>
+                  <img src={d.url} alt="" style={{ width: 84, height: 84, objectFit: "cover", borderRadius: 8, flex: "none" }} />
+                  <div style={{ flex: 1 }}>
+                    <b style={{ display: "block", fontSize: 17 }} data-hpd-smoke="worker-doubt-why">⚠️ {d.reason.replace(/, then retake\.$/, ".")}</b>
+                    <div style={{ display: "flex", gap: 6, marginTop: 6 }}>
+                      <button type="button" data-hpd-smoke="worker-doubt-retake" style={{ flex: 1, padding: 10, borderRadius: 10, border: 0, fontSize: 16, fontWeight: 800, background: color, color: "#fff" }} onClick={() => {
+                        setDoubt((o) => o.filter((x) => x.key !== d.key));
+                        if (d.spot) setSpot(d.spot);
+                        (document.querySelector(`[data-hpd-smoke=worker-photo-file-${side}]`) as HTMLInputElement | null)?.click();
+                      }}>📷 Retake</button>
+                      <button type="button" data-hpd-smoke="worker-doubt-send" style={{ flex: 1, padding: 10, borderRadius: 10, border: 0, fontSize: 16, fontWeight: 800, background: "#3a3a3c", color: "#fff" }} onClick={() => void sendAnyway(d)}>Send anyway</button>
+                    </div>
+                  </div>
+                </div>
+              ))}
               <small data-hpd-smoke={`worker-label-${side}`} style={{ display: "block", marginTop: 8, fontSize: 15, fontWeight: 700, opacity: 0.85 }}>🏷 Printed on each photo: {side.toUpperCase()} · OMO {job.id}{spot || buildingSpot(job) ? ` · ${[spot.toUpperCase(), buildingSpot(job)].filter(Boolean).join(" · ")}` : ""}{job.address ? ` · ${place(job)}` : ""} · date taken</small>
               {mine.length ? <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8, marginTop: 10 }}>
                 {mine.map((x) => (
                   <figure key={x.key} data-hpd-smoke="worker-item" data-side={side} data-state={x.state} style={{ margin: 0, position: "relative", borderRadius: 10, overflow: "hidden", background: "#000", aspectRatio: "1" }}>
                     {x.video ? <video src={x.url} muted playsInline style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <img src={x.url} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />}
+                    {remote?.some((f) => f.mediaId === x.key && f.ok) ? <b data-hpd-smoke="worker-item-ok" style={{ position: "absolute", right: 4, top: 4, padding: "2px 6px", borderRadius: 8, background: "#30a14e", color: "#fff", fontSize: 12 }}>👍 Boss OK</b> : null}
                     <b style={{ position: "absolute", left: 4, bottom: 26, maxWidth: "calc(100% - 8px)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", padding: "1px 5px", borderRadius: 6, background: color, color: "#fff", fontSize: 11 }}>{side.toUpperCase()}{x.video ? " 🎥" : ""}{x.spot ? ` · ${x.spot}` : ""}</b>
                     <figcaption style={{ position: "absolute", left: 0, right: 0, bottom: 0, padding: "3px 4px", background: "rgba(0,0,0,.65)", color: "#fff", fontSize: 13, fontWeight: 700, textAlign: "center" }}>
                       {x.state === "sent" ? "✓ Sent" : x.state === "sending" ? `Sending ${x.pct}%` : x.state === "failed" ? <button type="button" onClick={() => void send(x)} style={{ border: 0, background: "#dc2626", color: "#fff", borderRadius: 6, fontWeight: 800 }}>↻ Send again</button> : "On this phone"}

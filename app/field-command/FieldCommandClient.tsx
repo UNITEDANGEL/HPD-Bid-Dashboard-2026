@@ -134,7 +134,7 @@ function paperLine(p: Paper, nowMs: number): string {
 }
 import { crewText, workWhere, workFull } from "../../lib/crew-share";
 import { workerPacket } from "../../lib/worker-packet";
-import { workerLink } from "../../lib/worker-link";
+import { workerLink, workerListLink } from "../../lib/worker-link";
 import { outsideWord } from "../../lib/rain-route";
 import { dayMoney, dayMoneyAnswer, dollars } from "../../lib/day-money";
 import { emailBrief } from "../../lib/email-brief";
@@ -5987,10 +5987,10 @@ export default function FieldCommandClient() {
   // 26 Nov (owner: "they automatically save for me" in Google): the job's folder in Drive where the worker's files are saved.
   const [workerFolder, setWorkerFolder] = useState<Record<string, string>>({});
   const [workerCount, setWorkerCount] = useState<Record<string, number>>({});
-  const [workerFiles, setWorkerFiles] = useState<Record<string, { id: string; side: "before" | "after"; taken?: string; where?: string }[]>>({});
+  const [workerFiles, setWorkerFiles] = useState<Record<string, { id: string; side: "before" | "after"; taken?: string; where?: string; ok?: boolean }[]>>({});
   // 💬 Chat with the worker (owner, 26 Nov: "instead of WhatsApp can we communicate ... a chat or an app"): the same chat
   // the worker sees on the job link (Drive: HPD Worker Uploads / <job> / chat.json).
-  type ChatMsg = { at: string; from: "boss" | "worker"; text: string };
+  type ChatMsg = { at: string; from: "boss" | "worker"; text: string; clock?: { kind: "in" | "out"; lat?: number; lng?: number; dist?: number } };
   const [workerChat, setWorkerChat] = useState<Record<string, ChatMsg[]>>({});
   const [chatDraft, setChatDraft] = useState("");
   const [chatBusy, setChatBusy] = useState(false);
@@ -6045,6 +6045,22 @@ export default function FieldCommandClient() {
     const link = workerLink(window.location.origin, crewJob, workerPassRef.current[id]);
     return { text: crewText(crewJob, link), link };
   }
+  // 🗂 30 Nov idea list: one link with all the jobs for a worker (each job keeps its own upload pass).
+  const [basket, setBasket] = useState<{ id: string; apt?: string }[]>([]);
+  useEffect(() => { try { const b = JSON.parse(localStorage.getItem("hpd-worker-basket") || "[]"); if (Array.isArray(b)) setBasket(b.filter((x) => x && typeof x.id === "string")); } catch { /* private mode */ } }, []);
+  const keepBasket = (b: { id: string; apt?: string }[]) => { setBasket(b); try { localStorage.setItem("hpd-worker-basket", JSON.stringify(b)); } catch { /* private mode */ } };
+  async function sendBasket() {
+    const jobsIn: { id: string; pass: string; apt?: string }[] = [];
+    setCrewMsg(`Getting the upload passes for ${basket.length} job${basket.length === 1 ? "" : "s"}…`);
+    for (const b of basket) { const pass = workerPassRef.current[b.id] || (await workerPass(b.id)); if (!pass) { setCrewMsg("Sign in to Google in the app first (☰ → Google): the worker's photos go to the job cards through it."); return; } jobsIn.push({ id: b.id, pass, apt: b.apt }); }
+    const link = workerListLink(window.location.origin, jobsIn);
+    const text = `Your HPD jobs (${jobsIn.length}): ${jobsIn.map((j) => j.id).join(", ")}
+Open the link, tap a job, take the before and after photos there:
+${link}`;
+    const nav = navigator as Navigator & { share?: (d: { title: string; text: string }) => Promise<void> };
+    if (nav.share) { try { await nav.share({ title: "Your HPD jobs", text }); setCrewMsg(`Sent: one link with ${jobsIn.length} jobs.`); } catch { setCrewMsg(""); } }
+    else { try { await navigator.clipboard.writeText(text); setCrewMsg(`Copied: one link with ${jobsIn.length} jobs. Paste it in a text to your worker.`); } catch { setCrewMsg(text); } }
+  }
   const [workerPdf, setWorkerPdf] = useState<{ key: string; file: File } | null>(null);
   const [passTick, setPassTick] = useState(0);
   useEffect(() => {
@@ -6088,9 +6104,9 @@ export default function FieldCommandClient() {
       }
       const listed = await r.json();
       if (typeof listed.folder === "string" && /^[A-Za-z0-9_-]{10,200}$/.test(listed.folder)) setWorkerFolder((o) => ({ ...o, [id]: listed.folder }));
-      const list = (listed.files || []) as { id: string; name: string; mimeType: string; side: "before" | "after"; done: boolean; taken?: string; where?: string }[];
+      const list = (listed.files || []) as { id: string; name: string; mimeType: string; side: "before" | "after"; done: boolean; taken?: string; where?: string; ok?: boolean }[];
       setWorkerCount((o) => ({ ...o, [id]: list.length }));
-      setWorkerFiles((o) => ({ ...o, [id]: list.map((f) => ({ id: f.id, side: f.side, taken: f.taken, where: f.where })) }));
+      setWorkerFiles((o) => ({ ...o, [id]: list.map((f) => ({ id: f.id, side: f.side, taken: f.taken, where: f.where, ok: Boolean(f.ok) })) }));
       // 26 Nov (owner: "I should be able to see it from anywhere"): each phone / computer brings them in for itself (not only
       // the first one that opened the card): what this device already has is kept here and checked against its own photos.
       const gotKey = `hpd-worker-got-${id}`;
@@ -9793,7 +9809,7 @@ export default function FieldCommandClient() {
                       <b>💬 Chat with your worker</b>
                       <div className="jc-chat-list" data-hpd-smoke="jc-chat-list">
                         {(workerChat[id] || []).length ? (workerChat[id] || []).map((m, i) => (
-                          <p key={i} className={`jc-chat-msg is-${m.from}`} data-hpd-smoke="jc-chat-msg" data-from={m.from}><small>{m.from === "boss" ? "You" : "Worker"} · {new Date(m.at).toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</small>{m.text}</p>
+                          <p key={i} className={`jc-chat-msg is-${m.from}`} data-hpd-smoke="jc-chat-msg" data-from={m.from}><small>{m.from === "boss" ? "You" : "Worker"} · {new Date(m.at).toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</small>{m.text}{m.clock && typeof m.clock.lat === "number" ? <> · <a href={`https://www.google.com/maps/search/?api=1&query=${m.clock.lat},${m.clock.lng}`} target="_blank" rel="noopener noreferrer" data-hpd-smoke="jc-chat-place">📍 where</a></> : null}</p>
                         )) : <small>Messages with your worker for this job show here (they write from the job link you sent).</small>}
                       </div>
                       <form className="jc-chat-form" onSubmit={async (e) => { e.preventDefault(); const t = chatDraft.trim(); if (!t || chatBusy) return; setChatBusy(true); if (await bossChat(id, t)) { setChatDraft(""); chatSeenNow(id); } setChatBusy(false); }}>
@@ -9826,12 +9842,37 @@ export default function FieldCommandClient() {
                         }}>{hp && "busy" in hp ? "⏳ Getting HPD's pages…" : files ? `📤 Send HPD's ${files.length} page${files.length === 1 ? "" : "s"} to your worker` : "📄 HPD's pages for your worker (to show the tenant)"}</button>
                       );
                     })() : null}
+                    <div className="jc-worker-basket" data-hpd-smoke="jc-worker-basket">
+                      {basket.some((b) => b.id === id)
+                        ? <button type="button" className="jc-email" data-hpd-smoke="jc-basket-remove" onClick={() => keepBasket(basket.filter((b) => b.id !== id))}>✓ In your worker&apos;s job list · take it out</button>
+                        : <button type="button" className="jc-email" data-hpd-smoke="jc-basket-add" onClick={() => keepBasket([...basket.filter((b) => b.id !== id), { id, apt: tenantInfo(selectedJob).apt || undefined }].slice(-30))}>➕ Add to my worker&apos;s job list{basket.length ? ` (${basket.length} in it)` : ""}</button>}
+                      {basket.length ? <>
+                        <button type="button" className="jc-email" data-hpd-smoke="jc-basket-send" onClick={() => void sendBasket()}>📤 Send {basket.length} job{basket.length === 1 ? "" : "s"} in one link</button>
+                        <button type="button" className="jc-email" data-hpd-smoke="jc-basket-clear" onClick={() => keepBasket([])}>Clear the list</button>
+                        <small data-hpd-smoke="jc-basket-list">In the list: {basket.map((b) => b.id).join(", ")} (tenant phones stay off this link)</small>
+                      </> : null}
+                    </div>
                     <label className="jc-crew-tenant"><input type="checkbox" checked={crewTenant} onChange={(e) => setCrewTenant(e.target.checked)} data-hpd-smoke="jc-crew-tenant" /> add the tenant&apos;s name and phone</label>
                     {crewMsg ? <small role="status" data-hpd-smoke="jc-crew-msg">{crewMsg}</small> : null}
                   </div>
                 ) : null}
                 {chatUnread(id) ? <button type="button" className="jc-worker-status is-chat" data-hpd-smoke="jc-chat-new" onClick={() => { document.querySelector('[data-hpd-smoke="jc-chat"]')?.scrollIntoView({ block: "center", behavior: "smooth" }); chatSeenNow(id); }}>💬 {chatUnread(id)} new from your worker: “{(workerChat[id] || []).filter((m) => m.from === "worker").slice(-1)[0]?.text.slice(0, 80)}” · Open the chat</button> : null}
                 {workerPulled[id] && !/^Nothing from your worker/.test(workerPulled[id]) ? <p className={`jc-worker-status ${/^⚠️|Couldn't/.test(workerPulled[id]) ? "is-error" : ""}`} data-hpd-smoke="jc-worker-status">👷 {workerPulled[id]}</p> : null}
+                {(() => {
+                  // 🕘 30 Nov idea list: the worker's clock in / out today (from the chat), with the hours on site.
+                  const today = nyToday();
+                  const day = (workerChat[id] || []).filter((m) => m.clock && new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date(m.at)) === today);
+                  if (!day.length) return null;
+                  const t = (at: string) => new Date(at).toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" });
+                  const firstIn = day.find((m) => m.clock?.kind === "in");
+                  const last = day[day.length - 1];
+                  let mins = 0, open: string | null = null;
+                  for (const m of day) { if (m.clock?.kind === "in" && !open) open = m.at; else if (m.clock?.kind === "out" && open) { mins += (Date.parse(m.at) - Date.parse(open)) / 60000; open = null; } }
+                  if (open) mins += (Date.now() - Date.parse(open)) / 60000;
+                  const far = day.some((m) => typeof m.clock?.dist === "number" && m.clock.dist > 150);
+                  const hm = `${Math.floor(mins / 60)} h ${Math.round(mins % 60)} m`;
+                  return <p className={`jc-worker-status jc-worker-clock${far ? " is-error" : ""}`} data-hpd-smoke="jc-worker-clock" data-on={last.clock?.kind === "in" ? "1" : "0"}>🕘 Worker today: {firstIn ? `in ${t(firstIn.at)}` : "no clock-in"}{last.clock?.kind === "out" ? ` → out ${t(last.at)}` : " · still on site"} · {hm}{far ? " · ⚠️ clocked away from the building (see the chat)" : ""}</p>;
+                })()}
                 {workerFolder[id] ? <a className="jc-worker-drive" data-hpd-smoke="jc-worker-drive" href={`https://drive.google.com/drive/folders/${workerFolder[id]}`} target="_blank" rel="noopener noreferrer">📂 Your worker's photos &amp; videos are saved in your Google Drive by themselves (HPD Worker Uploads › {id}) · Open</a> : null}
                 {counts.total > 0 ? (
                   <div className="jc-media-see" data-hpd-smoke="jc-media-see-row">
@@ -11559,6 +11600,12 @@ export default function FieldCommandClient() {
           if (Array.isArray(d.messages)) { setWorkerChat((o) => ({ ...o, [mediaView.id]: d.messages })); chatSeenNow(mediaView.id); }
           setWorkerFiles((o) => ({ ...o, [mediaView.id]: (o[mediaView.id] || []).filter((f) => f.id !== fileId) }));
           setWorkerCount((o) => ({ ...o, [mediaView.id]: Math.max(0, (o[mediaView.id] || 1) - 1) }));
+          return true;
+        }}
+        onApprove={async (fileId, ok) => {
+          const r = await fetch("/api/drive/worker-ok", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ jobId: mediaView.id, fileId, ok }) }).catch(() => null);
+          if (!r?.ok) return false;
+          setWorkerFiles((o) => ({ ...o, [mediaView.id]: (o[mediaView.id] || []).map((f) => (f.id === fileId ? { ...f, ok } : f)) }));
           return true;
         }}
         onChanged={() => { const j = selectedJob && jobId(selectedJob) === mediaView.id ? selectedJob : null; if (j) void refreshMediaCounts(j); }} /> : null}

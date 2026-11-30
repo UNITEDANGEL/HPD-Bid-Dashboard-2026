@@ -14,11 +14,11 @@ type Item = FieldMediaLite & { url: string; inDrive: boolean; driveError: string
 
 // 🗑 / 🔁 28 Nov (owner: "I should be able to delete any photo that the worker sent and ask him to retake it"): each item can
 // be deleted from this card; one that came from the worker can also be sent back with a retake request (it leaves Drive too).
-export type WorkerFileRef = { id: string; side: "before" | "after"; taken?: string; where?: string };
+export type WorkerFileRef = { id: string; side: "before" | "after"; taken?: string; where?: string; ok?: boolean };
 const isoOf = (t?: string) => { const n = Date.parse(t || ""); return Number.isFinite(n) ? new Date(n).toISOString() : ""; };
 
-export default function MediaViewer({ jobId, kind, onClose, workerFiles = [], onRetake, onChanged }: { jobId: string; kind: "before" | "after"; onClose: () => void;
-  workerFiles?: WorkerFileRef[]; onRetake?: (fileId: string, note: string) => Promise<boolean>; onChanged?: () => void }) {
+export default function MediaViewer({ jobId, kind, onClose, workerFiles = [], onRetake, onApprove, onChanged }: { jobId: string; kind: "before" | "after"; onClose: () => void;
+  workerFiles?: WorkerFileRef[]; onRetake?: (fileId: string, note: string) => Promise<boolean>; onApprove?: (fileId: string, ok: boolean) => Promise<boolean>; onChanged?: () => void }) {
   const [asking, setAsking] = useState("");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
@@ -35,6 +35,15 @@ export default function MediaViewer({ jobId, kind, onClose, workerFiles = [], on
     setSaid(retake && w ? "🔁 Deleted. Your worker sees the retake request on the job link (and in the chat)." : "🗑 Deleted from this job card.");
     setReload((n) => n + 1);
     onChanged?.();
+  };
+  // 👍 30 Nov idea list: mark a worker's photo good (the worker's page shows "👍 Boss OK" on it and in the room checklist).
+  const approve = async (x: Item) => {
+    const w = fromWorker(x);
+    if (!w || !onApprove || busy) return;
+    setBusy(true);
+    const ok = await onApprove(w.id, !w.ok);
+    setBusy(false);
+    setSaid(ok ? (!w.ok ? "👍 Your worker sees “Boss OK” on this one." : "👍 taken back.") : "⚠️ Couldn't reach your worker's folder (Google sign-in?).");
   };
   const [items, setItems] = useState<Item[] | null>(null);
   const [tab, setTab] = useState<"before" | "after" | "pairs">(kind);
@@ -99,6 +108,7 @@ export default function MediaViewer({ jobId, kind, onClose, workerFiles = [], on
                   ? (x.url ? <video src={x.url} controls playsInline preload="metadata" /> : <button type="button" className="fc-media-load" onClick={() => void loadOld(x.id)}>🎥 Tap to load this video</button>)
                   : <img src={x.url} alt={`${tab} photo ${i + 1}`} />}
                 {fromWorker(x) ? <b className="fc-media-from-worker" data-hpd-smoke="fc-media-from-worker">👷 From your worker{fromWorker(x)?.where ? ` · ${fromWorker(x)?.where}` : ""}</b> : null}
+                {fromWorker(x) && onApprove ? <button type="button" className={`fc-media-ok${fromWorker(x)?.ok ? " is-on" : ""}`} aria-pressed={Boolean(fromWorker(x)?.ok)} disabled={busy} data-hpd-smoke="fc-media-ok" onClick={() => void approve(x)}>{fromWorker(x)?.ok ? "👍 Good · told your worker" : "👍 Good photo"}</button> : null}
                 {asking === x.id ? (
                   <div className="fc-media-ask" data-hpd-smoke="fc-media-ask">
                     {fromWorker(x) ? <>
