@@ -41,6 +41,12 @@ try {
   assert.match(text, /Claude: Working on it/);
   assert.match(text, /Bigger buttons are built/);
   assert.doesNotMatch(text, /Got it/, "only the newest note");
+  // ✨ The nicer pop-up (30 Nov): the alert's color tints it, the time it came in, a big Open, Later, and the bar showing when it leaves.
+  const look = await ping.evaluate((el) => ({ k: el.style.getPropertyValue("--k"), life: el.style.getPropertyValue("--life"), when: el.querySelector(".fc-hpd-ping-when")?.textContent || "", bar: !!el.querySelector(".fc-hpd-ping-life"), later: el.querySelector('[data-hpd-smoke="fc-hpd-ping-ok"]')?.textContent || "", openH: el.querySelector(".fc-hpd-ping-open")?.getBoundingClientRect().height || 0 }));
+  assert.ok(look.k && /^\d+ms$/.test(look.life) && look.bar, `tinted, with the leave bar: ${JSON.stringify(look)}`);
+  assert.match(look.when, /\d{1,2}:\d{2}\s?[AP]M/);
+  assert.equal(look.later, "Later");
+  assert.ok(look.openH >= 36, "Open is a big button");
   await ping.locator(".fc-hpd-ping-main").click();
   await page.locator('[data-hpd-smoke="fc-whatsnew"]').waitFor({ timeout: 10000 });
   assert.equal(await page.evaluate(() => localStorage.getItem("hpd-claude-heard")), now, "remembered as heard");

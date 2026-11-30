@@ -3,6 +3,41 @@
   "updated": "2026-11-30",
   "ideas": [
     {
+      "id": "plain-job-sentences",
+      "icon": "📖",
+      "kind": "better",
+      "title": "Every bid in 3 plain sentences",
+      "why": "Above HPD's capitals, the job is told in 3 short sentences: what to fix, where in the building, how big, and the hard part (lead, asbestos, Secure Tech lock), so you know the job in 5 seconds."
+    },
+    {
+      "id": "material-list",
+      "icon": "🧱",
+      "kind": "new",
+      "title": "Material list from the job",
+      "why": "From the job's sizes the app works out what to buy: sheets of sheetrock, gallons of paint, boxes of tile, closers, so you go to the store once."
+    },
+    {
+      "id": "measured-size-price",
+      "icon": "📏",
+      "kind": "new",
+      "title": "Say the real size, the price updates",
+      "why": "HPD's sizes are APPROX. At the building say or type what you measured (\"it's 150 square feet\") and My price changes right away, before you send the bid."
+    },
+    {
+      "id": "same-building-trip",
+      "icon": "🏢",
+      "kind": "better",
+      "title": "Same building, one trip",
+      "why": "When two bids or jobs are in the same building or on the same block, the app shows them together, so one visit covers both."
+    },
+    {
+      "id": "tap-word-meaning",
+      "icon": "🔤",
+      "kind": "better",
+      "title": "Tap any word in HPD's text",
+      "why": "Tap a word you don't know in HPD's job text (like \"skim coat\" or \"saddle\") and see what it means and what it usually costs."
+    },
+    {
       "id": "helper-call-tenant",
       "icon": "📞",
       "kind": "new",

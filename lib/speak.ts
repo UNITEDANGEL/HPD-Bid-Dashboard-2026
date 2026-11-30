@@ -4,6 +4,8 @@
 // the phone alert's text carries the same words. iPhone only speaks after a touch, so the first touch primes it.
 // Off / on is remembered on this phone.
 
+import { sayTerms } from "./construction-terms";
+
 const KEY = "hpd-voice-off";
 const VOICE_KEY = "hpd-voice-name";
 const RATE_KEY = "hpd-voice-rate";
@@ -112,7 +114,8 @@ export function sampleVoice(name: string, text: string) {
 
 // Said the way a person would (27 Oct): no emoji or bullets, "58°F" -> "58 degrees", "mph" -> "miles per hour".
 export function speechText(text: string) {
-  return text
+  // 🔤 Trade shorthand said in full (owner, 30 Nov: "SQFT means square feet"): lib/construction-terms.
+  return sayTerms(text)
     .replace(/\p{Extended_Pictographic}|️|‍/gu, "")
     .replace(/^\s*[•·]\s*/gm, "")
     // Said like a person (plan item 14, warmer talk): no symbols read out.

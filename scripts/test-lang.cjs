@@ -6,7 +6,9 @@ const path = require('node:path');
 const ts = require('typescript');
 const code = ts.transpileModule(fs.readFileSync(path.resolve('lib/speak.ts'), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } }).outputText;
 const mod = { exports: {} };
-new Function('require', 'module', 'exports', code)(require, mod, mod.exports);
+// lib/speak imports lib/construction-terms (30 Nov): local imports load from lib/.
+const local = (id) => { if (!id.startsWith('./')) return require(id); const m = { exports: {} }; new Function('require', 'module', 'exports', ts.transpileModule(fs.readFileSync(path.resolve(`lib/${id.slice(2)}.ts`), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } }).outputText)(local, m, m.exports); return m.exports; };
+new Function('require', 'module', 'exports', code)(local, mod, mod.exports);
 const { langOf, visemesOf, askedRecently } = mod.exports;
 for (const es of ['¿Cuántos trabajos tengo hoy?', 'que tengo para mañana', 'dime los avisos de la semana', 'Cuántas ofertas mandé hoy']) assert.equal(langOf(es), 'es', es);
 for (const en of ['what do I have today', 'How many bids did I send this week?', 'read me the job at 1 Mi Casa St', 'take me there']) assert.equal(langOf(en), 'en', en);

@@ -508,6 +508,9 @@
 .fc-job-sum li { font: 700 15.5px/1.35 system-ui; }
 .fc-job-sum li.is-secure-tech, .fc-job-sum li.is-electric-strike { color: #fde047; }
 .fc-job-sum p { margin: 6px 0 0; font: 600 13.5px/1.35 system-ui; color: #bae6fd; }
+/* HPD's shorthand explained (30 Nov): one word per line, large enough to read on an iPhone. */
+.fc-job-sum .fc-job-terms { display: grid; gap: 3px; margin-top: 8px; padding-top: 6px; border-top: 1px solid #38bdf866; font: 600 14.5px/1.35 system-ui; color: #e0f2fe; }
+.fc-job-terms span b { color: #fde047; }
 .fc-my-price { display: grid; gap: 6px; margin: 8px 0; padding: 10px 12px; border-radius: 12px; background: #1e1b4b; border: 1px solid #818cf8; color: #eef2ff; }
 .fc-my-price > b { font: 800 15px system-ui; }
 .fc-my-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; padding: 4px 0; border-top: 1px solid #ffffff1f; font: 600 14px/1.35 system-ui; }

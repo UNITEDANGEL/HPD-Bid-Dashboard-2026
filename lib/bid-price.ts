@@ -3,6 +3,8 @@
 // feet, and how many separate tasks. Past awards are matched on that scope first and on wording second,
 // and the answer says what it read and how sure it is. A guide from your own history, not a quote.
 
+import { normalizeTerms } from "./construction-terms";
+
 // A past awarded job: yours (won) or another contractor's. HPD awards the low bid, so the amount is
 // the price it took to win that job.
 export type PricedJob = { id: string; description: string; amount: number; address?: string; date?: string; won?: boolean };
@@ -96,7 +98,7 @@ const BOILERPLATE = new Set(("nyc hpd emergency operations division essential se
 
 // Only the work itself: HPD's contact list, sign-and-return and AEP bidding notes say nothing about the job.
 function workText(description: string) {
-  return String(description || "")
+  return normalizeTerms(String(description || ""))
     .replace(/\s+/g, " ")
     .replace(/contractor must (contact|sign)[\s\S]*$/i, " ")
     .replace(/vendor is responsible for bidding[\s\S]*$/i, " ")

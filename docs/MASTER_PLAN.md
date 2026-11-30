@@ -12,6 +12,23 @@ the owner's tap. Dragon / ForexAgent is a separate program: never mixed in here.
 **Owner rule (12 Nov):** do not build ideas on your own. Build only plan items, or an idea after the owner taps Build. Auto-upgrade stays within the plan.
 ---
 
+## 🚪 30 Nov: the worker says why the job couldn't be done (app request 20261130162856, owner, ER00108: "we got no access or ... done by somebody else, partial work done or refused, that needs to be in the job card for the worker ... push it over there")
+
+1. ✓ Worker page: "Couldn't do the job?" with No access / Refused access / Done by someone else / Partial work + a note; sent into the job's chat (lib/worker-outcome.ts).
+2. ✓ Owner's job card: the worker's latest outcome shows as a red button that opens /paperwork with that outcome. Tests: scripts/test-worker-outcome.mjs, test-browser-worker.mjs.
+
+## ✨ 30 Nov: a nicer alert pop-up (app request 20261130160249, owner: "make the little AI pop-up more better ... very plain ... says OK")
+
+1. ✓ Tinted with the alert's color, glowing icon circle, arrival time, big Open button, Later instead of OK, a bar showing when it leaves by itself. Test: test-browser-claude-progress.mjs.
+
+## 💡 30 Nov: more ideas for a smoother flow (app request 20261130160209): 5 new ideas in 💡 Ideas (3-sentence bids, material list, measured size updates the price, same building one trip, tap a word in HPD's text).
+
+## 🔤 30 Nov: the app knows construction words (app request 20261130155936, owner: "you need to understand that SQFT means square feet. This is a construction business so you need to know all the terms ... give me a better summary")
+
+1. ✓ lib/construction-terms.ts: one list of ~50 HPD / trade shorthands (SQ FT, LF, CY, FT, IN, APPROX, W/, W/O, GWB, GYP BD, SHTRK, VCT, CER, ACM, LBP, GFCI, CO detector, BLDG, APT, FL, STY, ENT, PH, BR, LR, KIT, NOS, PCS, EA, QTY, S/S, EXIST'G...). The voice (lib/speak, lib/read-aloud) says them in full; 12" X 12" is said "12 inches by 12 inches".
+2. ✓ Bid card 📋 The job: "🔤 HPD's short words" lists each shorthand in that job with its meaning.
+3. ✓ The job reader (bid-price workText, job-summary) reads short spellings as the work (SHTRK / GYP BD = sheetrock, CER. = ceramic, BTHRM = bathroom, S/F = sq ft), so the summary and My price count it. Test: scripts/test-construction-terms.mjs.
+
 ## 📣 25 Nov: vendor tracking = the people on that work order (app request 20261125143952, owner, ER09991: "this is a lead abatement job ... the email is on the third page underneath the description for Campbell and then CC everybody else ... most of them is gonna be Louis, but this is a special case")
 
 1. ✓ When HPD's page 3 names people to email ("CONTRACTOR MUST CONTACT HPD / EHU via email Campbell Camille CAMPBELC@hpd.nyc.gov, ..."), 📣 Update vendor tracking and the "tell …" buttons pick the first one, copy the next 3, and keep Lewis one tap away; other jobs unchanged (Lewis, Saul and Rishi copied). Tests: test-work-order-contacts, test-browser-job-vt-update.

@@ -21,6 +21,7 @@ import ItbPages, { pagePictures } from "./ItbPages";
 import { getPages } from "../../lib/page-cache";
 import { bestWithFloor, floorKind, readFloors, saveFloor, type Floors } from "../../lib/cost-floor";
 import { jobSummary, lineText, unitOf } from "../../lib/job-summary";
+import { termsIn } from "../../lib/construction-terms";
 import type { ChatCard } from "../../lib/chat-cards";
 import { jobGlyphSvg, jobIcon } from "../../lib/job-icon";
 import { readRates, saveRate, unitWord, type Rates } from "../../lib/my-rates";
@@ -1577,6 +1578,7 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
               <b>📋 The job</b>
               <ul>{summary.lines.length ? summary.lines.map((l) => <li key={l.key} className={`is-${l.key}`}>{lineText(l)}</li>) : <li>General repair (see HPD&apos;s text below)</li>}</ul>
               {summary.where.length || summary.rooms.length ? <p data-hpd-smoke="fc-job-where">📍 {[...summary.where, ...summary.rooms].join(" · ")}{summary.rooms.length > 1 ? ` (${summary.rooms.length} areas)` : ""}</p> : null}
+              {(() => { const words = termsIn(selected.description || ""); return words.length ? <p className="fc-job-terms" data-hpd-smoke="fc-job-terms">🔤 <b>HPD&apos;s short words:</b> {words.map(([s, m]) => <span key={s}><b>{s}</b> = {m}</span>)}</p> : null; })()}
             </div>
             {(() => {
               const row = checklist.rows.find((r) => r.omo === selected.omo);

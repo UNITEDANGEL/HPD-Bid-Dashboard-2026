@@ -5366,3 +5366,21 @@ button.jc-worker-status.is-chat { display: block; width: 100%; text-align: left;
 .fc-media-ok { display: block; width: 100%; margin: 4px 0; padding: 8px; border-radius: 10px; border: 2px solid #30a14e; background: transparent; color: #30a14e; font-weight: 800; font-size: 15px; }
 .fc-media-ok.is-on { background: #30a14e; color: #fff; }
 .jc-worker-basket { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
+
+/* ✨ A nicer alert pop-up (owner, 30 Nov: "make the little AI pop-up more better ... very plain, gives me messages, asks me
+   to open, says OK"): a glass card tinted with the alert's color, the icon in a glowing circle, the time it came in, a
+   big Open button in that color, Later instead of OK, and a bar along the bottom that shows when it leaves by itself. */
+.fc-hpd-ping.fc-hpd-ping { overflow: hidden; background: linear-gradient(135deg, color-mix(in srgb, var(--k, #38bdf8) 28%, #0b1220) 0%, #0b1220f7 60%) !important; -webkit-backdrop-filter: blur(14px) saturate(1.4); backdrop-filter: blur(14px) saturate(1.4); box-shadow: inset 0 0 0 1px #ffffff14, 0 0 28px color-mix(in srgb, var(--k, #38bdf8) 45%, transparent), 0 16px 40px #000c !important; animation: fc-ping-pop 0.45s cubic-bezier(.2, 1.3, .4, 1) both; }
+@keyframes fc-ping-pop { from { transform: translateY(-40px) scale(.96); opacity: 0; } to { transform: none; opacity: 1; } }
+.fc-hpd-ping .fc-hpd-ping-main { grid-template-columns: 56px 1fr !important; gap: 3px 12px !important; }
+.fc-hpd-ping .fc-hpd-ping-main > span { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; font-size: 28px !important; background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--k, #38bdf8) 45%, #fff) 0%, var(--k, #38bdf8) 65%); box-shadow: 0 0 0 4px color-mix(in srgb, var(--k, #38bdf8) 25%, transparent), 0 0 18px var(--k, #38bdf8); animation: fc-ping-glow 2s ease-in-out infinite; }
+@keyframes fc-ping-glow { 50% { box-shadow: 0 0 0 7px color-mix(in srgb, var(--k, #38bdf8) 15%, transparent), 0 0 26px var(--k, #38bdf8); } }
+.fc-hpd-ping-when { font: 700 11.5px system-ui, sans-serif; color: #cbd5e1; text-transform: none; letter-spacing: 0; }
+.fc-hpd-ping .fc-hpd-ping-main b { color: #fff; }
+.fc-hpd-ping .fc-hpd-ping-open { min-height: 40px; display: inline-grid; place-items: center; margin-top: 6px; padding: 8px 20px; border-radius: 12px; background: var(--k, #2563eb); color: #0b1220; font: 900 15.5px system-ui, sans-serif; box-shadow: 0 4px 14px color-mix(in srgb, var(--k, #2563eb) 50%, transparent); }
+.fc-hpd-ping > button:not(.fc-hpd-ping-main) { background: #ffffff12 !important; border-color: #ffffff2e !important; color: #f8fafc !important; font: 800 14px system-ui, sans-serif !important; }
+.fc-hpd-ping-life { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: var(--k, #38bdf8); transform-origin: left; animation: fc-ping-life var(--life, 20s) linear forwards; }
+@keyframes fc-ping-life { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) { .fc-hpd-ping.fc-hpd-ping, .fc-hpd-ping .fc-hpd-ping-main > span { animation: none; } }
+/* 🚪 The worker said why the job couldn't be done (30 Nov): a big button to that affidavit. */
+.jc-worker-outcome { display: block; margin: 8px 0; padding: 12px 14px; border-radius: 14px; background: #7f1d1d; border: 2px solid #f87171; color: #fff; font: 800 16px/1.35 system-ui, sans-serif; text-decoration: none; }

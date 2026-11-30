@@ -3,6 +3,7 @@
 // lock, electric strike) and where (apartment, floor, public hall). The same quantities feed "My price"
 // (lib/my-rates.ts), so what you see is what your price is worked out from.
 import { readScope } from "./bid-price";
+import { normalizeTerms } from "./construction-terms";
 
 export type Unit = "sqft" | "door" | "window" | "each" | "job";
 export type SummaryLine = { key: string; label: string; qty: number; unit: Unit; detail: string };
@@ -111,7 +112,7 @@ function sqftByKind(text: string) {
 
 export function jobSummary(description: string): JobSummary {
   const scope = readScope(description || "");
-  const text = String(description || "").replace(/\s+/g, " ").toLowerCase().replace(/contractor must (contact|sign)[\s\S]*$/i, " ");
+  const text = normalizeTerms(String(description || "")).replace(/\s+/g, " ").toLowerCase().replace(/contractor must (contact|sign)[\s\S]*$/i, " ");
   const rooms = [...new Set(ROOMS.filter(([re]) => re.test(text)).map(([, name]) => name))];
   const area = sqftByKind(text);
   const sqftLines = scope.items.filter((k) => unitOf(k) === "sqft").length;

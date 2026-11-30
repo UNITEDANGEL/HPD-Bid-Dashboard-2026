@@ -1,4 +1,6 @@
 // Reads text out loud with the phone's built-in voice (Web Speech API). Nothing is sent anywhere.
+// HPD's shorthand is said in full ("120 SQ FT" -> "120 square feet"; lib/construction-terms).
+import { sayTerms } from "./construction-terms";
 
 function bestVoice() {
   const voices = window.speechSynthesis.getVoices();
@@ -27,7 +29,7 @@ export function readAloud(text: string, onDone?: () => void, onStart?: () => voi
   try { synth.resume(); } catch { /* not paused */ }
   let started = false, tries = 0;
   const make = () => {
-    const utterance = new SpeechSynthesisUtterance(text.trim());
+    const utterance = new SpeechSynthesisUtterance(sayTerms(text.trim()));
     const voice = bestVoice();
     if (voice) utterance.voice = voice;
     utterance.lang = voice?.lang || "en-US";

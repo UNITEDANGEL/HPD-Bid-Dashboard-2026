@@ -143,6 +143,16 @@ try {
   await page.locator('[data-hpd-smoke="worker-done"]').click();
   await page.waitForFunction(() => /Your boss sees it in the chat/.test(document.querySelector('[data-hpd-smoke="worker-msg"]')?.textContent || ""), null, { timeout: 10000 });
   assert.match(chatLog.slice(-1)[0].text, /HPD job EQ15239 is done/);
+  // 🚪 30 Nov (ER00108): couldn't do it: the outcome buttons show while not done, and the pick goes into the chat.
+  await page.locator('[data-hpd-smoke="worker-done"]').click(); // undo
+  await page.locator('[data-hpd-smoke="worker-outcome"]').waitFor({ timeout: 5000 });
+  assert.equal(await page.locator('[data-hpd-smoke="worker-outcome-btn"]').count(), 4);
+  await page.locator('[data-hpd-smoke="worker-outcome-note"]').fill("Super not home");
+  await page.locator('[data-hpd-smoke="worker-outcome-btn"][data-outcome="no_access"]').click();
+  await page.waitForFunction(() => /Sent to your boss: No access/.test(document.querySelector('[data-hpd-smoke="worker-msg"]')?.textContent || ""), null, { timeout: 10000 });
+  assert.match(chatLog.slice(-1)[0].text, /^🚪 HPD job EQ15239 · No access: nobody let me in\. Before photos: \d+, after: \d+\. Note: Super not home$/);
+  assert.equal(await page.locator('[data-hpd-smoke="worker-outcome-btn"][data-outcome="no_access"]').getAttribute("aria-pressed"), "true");
+  await page.locator('[data-hpd-smoke="worker-done"]').click(); // back to done for the rest of the test
   // ✅ 30 Nov idea list. Room checklist + 👍 from the boss: what reached the job card, per room.
   remoteFiles = starts.map((b) => ({ mediaId: b.mediaId, side: b.side, where: b.where, video: b.mimeType.startsWith("video/"), ok: b.mediaId === bodies[0].mediaId }));
   // 🕘 Clock in / out with the place (and how far from the building).

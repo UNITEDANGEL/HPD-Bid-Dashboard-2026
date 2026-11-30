@@ -120,6 +120,7 @@ import NotificationsPanel from "./NotificationsPanel";
 import JobsList, { type JobRow, tenantsToCall } from "./JobsList";
 import FindJob from "./FindJob";
 import { jobSummary, lineText } from "../../lib/job-summary";
+import { workerOutcomeOf } from "../../lib/worker-outcome";
 import { readScope } from "../../lib/bid-price";
 import { markNudgeSeen, nudgesSeen, omosIn, type ChatCard } from "../../lib/chat-cards";
 import { firstSentence, readAnswerStream, restAfter } from "../../lib/stream-talk";
@@ -1150,6 +1151,9 @@ const DOCK_LABEL: Record<DockKey, string> = { route: "Route", appts: "Appts", fo
 const DOCK_SLOTS_KEY = "hpd-dock-slots-v1";
 
 const CHAT_DAY_KEY = "hpd-chat-day";
+
+// How long an alert pop-up stays before it steps aside by itself (the bar along its bottom shows it).
+const pingLife = (kind: string) => (kind === "fax-ok" ? 6000 : kind === "bid" ? 12000 : 20000);
 
 export default function FieldCommandClient() {
   const mapNode = useRef<HTMLDivElement | null>(null);
@@ -3230,7 +3234,7 @@ export default function FieldCommandClient() {
     // Every banner steps aside by itself (it sat over other screens' Close buttons, 21 Oct); all of them stay in 🔔.
     if (!ping) return;
     const at = ping.at;
-    const t = window.setTimeout(() => setPing((p) => (p && p.at === at ? null : p)), ping.kind === "fax-ok" ? 6000 : ping.kind === "bid" ? 12000 : 20000);
+    const t = window.setTimeout(() => setPing((p) => (p && p.at === at ? null : p)), pingLife(ping.kind));
     return () => window.clearTimeout(t);
   }, [ping]);
   type FreshEmail = { at: string; subject: string; omo: string; from?: string; threadKind?: string; replied?: boolean; text?: string };
@@ -9837,6 +9841,12 @@ ${link}`;
                           <p key={i} className={`jc-chat-msg is-${m.from}`} data-hpd-smoke="jc-chat-msg" data-from={m.from}><small>{m.from === "boss" ? "You" : "Worker"} · {new Date(m.at).toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</small>{m.text}{m.clock && typeof m.clock.lat === "number" ? <> · <a href={`https://www.google.com/maps/search/?api=1&query=${m.clock.lat},${m.clock.lng}`} target="_blank" rel="noopener noreferrer" data-hpd-smoke="jc-chat-place">📍 where</a></> : null}</p>
                         )) : <small>Messages with your worker for this job show here (they write from the job link you sent).</small>}
                       </div>
+                      {(() => {
+                        // 🚪 30 Nov (ER00108): the worker said why the job couldn't be done: one tap makes that affidavit.
+                        const last = (workerChat[id] || []).filter((m) => m.from === "worker").slice(-1)[0];
+                        const o = last ? workerOutcomeOf(last.text) : null;
+                        return o ? <a className="jc-worker-outcome" data-hpd-smoke="jc-worker-outcome" data-outcome={o.key} href={`/paperwork/?job=${encodeURIComponent(id)}&outcome=${o.key}`}>{o.icon} Your worker says: <b>{o.label}</b> · 📄 Make the {o.label} affidavit ›</a> : null;
+                      })()}
                       <form className="jc-chat-form" onSubmit={async (e) => { e.preventDefault(); const t = chatDraft.trim(); if (!t || chatBusy) return; setChatBusy(true); if (await bossChat(id, t)) { setChatDraft(""); chatSeenNow(id); } setChatBusy(false); }}>
                         <textarea value={chatDraft} onChange={(e) => setChatDraft(e.target.value)} rows={2} maxLength={1000} placeholder="Write to your worker…" data-hpd-smoke="jc-chat-input" />
                         <button type="submit" className="jc-email" disabled={chatBusy || !chatDraft.trim()} data-hpd-smoke="jc-chat-send">{chatBusy ? "…" : "Send"}</button>
@@ -11738,17 +11748,19 @@ ${link}`;
       {trackerOpen ? <JobTracker rows={trackerRows} onClose={() => setTrackerOpen(false)} onOpen={(id) => { const j = jobs.find((x) => jobId(x) === id); setTrackerOpen(false); if (j) openIssueJob(j, true); }} onText={(id) => { const j = jobs.find((x) => jobId(x) === id); setTrackerOpen(false); if (j) { openIssueJob(j, true); window.setTimeout(() => openTenantText(j), 300); } }} /> : null}
       {notifOpen ? <NotificationsPanel onClose={() => setNotifOpen(false)} onGo={(n) => { setNotifOpen(false); goTo(n.go, n.omo || ""); }} /> : null}
       {ping ? (
-        <div className={`fc-hpd-ping is-${ping.kind}`} role="status" data-hpd-smoke="fc-hpd-ping" data-kind={ping.kind} style={{ borderColor: ALERT_KINDS[ping.kind]?.color }}>
+        <div className={`fc-hpd-ping is-${ping.kind}`} role="status" data-hpd-smoke="fc-hpd-ping" data-kind={ping.kind} style={{ borderColor: ALERT_KINDS[ping.kind]?.color, ["--k" as string]: ALERT_KINDS[ping.kind]?.color || "#38bdf8", ["--life" as string]: `${pingLife(ping.kind)}ms` }}>
           {/* Big and clear, like the "fax not sent" box (owner, 23 Oct): what kind, what happened, and one Open button. */}
           <button type="button" className="fc-hpd-ping-main" onClick={() => { setPing(null); goTo(ping.go, ping.omo || ""); }}>
             <span aria-hidden="true">{ALERT_KINDS[ping.kind]?.icon || "🔔"}</span>
-            <i className="fc-hpd-ping-kind" style={{ color: ALERT_KINDS[ping.kind]?.color }}>{ALERT_KINDS[ping.kind]?.name || "Alert"}</i>
+            <i className="fc-hpd-ping-kind" style={{ color: ALERT_KINDS[ping.kind]?.color }}>{ALERT_KINDS[ping.kind]?.name || "Alert"}{ping.at ? <em className="fc-hpd-ping-when"> · {new Date(ping.at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</em> : null}</i>
             <b>{ping.title}</b>
             {ping.text ? <small>{ping.text.slice(0, 160)}</small> : null}
             <em className="fc-hpd-ping-open" data-hpd-smoke="fc-hpd-ping-open">Open ›</em>
           </button>
           <button type="button" aria-label={chimeOff ? "Turn the sound on" : "Turn the sound off"} data-hpd-smoke="fc-chime-toggle" onClick={() => { const off = !chimeOff; setChimeOff(off); setChimeMuted(off); if (!off) playChime(ping.kind); }}>{chimeOff ? "🔕" : "🔔"}</button>
-          <button type="button" aria-label="Close" data-hpd-smoke="fc-hpd-ping-ok" onClick={() => setPing(null)}>OK</button>
+          <button type="button" aria-label="Close" data-hpd-smoke="fc-hpd-ping-ok" onClick={() => setPing(null)}>Later</button>
+          {/* ✨ When it leaves by itself (owner, 30 Nov: "make the little pop-up more better"). */}
+          <i className="fc-hpd-ping-life" aria-hidden="true" />
         </div>
       ) : null}
       {updatedPop && !ping && false ? (

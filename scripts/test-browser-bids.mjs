@@ -153,6 +153,8 @@ try {
   assert.equal(await sheet.locator('[data-hpd-smoke="fc-bid-review"]').count(), 0, "review comes after saving a price");
   // The price help says what it read in the job and how good the match is.
   assert.ok(await sheet.locator('[data-hpd-smoke="fc-job-sum"] li').count() >= 1, "The job lists the work");
+  // 🔤 HPD's shorthand (SQ FT, APPROX, BLDG...) is explained on the card when the job uses it (30 Nov).
+  if (/(?:sq\.?\s*ft|sqft|approx|bldg|apt)/i.test(bid.description)) assert.match(await sheet.locator('[data-hpd-smoke="fc-job-terms"]').innerText(), /(SQ FT = square feet|APPROX = approximately|BLDG = building|APT = apartment)/);
   // One card: the building's picture / 360° on top, jump buttons, the building section below the price.
   assert.equal(await sheet.locator('[data-hpd-smoke="fc-bid-jump"] button').count(), 4);
   assert.equal(await sheet.locator('[data-hpd-smoke="fc-bid-building"]').count(), 1);

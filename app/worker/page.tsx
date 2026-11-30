@@ -1,5 +1,6 @@
 "use client";
-
+
+import { WORKER_OUTCOMES, workerOutcomeText, type WorkerOutcomeKey } from "../../lib/worker-outcome";
 import { useEffect, useRef, useState } from "react";
 import "../ios-app.css";
 import { readWorkerHash, readWorkerList, workerHashCut, workerJobHash, type WorkerJob, type WorkerListJob } from "../../lib/worker-link";
@@ -28,6 +29,9 @@ export default function WorkerPage() {
   const [ready, setReady] = useState(false);
   const [done, setDone] = useState<Record<string, boolean>>({});
   const [finished, setFinished] = useState(false);
+  const [outcome, setOutcome] = useState<WorkerOutcomeKey | "">("");
+  const [outcomeNote, setOutcomeNote] = useState("");
+  const [outcomeBusy, setOutcomeBusy] = useState(false);
   const [msg, setMsg] = useState("");
   const [cut, setCut] = useState(false);
   const [lookup, setLookup] = useState<"" | "ok" | "missing">("");
@@ -413,6 +417,27 @@ export default function WorkerPage() {
           const nav = navigator as Navigator & { share?: (d: { text: string }) => Promise<void> };
           try { if (nav.share) { await nav.share({ text }); setMsg("Sent."); } else { await navigator.clipboard.writeText(text); setMsg("Copied: paste it in a text to your boss."); } } catch { setMsg("Marked done on this phone."); }
         }}>{finished ? "✓ Done (tap to undo)" : "✅ Job done"}</button>
+        {/* 🚪 Couldn't do it (owner, 30 Nov, ER00108): what happened goes to the boss's job card, which offers the matching affidavit. */}
+        {!finished ? (
+          <section data-hpd-smoke="worker-outcome" style={{ marginTop: 16, padding: 14, borderRadius: 16, border: "2px solid #ff453a", background: "rgba(255,69,58,.08)" }}>
+            <b style={{ display: "block", fontSize: 20, marginBottom: 6 }}>Couldn&apos;t do the job? Tell your boss what happened:</b>
+            <textarea value={outcomeNote} onChange={(e) => setOutcomeNote(e.target.value)} rows={2} maxLength={300} placeholder="A short note (optional): who you talked to, what you saw…" data-hpd-smoke="worker-outcome-note" style={{ width: "100%", boxSizing: "border-box", fontSize: 17, padding: 10, borderRadius: 12, border: "1px solid #8e8e93" }} />
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginTop: 8 }}>
+              {WORKER_OUTCOMES.map((o) => (
+                <button key={o.key} type="button" data-hpd-smoke="worker-outcome-btn" data-outcome={o.key} aria-pressed={outcome === o.key} disabled={outcomeBusy} style={{ minHeight: 58, borderRadius: 14, border: outcome === o.key ? "3px solid #30a14e" : "1px solid #8e8e93", background: outcome === o.key ? "rgba(48,161,78,.18)" : "transparent", color: "inherit", fontSize: 17, fontWeight: 800 }} onClick={async () => {
+                  setOutcomeBusy(true);
+                  const b = Math.max(items.filter((x) => x.side === "before").length, sentCount.before), a = Math.max(items.filter((x) => x.side === "after").length, sentCount.after);
+                  const text = workerOutcomeText(job.id, o.key, b, a, outcomeNote);
+                  let ok = false;
+                  if (job.pass) ok = await talk(text);
+                  else { const nav = navigator as Navigator & { share?: (d: { text: string }) => Promise<void> }; try { if (nav.share) await nav.share({ text }); else await navigator.clipboard.writeText(text); ok = true; } catch { /* closed */ } }
+                  setOutcomeBusy(false);
+                  if (ok) { setOutcome(o.key); setOutcomeNote(""); setMsg(`✓ Sent to your boss: ${o.label}.${b ? "" : " Take a photo of the door or building if you can."}`); }
+                }}>{o.icon} {o.label}</button>
+              ))}
+            </div>
+          </section>
+        ) : null}
         {msg ? <p role="status" data-hpd-smoke="worker-msg">{msg}</p> : null}
         <p style={{ opacity: 0.6, fontSize: 15, marginTop: 24 }}>Only your job is shown here.</p>
       </div>
