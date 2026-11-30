@@ -615,12 +615,6 @@
     "title": "Next on the plan: every finished job sent to HPD fast",
     "items": [
       {
-        "id": "plan-done-morning",
-        "icon": "🏁",
-        "title": "Work done, not sent in the 8 AM alert",
-        "why": "The morning alert also names jobs whose work is done 2+ days ago but the paperwork isn't sent to HPD, so they are sent first thing."
-      },
-      {
         "id": "plan-stuck-tag-ask",
         "icon": "📷",
         "title": "Ask for After from the red stuck tag",

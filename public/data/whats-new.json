@@ -3,8 +3,9 @@
   "versions": [
     {
       "date": "Nov 29, 2026",
-      "title": "Ask for After from Plan my day · Stuck jobs in the 8 AM alert · Tap 🏁 to send",
+      "title": "Work done in the 8 AM alert · Ask for After from Plan my day · Stuck jobs in the 8 AM alert · Tap 🏁 to send",
       "items": [
+        "🏁 The 8 AM alert now also names jobs whose work is done 2+ days ago but whose paperwork isn't sent to HPD yet (\"🏁 work done, send to HPD first: …\"), so you send them first thing in the morning (same list as the 6 PM alert and the blue map tag).",
         "📷 In Plan my day, a stuck stop (Before photos 3+ days old, no After) now has an orange \"📷 Ask worker for the After photo\" button. It opens your phone's share sheet with the job number, address and finish date (no tenant names or phones), so you can ask before you drive there.",
         "📨 Tap 🏁 to send: on the map, tap the blue \"🏁 done, not sent · send ›\" tag on a pin and that job's paperwork opens right away. You see the preview first, then send it to HPD (the rest of the pin still opens the job card).",
         "🌅 The 8 AM alert now also names jobs stuck 3+ days (Before photos, no After yet), even when they are not due soon: \"⏳ stuck, stop by today: ER… (5d)\", so they go on the day's route."

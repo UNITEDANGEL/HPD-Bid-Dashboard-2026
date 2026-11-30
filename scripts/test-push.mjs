@@ -651,3 +651,27 @@ console.log("PASS phone alert finder: a different alert per kind: 💰 award (ch
   assert.doesNotMatch(quiet.body, /stuck/, "none stuck: no line");
   console.log(`PASS morning briefing names stuck jobs: "${b.body}"`);
 }
+// 🏁 Work done, not sent in the 8 AM alert (plan item 58): same list as the 6 PM alert, sent first thing.
+{
+  const awards = [
+    { OMO: "ER09830", AwardDate: "11/05/26", WorkCompletionDate: "11/28/26" }, // work completed 11/20, not sent: named
+    { OMO: "ER09831", AwardDate: "11/05/26", WorkCompletionDate: "11/28/26" }, // After photos arrived 11/19: named
+    { OMO: "ER09832", AwardDate: "11/05/26", WorkCompletionDate: "11/28/26" }, // After photos last night: too new
+    { OMO: "ER09833", AwardDate: "11/05/26", WorkCompletionDate: "11/28/26" }, // work completed 11/19 but sent: left out
+    { OMO: "ER09834", AwardDate: "11/05/26", WorkCompletionDate: "11/28/26" }, // HPD closed it: left out
+  ];
+  const records = {
+    ER09830: { FieldOutcome: "WORK_COMPLETED", ActualWorkCompletionDate: "2026-11-20" },
+    ER09831: { BeforePhotoCount: 2, AfterPhotoCount: 3, WorkerNewAt: "2026-11-19T15:00:00Z" },
+    ER09832: { BeforePhotoCount: 2, AfterPhotoCount: 1, WorkerNewAt: "2026-11-23T01:00:00Z" },
+    ER09833: { FieldOutcome: "WORK_COMPLETED", ActualWorkCompletionDate: "2026-11-19" },
+    ER09834: { AfterPhotoCount: 2, AfterPhotoAt: "2026-11-19T15:00:00Z" },
+  };
+  const now = Date.parse("2026-11-23T13:30:00Z"); // Mon 8:30 AM NY
+  const b = await morningBriefing({ conversations: { threads: [] }, bids: [], sent: { ER09833: { at: "2026-11-21" } }, requests: {}, records, now, loadLib, awards, closed: { ER09834: true } });
+  assert.match(b.body, /🏁 work done, send to HPD first: ER09830 \(\d+d\), ER09831 \(\d+d\)/, b.body);
+  assert.doesNotMatch(b.body.split("send to HPD first")[1] || "", /ER0983[234]/, "too new, sent or closed: left out");
+  const quiet = await morningBriefing({ conversations: { threads: [] }, bids: [], sent: { ER09830: true, ER09831: true, ER09833: true }, requests: {}, records, now, loadLib, awards, closed: { ER09834: true } });
+  assert.doesNotMatch(quiet.body, /send to HPD first/, "all sent: no line");
+  console.log(`PASS morning briefing names work done, not sent: "${b.body}"`);
+}

@@ -499,6 +499,16 @@ export async function morningBriefing({ conversations, bids, sent, requests, now
       if (stuck.length) lines.push(`⏳ stuck, stop by today: ${stuck.slice(0, 4).map(([omo, d]) => `${omo} (${d}d)`).join(", ")}${stuck.length > 4 ? ` +${stuck.length - 4}` : ""}`);
     } catch (e) { console.log(`briefing stuck jobs skipped: ${e.message}`); }
   }
+  // 🏁 Work done, not sent in the 8 AM alert (plan item 58, 29 Nov): the same list as the 6 PM alert and the blue map tag
+  // (work done or After photos saved 2+ days ago, paperwork not sent to HPD), oldest first, so they go out first thing.
+  if (loadLib && Array.isArray(awards) && awards.length) {
+    try {
+      const { doneNotSent } = await loadLib("monday-sweep");
+      const overrides = Object.fromEntries(Object.entries(records || {}).map(([k, v]) => [k.trim().toUpperCase(), v || {}]));
+      const late = doneNotSent({ awards, overrides, sent: sent || {}, closed: closed || {}, today, now });
+      if (late.length) lines.push(`🏁 work done, send to HPD first: ${late.slice(0, 4).map((c) => `${c.omo} (${c.days}d)`).join(", ")}${late.length > 4 ? ` +${late.length - 4}` : ""}`);
+    } catch (e) { console.log(`briefing done-not-sent skipped: ${e.message}`); }
+  }
   return {
     key: `m:${today}`, kind: "message",
     title: dueToday.length ? `☀️ Good morning: ${dueToday.length} bid${dueToday.length === 1 ? "" : "s"} due today` : lines.length ? "☀️ Good morning: your day" : "☀️ Good morning: nothing urgent today",
