@@ -1,4 +1,4 @@
-Fetcher run started: 2026-11-30T14:51:52.278Z
+Fetcher run started: 2026-11-30T15:02:02.607Z
 credentials.json validated as JSON.
 token.json validated as JSON.
 Credentials file exists. Starting 14-day fetcher pipeline.
@@ -25,9 +25,9 @@ JSON saved -> /home/runner/work/HPD-Bid-Dashboard-2026/HPD-Bid-Dashboard-2026/me
 
 === FETCHR MATCHER V5 DONE ===
 
-Downloading COA messages:   0%|          | 0/8 [00:00<?, ?it/s]Downloading COA messages:  12%|█▎        | 1/8 [00:00<00:00,  9.32it/s]Downloading COA messages:  25%|██▌       | 2/8 [00:00<00:00,  9.28it/s]Downloading COA messages:  50%|█████     | 4/8 [00:00<00:00,  9.71it/s]Downloading COA messages:  62%|██████▎   | 5/8 [00:00<00:00,  9.57it/s]Downloading COA messages:  75%|███████▌  | 6/8 [00:00<00:00,  9.65it/s]Downloading COA messages:  88%|████████▊ | 7/8 [00:00<00:00,  9.74it/s]Downloading COA messages: 100%|██████████| 8/8 [00:00<00:00,  9.78it/s]Downloading COA messages: 100%|██████████| 8/8 [00:00<00:00,  9.67it/s]
-Geocoding COA addresses:   0%|          | 0/7 [00:00<?, ?it/s]Geocoding COA addresses: 100%|██████████| 7/7 [00:00<00:00, 224123.11it/s]
-Fetching ITBs for COA OMOs:   0%|          | 0/7 [00:00<?, ?it/s]Fetching ITBs for COA OMOs:  14%|█▍        | 1/7 [00:00<00:04,  1.39it/s]Fetching ITBs for COA OMOs:  29%|██▊       | 2/7 [00:01<00:02,  1.84it/s]Fetching ITBs for COA OMOs:  43%|████▎     | 3/7 [00:01<00:01,  2.01it/s]Fetching ITBs for COA OMOs:  57%|█████▋    | 4/7 [00:02<00:01,  2.02it/s]Fetching ITBs for COA OMOs:  71%|███████▏  | 5/7 [00:02<00:00,  2.17it/s]Fetching ITBs for COA OMOs:  86%|████████▌ | 6/7 [00:02<00:00,  2.30it/s]Fetching ITBs for COA OMOs: 100%|██████████| 7/7 [00:03<00:00,  2.21it/s]Fetching ITBs for COA OMOs: 100%|██████████| 7/7 [00:03<00:00,  2.09it/s]
+Downloading COA messages:   0%|          | 0/8 [00:00<?, ?it/s]Downloading COA messages:  12%|█▎        | 1/8 [00:00<00:00,  7.88it/s]Downloading COA messages:  25%|██▌       | 2/8 [00:00<00:00,  8.25it/s]Downloading COA messages:  38%|███▊      | 3/8 [00:00<00:00,  7.75it/s]Downloading COA messages:  50%|█████     | 4/8 [00:00<00:00,  7.22it/s]Downloading COA messages:  75%|███████▌  | 6/8 [00:00<00:00,  7.93it/s]Downloading COA messages:  88%|████████▊ | 7/8 [00:00<00:00,  7.90it/s]Downloading COA messages: 100%|██████████| 8/8 [00:01<00:00,  8.08it/s]Downloading COA messages: 100%|██████████| 8/8 [00:01<00:00,  7.92it/s]
+Geocoding COA addresses:   0%|          | 0/7 [00:00<?, ?it/s]Geocoding COA addresses: 100%|██████████| 7/7 [00:00<00:00, 222425.21it/s]
+Fetching ITBs for COA OMOs:   0%|          | 0/7 [00:00<?, ?it/s]Fetching ITBs for COA OMOs:  14%|█▍        | 1/7 [00:00<00:03,  1.64it/s]Fetching ITBs for COA OMOs:  29%|██▊       | 2/7 [00:01<00:02,  2.02it/s]Fetching ITBs for COA OMOs:  43%|████▎     | 3/7 [00:01<00:01,  2.30it/s]Fetching ITBs for COA OMOs:  57%|█████▋    | 4/7 [00:01<00:01,  2.37it/s]Fetching ITBs for COA OMOs:  71%|███████▏  | 5/7 [00:03<00:01,  1.16it/s]Fetching ITBs for COA OMOs:  86%|████████▌ | 6/7 [00:03<00:00,  1.43it/s]Fetching ITBs for COA OMOs: 100%|██████████| 7/7 [00:04<00:00,  1.60it/s]Fetching ITBs for COA OMOs: 100%|██████████| 7/7 [00:04<00:00,  1.63it/s]
 
 
 ========== Safe merge fetcher output into dashboard data ==========
@@ -173,8 +173,9 @@ HPD requests: 46 OMOs HPD asked about (paperwork / status) from 28 staff emails 
 
 ========== Update HPD job status from NYC Open Data ==========
 $ node scripts/update-hpd-job-status.mjs
-HPD job status: 948 of 1030 jobs found, 182 still open at HPD, 766 closed
+HPD job status not updated: NYC Open Data answered 500
 
+WARNING: HPD job status was not refreshed: Update HPD job status from NYC Open Data failed with exit code 1
 
 ========== Update market awards from NYC Open Data ==========
 $ node scripts/update-market-awards.mjs
@@ -267,7 +268,7 @@ Junk-only description sample:
 PAPERWORK DATA QUALITY CHECKED
 
 
-Fetcher run finished: 2026-11-30T14:57:10.882Z
+Fetcher run finished: 2026-11-30T15:07:29.662Z
 {
   "fetchedCoaItems": 7,
   "fetchedItbItems": 7,
