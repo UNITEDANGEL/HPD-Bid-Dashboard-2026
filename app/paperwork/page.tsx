@@ -283,6 +283,12 @@ function displayDate(value: unknown) {
   return `${month}/${day}/${year}`;
 }
 
+// The calendar day (YYYY-MM-DD) of a saved date, for comparing a start with a finish; "" when unreadable.
+function calendarDayOf(value: unknown) {
+  const parsed = parseDateValue(String(value || "").trim());
+  return parsed ? `${parsed.getFullYear()}-${String(parsed.getMonth() + 1).padStart(2, "0")}-${String(parsed.getDate()).padStart(2, "0")}` : "";
+}
+
 const MONTH_NAMES = ["JANUARY", "FEBRUARY", "MARCH", "APRIL", "MAY", "JUNE", "JULY", "AUGUST", "SEPTEMBER", "OCTOBER", "NOVEMBER", "DECEMBER"];
 
 function ordinal(day: number) {
@@ -529,7 +535,10 @@ function formFromJob(job: JobRecord, outcome: PaperworkOutcome): PackageForm {
     // card), so a job closed out later keeps its real date; today only if nothing was recorded.
     // Started = the recorded start (the day of the before photos), else the completion day. Both
     // stay editable, and the notary date follows the completion date.
-    workStart: displayDate(actualStartAt) || (outcome === "work_completed" || outcome === "partial_work_completed" ? displayDate(actualCompleteAt) || displayDate(todayIsoDate()) : ""),
+    // 30 Nov (ER03886): a start saved after the finish day (an older "work started" tap) can't be: the finish day is used.
+    workStart: (outcome === "work_completed" || outcome === "partial_work_completed") && actualStartAt && actualCompleteAt && calendarDayOf(actualStartAt) > calendarDayOf(actualCompleteAt)
+      ? displayDate(actualCompleteAt)
+      : displayDate(actualStartAt) || (outcome === "work_completed" || outcome === "partial_work_completed" ? displayDate(actualCompleteAt) || displayDate(todayIsoDate()) : ""),
     workComplete: outcome === "work_completed" || outcome === "partial_work_completed" ? displayDate(actualCompleteAt) || displayDate(todayIsoDate()) : displayDate(noWorkCompleteAt),
     sourceStatus,
     notes: getJobDescription(job).slice(0, 650),
@@ -2096,7 +2105,9 @@ export default function PaperworkPage() {
       if (!old || datesOkKey === old.key) return;
       // Only a date left at today's default is replaced (what went wrong on 20 Oct); a date you typed is kept.
       const todayShown = displayDate(new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" }));
-      if (old.suggest && displayDate(form.workComplete || form.fieldDate) === todayShown) {
+      // 30 Nov (ER03886: "let me pick the dates"): a finish day saved on the job (picked on the job card) is never swapped.
+      const picked = jobText(selectedJob, ["ActualWorkCompletionDate", "actualWorkCompletionDate"]);
+      if (old.suggest && !picked && displayDate(form.workComplete || form.fieldDate) === todayShown) {
         // Undo puts back exactly the dates that were showing (start, complete) and lets them through.
         const was = { start: form.workStart || form.workComplete || form.fieldDate, complete: form.workComplete || form.fieldDate };
         setForm((f) => ({ ...f, workStart: old.suggest!.start, workComplete: old.suggest!.complete }));

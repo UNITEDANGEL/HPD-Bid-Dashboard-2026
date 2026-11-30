@@ -396,6 +396,7 @@ jobs:
             scripts/test-browser-map-needs-after.mjs \
             scripts/test-browser-map-stuck.mjs \
             scripts/test-browser-map-done-not-sent.mjs \
+            scripts/test-browser-work-completed-date.mjs \
             scripts/test-browser-map-overlap.mjs \
             scripts/test-browser-locate-clear.mjs \
             scripts/test-browser-photo-checklist.mjs \

@@ -5843,6 +5843,10 @@ export default function FieldCommandClient() {
         ...(draft.rel !== undefined ? { DeniedRelationship: String(draft.rel || "").trim().toUpperCase() } : {}),
         ...(draft.name !== undefined ? { DeniedName: String(draft.name || "").trim().toUpperCase() } : {}),
         ...(draft.phone !== undefined ? { DeniedPhone: String(draft.phone || "").trim() } : {}),
+      } : draft.outcome === "WORK_COMPLETED" && draft.date && draft.date < nyToday() ? {
+        // 30 Nov (owner, ER03886: "if I'm picking 9/14/26 that means that's when the job was started and it was finished"):
+        // a past day picked for Work completed is both the work start and the finish date on the paperwork.
+        ActualWorkStartDate: when, actualWorkStartDate: when, JobStartedAt: when, jobStartedAt: when,
       } : {};
       // Changing a saved outcome replaces it: no access starts again at the 1st try.
       const changing = changeOutcomeFor === id && Boolean(draft.outcome);
