@@ -1,5 +1,5 @@
 {
-"generatedAt": "2026-11-30T14:06:21.598697+00:00",
+"generatedAt": "2026-11-30T14:17:34.242570+00:00",
 "since": "2026/11/16",
 "jobs": {
 "EN04541": [
@@ -21713,6 +21713,29 @@
 "file": "VIDEO-2026-09-14-16-05-00.mp4",
 "outcome": "",
 "subject": "OMO No: ER03886 Boro: Brooklyn Bldg Address: 553, 58 STREET",
+"via": "hpd-staff"
+},
+{
+"date": "2026-11-30",
+"to": "\"Lewis, Joy-Ann (HPD)\" <LewisJ@hpd.nyc.gov>",
+"file": "SIGNED - ER03886 - Work Completed.pdf",
+"outcome": "work_completed",
+"subject": "Fwd: SIGNED - ER03886 - Work Completed - 553 58 STREET, 11220",
+"via": "hpd-staff"
+},
+{
+"date": "2026-11-30",
+"to": "uac525@gmail.com",
+"file": "SIGNED - ER03886 - Work Completed.pdf",
+"outcome": "work_completed",
+"subject": "SIGNED - ER03886 - Work Completed - 553 58 STREET, 11220"
+},
+{
+"date": "2026-11-30",
+"to": "\"Lewis, Joy-Ann (HPD)\" <LewisJ@hpd.nyc.gov>",
+"file": "VIDEO-2026-09-14-16-05-00.mp4",
+"outcome": "",
+"subject": "Fwd: OMO No: ER03886 Boro: Brooklyn Bldg Address: 553, 58 STREET",
 "via": "hpd-staff"
 }
 ],

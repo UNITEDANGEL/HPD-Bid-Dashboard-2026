@@ -1,4 +1,4 @@
-Fetcher run started: 2026-11-30T14:02:16.873Z
+Fetcher run started: 2026-11-30T14:11:35.009Z
 credentials.json validated as JSON.
 token.json validated as JSON.
 Credentials file exists. Starting 14-day fetcher pipeline.
@@ -25,9 +25,9 @@ JSON saved -> /home/runner/work/HPD-Bid-Dashboard-2026/HPD-Bid-Dashboard-2026/me
 
 === FETCHR MATCHER V5 DONE ===
 
-Downloading COA messages:   0%|          | 0/8 [00:00<?, ?it/s]Downloading COA messages:  12%|█▎        | 1/8 [00:00<00:01,  5.35it/s]Downloading COA messages:  25%|██▌       | 2/8 [00:00<00:01,  3.51it/s]Downloading COA messages:  50%|█████     | 4/8 [00:00<00:00,  6.46it/s]Downloading COA messages:  75%|███████▌  | 6/8 [00:00<00:00,  8.67it/s]Downloading COA messages: 100%|██████████| 8/8 [00:01<00:00,  9.13it/s]Downloading COA messages: 100%|██████████| 8/8 [00:01<00:00,  7.69it/s]
-Geocoding COA addresses:   0%|          | 0/7 [00:00<?, ?it/s]Geocoding COA addresses: 100%|██████████| 7/7 [00:00<00:00, 212754.55it/s]
-Fetching ITBs for COA OMOs:   0%|          | 0/7 [00:00<?, ?it/s]Fetching ITBs for COA OMOs:  14%|█▍        | 1/7 [00:00<00:05,  1.16it/s]Fetching ITBs for COA OMOs:  29%|██▊       | 2/7 [00:01<00:03,  1.57it/s]Fetching ITBs for COA OMOs:  43%|████▎     | 3/7 [00:01<00:02,  1.99it/s]Fetching ITBs for COA OMOs:  57%|█████▋    | 4/7 [00:02<00:01,  1.95it/s]Fetching ITBs for COA OMOs:  71%|███████▏  | 5/7 [00:02<00:00,  2.21it/s]Fetching ITBs for COA OMOs:  86%|████████▌ | 6/7 [00:02<00:00,  2.40it/s]Fetching ITBs for COA OMOs: 100%|██████████| 7/7 [00:03<00:00,  2.47it/s]Fetching ITBs for COA OMOs: 100%|██████████| 7/7 [00:03<00:00,  2.13it/s]
+Downloading COA messages:   0%|          | 0/8 [00:00<?, ?it/s]Downloading COA messages:  12%|█▎        | 1/8 [00:00<00:00,  9.33it/s]Downloading COA messages:  25%|██▌       | 2/8 [00:00<00:00,  8.86it/s]Downloading COA messages:  38%|███▊      | 3/8 [00:00<00:00,  9.29it/s]Downloading COA messages:  50%|█████     | 4/8 [00:00<00:00,  8.58it/s]Downloading COA messages:  62%|██████▎   | 5/8 [00:00<00:00,  8.64it/s]Downloading COA messages:  75%|███████▌  | 6/8 [00:00<00:00,  8.64it/s]Downloading COA messages:  88%|████████▊ | 7/8 [00:00<00:00,  8.72it/s]Downloading COA messages: 100%|██████████| 8/8 [00:00<00:00,  8.65it/s]Downloading COA messages: 100%|██████████| 8/8 [00:00<00:00,  8.73it/s]
+Geocoding COA addresses:   0%|          | 0/7 [00:00<?, ?it/s]Geocoding COA addresses: 100%|██████████| 7/7 [00:00<00:00, 140479.08it/s]
+Fetching ITBs for COA OMOs:   0%|          | 0/7 [00:00<?, ?it/s]Fetching ITBs for COA OMOs:  14%|█▍        | 1/7 [00:00<00:03,  1.54it/s]Fetching ITBs for COA OMOs:  29%|██▊       | 2/7 [00:01<00:02,  1.84it/s]Fetching ITBs for COA OMOs:  43%|████▎     | 3/7 [00:01<00:01,  2.02it/s]Fetching ITBs for COA OMOs:  57%|█████▋    | 4/7 [00:01<00:01,  2.13it/s]Fetching ITBs for COA OMOs:  71%|███████▏  | 5/7 [00:02<00:00,  2.10it/s]Fetching ITBs for COA OMOs:  86%|████████▌ | 6/7 [00:02<00:00,  2.19it/s]Fetching ITBs for COA OMOs: 100%|██████████| 7/7 [00:04<00:00,  1.02it/s]Fetching ITBs for COA OMOs: 100%|██████████| 7/7 [00:04<00:00,  1.41it/s]
 
 
 ========== Safe merge fetcher output into dashboard data ==========
@@ -154,9 +154,9 @@ $ python scripts/fetch_sent_paperwork.py --since 2026/11/16
 
 Ã¢Å¡Â Ã¯Â¸Â  WARNING: No Google API key found. Geocoding will return NO_KEY.
 Loaded Gmail token.json with OAuth client fields.
-Reading 90 sent emails with attachments...
-  0/90
-Sent paperwork: 996 OMOs with an affidavit / invoice sent (55 with the affidavit type read) from 90 emails since 2026/11/16
+Reading 93 sent emails with attachments...
+  0/93
+Sent paperwork: 996 OMOs with an affidavit / invoice sent (56 with the affidavit type read) from 93 emails since 2026/11/16
 
 
 ========== Read HPD requests for paperwork ==========
@@ -167,7 +167,7 @@ $ python scripts/fetch_hpd_requests.py --since 2026/11/16
 Ã¢Å¡Â Ã¯Â¸Â  WARNING: No Google API key found. Geocoding will return NO_KEY.
 Loaded Gmail token.json with OAuth client fields.
 Reading 28 emails from HPD staff...
-Reading 35 emails you sent HPD staff...
+Reading 37 emails you sent HPD staff...
 HPD requests: 46 OMOs HPD asked about (paperwork / status) from 28 staff emails since 2026/11/16
 
 
@@ -267,7 +267,7 @@ Junk-only description sample:
 PAPERWORK DATA QUALITY CHECKED
 
 
-Fetcher run finished: 2026-11-30T14:06:51.334Z
+Fetcher run finished: 2026-11-30T14:18:24.884Z
 {
   "fetchedCoaItems": 7,
   "fetchedItbItems": 7,
