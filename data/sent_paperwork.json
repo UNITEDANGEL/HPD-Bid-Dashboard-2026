@@ -1,5 +1,5 @@
 {
-"generatedAt": "2026-11-30T16:27:46.123100+00:00",
+"generatedAt": "2026-11-30T16:37:21.923617+00:00",
 "since": "2026/11/16",
 "jobs": {
 "EN04541": [
@@ -21156,6 +21156,23 @@
 "outcome": "",
 "subject": "OMO No: ER00081 Boro: Brooklyn Bldg Address: 191, EAST 17 STREET",
 "via": "hpd-staff"
+}
+],
+"ER00108": [
+{
+"date": "2026-11-30",
+"to": "\"Lewis, Joy-Ann (HPD)\" <LewisJ@hpd.nyc.gov>",
+"file": "SIGNED - ER00108 - No Access.pdf",
+"outcome": "no_access",
+"subject": "Fwd: SIGNED - ER00108 - No Access - 113 WEST 106 STREET, 10025",
+"via": "hpd-staff"
+},
+{
+"date": "2026-11-30",
+"to": "uac525@gmail.com",
+"file": "SIGNED - ER00108 - No Access.pdf",
+"outcome": "no_access",
+"subject": "SIGNED - ER00108 - No Access - 113 WEST 106 STREET, 10025"
 }
 ],
 "ER00171": [
