@@ -52,10 +52,13 @@ try {
   // 2) A new step comes in by itself.
   overrides["CLAUDE-NOW"] = { ...overrides["CLAUDE-NOW"], at: ago(0), text: "Testing on my computer", log: [...overrides["CLAUDE-NOW"].log, { at: ago(0), text: "Testing on my computer" }] };
   await page.waitForFunction(() => document.querySelector('[data-hpd-smoke="fc-claude-now-text"]')?.textContent === "Testing on my computer", null, { timeout: 12000 });
-  // 2b) Its plan's steps (claude-now --steps / --done, 11 Nov): "Working 50%" on 🤖 and "50% · 2 of 4 steps" on the card.
+  // 2b) Its plan's steps (claude-now --steps / --done, 11 Nov; words, not a bare %, 30 Nov): "Working 2 of 4" on 🤖 and the done / now / left list on the card.
   overrides["CLAUDE-NOW"] = { ...overrides["CLAUDE-NOW"], at: ago(0), steps: [{ text: "Look", done: true }, { text: "Build", done: true }, { text: "Test", done: false }, { text: "Push", done: false }] };
-  await page.waitForFunction(() => /Working 50%/.test(document.querySelector('[data-hpd-smoke="fc-claude-label"]')?.textContent || ""), null, { timeout: 12000 });
-  assert.match(await card.locator('[data-hpd-smoke="fc-claude-now-steps"]').innerText(), /50% · 2 of 4 steps/);
+  await page.waitForFunction(() => /Working 2 of 4/.test(document.querySelector('[data-hpd-smoke="fc-claude-label"]')?.textContent || ""), null, { timeout: 12000 });
+  { const st = (await card.locator('[data-hpd-smoke="fc-claude-now-steps"]').innerText()).replace(/\s+/g, " ");
+    assert.match(st, /Done so far: 2 of 4 steps/, st);
+    assert.match(st, /✅ Look ✅ Build ▶ Doing now: Test ⏳ Push/, st);
+    assert.ok(!/\d+%/.test(st), `no bare % on the card: ${st}`); }
 
   // 3) 🤖 grows into the talking helper (face at the top); 📋 in it opens Your requests with the live step.
   await orb.click();

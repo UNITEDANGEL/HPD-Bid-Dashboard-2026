@@ -3,8 +3,9 @@
   "versions": [
     {
       "date": "Nov 30, 2026",
-      "title": "One link per job for your worker · Worker: couldn't do it · Nicer alerts · Construction words · After photos in: tap to send · Your date for start and finish · Ask for After from the stuck tag · Your worker: rooms, 👍, clock in, one link for all jobs",
+      "title": "Claude's progress in words · One link per job for your worker · Worker: couldn't do it · Nicer alerts · Construction words · After photos in: tap to send · Your date for start and finish · Ask for After from the stuck tag · Your worker: rooms, 👍, clock in, one link for all jobs",
       "items": [
+        "🤖 Claude's progress now says it in words, not just a %: \"3 of 4 steps done\", then each step with ✅ done, ▶ doing now and ⏳ still to do. Same on the round 🤖 button (\"Working 3 of 4\"), the small Claude icon and Your requests.",
         "👷 Send to a worker is now ONE tap and ONE link: no second tap, no separate map link or PDF. The link opens the job with 🧭 Navigate, the work, HPD's description, clock in and the before / after photos. When your worker opens it, the job goes into their \"All my jobs\" list by itself. And a job you already started can still be saved as 🚪 No access, 🚫 Refused access or 👷 Done by others.",
         "🔤 The app now knows HPD's construction shorthand (about 50 words: SQ FT = square feet, LF = linear feet, CY = cubic yards, GWB = sheetrock, VCT = vinyl tile, W/ = with, BLDG, APT, 3RD FL, (07 NOS) = 7 pieces, ACM = asbestos, LBP = lead paint...). The voice says them in full (\"120 square feet\", not \"S Q F T\"), each bid's 📋 The job card lists HPD's short words with what they mean, and short spellings like SHTRK or GYP BD are read as sheetrock, so the summary and My price pick up that work.",
         "🚪 Your worker's job page now has \"Couldn't do the job?\" with 🚪 No access, 🚫 Refused access, 👷 Done by someone else and 🔁 Partial work (plus a short note). What he taps goes into that job's chat, and your job card shows a red button \"Your worker says: No access · 📄 Make the No access affidavit ›\" that opens the paperwork with that outcome picked (ER00108).",

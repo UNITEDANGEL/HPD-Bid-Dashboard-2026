@@ -12,6 +12,10 @@ the owner's tap. Dragon / ForexAgent is a separate program: never mixed in here.
 **Owner rule (12 Nov):** do not build ideas on your own. Build only plan items, or an idea after the owner taps Build. Auto-upgrade stays within the plan.
 ---
 
+## 🤖 30 Nov: Claude's progress in words, not a bare % (app request 20261130181143, owner: "I see 95%. I don't understand ... I need to know what you already accomplished")
+
+1. ✓ "3 of 4 steps done" instead of a %, plus the list of steps (✅ done, ▶ doing now, ⏳ to do) on the Claude card, the Claude-now box, the round 🤖 label ("Working 3 of 4"), the small side icon and Your requests. Tests: test-browser-claude-live.mjs, test-browser-claude-now.mjs, test-browser-calculator.mjs.
+
 ## 👷 30 Nov: one link per job for the worker (app request 20261130165346, owner, ER02160: "There should be just one link ... one link for one job ... once the Worker clicks on the link, the job should be automatically added to the list ... No access / Refused access even though we started the job, I need to be able to do those options")
 
 1. ✓ 👷 Send to a worker: one tap (the photo pass is fetched when the job card opens), one link; no separate map link or HPD PDF (the job link has Navigate, the work, HPD's description, clock in, photos). Test: test-browser-crew-share.mjs.

@@ -342,12 +342,30 @@ export function quickAnswers(question: string): { key: string; label: string; te
   return [{ key: "decide", label: "👍 You decide", text: "You decide: pick what makes the most sense and build it; don't ask me again. If you need a date or a number from me, let me type it in the app later." }, { key: "skip", label: "⏭ Skip it", text: "Skip this one for now." }];
 }
 
+// Plain words instead of a bare % (owner, 30 Nov: "I see 95%. I don't understand ... I need to know what you already
+// accomplished"): "3 of 4 done", and the list of steps with ✅ done, ▶ doing now and ⏳ still to do.
+export const stepsCount = (steps?: { done: boolean }[] | null): [number, number] | null => (steps?.length ? [steps.filter((x) => x.done).length, steps.length] : null);
+export const stepsLabel = (c: [number, number]) => (c[0] >= c[1] ? `all ${c[1]} steps done` : `${c[0]} of ${c[1]} steps done`);
+function ClaudeChecklist({ steps, working, head = true }: { steps: { text: string; done: boolean }[]; working: boolean; head?: boolean }) {
+  const c = stepsCount(steps) || [0, 0];
+  const nowIdx = steps.findIndex((x) => !x.done);
+  return (
+    <span className="fc-claude-checklist" data-hpd-smoke="fc-claude-checklist">
+      {head ? <b className="fc-claude-checklist-head" data-hpd-smoke="fc-claude-checklist-head">✅ {c[0] >= c[1] ? `All ${c[1]} steps done` : `Done so far: ${c[0]} of ${c[1]} steps`}</b> : null}
+      {steps.map((x, i) => (
+        <span key={`${i}${x.text}`} className={x.done ? "is-done" : i === nowIdx ? "is-now" : "is-left"} data-hpd-smoke="fc-claude-checklist-step">
+          {x.done ? "✅ " : i === nowIdx ? (working ? "▶ Doing now: " : "⏸ Next: ") : "⏳ "}{x.text}
+        </span>
+      ))}
+    </span>
+  );
+}
 function ClaudeNowLines({ now }: { now: ClaudeNow }) {
   const before = now.log.filter((l) => l.text !== now.text).slice(-3).reverse();
   return (
     <span className="fc-claude-now" data-hpd-smoke="fc-claude-now">
       <span className="fc-claude-now-main"><span className="fc-working-dots" aria-hidden="true"><i /><i /><i /></span><b data-hpd-smoke="fc-claude-now-text">{now.text}</b> <SecondsAgo at={now.at} /></span>
-      {now.steps?.length ? <span className="fc-claude-now-steps" data-hpd-smoke="fc-claude-now-steps"><b>{claudeNowPct(now)}%</b> · {now.steps.filter((x) => x.done).length} of {now.steps.length} steps</span> : null}
+      {now.steps?.length ? <span className="fc-claude-now-steps" data-hpd-smoke="fc-claude-now-steps"><ClaudeChecklist steps={now.steps} working /></span> : null}
       {before.length ? <span className="fc-claude-now-log" data-hpd-smoke="fc-claude-now-log">{before.map((l) => <span key={l.at}>✓ {l.text} <SecondsAgo at={l.at} /></span>)}</span> : null}
     </span>
   );
@@ -8240,7 +8258,7 @@ ${link}`;
   // size / Email HPD open from Claude's chat (fc-agent-tools).
   const sideCount = (newItems.length ? 1 : 0) + (justUpdated ? 1 : 0) + (updateReady ? 1 : 0) + (planAsk && plan ? 1 : 0) + (missed.length && !voiceOff() ? 1 : 0) + (allowAlerts ? 1 : 0) + (dataIssues.length ? 1 : 0);
   const claudeWork = (changeThreads || []).find((t) => t.status !== "Done" && Boolean(t.workingAt) && Date.now() - Date.parse(t.workingAt) < 30 * 60000);
-  const claudePct = claudeWork && claudeWork.steps.length ? Math.round((claudeWork.steps.filter((x) => x.done).length / claudeWork.steps.length) * 100) : claudeNowFresh(claudeNow) ? claudeNowPct(claudeNow) : null;
+  const claudeCount = claudeWork && claudeWork.steps.length ? stepsCount(claudeWork.steps) : claudeNowFresh(claudeNow) ? stepsCount(claudeNow?.steps) : null;
   return (
     <main className={`fc-app fc-reference fc-full-map fc-clean-streets ${bidsOpen ? "fc-bids-mode" : ""} ${chromeOpen ? "fc-chrome-open" : ""} ${selectedJob ? "fc-has-job" : ""} ${controlsOpen ? "fc-controls-open" : ""} ${sheetExpanded ? "fc-sheet-expanded" : ""}${oneHand ? " fc-one-hand" : ""}${gloves ? " fc-gloves" : ""}`}>
       <button type="button" className="fc-reveal-controls" aria-label={chromeOpen ? "Hide all map controls" : "Show map controls"} title={chromeOpen ? "Hide controls" : "Map menu"} aria-expanded={chromeOpen} onClick={() => { setChromeOpen((open) => !open); setControlsOpen(false); setSelectedJob(null); }}><MenuIcon /></button>
@@ -8633,7 +8651,7 @@ ${link}`;
                       }}
                       onPointerUp={() => window.clearTimeout(holdTimerRef.current)}
                       onPointerLeave={() => window.clearTimeout(holdTimerRef.current)} aria-label={`Claude: ${mode === "ask" ? "needs your answer" : mode === "working" ? `working now${claudeNow?.text ? `: ${claudeNow.text}` : ""}` : mode === "on" ? "on, ready for a request" : "off right now"}. ${asks ? "Claude has a question. " : ""}Tap to ask Claude, hold to talk`} onClick={() => { if (holdingRef.current || Date.now() - holdEndedRef.current < 800) return; unlockChime(); if (orbOpensAsk()) { goTo("requests", ""); return; } setAgentFromDock(true); startAgentChat(true); }}>
-                      <span className="fc-ai-orb-core" aria-hidden="true"><HelperFace key={orbBack} mode={orbHappy ? "happy" : mode === "working" ? "working" : mode === "ask" ? "ask" : boardUrgent.some((r) => r.dueAt && hoursLeft(r, Date.now()) < 0) ? "worried" : orbNight ? "sleep" : mode === "off" ? "off" : wonToday ? "proud" : "idle"} size={56} className={orbBack && Date.now() - orbBack < 1500 ? "is-back" : ""} outfit={robotOutfit({ happy: orbHappy, sleep: !orbHappy && mode !== "working" && mode !== "ask" && orbNight, wx: wxChip })} arms={orbHappy ? "thumbs" : orbSay || orbTap ? "wave" : ""} />{goal.total > 0 ? <svg className={`fc-goal-ring${goal.sent >= goal.total ? " is-full" : ""}`} viewBox="0 0 100 100" data-hpd-smoke="fc-goal-ring" data-sent={goal.sent} data-total={goal.total}><circle className="is-track" cx="50" cy="50" r="46" /><circle className="is-done" cx="50" cy="50" r="46" strokeDasharray={`${(289 * Math.min(1, goal.sent / goal.total)).toFixed(1)} 289`} /></svg> : null}{asks ? <b className="fc-claude-orb-badge is-ask" data-hpd-smoke="fc-claude-orb-ask">{asks} question{asks === 1 ? "" : "s"}</b> : autoUpgrade ? <b className="fc-claude-orb-badge is-auto" data-hpd-smoke="fc-claude-orb-auto">🔁</b> : null}</span><span className="fc-fab-label" data-hpd-smoke="fc-claude-label">{mode === "working" || claudePct !== null ? `Working${claudePct !== null ? ` ${claudePct}%` : ""}` : "Claude"}</span>{sideCount && !asks ? <b className="fc-claude-orb-count" data-hpd-smoke="fc-claude-orb-count" aria-label={`${sideCount} new`}>{sideCount}</b> : null}
+                      <span className="fc-ai-orb-core" aria-hidden="true"><HelperFace key={orbBack} mode={orbHappy ? "happy" : mode === "working" ? "working" : mode === "ask" ? "ask" : boardUrgent.some((r) => r.dueAt && hoursLeft(r, Date.now()) < 0) ? "worried" : orbNight ? "sleep" : mode === "off" ? "off" : wonToday ? "proud" : "idle"} size={56} className={orbBack && Date.now() - orbBack < 1500 ? "is-back" : ""} outfit={robotOutfit({ happy: orbHappy, sleep: !orbHappy && mode !== "working" && mode !== "ask" && orbNight, wx: wxChip })} arms={orbHappy ? "thumbs" : orbSay || orbTap ? "wave" : ""} />{goal.total > 0 ? <svg className={`fc-goal-ring${goal.sent >= goal.total ? " is-full" : ""}`} viewBox="0 0 100 100" data-hpd-smoke="fc-goal-ring" data-sent={goal.sent} data-total={goal.total}><circle className="is-track" cx="50" cy="50" r="46" /><circle className="is-done" cx="50" cy="50" r="46" strokeDasharray={`${(289 * Math.min(1, goal.sent / goal.total)).toFixed(1)} 289`} /></svg> : null}{asks ? <b className="fc-claude-orb-badge is-ask" data-hpd-smoke="fc-claude-orb-ask">{asks} question{asks === 1 ? "" : "s"}</b> : autoUpgrade ? <b className="fc-claude-orb-badge is-auto" data-hpd-smoke="fc-claude-orb-auto">🔁</b> : null}</span><span className="fc-fab-label" data-hpd-smoke="fc-claude-label">{mode === "working" || claudeCount !== null ? `Working${claudeCount !== null ? ` ${claudeCount[0]} of ${claudeCount[1]}` : ""}` : "Claude"}</span>{sideCount && !asks ? <b className="fc-claude-orb-count" data-hpd-smoke="fc-claude-orb-count" aria-label={`${sideCount} new`}>{sideCount}</b> : null}
                     </button>
                     {(() => {
                       // % of Claude's tasks: requests from the last 24 h plus any still open (7 days); Done = 100, else steps done.
@@ -8929,25 +8947,25 @@ ${link}`;
             // Hidden with ×: a small tab stays where the card was, one tap brings it back (owner, 3 Nov: "hide and unhide").
             const showTab = (label: string, kind: string) => <button type="button" className={`fc-claude-live-tab is-${kind}`} data-hpd-smoke="fc-claude-live-show" onClick={() => setClaudeLiveHidden("")}><i className="fc-claude-live-dot" aria-hidden="true" />🤖 {label} <b>Show ▾</b></button>;
             const smaller = <button type="button" className="fc-claude-live-x fc-claude-smaller" aria-label="Make it one line" data-hpd-smoke="fc-claude-smaller" onClick={() => setClaudeCardBig(false)}>▴</button>;
-            const slim = (kind: string, line: string, pct: number | null, hide: () => void) => !claudeSide ? (
+            const slim = (kind: string, line: string, count: [number, number] | null, hide: () => void) => { const pct = count ? Math.round((count[0] / count[1]) * 100) : null; return !claudeSide ? (
               <button type="button" className={`fc-claude-side-icon is-${kind}`} data-hpd-smoke="fc-claude-side-icon" aria-label={`Claude ${kind === "ask" ? "has a question" : "is working"}: tap to see`} onClick={() => setClaudeSide(true)}>
-                <HelperFace mode={kind === "working" ? "working" : kind === "ask" ? "ask" : "idle"} size={30} />{pct !== null ? <em>{pct}%</em> : null}
+                <HelperFace mode={kind === "working" ? "working" : kind === "ask" ? "ask" : "idle"} size={30} />{count ? <em data-hpd-smoke="fc-claude-side-count">{count[0]}/{count[1]} ✓</em> : null}
               </button>
             ) : (
               <div className={`fc-claude-live fc-claude-slim is-${kind}`} data-hpd-smoke="fc-claude-live" data-slim="1" role="status" aria-live="polite">
                 <button type="button" className="fc-claude-slim-main" data-hpd-smoke="fc-claude-expand" aria-label="Show what Claude is doing" onClick={() => setClaudeCardBig(true)}>
                   <i className="fc-claude-live-dot" aria-hidden="true" />
                   <span className="fc-claude-slim-text" key={line} data-hpd-smoke="fc-claude-slim-text"><HelperFace mode={kind === "working" ? "working" : kind === "ask" ? "ask" : "idle"} size={24} /> {line}</span>
-                  {pct !== null ? <em data-hpd-smoke="fc-claude-slim-pct">{pct}%</em> : null}
+                  {count ? <em data-hpd-smoke="fc-claude-slim-pct">{count[0]} of {count[1]} done</em> : null}
                   <i className={`fc-claude-slim-bar${kind === "working" ? " is-moving" : ""}`} aria-hidden="true"><i style={{ width: `${pct === null ? (kind === "working" ? 100 : 0) : Math.max(pct, kind === "working" ? 6 : 0)}%` }} /></i>
                 </button>
                 {kind === "working" || kind === "ask" ? <button type="button" className="fc-claude-live-x fc-claude-talk-btn" aria-label="Talk to Claude" data-hpd-smoke="fc-claude-talk-open" onClick={() => { setClaudeCardBig(true); setClaudeTalk(true); setClaudeTalkSent(""); }}>💬</button> : null}
                 <button type="button" className="fc-claude-live-x" aria-label="Make it a small icon" data-hpd-smoke="fc-claude-live-hide" onClick={() => { setClaudeSide(false); }}>◂</button>
               </div>
-            );
+            ); };
             if ((!t || t.status === "Done") && nowOn) {
               if (claudeLiveHidden === `now|${nowOn.task}`) return showTab("Claude working", "working");
-              if (!claudeCardBig) return slim("working", nowOn.text || "working", null, () => setClaudeLiveHidden(`now|${nowOn.task}`));
+              if (!claudeCardBig) return slim("working", nowOn.text || "working", stepsCount(nowOn.steps), () => setClaudeLiveHidden(`now|${nowOn.task}`));
               return (
                 <div className="fc-claude-live is-working" data-hpd-smoke="fc-claude-live" data-kind="now" role="status" aria-live="polite">
                   <button type="button" className="fc-claude-live-main" onClick={() => goTo("requests", "")}>
@@ -8972,9 +8990,9 @@ ${link}`;
             if (!claudeCardBig && state !== "ask" && claudeLiveHidden !== `${t.id}|${activity(t)}`) {
               const ask = t.text.replace(/^\((said to the helper|from the chat|idea|auto upgrade)\)\s*/i, "").slice(0, 60);
               const line = state === "working" ? (nowOn?.text || t.now?.text || (nowStep ? `Now: ${nowStep.text}` : "working on it")) : state === "done" ? `✅ Done: ${ask}` : claudeIsOn(claudeSeenAt) ? `Starting soon: ${ask}` : `⏸ Waiting for the office computer: ${ask}`;
-              return slim(state, line, state === "done" ? null : pct, () => setClaudeLiveHidden(`${t.id}|${activity(t)}`));
+              return slim(state, line, state === "done" ? null : stepsCount(t.steps), () => setClaudeLiveHidden(`${t.id}|${activity(t)}`));
             }
-            if (claudeLiveHidden === `${t.id}|${activity(t)}`) return showTab(state === "working" ? `Claude working${t.steps.length ? ` · ${Math.round((done / t.steps.length) * 100)}%` : ""}` : state === "done" ? "Claude: done" : state === "ask" ? "Claude needs you" : "Claude", state);
+            if (claudeLiveHidden === `${t.id}|${activity(t)}`) return showTab(state === "working" ? `Claude working${t.steps.length ? ` · ${stepsLabel([done, t.steps.length])}` : ""}` : state === "done" ? "Claude: done" : state === "ask" ? "Claude needs you" : "Claude", state);
             return (
               <div className={`fc-claude-live is-${state}`} data-hpd-smoke="fc-claude-live" role="status" aria-live="polite">
                 <button type="button" className="fc-claude-live-main" onClick={() => goTo("requests", "")}>
@@ -8983,7 +9001,8 @@ ${link}`;
                   {t.steps.length ? (
                     <span className="fc-claude-live-steps" data-hpd-smoke="fc-claude-live-steps">
                       <span className={`fc-claude-live-bar${state === "working" ? " is-moving" : ""}`} aria-hidden="true"><span style={{ width: `${Math.max(Math.round((done / t.steps.length) * 100), state === "working" ? 6 : 0)}%` }} /></span>
-                      <b className="fc-claude-live-pct" data-hpd-smoke="fc-claude-live-pct">{Math.round((done / t.steps.length) * 100)}%</b> {done}/{t.steps.length}{nowStep && state !== "done" ? ` · Now: ${nowStep.text}` : ""}
+                      <b className="fc-claude-live-pct" data-hpd-smoke="fc-claude-live-pct">✅ {stepsLabel([done, t.steps.length])}</b>
+                      <ClaudeChecklist steps={t.steps} working={state === "working"} head={false} />
                     </span>
                   ) : null}
                   {state === "working" ? <WorkingClock since={t.workingAt} /> : null}
@@ -10448,10 +10467,10 @@ ${link}`;
                       return (
                         <div className="fc-change-progress" data-hpd-smoke="fc-change-progress">
                           <div className={`fc-change-bar${moving ? " is-moving" : ""}`} role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}><i style={{ width: `${Math.max(pct, moving ? 6 : 0)}%` }} /></div>
-                          <small data-hpd-smoke="fc-change-count"><b className="fc-change-pct">{pct}%</b> · {done} of {t.steps.length} steps{moving && nowStep ? <> · <span className="fc-change-now" data-hpd-smoke="fc-change-now"><span className="hpd-spin" aria-hidden="true" /> Now: {nowStep.text}</span></> : null}</small>
+                          <small data-hpd-smoke="fc-change-count"><b className="fc-change-pct">✅ {stepsLabel([done, t.steps.length])}</b>{moving && nowStep ? <> · <span className="fc-change-now" data-hpd-smoke="fc-change-now"><span className="hpd-spin" aria-hidden="true" /> Now: {nowStep.text}</span></> : null}</small>
                           {moving ? <WorkingClock since={t.workingAt} /> : null}
                           {moving && t.now ? <p className="fc-change-now" data-hpd-smoke="fc-change-now">⚡ Now: {t.now.text} <SecondsAgo at={t.now.at} /></p> : null}
-                          <ol>{t.steps.map((x) => <li key={x.text} className={x.done ? "is-done" : ""}>{x.done ? "✓" : "○"} {x.text}</li>)}</ol>
+                          <ol>{t.steps.map((x) => <li key={x.text} className={x.done ? "is-done" : x === nowStep ? "is-now" : ""}>{x.done ? "✅" : x === nowStep ? (moving ? "▶" : "⏸") : "⏳"} {x.text}</li>)}</ol>
                         </div>
                       );
                     })() : null}

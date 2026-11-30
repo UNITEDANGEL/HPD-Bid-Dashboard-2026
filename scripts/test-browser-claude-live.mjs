@@ -50,7 +50,11 @@ try {
   const text = (await card.innerText()).replace(/\s+/g, " ");
   assert.match(text, /🤖 Claude · working on it now/);
   assert.match(text, /“Let me change any date on the affidavit”/, "the request, without the (said to the helper) tag");
-  assert.match(text, /40% 2\/5 · Now: Live progress/);
+  // Words, not a bare % (owner, 30 Nov: "I see 95%. I don't understand"): what's done, what it's doing, what's left.
+  assert.match(text, /✅ 2 of 5 steps done/, text);
+  assert.ok(!/Done so far/.test(text), "the count is said once, not twice");
+  assert.match(text, /▶ Doing now: Live progress/, text);
+  assert.ok(!/\b\d+%/.test(text), `no bare % on the card: ${text}`);
   assert.match(await card.locator(".fc-claude-live-bar").getAttribute("class"), /is-moving/, "the bar moves while Claude works");
   // The clock counts up every second while Claude works.
   const clock = card.locator('[data-hpd-smoke="fc-working-clock"]');
@@ -65,12 +69,12 @@ try {
   // × hides it; the next note brings it back by itself (no reload).
   await page.locator('[data-hpd-smoke="fc-claude-live-hide"]').click();
   assert.equal(await card.count(), 0);
-  assert.match(await page.locator('[data-hpd-smoke="fc-claude-live-show"]').innerText(), /Claude working · \d+%\s+Show/, "a small tab stays to bring it back");
+  assert.match(await page.locator('[data-hpd-smoke="fc-claude-live-show"]').innerText(), /Claude working · \d+ of \d+ steps done\s+Show/, "a small tab stays to bring it back");
   overrides[`CHANGE-REPLY-${id}`] = { ...overrides[`CHANGE-REPLY-${id}`], updates: [...overrides[`CHANGE-REPLY-${id}`].updates, { at: new Date().toISOString(), text: "Date box is on the card; testing on iPhone size." }],
     steps: overrides[`CHANGE-REPLY-${id}`].steps.map((s, i) => ({ ...s, done: i < 3 })) };
   await card.waitFor({ timeout: 35000 });
   const text2 = (await card.innerText()).replace(/\s+/g, " ");
-  assert.match(text2, /3\/5 · Now: Test/);
+  assert.match(text2, /✅ 3 of 5 steps done ✅ Find the lock ✅ Date box on the card ✅ Live progress ▶ Doing now: Test ⏳ Push live/, text2);
   assert.match(text2, /Date box is on the card; testing on iPhone size\. · just now/);
   // Tap -> Your requests.
   await card.locator(".fc-claude-live-main").click();
