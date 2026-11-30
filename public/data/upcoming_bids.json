@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-30T16:16:41.663495+00:00",
+  "generatedAt": "2026-11-30T16:27:29.527752+00:00",
   "days": 14,
   "bids": [
     {
@@ -1183,6 +1183,269 @@
       "emailedBy": "Department of Housing Preservation and Development",
       "lat": 40.843822,
       "lng": -73.942002
+    },
+    {
+      "omo": "ER11732",
+      "bidDue": "2026-12-01",
+      "bidDueTime": "11:00 AM",
+      "workStart": "2026-12-01",
+      "workCompletion": "2026-12-12",
+      "address": "2344 DAVIDSON AVENUE",
+      "borough": "BX",
+      "itbFile": "ER11732_113026111852.pdf",
+      "description": "AEP - ALTERNATIVE ENFORCEMENT PROGRAM APT 5K DEFECTIVE CEILING AND WALLS IN THE BATHROOM AND BEDROOM AT APT 5K 1. DEMO WATER LEAK DAMAGED CEILING IN T HE BATHROOM AND IN THE BEDROOM. 2. TRACE LOCATE AND PROPERLY REPAIR THE SOURCE OF WATER LEAK AFFECTING THE BATHROOM APPROX 40 SQ.FT. AND BEDROOM APPROX 50 SQ.FT. CEILING AND WALL ABOVE THE WINDOW. 3. INSTALL NEW 5/8” MOLD RESISTANT SHEETROCK, TAPE AND COMPOUND ALL JOINTS, PRIME AND TWO COAT PAINT THE ENTIRE CEILING IN THE BATHROOM AND AFFECTED CEILING AND WALL ABOVE THE WINDOW IN THE BEDROOM APPROX. 50 SQ FT. *CONTRACTORS ARE REQUIRED TO DOCUMENT THEIR WORK BY TAKING PICTURES BEFORE, DURING AND AFTER THE JOB COMPLETED. THESE PHOTOS SHOULD BE SENT VIA EMAIL TO REDDINGS@HPD.NYC.GOV OR GAFURD@HPD.NYC.GOV OR PEREZBIA@HPD.NYC.GOV ALONG WITH AFFIDAVIT AND INVOICE UPON THE COMPLETION OF THE WORK. NOTE: •FIELD DIMENSION AND QUANTITIES ARE TO BE VERIFIED BY THE VENDOR PRIOR TO BID. VENDOR MUST SUBMIT UNIT BREAKDOWN OF HIS BID AWARDED AMOUNT. •CONTRACTORS MUST HAVE BEFORE, DURING AND COMPLETED PHOTOGRAPHS OF JOB. •ALL WORK MUST COMPLY WITH HPD STANDARD SPECIFICATION. •VENDOR MUST FOLLOW OSHA AND DOB REGULATION. •VENDOR SHALL BE RESPONSIBLE FOR FULL RESTORATION TO DAMAGE CAUSED DURING CONSTRUCTION PHASE. •REMOVE ALL WORK-RELATED DEBRIS. •VENDOR MUST CALL CPM YANA SMELYANSKY @ (212) 863-6958 OR (phone: sign in to see) EMAIL: SMELYANY@HPD.NYC.GOV OR SUPERVISOR FRANK FONTAINO @ (phone: sign in to see) EMAIL: FONTAINF@HPD.NYC.GOV TO INFORM THE STARTING DATE AND THE DATES AND TIMES OF THE DIFFERENT STAGES OF WORK AND COPY OF DRAWINGS. ALTERNATIVE ENFORCEMENT PROGRAM ¿",
+      "notes": "NOTE: CONTRACTOR MUST CONTACT HPD (212) 863-5262, OR (212) 863-7769 WITH START DATE. ¿CONTRACTOR MUST SIGN AND RETURN WITH BID. ¿IF LANDLORD REFUSES ACCESS OR CONTRACTOR COMPLETES WORK, AN AFFIDAVIT COPY MUST BE FAXED TO OUR SITE OFFICE @ (212) 863-6959. CONTACT INFO GIL KARINA (phone: sign in to see)",
+      "descPages": [
+        3,
+        4
+      ],
+      "receivedAt": 1796055533000,
+      "pages": 5,
+      "fields": {
+        "price": {
+          "page": 0,
+          "x": 95.9,
+          "y": 107.6,
+          "rotate": 0
+        },
+        "contractor": {
+          "page": 0,
+          "x": 88.3,
+          "y": 91.1,
+          "rotate": 0
+        },
+        "owner": {
+          "page": 0,
+          "x": 325,
+          "y": 91.1,
+          "rotate": 0
+        },
+        "address": {
+          "page": 0,
+          "x": 76.8,
+          "y": 73.1,
+          "rotate": 0
+        },
+        "signature": {
+          "page": 0,
+          "x": 339.7,
+          "y": 73.1,
+          "rotate": 0
+        },
+        "date": {
+          "page": 0,
+          "x": 315.4,
+          "y": 56.5,
+          "rotate": 0
+        },
+        "phone": {
+          "page": 0,
+          "x": 86.6,
+          "y": 40.1,
+          "rotate": 0
+        },
+        "fax": {
+          "page": 0,
+          "x": 351.4,
+          "y": 40.8,
+          "rotate": 0
+        },
+        "pageTotal": {
+          "page": 1,
+          "x": 489.8,
+          "y": 209.5,
+          "rotate": 0
+        },
+        "bidAmount": {
+          "page": 4,
+          "x": 628.8,
+          "y": 500.4,
+          "rotate": 0
+        },
+        "preparedBy": {
+          "page": 4,
+          "x": 102.7,
+          "y": 45,
+          "rotate": 0
+        },
+        "lastSignature": {
+          "page": 4,
+          "x": 284.5,
+          "y": 43.6,
+          "rotate": 0
+        },
+        "lastDate": {
+          "page": 4,
+          "x": 496,
+          "y": 45,
+          "rotate": 0
+        },
+        "lastContractor": {
+          "page": 4,
+          "x": 646.2,
+          "y": 44.3,
+          "rotate": 0
+        },
+        "permitNo": {
+          "page": 4,
+          "x": 233.2,
+          "y": 87.8,
+          "rotate": 0
+        },
+        "bridgeNo": {
+          "page": 4,
+          "x": 525.6,
+          "y": 87.8,
+          "rotate": 0
+        },
+        "description": {
+          "page": 4,
+          "x": 267.8,
+          "y": 467,
+          "rotate": 0,
+          "width": 494.2
+        },
+        "stamp3": {
+          "page": 2,
+          "x": 24,
+          "y": 774,
+          "rotate": 0
+        }
+      },
+      "emailedBy": "Department of Housing Preservation and Development",
+      "lat": 40.859708,
+      "lng": -73.903921
+    },
+    {
+      "omo": "ER10761",
+      "bidDue": "2026-12-02",
+      "bidDueTime": "11:00 AM",
+      "workStart": "2026-12-02",
+      "workCompletion": "2026-12-12",
+      "address": "373 EAST 188 STREET",
+      "borough": "BX",
+      "itbFile": "ER10761_113026112102.pdf",
+      "description": "AEP - ALTERNATIVE ENFORCEMENT PROGRAM APT 1C REPAIR DEFECTIVE CEILING AND WALLS IN THE BEDROOM REPAIR DEFECTIVE FLOOR VINYL TILES IN THE ENTIRE APARTMENT AT APT 1C 1. DEMO THE DEFECTIVE PLASTER. TRACE, LOCATE AND REPAIR WATER LEAKS AND CRACKS ON THE CEILING AND WALLS. ENSURE THE LEAKS ARE COMPLETELLY STOPPED BEFORE REPAIRING THE CEILINGS AND WALLS. PROVIDE AND INSTALL 5/8’’ THICK GWB AT CEILING. SCRAPE, TAPE, PLASTER AND APPLY ONE COAT OF MOLD KILLING PRIMER/PAINT AND TWO COATS OF SEMI-GLASS PAINT TO THE ENTIRE CEILING OF ABOVE SURFACES, APPROX 180 SQ.FT. 2. PROPERLY REMOVE THE VINYL FLOOR TILES IN THE ENTIRE APARTMENT, INCLUDING FOYER, LIVINGROOM, PRIVATE HALLWAY, BEDROOM, APPROX. 540 SQ. FT. FASTEN, REINFORCE AND REPLACE ALL LOOSE AREAS OF SUB-FLOOR WHERE NECESSARY. REPLACE WITH NEW VINYL FLOOR TILES SIMILAR TO EXISTING, MAKE ALL NECESSARY CLEAN UP TO RESTORE FLOOR TO A SAFE / APPROPRIATE ORDER. NOTE: •FIELD DIMENSION AND QUANTITIES ARE TO BE VERIFIED BY THE VENDOR PRIOR TO BID. VENDOR MUST SUBMIT UNIT BREAKDOWN OF HIS BID AWARDED AMOUNT. •CONTRACTORS MUST HAVE BEFORE, DURING AND COMPLETED PHOTOGRAPHS OF JOB. •ALL WORK MUST COMPLY WITH HPD STANDARD SPECIFICATION. •VENDOR MUST FOLLOW OSHA AND DOB REGULATION. •VENDOR SHALL BE RESPONSIBLE FOR FULL RESTORATION TO DAMAGE CAUSED DURING CONSTRUCTION PHASE. •REMOVE ALL WORK-RELATED DEBRIS. •VENDOR MUST CALL CPM YANA SMELYANSKY @ (212) 863-6958 OR (phone: sign in to see) EMAIL: SMELYANY@HPD.NYC.GOV AND SUPERVISOR FRANK FONTAINO @ (phone: sign in to see) EMAIL: FONTAINF@HPD.NYC.GOV TO INFORM THE STARTING DATE AND THE DATES AND TIMES OF THE DIFFERENT STAGES OF WORK AND COPY OF DRAWINGS. ALTERNATIVE ENFORCEMENT PROGRAM",
+      "notes": "NOTE: CONTRACTOR MUST CONTACT HPD @ (212) 863-5262, OR (212) 863-7769 WITH START DATE. CONTRACTOR MUST SIGN AND RETURN WITH BID. IF LANDLORD REFUSES ACCESS OR CONTRACTOR COMPLETES WORK, AN AFFIDAVIT COPY MUST BE FAXED TO OUR SITE OFFICE @ (212) 863-6959. CONTACT INFO: VALLES VANESSA (phone: sign in to see)",
+      "descPages": [
+        3
+      ],
+      "receivedAt": 1796055667000,
+      "pages": 5,
+      "fields": {
+        "price": {
+          "page": 0,
+          "x": 95.9,
+          "y": 107.6,
+          "rotate": 0
+        },
+        "contractor": {
+          "page": 0,
+          "x": 88.3,
+          "y": 91.1,
+          "rotate": 0
+        },
+        "owner": {
+          "page": 0,
+          "x": 325,
+          "y": 91.1,
+          "rotate": 0
+        },
+        "address": {
+          "page": 0,
+          "x": 76.8,
+          "y": 73.1,
+          "rotate": 0
+        },
+        "signature": {
+          "page": 0,
+          "x": 339.7,
+          "y": 73.1,
+          "rotate": 0
+        },
+        "date": {
+          "page": 0,
+          "x": 315.4,
+          "y": 56.5,
+          "rotate": 0
+        },
+        "phone": {
+          "page": 0,
+          "x": 86.6,
+          "y": 40.1,
+          "rotate": 0
+        },
+        "fax": {
+          "page": 0,
+          "x": 351.4,
+          "y": 40.8,
+          "rotate": 0
+        },
+        "pageTotal": {
+          "page": 1,
+          "x": 489.8,
+          "y": 209.5,
+          "rotate": 0
+        },
+        "bidAmount": {
+          "page": 4,
+          "x": 628.8,
+          "y": 500.4,
+          "rotate": 0
+        },
+        "preparedBy": {
+          "page": 4,
+          "x": 102.7,
+          "y": 45,
+          "rotate": 0
+        },
+        "lastSignature": {
+          "page": 4,
+          "x": 284.5,
+          "y": 43.6,
+          "rotate": 0
+        },
+        "lastDate": {
+          "page": 4,
+          "x": 496,
+          "y": 45,
+          "rotate": 0
+        },
+        "lastContractor": {
+          "page": 4,
+          "x": 646.2,
+          "y": 44.3,
+          "rotate": 0
+        },
+        "permitNo": {
+          "page": 4,
+          "x": 233.2,
+          "y": 87.8,
+          "rotate": 0
+        },
+        "bridgeNo": {
+          "page": 4,
+          "x": 525.6,
+          "y": 87.8,
+          "rotate": 0
+        },
+        "description": {
+          "page": 4,
+          "x": 267.8,
+          "y": 467,
+          "rotate": 0,
+          "width": 494.2
+        },
+        "stamp3": {
+          "page": 2,
+          "x": 24,
+          "y": 774,
+          "rotate": 0
+        }
+      },
+      "emailedBy": "Department of Housing Preservation and Development",
+      "lat": 40.860225,
+      "lng": -73.893205
     },
     {
       "omo": "KR00800",
