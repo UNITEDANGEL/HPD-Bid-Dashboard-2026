@@ -186,7 +186,12 @@ const BOROUGHS: { key: BoroughKey; label: string; center: [number, number]; colo
 // appointments and jobs waiting on HPD are in Pending; Follow-up is no longer its own status button.
 const STATUS_FILTERS = JOB_QUEUES.filter(({ key }) => key !== "followup");
 const statusIgnoresDefaultDates = (status: string, preset?: boolean) => Boolean(preset) && (status === "pending" || status === "completed");
-const inStatus = (job: JobRecord, status: string) => (status === "pending" ? ["pending", "followup"].includes(jobQueue(job)) : matchesJobQueue(job, status));
+// 1 Dec (owner: "anything that has been sent to HPD already should not be on the same map as the pending jobs ... this
+// is very confusing"; "it says working but this job is already no access closed, it should not be on the map"): a job
+// whose paperwork went to HPD, or that HPD closed, leaves the Pending map (and the "worked today" stay); it is under
+// Completed / Archive and Follow up instead.
+const sentToHpd = (job: JobRecord) => ["PaperworkSentAt", "PackageEmailedAt", "HpdClosedReason"].some((k) => String((job as Record<string, unknown>)[k] || "").trim() !== "");
+const inStatus = (job: JobRecord, status: string) => (status === "pending" ? ["pending", "followup"].includes(jobQueue(job)) && !sentToHpd(job) : matchesJobQueue(job, status));
 
 // Borough bar icons (one tap each).
 const BOROUGH_ICONS: Record<BoroughKey, string> = { MN: "🏙️", BK: "🌉", QN: "👑", BX: "⚾", SI: "⛴️" };
@@ -1900,11 +1905,11 @@ export default function FieldCommandClient() {
   const freshRef = useRef<{ busy: boolean }>({ busy: false });
   useEffect(() => {
     const loadedAt = Date.now();
-    let hiddenAt = 0;
     const on = () => {
-      if (document.visibilityState === "hidden") { hiddenAt = Date.now(); return; }
+      // 1 Dec: freshen up as you leave the app (out of sight), not as you come back to it.
+      if (document.visibilityState !== "hidden") return;
       const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || "");
-      if (hiddenAt && Date.now() - loadedAt > 8 * 3600000 && Date.now() - hiddenAt > 5 * 60000 && !freshRef.current.busy && !typing) window.location.reload();
+      if (Date.now() - loadedAt > 8 * 3600000 && !freshRef.current.busy && !typing) window.location.reload();
     };
     document.addEventListener("visibilitychange", on);
     return () => document.removeEventListener("visibilitychange", on);
@@ -3887,7 +3892,7 @@ export default function FieldCommandClient() {
       }
       // A job never drops off the map while you work it: the open job, and any job worked
       // today, stay visible whatever its new status (until you archive it).
-      if (jobId(job) === openJobKey || (workedToday(job) && jobQueue(job) !== "archived")) return true;
+      if (jobId(job) === openJobKey || (workedToday(job) && jobQueue(job) !== "archived" && !(status === "pending" && sentToHpd(job)))) return true;
       // Due now (an appointment today or tomorrow, a no-access 2nd try that's due) shows whatever
       // the status and date filters; the borough and the search still apply.
       // The test job is always on the map (any status, date or borough filter); search still applies.
@@ -4007,6 +4012,7 @@ export default function FieldCommandClient() {
   // Automatic update: an iPhone app left in the background keeps running the old version, so
   // whenever you come back to it (and every 10 minutes) check /version.json; if a newer version
   // was deployed, reload -- only when no job card is open and nothing is saving.
+  const pendingReloadRef = useRef("");
   safeToReloadRef.current = !selectedJob && !mediaBusy && !autoPackage && !packageSheet && !itbPage;
   useEffect(() => {
     let stopped = false;
@@ -4027,16 +4033,25 @@ export default function FieldCommandClient() {
         // signal, old copy), stop and offer the Update button instead of reloading over and over.
         let tried = "";
         try { tried = sessionStorage.getItem("hpd-reloaded-for") || ""; } catch {}
-        if (safeToReloadRef.current && !document.hidden && tried !== commit) {
-          try { sessionStorage.setItem("hpd-reloaded-for", commit); } catch {}
-          // Pick up where you left off (10 Nov): what was open comes back after the update.
-          try { sessionStorage.setItem("hpd-resume-v1", JSON.stringify(resumeRef.current)); } catch {}
-          window.location.reload();
-        } else setUpdateReady(true);
+        // 1 Dec (owner: "the app keeps refreshing, I need it to stay open"): never reload while you're looking at it.
+        // The new version waits: it loads the moment you leave the app (screen off / other app), or when you tap Update.
+        if (tried !== commit) pendingReloadRef.current = commit;
+        setUpdateReady(true);
       } catch { /* offline: try again later */ }
     }
     void check();
-    const onVisible = () => { if (!document.hidden) void check(); };
+    const onVisible = () => {
+      const commit = pendingReloadRef.current;
+      if (document.hidden && commit && safeToReloadRef.current) {
+        // Leaving the app: update now, out of sight. What was open comes back after the update (10 Nov).
+        pendingReloadRef.current = "";
+        try { sessionStorage.setItem("hpd-reloaded-for", commit); } catch {}
+        try { sessionStorage.setItem("hpd-resume-v1", JSON.stringify(resumeRef.current)); } catch {}
+        window.location.reload();
+        return;
+      }
+      if (!document.hidden) void check();
+    };
     document.addEventListener("visibilitychange", onVisible);
     window.addEventListener("focus", onVisible);
     // An iPhone app resumed from the background fires pageshow: check right away.
@@ -4289,7 +4304,7 @@ export default function FieldCommandClient() {
     for (const { key } of QUICK_DATE_RANGES) {
       const b = key === "year" && dateRange.field === "award" ? currentYearRange() : { field: dateRange.field, ...quickDateBounds(key, calendarDate) };
       out[key] = jobs.filter((job) => {
-        if (jobId(job) === openJobKey || (workedToday(job) && jobQueue(job) !== "archived")) return true;
+        if (jobId(job) === openJobKey || (workedToday(job) && jobQueue(job) !== "archived" && !(status === "pending" && sentToHpd(job)))) return true;
         const isTheTestJob = jobId(job) === TEST_JOB_ID;
         if (!dueOnMap(job) && !isTheTestJob && (!inStatus(job, status) || !matchesJobDateRange(job, dateRange.field, b.from, b.to))) return false;
         if (dueOnMap(job) && !isTheTestJob && dateRange.field !== "award" && !matchesJobDateRange(job, dateRange.field, b.from, b.to)) return false;
@@ -4820,10 +4835,14 @@ export default function FieldCommandClient() {
     for (const job of jobs) {
       const id = jobId(job);
       if (warnedLeaveRef.current.has(id) || !value(job, ["FieldArrivedAt"])) continue;
+      // Asked once a day per job, even after the app reloads (owner, 1 Dec: "don't keep asking me").
+      const leftKey = `hpd-left-warned:${nyToday()}:${id}`;
+      try { if (localStorage.getItem(leftKey)) { warnedLeaveRef.current.add(id); continue; } } catch { /* private mode */ }
       const at = jobLatLng(job);
       if (!at) continue;
       if (!leftWithoutAfterPhoto(job as Record<string, unknown>, (mediaCounts[id] || { after: 0 }).after, distanceMiles({ lat, lng }, at) * 1609.34)) continue;
       warnedLeaveRef.current.add(id);
+      try { localStorage.setItem(leftKey, "1"); } catch { /* private mode */ }
       const short = jobAddress(job).replace(/,\s*\d{5}$/, "");
       setOrbSay({ text: "📸 No after photo yet", full: `You are leaving ${short} and there is no after photo. HPD needs one. Go back, or save why you have none.`, at: Date.now() });
       // 📝 Say why there is no photo (idea list): one tap saves the reason as the visit's result (read back, then yes).
@@ -6287,9 +6306,10 @@ ${link}`;
     void workerPass(id);
     void pullFromWorker(selectedJob);
     void bossChat(id);
-    // While the card is open, look again every 2 minutes (the worker may be sending right now); the chat every 20 s.
+    // While the card is open, look again every 30 seconds (owner, 1 Dec, ER09330: "my worker is taking before and after
+    // images, I'm not able to see them": they came in, but up to 2 minutes late); the chat every 20 s.
     const job = selectedJob;
-    const t = window.setInterval(() => { if (document.visibilityState === "visible") void pullFromWorker(job); }, 120000);
+    const t = window.setInterval(() => { if (document.visibilityState === "visible") void pullFromWorker(job); }, 30000);
     const tc = window.setInterval(() => { if (document.visibilityState === "visible") void bossChat(id); }, 20000);
     const back = () => { if (document.visibilityState === "visible") { void pullFromWorker(job); void bossChat(id); } };
     document.addEventListener("visibilitychange", back);

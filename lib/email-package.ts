@@ -1,4 +1,4 @@
-import { compactImageDataUrl, dataUrlToBytes, type FieldMedia } from "./field-photo-store";
+import { compactImageDataUrl, dataUrlByteLength, type FieldMedia } from "./field-photo-store";
 import { compressEmailVideo } from "./email-video";
 
 // Reserve space for base64/MIME encoding and message headers below a 25 MB envelope.
@@ -6,10 +6,14 @@ export const EMAIL_ZIP_MAX_BYTES = 18_000_000;
 
 export async function fitEmailVideos(rows: FieldMedia[], reservedBytes: number, progress: (message: string) => void,
   compress = compressEmailVideo) {
-  const size = (row: FieldMedia) => dataUrlToBytes(row.dataUrl).byteLength;
+  // 1 Dec (owner, ER09330: "it's not letting me generate the affidavit and invoices", stuck on "Preparing..."): the size
+  // comes from the saved text's length, not by decoding every 47 MB video again and again (that froze the phone).
+  const size = (row: FieldMedia) => dataUrlByteLength(row.dataUrl);
   const total = rows.reduce((sum, row) => sum + size(row), reservedBytes);
   if (total <= EMAIL_ZIP_MAX_BYTES) return rows;
-  const videoBytes = rows.filter(row => row.mediaType === "video").reduce((sum, row) => sum + size(row), 0);
+  const videos = rows.filter(row => row.mediaType === "video");
+  const videoBytes = videos.reduce((sum, row) => sum + size(row), 0);
+  progress(`Making ${videos.length} video${videos.length === 1 ? "" : "s"} (${Math.round(videoBytes / 1_000_000)} MB) fit in the email... Keep this screen open.`);
   const available = EMAIL_ZIP_MAX_BYTES - (total - videoBytes);
   if (!videoBytes || available <= 0) throw new Error("Photos and documents exceed the email budget. No evidence removed.");
   const copies: FieldMedia[] = [];
@@ -46,12 +50,12 @@ export async function emailMediaCopies(media: FieldMedia[], budget = emailPhotoB
     for (const row of media) {
       if (row.mediaType !== "image") { copies.push({ ...row }); continue; }
       const dataUrl = await compactImageDataUrl(row.dataUrl, maxSide, quality);
-      const size = dataUrlToBytes(dataUrl).byteLength;
-      const originalSize = dataUrlToBytes(row.dataUrl).byteLength;
+      const size = dataUrlByteLength(dataUrl);
+      const originalSize = dataUrlByteLength(row.dataUrl);
       const copy = size < originalSize && dataUrl.startsWith("data:image/jpeg;")
         ? { ...row, dataUrl, size, type: "image/jpeg", name: row.name.replace(/\.[^.]+$/, "") + ".jpg" }
         : { ...row };
-      photoBytes += dataUrlToBytes(copy.dataUrl).byteLength;
+      photoBytes += dataUrlByteLength(copy.dataUrl);
       copies.push(copy);
     }
     if (photoBytes <= budget) break;

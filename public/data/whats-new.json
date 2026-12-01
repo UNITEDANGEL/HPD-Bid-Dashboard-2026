@@ -3,6 +3,18 @@
   "versions": [
     {
       "date": "Dec 1, 2026",
+      "title": "The app stays open · worker photos in 30 s · your real signature · sent jobs off the Pending map · big videos no longer freeze the package",
+      "items": [
+        "📱 The app no longer reloads by itself while you use it: a new version waits and loads when you leave the app (or tap Update).",
+        "👷 Your worker's before / after photos show on the open job card within 30 seconds (it used to take up to 2 minutes).",
+        "📸 \"You're leaving with no after photo\" asks only once a day per job.",
+        "✍️ Your original signature always goes on the affidavit and invoice (a typed stand-in from another phone no longer replaces it).",
+        "🗺 A job sent to HPD or closed by HPD leaves the Pending map right away, even if you worked it today. It's under Completed / Archive.",
+        "🎥 Big worker videos (like the 47 MB one on ER09330) no longer freeze \"Preparing invoice/affidavit…\": the app sizes them instantly."
+      ]
+    },
+    {
+      "date": "Dec 1, 2026",
       "title": "Alerts: one slim line, gone in 5 seconds, only what needs you · No bid from HPD's page · slower reading",
       "items": [
         "🔔 Alerts are one slim line at the top now (no big card, no robot): the news, what and when; tap to open, ✕ or swipe up to close. They leave by themselves in 5 seconds (9 for notices, rejections and failed faxes).",

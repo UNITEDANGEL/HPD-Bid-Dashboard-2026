@@ -1394,7 +1394,7 @@ export default function PaperworkPage() {
       const sig = await signatureFromPhoto(file);
       saveSignature(sig);
       shareSignatureChange({ signer: sig });
-      try { localStorage.removeItem("hpd-signature-typed"); } catch { /* private mode */ }
+      try { localStorage.removeItem("hpd-signature-typed"); localStorage.setItem("hpd-signature-photo", "1"); } catch { /* private mode */ }
       rememberSignature(sig);
       setRealSigPreview(sig);
       setRealSigTyped(false);
@@ -1408,7 +1408,12 @@ export default function PaperworkPage() {
   useEffect(() => { setSavedBoth(Boolean(loadSignature() && loadSignature(NOTARY_SIGNATURE_KEY))); }, []);
   async function ensureSignatures(activeForm: PackageForm, activeOutcome: PaperworkOutcome) {
     // Your real ink signature (owner, 10 Nov: from the signed ER05228 copy) in place of typed letters.
-    if (!signatureRef.current || realSigTyped) {
+    // 1 Dec (owner: "I gave you a sample of my signature that was original ... just paste my real signature"): the
+    // original always wins, even when a typed stand-in was copied over from another phone; only a photo you uploaded
+    // yourself on this phone (📷 Change it) comes first.
+    let photoSig = false;
+    try { photoSig = localStorage.getItem("hpd-signature-photo") === "1"; } catch { /* private mode */ }
+    if (!photoSig || !signatureRef.current) {
       const real = await loadRealSignature();
       if (real) { rememberSignature(real); setRealSigPreview(real); setRealSigTyped(false); }
     }

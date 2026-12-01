@@ -19,6 +19,12 @@ the owner's tap. Dragon / ForexAgent is a separate program: never mixed in here.
 4. ✓ 👷 Send to a worker: the one link + HPD's description pages in ONE share; the separate pages button only while the pages can't be drawn; several-jobs link folded. Test: test-browser-crew-share.mjs.
 5. ✓ Pop-ups only for bids not sent and 24 / 72-hour notices; everything else quietly in 🔔 (requests 20261201153938, 155010, 155520).
 6. ✓ 🚫 No bid on HPD's description page while reading, then the next bid (request 20261201153923).
+7. ✓ No reload while the app is in use: a new version waits and loads the moment you leave the app (or tap Update); the 8-hour freshen-up also happens on leaving (request 20261201194714). Test: test-browser-no-flash.mjs.
+8. ✓ Worker photos on the job card: the open card looks for them every 30 s instead of 2 min (request 20261201200529, ER09330).
+9. ☐ 📩 Notices: their own separate screen like Bids and Jobs: one filter row (24 h · 72 h · Priority · Rejected · Corrections · Missing docs · Answered) with counts, one card per notice under it (OMO, address, time left, what HPD asked, Show / Answer / Fix), only those jobs on the map; replaces the picks + board + tray layers (requests 20261201195918, 200154, 200859).
+10. ✓ Your original signature always on the affidavit / invoice; a typed stand-in synced from another phone no longer wins (request 20261201201433).
+11. ✓ Sent to HPD or closed by HPD = off the Pending map at once, even if worked today (requests 20261201201735, 201957).
+12. ✓ Big worker videos sized without decoding, so the package no longer freezes (request 20261201204814, ER09330).
 
 ## 🔔 1 Dec (afternoon): alerts, No bid on HPD's page, slower reading, Claude on the phone
 - DONE (owner: "the message with the robot, I don't like that ... look better and be much faster ... takes up too much screen"): the alert pop-up is one slim bar (small icon, one line + what/when, ✕, swipe up), 5 s (9 s for notices / rejections / failed faxes); Claude's icon ✨.

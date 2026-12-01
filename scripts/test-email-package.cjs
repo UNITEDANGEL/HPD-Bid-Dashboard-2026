@@ -5,7 +5,7 @@ const vm = require('node:vm');
 const source = fs.readFileSync('lib/email-package.ts', 'utf8');
 let compact = 'data:image/jpeg;base64,small';
 const context = { exports: {}, require: () => ({ compactImageDataUrl: async (url, side) => typeof compact === 'function' ? compact(side) : compact,
-  dataUrlToBytes: value => ({ byteLength: /size:(\d+)/.test(value) ? Number(value.match(/size:(\d+)/)[1]) : value.includes('small') ? 10 : 100 }) }) };
+  dataUrlByteLength: value => (/size:(\d+)/.test(value) ? Number(value.match(/size:(\d+)/)[1]) : value.includes('small') ? 10 : 100) }) };
 vm.runInNewContext(ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, context);
 const { assertEmailPackageSize, emailMediaCopies, fitEmailVideos, emailPhotoBudget } = context.exports;
 (async () => {

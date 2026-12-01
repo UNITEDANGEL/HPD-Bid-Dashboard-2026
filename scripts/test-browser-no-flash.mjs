@@ -47,11 +47,16 @@ try {
     const at = loads;
     live = { commit: "code001", code: "code001", number: "10000" };
     await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+    // 1 Dec (owner: "the app keeps refreshing"): not while you look at it, only the Update button waits.
+    await page.waitForTimeout(3000);
+    assert.equal(loads, at, "no reload while the app is in use");
+    // Leaving the app (screen off / other app): now it updates, out of sight.
+    await page.evaluate(() => { Object.defineProperty(document, "hidden", { configurable: true, get: () => true }); Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "hidden" }); document.dispatchEvent(new Event("visibilitychange")); });
     await page.waitForEvent("load", { timeout: 20000 }).catch(() => {});
-    assert.equal(loads, at + 1, "a code change reloads once");
+    assert.equal(loads, at + 1, "a code change reloads once, when you leave the app");
   }
   assert.deepEqual(errors, []);
-  console.log(`PASS no flashing: 6 data-only deploys over 30 min with the bids panel open -> no reload, panel stayed open, no Update button; a code change (${built.code ? "tested" : "skipped: no code stamp"}) reloads once`);
+  console.log(`PASS no flashing: 6 data-only deploys over 30 min with the bids panel open -> no reload, panel stayed open, no Update button; a code change (${built.code ? "tested" : "skipped: no code stamp"}) waits while in use, reloads once on leaving the app`);
   await context.close();
 } finally {
   await browser.close();

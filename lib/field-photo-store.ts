@@ -1255,6 +1255,15 @@ export async function countFieldEvidence(jobId: string) {
   return countFieldPhotos(jobId);
 }
 
+// The decoded size of a "data:...;base64," text without decoding it (exact: 3 bytes per 4 letters, minus the "=" padding).
+export function dataUrlByteLength(dataUrl: string) {
+  const marker = dataUrl.indexOf(";base64,");
+  if (!dataUrl.startsWith("data:") || marker < 0) throw new Error("Invalid saved media encoding.");
+  const length = dataUrl.length - marker - 8;
+  const pad = dataUrl.endsWith("==") ? 2 : dataUrl.endsWith("=") ? 1 : 0;
+  return Math.max(0, Math.floor(length * 3 / 4) - pad);
+}
+
 export function dataUrlToBytes(dataUrl: string) {
   const marker = dataUrl.indexOf(";base64,");
   if (!dataUrl.startsWith("data:") || marker < 0) throw new Error("Invalid saved media encoding.");
