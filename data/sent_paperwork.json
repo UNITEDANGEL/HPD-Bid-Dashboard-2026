@@ -1,5 +1,5 @@
 {
-"generatedAt": "2026-12-01T20:08:00.318453+00:00",
+"generatedAt": "2026-12-01T20:16:27.295156+00:00",
 "since": "2026/11/17",
 "jobs": {
 "EN04541": [
@@ -21532,6 +21532,23 @@
 "outcome": "",
 "subject": "OMO No: ER01150 Boro: Brooklyn Bldg Address: 209, EAST 34 STREET",
 "via": "hpd-staff"
+}
+],
+"ER01322": [
+{
+"date": "2026-12-01",
+"to": "\"Lewis, Joy-Ann (HPD)\" <LewisJ@hpd.nyc.gov>",
+"file": "SIGNED - ER01322 - No Access.pdf",
+"outcome": "no_access",
+"subject": "Fwd: SIGNED - ER01322 - No Access - 670 RIVERSIDE DRIVE, 10031",
+"via": "hpd-staff"
+},
+{
+"date": "2026-12-01",
+"to": "uac525@gmail.com",
+"file": "SIGNED - ER01322 - No Access.pdf",
+"outcome": "no_access",
+"subject": "SIGNED - ER01322 - No Access - 670 RIVERSIDE DRIVE, 10031"
 }
 ],
 "ER01531": [
