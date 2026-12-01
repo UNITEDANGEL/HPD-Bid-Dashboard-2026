@@ -1,4 +1,4 @@
-Fetcher run started: 2026-12-01T11:42:12.348Z
+Fetcher run started: 2026-12-01T11:51:54.856Z
 credentials.json validated as JSON.
 token.json validated as JSON.
 Credentials file exists. Starting 14-day fetcher pipeline.
@@ -25,9 +25,9 @@ JSON saved -> /home/runner/work/HPD-Bid-Dashboard-2026/HPD-Bid-Dashboard-2026/me
 
 === FETCHR MATCHER V5 DONE ===
 
-Downloading COA messages:   0%|          | 0/7 [00:00<?, ?it/s]Downloading COA messages:  14%|█▍        | 1/7 [00:00<00:00,  9.99it/s]Downloading COA messages:  43%|████▎     | 3/7 [00:00<00:00,  9.66it/s]Downloading COA messages:  57%|█████▋    | 4/7 [00:00<00:00,  9.57it/s]Downloading COA messages:  71%|███████▏  | 5/7 [00:00<00:00,  9.62it/s]Downloading COA messages:  86%|████████▌ | 6/7 [00:00<00:00,  9.73it/s]Downloading COA messages: 100%|██████████| 7/7 [00:00<00:00,  9.78it/s]Downloading COA messages: 100%|██████████| 7/7 [00:00<00:00,  9.72it/s]
+Downloading COA messages:   0%|          | 0/7 [00:00<?, ?it/s]Downloading COA messages:  29%|██▊       | 2/7 [00:00<00:00, 10.21it/s]Downloading COA messages:  57%|█████▋    | 4/7 [00:00<00:00, 10.46it/s]Downloading COA messages:  86%|████████▌ | 6/7 [00:00<00:00, 10.22it/s]Downloading COA messages: 100%|██████████| 7/7 [00:00<00:00, 10.39it/s]
 Geocoding COA addresses:   0%|          | 0/6 [00:00<?, ?it/s]Geocoding COA addresses: 100%|██████████| 6/6 [00:00<00:00, 175984.78it/s]
-Fetching ITBs for COA OMOs:   0%|          | 0/6 [00:00<?, ?it/s]Fetching ITBs for COA OMOs:  17%|█▋        | 1/6 [00:00<00:03,  1.43it/s]Fetching ITBs for COA OMOs:  33%|███▎      | 2/6 [00:01<00:02,  1.99it/s]Fetching ITBs for COA OMOs:  50%|█████     | 3/6 [00:01<00:01,  2.24it/s]Fetching ITBs for COA OMOs:  67%|██████▋   | 4/6 [00:01<00:00,  2.25it/s]Fetching ITBs for COA OMOs:  83%|████████▎ | 5/6 [00:02<00:00,  2.40it/s]Fetching ITBs for COA OMOs: 100%|██████████| 6/6 [00:02<00:00,  2.46it/s]Fetching ITBs for COA OMOs: 100%|██████████| 6/6 [00:02<00:00,  2.27it/s]
+Fetching ITBs for COA OMOs:   0%|          | 0/6 [00:00<?, ?it/s]Fetching ITBs for COA OMOs:  17%|█▋        | 1/6 [00:00<00:03,  1.64it/s]Fetching ITBs for COA OMOs:  33%|███▎      | 2/6 [00:00<00:01,  2.18it/s]Fetching ITBs for COA OMOs:  50%|█████     | 3/6 [00:01<00:01,  2.54it/s]Fetching ITBs for COA OMOs:  67%|██████▋   | 4/6 [00:01<00:00,  2.52it/s]Fetching ITBs for COA OMOs:  83%|████████▎ | 5/6 [00:02<00:00,  2.63it/s]Fetching ITBs for COA OMOs: 100%|██████████| 6/6 [00:02<00:00,  2.75it/s]Fetching ITBs for COA OMOs: 100%|██████████| 6/6 [00:02<00:00,  2.54it/s]
 
 
 ========== Safe merge fetcher output into dashboard data ==========
@@ -172,15 +172,16 @@ HPD requests: 44 OMOs HPD asked about (paperwork / status) from 25 staff emails 
 
 ========== Update HPD job status from NYC Open Data ==========
 $ node scripts/update-hpd-job-status.mjs
-HPD job status not updated: NYC Open Data answered 503
+HPD job status: 948 of 1030 jobs found, 182 still open at HPD, 766 closed
 
-WARNING: HPD job status was not refreshed: Update HPD job status from NYC Open Data failed with exit code 1
 
 ========== Update market awards from NYC Open Data ==========
 $ node scripts/update-market-awards.mjs
 Full descriptions not re-sealed (Invalid key length); award prices still updated.
-Market awards: 3914 awarded jobs with full descriptions (994 yours, 2920 other contractors) from 4325 invitations; 0 new descriptions kept tonight; 42433 awards in Open Data since 2025-01-01
 
+Market awards not updated: NYC Open Data answered 503
+
+WARNING: Market awards were not refreshed: Update market awards from NYC Open Data failed with exit code 1
 
 ========== Verify mapping ==========
 $ node check-local-mapping.js
@@ -267,7 +268,7 @@ Junk-only description sample:
 PAPERWORK DATA QUALITY CHECKED
 
 
-Fetcher run finished: 2026-12-01T11:47:22.976Z
+Fetcher run finished: 2026-12-01T11:57:03.616Z
 {
   "fetchedCoaItems": 6,
   "fetchedItbItems": 6,
