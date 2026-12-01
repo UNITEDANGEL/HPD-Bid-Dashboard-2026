@@ -1,5 +1,5 @@
 {
-"generatedAt": "2026-12-01T18:59:06.027247+00:00",
+"generatedAt": "2026-12-01T19:12:26.407596+00:00",
 "since": "2026/11/17",
 "jobs": {
 "EN04541": [
@@ -21542,6 +21542,23 @@
 "outcome": "",
 "subject": "Re: OMO#ER01720- STOP WORK NOTICE",
 "via": "hpd-staff"
+}
+],
+"ER01737": [
+{
+"date": "2026-12-01",
+"to": "\"Lewis, Joy-Ann (HPD)\" <LewisJ@hpd.nyc.gov>",
+"file": "SIGNED - ER01737 - No Access.pdf",
+"outcome": "no_access",
+"subject": "Fwd: SIGNED - ER01737 - No Access - 765 RIVERSIDE DRIVE, 10032",
+"via": "hpd-staff"
+},
+{
+"date": "2026-12-01",
+"to": "uac525@gmail.com",
+"file": "SIGNED - ER01737 - No Access.pdf",
+"outcome": "no_access",
+"subject": "SIGNED - ER01737 - No Access - 765 RIVERSIDE DRIVE, 10032"
 }
 ],
 "ER01919": [
