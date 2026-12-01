@@ -35,6 +35,7 @@ jobs:
       - name: Test the status server
         run: |
           node cloudflare-worker/test-sync.mjs
+          (cd cloudflare-worker && node test-store.mjs && node test-text.mjs)
           node scripts/test-override-sync.cjs
 
       - name: Deploy status and sync Worker

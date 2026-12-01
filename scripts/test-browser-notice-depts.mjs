@@ -29,7 +29,7 @@ try {
   for (const want of ["Last 15 days", "Last 30 days", "Last 45 days", "Last 60 days", "Last 90 days", "This year", "All dates", "2024-25 jobs"]) assert.ok(items.some((t) => t.includes(want)), `menu has ${want}: ${items}`);
   await page.locator('[data-hpd-smoke="fc-days-last45"]').click();
   await menu.waitFor({ state: "detached" });
-  assert.match(await btn.innerText(), /45d/);
+  assert.match(await btn.innerText(), /Last 45/);
   // Custom dates right in the menu, no drop-down: From, then Through, and the menu closes by itself (10 Nov).
   await btn.click();
   await page.locator('[data-hpd-smoke="fc-days-from"]').fill("2026-09-01");

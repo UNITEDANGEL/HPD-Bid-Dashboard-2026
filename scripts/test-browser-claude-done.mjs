@@ -1,6 +1,6 @@
 // Claude tells you when it's done or needs you (2 Nov, "keep upgrading", after "a real live update with Claude all the
 // time so I can do the upgrade easily from my app") at iPhone size. Status server faked.
-// 1) App open, Claude working: the request turns Done with a note -> the banner "✅ Claude finished your request" with
+// 1) App open, Claude working: the request turns Done with a note -> in 🔔 (no pop-up) "✅ Claude finished your request" with
 //    the note, within a few seconds, no reload. Then a question -> "❓ Claude needs your answer".
 // 2) The phone alert's link (…&requests=1) opens Your requests with the request on it.
 // 3) scripts/claude-alert.mjs: one alert only when the status changes to Done / Waiting for you.
@@ -44,9 +44,10 @@ try {
   // 1) Done while the app is open.
   overrides[`CHANGE-REPLY-${id}`] = { status: "Done", workingAt: "", now: null, updates: [...overrides[`CHANGE-REPLY-${id}`].updates, { at: new Date().toISOString(), text: "The pins are bigger now. Pull down to update." }], steps: [{ text: "Build", done: true }, { text: "Test", done: true }] };
   const t0 = Date.now();
-  await page.waitForFunction(() => /Claude finished your request/.test(document.querySelector('[data-hpd-smoke="fc-hpd-ping"]')?.textContent || ""), null, { timeout: 30000 }); // another alert can hold the banner for a few seconds first
+  // 🔕 1 Dec (owner: "you don't need to send me notification for everything"): it goes in 🔔, no pop-up.
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem("hpd-notifications-v1") || "[]").some((n) => n.kind === "claude" && /Claude finished your request/.test(n.title) && /pins are bigger now/.test(n.text || "")), null, { timeout: 30000 });
   const lag = Date.now() - t0;
-  assert.match(await page.locator('[data-hpd-smoke="fc-hpd-ping"]').innerText(), /pins are bigger now/);
+  assert.equal(await page.locator('[data-hpd-smoke="fc-hpd-ping"][data-kind="claude"]').count(), 0, "no pop-up for Claude");
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/claude-done.png` }).catch(() => {});
 
   // 2) The alert's link opens Your requests.
@@ -57,7 +58,7 @@ try {
   assert.match(await thread.innerText(), /Done/);
   assert.ok(!/requests=1/.test(page.url()), "the link is cleaned so a reload doesn't reopen it");
   assert.deepEqual(errors, []);
-  console.log(`PASS claude done: the banner "✅ Claude finished your request" ${(lag / 1000).toFixed(1)} s after it was marked Done (app open); the phone alert's link opens Your requests; one alert per change to Done / Waiting for you`);
+  console.log(`PASS claude done: in 🔔 (no pop-up) "✅ Claude finished your request" ${(lag / 1000).toFixed(1)} s after it was marked Done (app open); the phone alert's link opens Your requests; one alert per change to Done / Waiting for you`);
 } finally {
   await browser.close();
 }

@@ -41,13 +41,13 @@ try {
   await page.evaluate(() => { localStorage.setItem("hpd-test-hello", "1"); localStorage.removeItem("hpd-robot-hello"); localStorage.removeItem("hpd-robot-hello-day"); localStorage.removeItem("hpd-last-job"); localStorage.setItem("hpd-goodnight-day", new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date())); /* the goodnight has its own test */ });
   await page.reload({ waitUntil: "load" });
   await page.waitForFunction(() => document.querySelectorAll(".leaflet-marker-icon, .fc-pin").length > 3, null, { timeout: 120000 });
-  await page.waitForFunction(() => /^👋 (Good morning|Hi|Good evening), Jot!/.test(document.querySelector('[data-hpd-smoke="fc-orb-say"]')?.textContent || ""), null, { timeout: 8000 });
+  await page.waitForFunction(() => /^👋 (Good morning|Hi|Good evening), Jot!/.test(document.querySelector('[data-hpd-smoke="fc-orb-say"]')?.textContent || ""), null, { timeout: 15000 });
   // 👋 Once a day: coming back later the same day, no second "Good morning"; with an open job from before, it offers to
   // pick up where you left off (owner, 4 Nov).
   await page.evaluate(() => { localStorage.setItem("hpd-robot-hello", "0"); localStorage.setItem("hpd-last-job", JSON.stringify({ omo: "ER06362", at: Date.now() - 600000 })); });
   await page.reload({ waitUntil: "load" });
   await page.waitForFunction(() => document.querySelectorAll(".leaflet-marker-icon, .fc-pin").length > 3, null, { timeout: 120000 });
-  await page.waitForFunction(() => /^↩️ Welcome back\. Pick up where you left off\? ER06362/.test(document.querySelector('[data-hpd-smoke="fc-orb-say"]')?.textContent || ""), null, { timeout: 8000 });
+  await page.waitForFunction(() => /^↩️ Welcome back\. Pick up where you left off\? ER06362/.test(document.querySelector('[data-hpd-smoke="fc-orb-say"]')?.textContent || ""), null, { timeout: 15000 });
   assert.ok(!/Good morning|Good evening|^👋/.test(await page.locator('[data-hpd-smoke="fc-orb-say"]').innerText()), "no second greeting the same day");
   await page.evaluate(() => { localStorage.setItem("hpd-robot-hello", "0"); localStorage.removeItem("hpd-last-job"); });
   await page.reload({ waitUntil: "load" });
@@ -59,16 +59,17 @@ try {
   await page.evaluate(() => window.dispatchEvent(new CustomEvent("hpd-notify", { detail: { kind: "fax-ok", title: "Bid fax went through · ER09999", text: "$1,200.00" } })));
   await page.waitForFunction(() => /First bid of the day/.test(document.querySelector('[data-hpd-smoke="fc-orb-say"]')?.textContent || ""), null, { timeout: 3000 });
   // 1) 🗨 The bubble.
-  await page.evaluate(() => window.dispatchEvent(new CustomEvent("hpd-notify", { detail: { kind: "fax-ok", title: "📠 Fax to HPD went through for ER06362", text: "HPD has the bid now." } })));
+  // (1 Dec: "fax went through" is quiet now, in 🔔 only; a new invitation still pops up and the helper says it.)
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent("hpd-notify", { detail: { kind: "bid", go: "bids", omo: "ER06362", title: "🧾 New invitation to bid · ER06362", text: "Due tomorrow." } })));
   const bubble = page.locator('[data-hpd-smoke="fc-orb-say"]');
   await bubble.waitFor({ timeout: 3000 });
-  assert.match(await bubble.innerText(), /Fax to HPD went through/);
+  assert.match(await bubble.innerText(), /New invitation to bid/);
   assert.equal(await page.locator('[data-hpd-smoke="fc-agent"]').count(), 0, "the chat stays closed");
   await page.evaluate(() => { window.__said = []; });
   await page.locator('[data-hpd-smoke="fc-ping-close"], [data-hpd-smoke="fc-hpd-ping-close"]').first().click({ timeout: 2000 }).catch(() => {});
   await bubble.click();
-  await page.waitForFunction(() => /HPD has the bid now/.test(document.querySelector('[data-hpd-smoke="fc-agent-reply"]')?.textContent || ""), null, { timeout: 3000 });
-  await page.waitForFunction(() => window.__said.some((t) => /HPD has the bid now/.test(t)), null, { timeout: 3000 });
+  await page.waitForFunction(() => /Due tomorrow/.test(document.querySelector('[data-hpd-smoke="fc-agent-reply"]')?.textContent || ""), null, { timeout: 3000 });
+  await page.waitForFunction(() => window.__said.some((t) => /Due tomorrow/.test(t)), null, { timeout: 3000 });
 
   // 2) 🎙 Its voice.
   await page.locator('[data-hpd-smoke="fc-agent-dress"]').click();

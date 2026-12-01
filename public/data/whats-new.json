@@ -3,6 +3,24 @@
   "versions": [
     {
       "date": "Dec 1, 2026",
+      "title": "Alerts: one slim line, gone in 5 seconds, only what needs you · No bid from HPD's page · slower reading",
+      "items": [
+        "🔔 Alerts are one slim line at the top now (no big card, no robot): the news, what and when; tap to open, ✕ or swipe up to close. They leave by themselves in 5 seconds (9 for notices, rejections and failed faxes).",
+        "🔕 Only what needs you pops up: bids not sent, failed faxes, 24/72-hour notices, HPD's emails and requests, payment rejections. Claude's notes, weather, \"fax went through\" and wins go quietly into 🔔.",
+        "🚫 No bid right from HPD's description page while you read it: tap 🚫 No bid, pick why, tap the NO BID fax twice, and the next bid opens by itself.",
+        "🐢 The page scrolls slower while it reads along with you (longer stops at the end of each line). 🐢 / 🐇 still set your own speed.",
+        "📤 A pin that's sent says only \"Sent to HPD\": no more \"Asked\" on top of it, and tags never sit on each other."
+      ]
+    },
+    {
+      "date": "Dec 1, 2026",
+      "title": "Map tags in words everywhere",
+      "items": [
+        "🗺 The last short tags on the map pins are words now too: \"66d\" is \"66 days late\", \"in 2d\" is \"due in 2 days\", and the date button says \"Last 90\" instead of \"90d\". Pins with a tag keep a bit more room so the words don't cover other pins."
+      ]
+    },
+    {
+      "date": "Dec 1, 2026",
       "title": "📖 Every bid in 3 plain sentences · Worker: On my way text, day in order · night-before YES/NO text · profit per job · before/after side by side · photo numbers · Sent / Done clearly marked · Worker page: \"Couldn't do the job?\" in Spanish · 📥 After photos in, on Home",
       "items": [
         "🗺 Sent or answered means off the notice map: a job whose package went out (even from the app, before Gmail catches up), whose paperwork is on record, or whose 72-hour notice you already answered stops blinking on the 24 / 72-hour, Priority, Lewis and Gafur maps. It stays under 📦 Sent / archived.",

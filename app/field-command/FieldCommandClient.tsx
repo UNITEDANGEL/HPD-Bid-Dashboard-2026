@@ -650,7 +650,7 @@ function jobPinHtml(job: JobRecord, meta: { key: StatusKey; color: string }, pri
     chip = "sent ✓";
     classes.push("is-paper-sent");
   } else if (priority.pending && priority.days !== null) {
-    chip = priority.days > 0 ? `${priority.days}d` : priority.days === 0 ? "today" : `in ${-priority.days}d`;
+    chip = priority.days > 0 ? `${priority.days} day${priority.days === 1 ? "" : "s"} late` : priority.days === 0 ? "due today" : `due in ${-priority.days} day${priority.days === -1 ? "" : "s"}`; // words, not "66d" (owner, 1 Dec: "it says 1D, kind of confusing")
     classes.push(priority.days > 30 ? "is-late" : priority.days > 0 ? "is-overdue" : "is-upcoming");
   }
   if (meta.key === "done") symbol = STATUS_ICON_PATHS.done;
@@ -1109,7 +1109,8 @@ function individualPinOffset(index: number, count: number) {
 function reservePinLabel(x: number, y: number, occupied: { x: number; y: number }[]) {
   // The chip ("2nd try", "12d") reaches about 66 px right of the pin, so labels keep 86 px apart side to side
   // (22 Nov "Overlapping fix": 58 px let a chip run under the next pin).
-  if (occupied.some(p => Math.abs(p.x - x) < 86 && Math.abs(p.y - y) < 44)) return false;
+  // 1 Dec: the chip says "12 days late" in words now (owner: "it says 1D, kind of confusing"): about 90 px, so 112 px apart.
+  if (occupied.some(p => Math.abs(p.x - x) < 112 && Math.abs(p.y - y) < 54)) return false;
   occupied.push({ x, y });
   return true;
 }
@@ -1175,7 +1176,9 @@ const DOCK_SLOTS_KEY = "hpd-dock-slots-v1";
 const CHAT_DAY_KEY = "hpd-chat-day";
 
 // How long an alert pop-up stays before it steps aside by itself (the bar along its bottom shows it).
-const pingLife = (kind: string) => (kind === "fax-ok" ? 6000 : kind === "bid" ? 12000 : 20000);
+// 1 Dec (owner: "much faster"): 5 s, or 9 s for what needs you now (was 20 s).
+const QUIET_KINDS = new Set(["claude", "weather", "fax-ok", "award"]);
+const pingLife = (kind: string) => (["notice", "rejection", "fax-bad", "urgent"].includes(kind) ? 9000 : kind === "fax-ok" ? 4000 : 5000);
 
 export default function FieldCommandClient() {
   const mapNode = useRef<HTMLDivElement | null>(null);
@@ -3244,7 +3247,12 @@ export default function FieldCommandClient() {
   });
   // The banner for every notification (new / reply email from HPD, fax confirmed or failed, new invitation, a notice
   // running out of time), with its ring (owner, 20 Oct: "ring for all notifications").
-  const [ping, setPing] = useState<(AppNotice & { at: number }) | null>(null);
+  const [ping, setPingState] = useState<(AppNotice & { at: number }) | null>(null);
+  // 🔕 1 Dec (owner: "I only need to see the notification if the bid is not sent. You don't need to send me notification
+  // for everything ... I can see it on the map"): Claude's notes, weather, "fax went through" and wins go to 🔔 only (no
+  // bar, sound or bubble; the phone's own alert for a win still comes). Bids, failed faxes, notices, HPD's emails and
+  // requests, and payment rejections still pop up.
+  const setPing: typeof setPingState = (v) => setPingState((cur) => { const next = typeof v === "function" ? v(cur) : v; return next && QUIET_KINDS.has(next.kind) ? cur : next; });
   const [critical, setCritical] = useState<(AppNotice & { at: number; rings: number }) | null>(null);
   const snoozeKey = (n: AppNotice) => `hpd-snooze-${n.omo || n.title}`;
   const snoozed = (n: AppNotice) => { try { return Date.now() < Number(localStorage.getItem(snoozeKey(n)) || 0); } catch { return false; } };
@@ -3278,7 +3286,7 @@ export default function FieldCommandClient() {
       addToLog(n);
       last = { ...n, at: Date.now() };
     }
-    if (last) { setPing(last); ring(last); }
+    if (last && !QUIET_KINDS.has(last.kind)) { setPing(last); ring(last); }
   };
   const setHpdPing = (p: null) => { if (!p) setPing(null); };
   useEffect(() => {
@@ -3288,7 +3296,8 @@ export default function FieldCommandClient() {
       setOrbTap(true); window.setTimeout(() => setOrbTap(false), 1500);
       if (/✅|finished|\bwon\b|award|paid|confirmed/i.test(n.title)) { setOrbHappy(true); window.setTimeout(() => setOrbHappy(false), 9000); window.setTimeout(() => moodSound("happy"), 1800); }
       addToLog(n);
-      ring(n);
+      const quiet = QUIET_KINDS.has(n.kind);
+      if (!quiet) ring(n);
       // Overdue notices and failed faxes can't be missed (owner, 21 Oct: "better visual and sound alerts").
       // (Test browsers get it only when a test asks: real overdue notices would cover every other test.)
       const testing = navigator.webdriver && (() => { try { return localStorage.getItem("hpd-test-critical") !== "1"; } catch { return true; } })();
@@ -3307,6 +3316,7 @@ export default function FieldCommandClient() {
         return "";
       })();
       if (cheer) { setOrbSay({ text: cheer.trim(), full: `${cheer}${n.title}.`, at: Date.now() }); setPing({ ...n, at: Date.now() }); return; }
+      if (quiet) return;
       { const short = n.title.replace(/\s+/g, " ").trim(); setOrbSay({ text: short.length > 48 ? `${short.slice(0, 46).replace(/\s+\S*$/, "")}…` : short, full: n.text ? `${n.title}. ${n.text}` : n.title, at: Date.now() }); }
       setPing({ ...n, at: Date.now() });
     };
@@ -3318,6 +3328,7 @@ export default function FieldCommandClient() {
     return () => { window.removeEventListener("hpd-notify", on); document.removeEventListener("pointerdown", unlock); document.removeEventListener("touchend", unlock); };
   }, []);
   const [chimeOff, setChimeOff] = useState(false);
+  const pingSwipeRef = useRef<number | null>(null);
   const [notifOpen, setNotifOpen] = useState(false);
   // An alert opens its own job (owner, 21 Oct "next upgrade"): the board scrolled to it, that bid, or the job card.
   const [boardFocus, setBoardFocus] = useState("");
@@ -3453,9 +3464,7 @@ export default function FieldCommandClient() {
         title: `${wet.word === "Snow" ? "❄️" : "🌧"} ${wet.word} ${wet.now ? "now" : `at ${wet.at}`} · outside work at ${where}${outside.length > 1 ? ` +${outside.length - 1} more` : ""}`,
         text: wet.now ? "Cover the work and the materials; take the after photos once it stops." : "Do the roof and outside jobs first, bring tarps, take the before photos early.",
       };
-      addToLog(n);
-      ring(n);
-      if (!pingNowRef.current) setPing({ ...n, at: Date.now() });
+      addToLog(n); // 🔕 1 Dec: in 🔔 only (QUIET_KINDS)
     });
   }, [wxChip, jobs.length]); // eslint-disable-line react-hooks/exhaustive-deps
   // Another alert on screen (a notice, a fax): Claude's news waits its turn instead of being covered.
@@ -3491,8 +3500,12 @@ export default function FieldCommandClient() {
     try { localStorage.setItem("hpd-claude-heard", next); } catch { /* private mode */ }
     if (!fresh.length) return;
     const last = fresh[fresh.length - 1];
-    const n: AppNotice = { kind: "claude", go: "requests", title: `${last.t.status === "Done" ? "✅ Claude finished your request" : last.t.status === "Waiting for you" ? "❓ Claude needs your answer" : `🤖 Claude: ${last.t.status}`}${fresh.length > 1 ? ` (+${fresh.length - 1} more)` : ""}`, text: last.u.text.slice(0, 160) };
+    const n: AppNotice = { kind: "claude", go: "requests", title: `${last.t.status === "Done" ? "✅ Claude finished your request" : last.t.status === "Waiting for you" ? "❓ Claude needs your answer" : `Claude: ${last.t.status}`}${fresh.length > 1 ? ` (+${fresh.length - 1} more)` : ""}`, text: last.u.text.slice(0, 160) };
     addToLog(n);
+    // 1 Dec (owner: "keeps coming up ... I don't like that"): "working on it" notes go to the bell list only; a pop-up only
+    // when Claude finished or needs your answer.
+    // 🔕 Later the same day: Claude's notes don't pop up at all (QUIET_KINDS); the Claude card and 🔔 have them.
+    if (QUIET_KINDS.has("claude") || (last.t.status !== "Done" && last.t.status !== "Waiting for you")) return;
     ring(n);
     const shownAt = { ...n, at: Date.now() };
     if (pingNowRef.current) claudePendingRef.current = shownAt; else { claudeShownRef.current = shownAt; setPing(shownAt); }
@@ -4261,7 +4274,7 @@ export default function FieldCommandClient() {
         return bounds.from === dateRange.from && bounds.to === dateRange.to;
       })?.key ?? null;
   // 📅 button words: the range, or the date picked when it isn't Award ("Maturity", "Maturity 30d").
-  const daysRange = showOlderLayer ? "2024-25" : statusIgnoresDefaultDates(status, dateRange.preset) ? "Any date" : quickDateKey === "year" ? "Year" : quickDateKey === "all" ? "All" : quickDateKey?.startsWith("last") ? `${quickDateKey.slice(4)}d` : quickDateKey?.startsWith("next") ? `Next ${quickDateKey.slice(4)}` : "Custom";
+  const daysRange = showOlderLayer ? "2024-25" : statusIgnoresDefaultDates(status, dateRange.preset) ? "Any date" : quickDateKey === "year" ? "Year" : quickDateKey === "all" ? "All" : quickDateKey?.startsWith("last") ? `Last ${quickDateKey.slice(4)}` : quickDateKey?.startsWith("next") ? `Next ${quickDateKey.slice(4)}` : "Custom";
   const daysLabel = dateRange.field !== "award" && !showOlderLayer ? `${DAYS_FIELD_SHORT[dateRange.field]}${daysRange === "Any date" ? "" : ` ${daysRange}`}` : daysRange;
   const activeFilterCount = (status !== "pending" ? 1 : 0) + (borough !== "ALL" ? 1 : 0)
     + (dateRange.field !== "award" || quickDateKey !== "year" ? 1 : 0);
@@ -4499,15 +4512,18 @@ export default function FieldCommandClient() {
               const priority = jobPriority(job);
               const title = `${jobId(job)} - ${meta.label} - ${priority.label} - ${visit.label} - ${visit.count} visits`;
               const screen = map.latLngToContainerPoint(position);
-              const nearLit = !litSpots.some((s) => s.id === jobId(job)) && litSpots.some((s) =>Math.abs(s.x - screen.x) < 86 && Math.abs(s.y - screen.y) < 44);
+              const nearLit = !litSpots.some((s) => s.id === jobId(job)) && litSpots.some((s) =>Math.abs(s.x - screen.x) < 112 && Math.abs(s.y - screen.y) < 44);
               const showLabel = !staleIdsRef.current.has(jobId(job)) && !nearLit && reservePinLabel(screen.x, screen.y, occupied);
               const here = onSite(job as Record<string, unknown>);
-              const lit = glowRef.current.get(jobId(job)) || (here ? { tag: `🔨 Working · ${duration(here.minutes)}`, cls: "is-glow is-glow-onsite" } : undefined);
+              const finFu = followUpOf(job as Record<string, unknown>, followRef.current?.hpd?.[jobId(job)], followRef.current?.sent?.[jobId(job)], nyToday());
+              const finMark = finFu.state === "done" || finFu.state === "hpd-closed" || jobQueue(job) === "completed" ? "done" : finFu.state === "sent" || value(job, ["PaperworkSentAt", "PackageEmailedAt"]) ? "sent" : "";
+              // Sent / done: no more "🔥 Asked" on it (owner, 1 Dec: "they should not be overlapping once it's sent already, it should not be asked anymore"); a timed 24 / 72-hour notice still shows.
+              const glowHit = glowRef.current.get(jobId(job));
+              const askedGone = Boolean(finMark && glowHit && /^🔥 (Asked|Docs)$/.test(glowHit.tag));
+              const lit = glowHit || (here ? { tag: `🔨 Working · ${duration(here.minutes)}`, cls: "is-glow is-glow-onsite" } : undefined);
               // 📍 Days left on the map (plan, 21 Nov): an awarded job not sent yet (HPD hasn't closed it) shows the days left to
               // HPD's finish date, red when late; same numbers as the Home "Days left to finish" card.
               const left = awardCountdown({ awards: [job as { OMO?: string; AwardDate?: string; WorkCompletionDate?: string }], sent: followRef.current?.sent, closed: followRef.current?.hpd, today: nyToday() })[0];
-              const finFu = followUpOf(job as Record<string, unknown>, followRef.current?.hpd?.[jobId(job)], followRef.current?.sent?.[jobId(job)], nyToday());
-              const finMark = finFu.state === "done" || finFu.state === "hpd-closed" || jobQueue(job) === "completed" ? "done" : finFu.state === "sent" || value(job, ["PaperworkSentAt", "PackageEmailedAt"]) ? "sent" : "";
               const daysBadge = !finMark && left && !(lit && showLabel) && (showLabel || left.days <= 0)
                 ? `<span class="fc-days-badge${left.days < 0 ? " is-late" : left.days <= 3 ? " is-soon" : ""}" data-hpd-smoke="fc-days-badge" data-days="${left.days}">${left.days < 0 ? `${-left.days} day${left.days === -1 ? "" : "s"} late` : left.days === 0 ? "due today" : `${left.days} day${left.days === 1 ? "" : "s"} left`}</span>`
                 : "";
@@ -4520,10 +4536,10 @@ export default function FieldCommandClient() {
                 ? jobPinHtml(job, meta, priority, visit.count, showLabel && !finMark)
                 : `<span class="fc-job-dot${finMark ? ` is-${finMark}` : ""}" style="--pin-color:${meta.color}"></span>`)
                 // 📤 / ✅ Sent or done, clearly on the pin (owner, 1 Dec: "if a job has been sent or completed it needs to be clearly marked").
-                + (finMark && (showLabel || lit) && !(lit && (showLabel || /is-glow-(24h|near)/.test(lit.cls))) ? `<span class="fc-fin-tag is-${finMark}" data-hpd-smoke="fc-fin-tag" data-mark="${finMark}">${finLine(job, finMark, finFu.sentAt, finFu.state === "hpd-closed")}</span>` : "")
+                + (finMark && (showLabel || lit) && (askedGone || !(lit && (showLabel || /is-glow-(24h|near)/.test(lit.cls)))) ? `<span class="fc-fin-tag is-${finMark}" data-hpd-smoke="fc-fin-tag" data-mark="${finMark}">${finLine(job, finMark, finFu.sentAt, finFu.state === "hpd-closed")}</span>` : "")
                 // The notice tag only where there's room (10 Nov: "overlapping pins information"): close pins stay lit
                 // without piling their words on each other; zoom in and each gets its tag.
-                + (lit && (showLabel || /is-glow-(24h|near)/.test(lit.cls)) ? `<span class="fc-glow-tag">${lit.tag}</span>` : "")
+                + (lit && !askedGone && (showLabel || /is-glow-(24h|near)/.test(lit.cls)) ? `<span class="fc-glow-tag">${lit.tag}</span>` : "")
                 + daysBadge // 24-hour notices always show their time (20 Nov); a job near you its distance
                 // 📸 New worker photos (plan item 43): the worker's Before / After came in and the job card wasn't opened yet.
                 + (fromWorker ? `<span class="fc-worker-new" data-hpd-smoke="fc-worker-new">📸 new from worker</span>` : "")
@@ -11944,18 +11960,19 @@ ${link}`;
       {trackerOpen ? <JobTracker rows={trackerRows} onClose={() => setTrackerOpen(false)} onOpen={(id) => { const j = jobs.find((x) => jobId(x) === id); setTrackerOpen(false); if (j) openIssueJob(j, true); }} onText={(id) => { const j = jobs.find((x) => jobId(x) === id); setTrackerOpen(false); if (j) { openIssueJob(j, true); window.setTimeout(() => openTenantText(j), 300); } }} /> : null}
       {notifOpen ? <NotificationsPanel onClose={() => setNotifOpen(false)} onGo={(n) => { setNotifOpen(false); goTo(n.go, n.omo || ""); }} /> : null}
       {ping ? (
-        <div className={`fc-hpd-ping is-${ping.kind}`} role="status" data-hpd-smoke="fc-hpd-ping" data-kind={ping.kind} style={{ borderColor: ALERT_KINDS[ping.kind]?.color, ["--k" as string]: ALERT_KINDS[ping.kind]?.color || "#38bdf8", ["--life" as string]: `${pingLife(ping.kind)}ms` }}>
-          {/* Big and clear, like the "fax not sent" box (owner, 23 Oct): what kind, what happened, and one Open button. */}
+        <div className={`fc-hpd-ping is-slim is-${ping.kind}`} role="status" data-hpd-smoke="fc-hpd-ping" data-kind={ping.kind} style={{ ["--k" as string]: ALERT_KINDS[ping.kind]?.color || "#38bdf8", ["--life" as string]: `${pingLife(ping.kind)}ms` }}
+          onTouchStart={(e) => { pingSwipeRef.current = e.touches[0].clientY; }} onTouchEnd={(e) => { const y0 = pingSwipeRef.current; pingSwipeRef.current = null; if (y0 !== null && e.changedTouches[0].clientY - y0 < -25) setPing(null); }}>
+          {/* 1 Dec (owner: "the message with the robot, I don't like that ... look better and be much faster ... it takes up too
+              much screen"): one slim bar at the top: small icon, the news in one line, what / when under it; tap to open, X or
+              swipe up to close; it leaves by itself in 5 s (9 s for notices, rejections, failed faxes). */}
           <button type="button" className="fc-hpd-ping-main" onClick={() => { setPing(null); goTo(ping.go, ping.omo || ""); }}>
             <span aria-hidden="true">{ALERT_KINDS[ping.kind]?.icon || "🔔"}</span>
-            <i className="fc-hpd-ping-kind" style={{ color: ALERT_KINDS[ping.kind]?.color }}>{ALERT_KINDS[ping.kind]?.name || "Alert"}{ping.at ? <em className="fc-hpd-ping-when"> · {new Date(ping.at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</em> : null}</i>
             <b>{ping.title}</b>
-            {ping.text ? <small>{ping.text.slice(0, 160)}</small> : null}
-            <em className="fc-hpd-ping-open" data-hpd-smoke="fc-hpd-ping-open">Open ›</em>
+            <i className="fc-hpd-ping-kind">{ALERT_KINDS[ping.kind]?.name || "Alert"}{ping.at ? <em className="fc-hpd-ping-when"> · {new Date(ping.at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</em> : null}{ping.text ? <small> · {ping.text.slice(0, 160)}</small> : null}</i>
+            <em className="fc-hpd-ping-open" data-hpd-smoke="fc-hpd-ping-open" aria-hidden="true">›</em>
           </button>
-          <button type="button" aria-label={chimeOff ? "Turn the sound on" : "Turn the sound off"} data-hpd-smoke="fc-chime-toggle" onClick={() => { const off = !chimeOff; setChimeOff(off); setChimeMuted(off); if (!off) playChime(ping.kind); }}>{chimeOff ? "🔕" : "🔔"}</button>
-          <button type="button" aria-label="Close" data-hpd-smoke="fc-hpd-ping-ok" onClick={() => setPing(null)}>Later</button>
-          {/* ✨ When it leaves by itself (owner, 30 Nov: "make the little pop-up more better"). */}
+          <button type="button" className="fc-hpd-ping-sound" aria-label={chimeOff ? "Turn the sound on" : "Turn the sound off"} data-hpd-smoke="fc-chime-toggle" onClick={() => { const off = !chimeOff; setChimeOff(off); setChimeMuted(off); if (!off) playChime(ping.kind); }}>{chimeOff ? "🔕" : "🔔"}</button>
+          <button type="button" className="fc-hpd-ping-x" aria-label="Close" data-hpd-smoke="fc-hpd-ping-ok" onClick={() => setPing(null)}>✕</button>
           <i className="fc-hpd-ping-life" aria-hidden="true" />
         </div>
       ) : null}

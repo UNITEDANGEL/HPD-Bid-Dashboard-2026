@@ -1390,6 +1390,42 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
     await update(withLog({ ...record, updatedAt: new Date().toISOString() }, "Revision cancelled: nothing new sent"));
   }
 
+  // 🚫 No bid: the same box on the bid card and on HPD's full-screen page (owner, 1 Dec: "I should be able to send the no
+  // bid on the work description page as I'm reading it, that will save time and I can go to the next bid").
+  function renderNoBid() {
+    if (!selected) return null;
+              const nb = noBidOf(selected);
+              const sentAlready = !!record && record.status !== "saved";
+              if (nb) return (
+                <div className={`fc-nobid is-set${nb.faxStatus ? ` is-fax-${nb.faxStatus}` : ""}`} data-hpd-smoke="fc-nobid-set">
+                  <b>🚫 No bid{nb.reason ? `: ${nb.reason}` : ""}</b>
+                  {nb.faxStatus === "confirmed" ? <p className="fc-nobid-fax is-ok" data-hpd-smoke="fc-nobid-fax-status">✅ NO BID faxed to HPD {when(nb.faxedAt || "")} and confirmed by HumbleFax.</p>
+                    : nb.faxStatus === "sent" ? <p className="fc-nobid-fax" data-hpd-smoke="fc-nobid-fax-status">📤 NO BID faxed to HPD {when(nb.faxedAt || "")}{nb.faxTo ? ` (${nb.faxTo})` : ""}. Waiting for HumbleFax to confirm (checked every minute).</p>
+                    : nb.faxStatus === "failed" ? <p className="fc-nobid-fax is-bad" data-hpd-smoke="fc-nobid-fax-status">❌ The NO BID fax failed{nb.faxNote ? ` (${nb.faxNote})` : ""}. Send it again to a backup line below.</p>
+                    : <small>Marked {when(nb.at)}. Now send HPD the NO BID form.</small>}
+                  {nb.faxStatus !== "sent" && nb.faxStatus !== "confirmed" ? (
+                    <div className="fc-nobid-send" data-hpd-smoke="fc-nobid-send-box">
+                      {noBidDoc?.omo === selected.omo ? <a href={noBidDoc.url} target="_blank" rel="noreferrer" data-hpd-smoke="fc-nobid-form">📄 Open the NO BID form</a> : null}
+                      {(nb.faxStatus === "failed" ? FAX_LINES.filter((l) => l.id !== "main") : FAX_LINES.slice(0, 1)).map((l) => {
+                        const key = l.id === "main" ? "nobid" : `nobid-${l.id}`;
+                        return <button key={l.id} type="button" className={armed === key ? "is-armed" : ""} data-hpd-smoke={l.id === "main" ? "fc-nobid-fax" : `fc-nobid-fax-${l.id}`} disabled={noBidDoc?.omo !== selected.omo || noBidBusy === "Sending the NO BID fax…"} data-sending={noBidBusy === "Sending the NO BID fax…" || undefined} onClick={() => void faxNoBid(l.id)}>{armed === key ? `✅ Tap again: fax NO BID to ${l.label}` : `📠 Fax NO BID to HPD${l.id === "main" ? "" : ` · ${l.label}`}`}</button>;
+                      })}
+                    </div>
+                  ) : null}
+                  {noBidBusy ? <p className="fc-nobid-fax" data-hpd-smoke="fc-nobid-busy">{/…$/.test(noBidBusy) ? <><span className="hpd-spin" aria-hidden="true" /> {noBidBusy.replace(/…$/, "")}<span className="hpd-dots" /></> : noBidBusy}</p> : null}
+                  {!nb.faxStatus || nb.faxStatus === "failed" ? <button type="button" className="fc-nobid-undo" data-hpd-smoke="fc-nobid-undo" onClick={() => void markNoBid(null)}>Undo (I&apos;ll bid after all)</button> : null}
+                </div>
+              );
+              if (sentAlready) return null;
+              return noBidAsk ? (
+                <div className="fc-nobid" data-hpd-smoke="fc-nobid-ask">
+                  <b>🚫 Not bidding this one? Why:</b>
+                  <div className="fc-nobid-reasons">{NO_BID_REASONS.map((r) => <button key={r} type="button" className={noBidHint === r ? "is-suggested" : undefined} data-hpd-smoke="fc-nobid-reason" onClick={() => void markNoBid(r)}>{r}</button>)}</div>
+                  <button type="button" className="fc-nobid-cancel" onClick={() => setNoBidAsk(false)}>Cancel</button>
+                </div>
+              ) : <button type="button" className="fc-nobid-open" data-hpd-smoke="fc-nobid" onClick={() => setNoBidAsk(true)}>🚫 No bid</button>;
+  }
+
   return (
     <>
       <div className={`fc-bids-banner is-compact${daysOpen ? " days-open" : ""}`} ref={bannerRef} data-hpd-smoke="fc-bids-banner">
@@ -1551,38 +1587,7 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
               <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${selected.address}, ${selected.borough || ""} NY`)}`} target="_blank" rel="noopener noreferrer" data-hpd-smoke="fc-bid-maplink">📍 Map</a>
             </nav>
             <p className={`fc-bid-due is-${dueWhen(selected).tone}`} data-hpd-smoke="fc-bid-due">⏰ Bid due {dueLabel(selected)} · {dueWhen(selected).text}</p>
-            {(() => {
-              const nb = noBidOf(selected);
-              const sentAlready = !!record && record.status !== "saved";
-              if (nb) return (
-                <div className={`fc-nobid is-set${nb.faxStatus ? ` is-fax-${nb.faxStatus}` : ""}`} data-hpd-smoke="fc-nobid-set">
-                  <b>🚫 No bid{nb.reason ? `: ${nb.reason}` : ""}</b>
-                  {nb.faxStatus === "confirmed" ? <p className="fc-nobid-fax is-ok" data-hpd-smoke="fc-nobid-fax-status">✅ NO BID faxed to HPD {when(nb.faxedAt || "")} and confirmed by HumbleFax.</p>
-                    : nb.faxStatus === "sent" ? <p className="fc-nobid-fax" data-hpd-smoke="fc-nobid-fax-status">📤 NO BID faxed to HPD {when(nb.faxedAt || "")}{nb.faxTo ? ` (${nb.faxTo})` : ""}. Waiting for HumbleFax to confirm (checked every minute).</p>
-                    : nb.faxStatus === "failed" ? <p className="fc-nobid-fax is-bad" data-hpd-smoke="fc-nobid-fax-status">❌ The NO BID fax failed{nb.faxNote ? ` (${nb.faxNote})` : ""}. Send it again to a backup line below.</p>
-                    : <small>Marked {when(nb.at)}. Now send HPD the NO BID form.</small>}
-                  {nb.faxStatus !== "sent" && nb.faxStatus !== "confirmed" ? (
-                    <div className="fc-nobid-send" data-hpd-smoke="fc-nobid-send-box">
-                      {noBidDoc?.omo === selected.omo ? <a href={noBidDoc.url} target="_blank" rel="noreferrer" data-hpd-smoke="fc-nobid-form">📄 Open the NO BID form</a> : null}
-                      {(nb.faxStatus === "failed" ? FAX_LINES.filter((l) => l.id !== "main") : FAX_LINES.slice(0, 1)).map((l) => {
-                        const key = l.id === "main" ? "nobid" : `nobid-${l.id}`;
-                        return <button key={l.id} type="button" className={armed === key ? "is-armed" : ""} data-hpd-smoke={l.id === "main" ? "fc-nobid-fax" : `fc-nobid-fax-${l.id}`} disabled={noBidDoc?.omo !== selected.omo || noBidBusy === "Sending the NO BID fax…"} data-sending={noBidBusy === "Sending the NO BID fax…" || undefined} onClick={() => void faxNoBid(l.id)}>{armed === key ? `✅ Tap again: fax NO BID to ${l.label}` : `📠 Fax NO BID to HPD${l.id === "main" ? "" : ` · ${l.label}`}`}</button>;
-                      })}
-                    </div>
-                  ) : null}
-                  {noBidBusy ? <p className="fc-nobid-fax" data-hpd-smoke="fc-nobid-busy">{/…$/.test(noBidBusy) ? <><span className="hpd-spin" aria-hidden="true" /> {noBidBusy.replace(/…$/, "")}<span className="hpd-dots" /></> : noBidBusy}</p> : null}
-                  {!nb.faxStatus || nb.faxStatus === "failed" ? <button type="button" className="fc-nobid-undo" data-hpd-smoke="fc-nobid-undo" onClick={() => void markNoBid(null)}>Undo (I&apos;ll bid after all)</button> : null}
-                </div>
-              );
-              if (sentAlready) return null;
-              return noBidAsk ? (
-                <div className="fc-nobid" data-hpd-smoke="fc-nobid-ask">
-                  <b>🚫 Not bidding this one? Why:</b>
-                  <div className="fc-nobid-reasons">{NO_BID_REASONS.map((r) => <button key={r} type="button" className={noBidHint === r ? "is-suggested" : undefined} data-hpd-smoke="fc-nobid-reason" onClick={() => void markNoBid(r)}>{r}</button>)}</div>
-                  <button type="button" className="fc-nobid-cancel" onClick={() => setNoBidAsk(false)}>Cancel</button>
-                </div>
-              ) : <button type="button" className="fc-nobid-open" data-hpd-smoke="fc-nobid" onClick={() => setNoBidAsk(true)}>🚫 No bid</button>;
-            })()}
+            {renderNoBid()}
             <div className="fc-job-sum" id="fc-sec-job" data-hpd-smoke="fc-job-sum">
               {(() => { const story = jobStory(selected.description || ""); return story.length ? <div className="fc-job-story" data-hpd-smoke="fc-job-story">{story.map((t, i) => <p key={i}>{t}</p>)}</div> : null; })()}
               <b>📋 The job</b>
@@ -1619,7 +1624,7 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
               </div>
             ) : null}
             <section>
-              {selected.itbFile ? <ItbPages pdfUrl={itbPdfUrl(selected.itbFile)} pageCount={selected.pages || 3} descPages={selected.descPages} showDescription={showDesc} readAlong={walk} onPrice={sentLocked ? undefined : goToPrice} onSkip={skipFromDesc} skipLabel={skipDescLabel} descChars={(selected.description || "").length} readAll={selected.description ? `${selected.omo}. ${selected.description.replace(/\s+/g, " ").trim()}` : undefined} readSummary={jobSummary(selected.description || "").lines.map(lineText)} /> : null}
+              {selected.itbFile ? <ItbPages pdfUrl={itbPdfUrl(selected.itbFile)} pageCount={selected.pages || 3} descPages={selected.descPages} showDescription={showDesc} readAlong={walk} onPrice={sentLocked ? undefined : goToPrice} onSkip={skipFromDesc} noBid={renderNoBid()} onNoBidOpen={() => setNoBidAsk(true)} skipLabel={skipDescLabel} descChars={(selected.description || "").length} readAll={selected.description ? `${selected.omo}. ${selected.description.replace(/\s+/g, " ").trim()}` : undefined} readSummary={jobSummary(selected.description || "").lines.map(lineText)} /> : null}
               <button type="button" className="fc-bid-walk" data-hpd-smoke="fc-bid-walk" aria-pressed={walk} onClick={toggleWalk}>{walk ? "🗺 Opening a bid: map first, then HPD's page ✓" : "🗺 Opening a bid: map first, then HPD's page (off)"}</button>
               <div className="fc-bid-desc-head">
                 <button type="button" className="fc-bid-text-toggle" data-hpd-smoke="fc-bid-text-toggle" aria-expanded={showText} onClick={() => setShowText((v) => !v)}>{showText ? "▾ HPD's text" : "▸ Show HPD's text"}</button>

@@ -1,6 +1,5 @@
 // Claude's progress on the owner's requests comes to the phone (27 Oct, "keep upgrading"): at iPhone size, a new note
-// on a request (CHANGE-REPLY-… on the status server, faked here) pops up as a "🤖 Claude: …" alert; tapping it opens
-// What's new with Your requests. A phone that never looked before starts from now (no replay of old notes).
+// on a request (CHANGE-REPLY-… on the status server, faked here) goes in 🔔 (since 1 Dec, no pop-up). A phone that never looked before starts from now (no replay of old notes).
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 import { routePrivate } from "./private-route-for-tests.mjs";
@@ -27,28 +26,13 @@ async function open(heard) {
 try {
   // 1. Looked before (mark older than the new note): the alert pops up with the newest note.
   const { c, page, errors } = await open("2026-10-27T18:00:30.000Z");
-  const ping = page.locator('[data-hpd-smoke="fc-hpd-ping"][data-kind="claude"]');
-  // Other alerts (overdue notices in the real data) come first: Claude's waits its turn, then shows.
-  for (let i = 0; i < 25 && !(await ping.count()); i++) { // more alerts ahead of it some days (16 Nov)
-    const ok = page.locator('[data-hpd-smoke="fc-hpd-ping-ok"]');
-    if (await ok.count()) await ok.click().catch(() => {});
-    while (await page.locator('[data-hpd-smoke="fc-critical-snooze"]').count()) await page.locator('[data-hpd-smoke="fc-critical-snooze"]').click();
-    await page.waitForTimeout(1000);
-  }
-  // If it never comes, say what is on screen instead (17 Nov: a rare miss on the build machine).
-  await ping.waitFor({ timeout: 20000 }).catch(async (e) => { const seen = await page.evaluate(() => ({ pings: [...document.querySelectorAll('[data-hpd-smoke="fc-hpd-ping"]')].map((p) => `${p.getAttribute("data-kind")}: ${(p.textContent || "").slice(0, 80)}`), crit: document.querySelectorAll('[data-hpd-smoke="fc-critical-snooze"]').length, heard: localStorage.getItem("hpd-claude-heard") })); throw new Error(`no Claude alert: ${JSON.stringify(seen)} (${e.message.split(String.fromCharCode(10))[0]})`); });
-  const text = await ping.innerText();
-  assert.match(text, /Claude: Working on it/);
-  assert.match(text, /Bigger buttons are built/);
-  assert.doesNotMatch(text, /Got it/, "only the newest note");
-  // ✨ The nicer pop-up (30 Nov): the alert's color tints it, the time it came in, a big Open, Later, and the bar showing when it leaves.
-  const look = await ping.evaluate((el) => ({ k: el.style.getPropertyValue("--k"), life: el.style.getPropertyValue("--life"), when: el.querySelector(".fc-hpd-ping-when")?.textContent || "", bar: !!el.querySelector(".fc-hpd-ping-life"), later: el.querySelector('[data-hpd-smoke="fc-hpd-ping-ok"]')?.textContent || "", openH: el.querySelector(".fc-hpd-ping-open")?.getBoundingClientRect().height || 0 }));
-  assert.ok(look.k && /^\d+ms$/.test(look.life) && look.bar, `tinted, with the leave bar: ${JSON.stringify(look)}`);
-  assert.match(look.when, /\d{1,2}:\d{2}\s?[AP]M/);
-  assert.equal(look.later, "Later");
-  assert.ok(look.openH >= 36, "Open is a big button");
-  await ping.locator(".fc-hpd-ping-main").click();
-  await page.locator('[data-hpd-smoke="fc-whatsnew"]').waitFor({ timeout: 10000 });
+  // 🔕 1 Dec (owner: "you don't need to send me notification for everything"): Claude's newest note goes in 🔔 only.
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem("hpd-notifications-v1") || "[]").some((n) => n.kind === "claude" && /Bigger buttons are built/.test(n.text || "")), null, { timeout: 30000 });
+  const logged = await page.evaluate(() => JSON.parse(localStorage.getItem("hpd-notifications-v1") || "[]").filter((n) => n.kind === "claude"));
+  assert.equal(logged.length, 1, "only the newest note");
+  assert.doesNotMatch(logged[0].text || "", /Got it/);
+  await page.waitForTimeout(3000);
+  assert.equal(await page.locator('[data-hpd-smoke="fc-hpd-ping"][data-kind="claude"]').count(), 0, "no pop-up");
   assert.equal(await page.evaluate(() => localStorage.getItem("hpd-claude-heard")), now, "remembered as heard");
   assert.deepEqual(errors, []);
   await c.close();

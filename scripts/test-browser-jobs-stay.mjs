@@ -67,11 +67,11 @@ try {
   await page.locator('[data-hpd-smoke="fc-days-last30"]').click();
   await page.waitForTimeout(800);
   assert.equal(await kept.count(), 0, "picking days shows the map's days");
-  assert.match(await days(), /30d ▾/);
+  assert.match(await days(), /Last 30 ▾/);
   const thirty = await count();
   await page.reload({ waitUntil: "load" });
   await ready();
-  assert.match(await days(), /30d ▾/, "30 days remembered");
+  assert.match(await days(), /Last 30 ▾/, "30 days remembered");
   assert.equal(await count(), thirty);
   await page.locator('[data-hpd-smoke="fc-days-menu-btn"]').click();
   await page.locator('[data-hpd-smoke="fc-days-year"]').click();

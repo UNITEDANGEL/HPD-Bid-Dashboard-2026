@@ -110,16 +110,16 @@ function readAlongPage(el: HTMLElement, startAt: number, endAt: number, onDone: 
     const right = Math.max(left, el.scrollWidth - el.clientWidth);
     const end = Math.min(el.scrollHeight - el.clientHeight, el.scrollHeight * endAt);
     let top = el.scrollHeight * startAt;
-    await hold(1200);                                  // a moment to find the start
+    await hold(2000);                                  // a moment to find the start (1 Dec: slower, owner: "slow down the speed of the scrolling ... you need to see that I'm reading it")
     for (let row = 0; row < 10 && !stop; row += 1) {
-      await glide(right, top, 9000);                   // across the lines, left to right (slower: 6 and 9 Nov)
+      await glide(right, top, 13000);                  // across the lines, left to right (slower: 6 and 9 Nov, again 1 Dec)
       if (stop) break;
-      await hold(1000);                                // stop at the end of the line
+      await hold(1800);                                // stop at the end of the line
       if (stop || top >= end) break;
       top = Math.min(end, top + el.clientHeight * 0.25);
-      await glide(left, top, 2600);                    // back to the left, a little further down
+      await glide(left, top, 3400);                    // back to the left, a little further down
       if (stop) break;
-      await hold(800);
+      await hold(1400);
     }
     // Back up to the start of the work and stay there (it doesn't wander into HPD's standard notes).
     if (!stop) await glide(left, el.scrollHeight * startAt, 2400);
@@ -131,7 +131,7 @@ function readAlongPage(el: HTMLElement, startAt: number, endAt: number, onDone: 
   return off;
 }
 
-export default function ItbPages({ pdfUrl, pageCount, descPages, everyPage, title, showDescription = 0, readAlong = false, onPrice, onSkip, skipLabel, descChars, readAll, readSummary }: { pdfUrl: string; pageCount: number; descPages?: number[]; everyPage?: boolean; title?: string; showDescription?: number; readAlong?: boolean; onPrice?: () => void; onSkip?: () => void; skipLabel?: string; descChars?: number; readAll?: string; readSummary?: string[] }) {
+export default function ItbPages({ pdfUrl, pageCount, descPages, everyPage, title, showDescription = 0, readAlong = false, onPrice, onSkip, skipLabel, descChars, readAll, readSummary, noBid, onNoBidOpen }: { noBid?: import("react").ReactNode; onNoBidOpen?: () => void; pdfUrl: string; pageCount: number; descPages?: number[]; everyPage?: boolean; title?: string; showDescription?: number; readAlong?: boolean; onPrice?: () => void; onSkip?: () => void; skipLabel?: string; descChars?: number; readAll?: string; readSummary?: string[] }) {
   // HPD's form (page 2) and every page the job description is on (3, and 4+ when a long job continues).
   const descriptionPages = bidPages(pageCount, descPages);
   const [shown, setShown] = useState<Rendered[] | null>(null);
@@ -148,6 +148,9 @@ export default function ItbPages({ pdfUrl, pageCount, descPages, everyPage, titl
   // "reading" while the page pans by itself; "read" once it reached the end (the price button glows).
   const [reading, setReading] = useState<"" | "reading" | "read">("");
   const stopRead = useRef<() => void>(() => {});
+  // 🚫 No bid from this page (1 Dec): the bid card's own No-bid box, opened here.
+  const [noBidOpen, setNoBidOpen] = useState(false);
+  useEffect(() => { setNoBidOpen(false); }, [pdfUrl]); // the next bid opens with it closed
   const [speed, setSpeed] = useState(1);
   // 🔊 Read it to me (idea "Read the bid out loud"; owner, 9 Nov: "an option for a readout and a summary option"): the
   // phone's own voice reads HPD's whole work description, or a short summary (also shown on the page). The one you pick
@@ -287,8 +290,10 @@ export default function ItbPages({ pdfUrl, pageCount, descPages, everyPage, titl
           ) : null}
           {/* ⏭ Skip while reading (owner, 18 Nov: "a skip button when I'm reading the description so I don't waste time;
               the job I skip goes to the end of the list so I can come back to it"). */}
+          {noBid && noBidOpen ? <div className="fc-itb-nobid" data-hpd-smoke="fc-itb-nobid">{noBid}</div> : null}
           {onPrice || onSkip ? (
             <div className="fc-itb-actions">
+              {noBid ? <button type="button" className={`fc-itb-nobid-btn${noBidOpen ? " is-on" : ""}`} data-hpd-smoke="fc-itb-nobid-btn" aria-expanded={noBidOpen} onClick={() => { hush(); stopRead.current(); setReading(""); setNoBidOpen((o) => { if (!o) onNoBidOpen?.(); return !o; }); }}>🚫 No bid<small>{noBidOpen ? "close" : "send it from here"}</small></button> : null}
               {onSkip ? <button type="button" className="fc-itb-skip" data-hpd-smoke="fc-itb-skip" onClick={() => { hush(); setShowSummary(false); stopRead.current(); setReading(""); setBig(null); zoomTo(1); onSkip(); }}>⏭ Skip<small>{skipLabel || "back at the end"}</small></button> : null}
               {onPrice ? <button type="button" className={`fc-itb-price${reading === "read" ? " is-ready" : ""}`} data-hpd-smoke="fc-itb-price" onClick={() => { hush(); setShowSummary(false); stopRead.current(); setReading(""); setBig(null); zoomTo(1); onPrice(); }}>💰 Price it</button> : null}
             </div>

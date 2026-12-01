@@ -82,13 +82,18 @@ async function updateAll(env, key, value) {
 }
 // The last good copy, kept in memory: phones asking within 20 seconds share one KV read, and when KV is
 // over its free daily limit (14 Oct 2026) the phones get the last copy instead of an error.
-let memory = null; // { at, overrides }
+let memory = null; // { at, text } (1 Dec: kept as text, never parsed here)
 const FRESH_MS = 20_000;
 const pushListCache = {}; // prefix -> { at, subs }
-function remember(overrides) { memory = { at: Date.now(), overrides }; }
-function rememberChange(key, value) {
-  if (!memory) return;
-  if (value) memory.overrides[key] = value; else delete memory.overrides[key];
+function remember(text) { memory = { at: Date.now(), text }; }
+// A save: the next read asks the store again (it has the change), unless that read fails (then the copy is better than none).
+function rememberChange() { if (memory) memory.at = 0; }
+const overridesReply = (text, stale = false) => new Response(`{"ok":true${stale ? ',"stale":true' : ""},"overrides":${text}}`, { headers: { ...CORS_HEADERS, "Content-Type": "application/json" } });
+async function storeText(env, path) {
+  const stub = env.STORE.get(env.STORE.idFromName("all"));
+  const r = await stub.fetch(`https://store${path}`);
+  if (!r.ok) throw new Error(`store ${path}: ${r.status}`);
+  return r.text();
 }
 
 // 🗄 One store for every saved step (6 Nov 2026): KV's free plan allows ~1,000 writes a day and every save cost 2, so
@@ -98,7 +103,7 @@ function rememberChange(key, value) {
 // it copies everything from KV (KV is kept as it was, as a backup).
 const SEEDED = "__seeded_from_kv__";
 export class OverrideStore {
-  constructor(state, env) { this.state = state; this.env = env; this.all = null; this.loading = null; }
+  constructor(state, env) { this.state = state; this.env = env; this.all = null; this.loading = null; this.text = null; }
   // One load at a time: two first requests together copy from KV once.
   load() {
     if (this.all) return Promise.resolve(this.all);
@@ -131,7 +136,9 @@ export class OverrideStore {
   async fetch(request) {
     const url = new URL(request.url);
     const all = await this.load();
-    if (url.pathname === "/all") return Response.json(all);
+    // 1 Dec: the list as text, made once and kept until the next save (it is ~1.2 MB: making it on every read used up
+    // the Worker's CPU time on the free plan, error 1102, so ~1 in 4 phone reads failed).
+    if (url.pathname === "/all") { if (this.text === null) this.text = JSON.stringify(all); return new Response(this.text, { headers: { "Content-Type": "application/json" } }); }
     if (url.pathname === "/prefix") {
       const prefix = url.searchParams.get("p") || "";
       return Response.json(Object.fromEntries(Object.entries(all).filter(([k]) => k.startsWith(prefix))));
@@ -140,8 +147,8 @@ export class OverrideStore {
     const body = await request.json().catch(() => ({}));
     const key = cleanKey(body.key);
     if (!key || key === SEEDED) return Response.json({ ok: false }, { status: 400 });
-    if (url.pathname === "/save") { await this.state.storage.put(key, body.value); all[key] = body.value; return Response.json({ ok: true }); }
-    if (url.pathname === "/delete") { await this.state.storage.delete(key); delete all[key]; return Response.json({ ok: true }); }
+    if (url.pathname === "/save") { await this.state.storage.put(key, body.value); all[key] = body.value; this.text = null; return Response.json({ ok: true }); }
+    if (url.pathname === "/delete") { await this.state.storage.delete(key); delete all[key]; this.text = null; return Response.json({ ok: true }); }
     return Response.json({ ok: false }, { status: 404 });
   }
 }
@@ -211,13 +218,13 @@ async function handle(request, env) {
     }
     if (url.pathname === "/overrides" && request.method === "GET") {
       const freshMs = env.OVERRIDES_CACHE_MS === undefined ? FRESH_MS : Number(env.OVERRIDES_CACHE_MS);
-      if (memory && Date.now() - memory.at < freshMs) return json({ ok: true, overrides: memory.overrides });
+      if (memory && Date.now() - memory.at < freshMs) return overridesReply(memory.text);
       try {
-        const overrides = env.STORE ? await store(env, "/all") : (await env.HPD_STATUS_OVERRIDES.get(ALL_KEY, "json")) || (await buildAll(env));
-        remember(overrides);
-        return json({ ok: true, overrides });
+        const text = env.STORE ? await storeText(env, "/all") : (await env.HPD_STATUS_OVERRIDES.get(ALL_KEY)) || JSON.stringify(await buildAll(env));
+        remember(text);
+        return overridesReply(text);
       } catch (error) {
-        if (memory) return json({ ok: true, overrides: memory.overrides, stale: true });
+        if (memory) return overridesReply(memory.text, true);
         throw error;
       }
     }

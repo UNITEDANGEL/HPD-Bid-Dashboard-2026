@@ -17,7 +17,7 @@ export const ALERT_KINDS: Record<AlertKind, { icon: string; name: string; color:
   "fax-ok": { icon: "✅", name: "Fax went through", color: "#22c55e" },
   "fax-bad": { icon: "❌", name: "Fax failed", color: "#ef4444" },
   urgent: { icon: "⏰", name: "Deadline", color: "#fb923c" },
-  claude: { icon: "🤖", name: "Claude: your request", color: "#a78bfa" },
+  claude: { icon: "✨", name: "Claude", color: "#a78bfa" }, // not the robot (owner, 1 Dec: "the message with the robot, I don't like that")
   weather: { icon: "🌧", name: "Weather for today's jobs", color: "#60a5fa" }, // rain / snow coming with outside work on the route (27 Oct) // progress on an app change you asked for (27 Oct)
 };
 

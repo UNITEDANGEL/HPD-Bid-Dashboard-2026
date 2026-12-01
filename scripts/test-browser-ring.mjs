@@ -37,13 +37,19 @@ try {
   const ping = page.locator('[data-hpd-smoke="fc-hpd-ping"]');
   assert.equal(await ping.count(), 0, "the first look only remembers what's there");
   const vib = () => page.evaluate(() => window.__vib.slice());
-  // Banners step aside after 20 s (21 Oct), so the clock moves in small steps while waiting for one.
-  const wait = async (re) => { for (let i = 0; i < 90; i++) { if (await ping.count() && re.test(await ping.innerText())) return; await page.clock.runFor(5000); } throw new Error(`no banner ${re}: ${await ping.innerText().catch(() => "none")}`); };
+  // Banners step aside after 5 s (1 Dec; was 20 s), so the clock moves in small steps while waiting for one.
+  const wait = async (re) => { for (let i = 0; i < 225; i++) { if (await ping.count() && re.test(await ping.innerText())) return; await page.clock.runFor(2000); } throw new Error(`no banner ${re}: ${await ping.innerText().catch(() => "none")}`); };
   // 1. Gafur replies.
   stage = 1;
 
   await wait(/📋 Deoranie Gafur sent a request · EP27382/);
   assert.equal(await ping.getAttribute("data-kind"), "request", "Gafur's email is a 📋 request (its own alert)");
+  // 1 Dec (owner: "I want them to look better and be much faster ... it takes up too much screen"): one slim bar.
+  const bar = await ping.evaluate((el) => ({ h: el.getBoundingClientRect().height, slim: el.classList.contains("is-slim"), x: el.querySelector('[data-hpd-smoke="fc-hpd-ping-ok"]')?.textContent, life: el.style.getPropertyValue("--life"), when: el.querySelector(".fc-hpd-ping-when")?.textContent || "" }));
+  assert.ok(bar.slim && bar.h <= 72, `slim bar: ${JSON.stringify(bar)}`);
+  assert.equal(bar.x, "✕");
+  assert.equal(bar.life, "5000ms", "leaves by itself in 5 s");
+  assert.match(bar.when, /\d{1,2}:\d{2}\s?[AP]M/);
   assert.ok((await vib()).includes("[80,60,80]"), "the request tone rang");
   if (shots) await page.screenshot({ path: `${shots}/ring-1-reply.png` });
   await ping.locator('button[aria-label="Close"]').click();

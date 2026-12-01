@@ -17,8 +17,17 @@ the owner's tap. Dragon / ForexAgent is a separate program: never mixed in here.
 2. ✓ One label per finished pin: lib/fin-line.ts ("📤 Refused access · sent to HPD 12/1"); no outcome chip or days badge under it; job card banner says the outcome too. Test: test-on-site.mjs.
 3. ✓ 🔨 Working ends on the 2nd no-access try, package emailed, worker done, or an outcome saved up to 20 min before the arrival mark / with no time (EQ31299, ER09991). lib/on-site.ts; test-on-site.mjs.
 4. ✓ 👷 Send to a worker: the one link + HPD's description pages in ONE share; the separate pages button only while the pages can't be drawn; several-jobs link folded. Test: test-browser-crew-share.mjs.
-5. ☐ Pop-ups only for bids not sent and 24 / 72-hour notices; everything else quietly in 🔔 (requests 20261201153938, 155010, 155520).
-6. ☐ 🚫 No bid on HPD's description page while reading, then the next bid (request 20261201153923).
+5. ✓ Pop-ups only for bids not sent and 24 / 72-hour notices; everything else quietly in 🔔 (requests 20261201153938, 155010, 155520).
+6. ✓ 🚫 No bid on HPD's description page while reading, then the next bid (request 20261201153923).
+
+## 🔔 1 Dec (afternoon): alerts, No bid on HPD's page, slower reading, Claude on the phone
+- DONE (owner: "the message with the robot, I don't like that ... look better and be much faster ... takes up too much screen"): the alert pop-up is one slim bar (small icon, one line + what/when, ✕, swipe up), 5 s (9 s for notices / rejections / failed faxes); Claude's icon ✨.
+- DONE (app 20261201155010, "only notify me if the bid is not sent ... not for everything, I can see it on the map"): QUIET_KINDS = claude, weather, fax-ok, award go to 🔔 only (no bar, sound or bubble; the first-bid cheer stays; the phone push for a win still comes). Bids, failed faxes, notices, HPD emails / requests and payment rejections still pop up.
+- DONE (app 20261201153923): 🚫 No bid on HPD's full-screen description page (the bid card's own box: reason, then the NO BID fax with two taps), then the next bid opens by itself.
+- DONE (owner: "slow down the speed of the scrolling ... you need to see that I'm reading it"): read-along pans 13 s a line (was 9), 1.8 s stop at each end.
+- DONE (app 20261201171200, "asked and sent overlapping ... once it's sent it should not be asked anymore"): a sent / done pin drops the "🔥 Asked / Docs" glow; the Sent / Done tag shows only when nothing else is on the pin.
+- FOUND (owner: "make sure Claude on my phone is working"): the auto run is alive but a long build keeps it from checking new requests (heartbeat stale); the status server fails ~1 in 4 reads with Cloudflare error 1102 (worker CPU limit: /overrides lists 1,187 keys, ~1.2 MB each read). Took 2 old screenshots off the server (saved in C:/dev/hpd-backups). Needs a status-worker change (cache the combined list / page it): the owner triggers status-worker deploys.
+- NEXT: bid summary with more detail (owner: "go into more details"), on top of the auto run's "3 plain sentences" (lib/job-story) when it lands.
 
 ## 🛠 1 Dec: the 5 ideas built ("build all 5") + 3 requests from the phone
 - DONE 🚗 On my way (worker page): 10 / 20 / 30 / 45 min buttons; the tenant gets one fixed text from the business number (once per job in 2 hours), or the worker's Messages opens with it when the text service can't; a chat line and a phone alert "🚗 Worker on the way" for the boss. Spanish too.
@@ -27,7 +36,7 @@ the owner's tap. Dragon / ForexAgent is a separate program: never mixed in here.
 - DONE 🖼 Before / after side by side: one extra PDF in the AFFIDAVIT package (and the HPD email unless "After only"): per room the 👍 (or #1) Before next to the 👍 After, landscape; left out if the email would get too big.
 - DONE 🗺 Worker's day in order: "🗺 Put my day in order" on the worker's job list (nearest first from the phone, straight-line, free), distance per stop, "🧭 Drive the whole route" in Google Maps (10 stops max).
 - DONE 🔢 (owner: "if I upload from the phone, I want it to display the before and after; let me pick in the app, like picture number one, number two"): 👁 See opens by itself after picking photos from the phone; each photo has #1, #2… with ◀ ▶ to move it; Pairs, the AFFIDAVIT package and the side-by-side page follow the numbers.
-- DONE 🗺 (owner: "It says 1D, kind of confusing"): map tags in words: "5 days left", "3 days late", "due today", "⏳ stuck 4 days", "🏁 done 3 days ago, not sent".
+- DONE 🗺 (owner: "It says 1D, kind of confusing"): map tags in words: "5 days left", "3 days late", "due today", "⏳ stuck 4 days", "🏁 done 3 days ago, not sent". Second pass (seen live): the pin chip "66d" / "in 2d" is now "66 days late" / "due in 2 days", the date button "90d" is "Last 90"; labeled pins keep 112 × 54 px apart so the words fit.
 - DONE 📤 (owner: "if a job has been sent or completed it needs to be clearly marked; make the filter better"): pins tagged "📤 Sent to HPD" (blue) / "✅ Done" (green), small dots get a ✓ ring; job card starts with a SENT TO HPD / DONE banner; the filters open with one row: 🔨 To do · 📤 Sent · ✅ Done · 🗂 All, with counts.
 
 ## 🗣 1 Dec: "Couldn't do the job?" in Spanish + 5 new ideas (owner: "keep upgrading what else we can do recommend")

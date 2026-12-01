@@ -10,8 +10,10 @@ const occupied = [];
 assert.equal(reservePinLabel(0,0,occupied),true);
 assert.equal(reservePinLabel(20,10,occupied),false);
 assert.equal(reservePinLabel(58,0,occupied),false); // 22 Nov: a chip reaches ~66 px right, so 58 px apart still overlaps
-assert.equal(reservePinLabel(86,0,occupied),true);
-assert.equal(reservePinLabel(0,44,occupied),true);
+assert.equal(reservePinLabel(86,0,occupied),false); // 1 Dec: chips in words ("12 days late") need 112 px
+assert.equal(reservePinLabel(112,0,occupied),true);
+assert.equal(reservePinLabel(0,44,occupied),false);
+assert.equal(reservePinLabel(0,54,occupied),true);
 assert.equal(reservePinLabel(0,0,occupied),false);
 assert.equal(occupied.length,3);
 console.log('PASS: collision-free label reservation, exact duplicates and adjacent labels');
@@ -38,12 +40,12 @@ assert.deepEqual(grouped[0].jobs.map(j=>j.OMO), ['A','C']);
 assert.equal(grouped[0].lat,a.lat);
 const open = (days) => jobPinHtml({}, { key: 'awarded', color: '#2563eb' }, { days, pending: true }, 0);
 assert.match(open(150), /fc-pin is-awarded is-late/);
-assert.match(open(150), /<span class="fc-pin-chip">150d<\/span>/);
+assert.match(open(150), /<span class="fc-pin-chip">150 days late<\/span>/);
 assert.match(open(150), /--pin:#2563eb/);
 assert.match(open(150), />hat</, 'new work shows the hard hat');
 assert.match(open(12), /is-overdue/);
-assert.match(open(0), /fc-pin-chip">today</);
-assert.match(open(-7), /fc-pin-chip">in 7d</);
+assert.match(open(0), /fc-pin-chip">due today</);
+assert.match(open(-7), /fc-pin-chip">due in 7 days</);
 assert.doesNotMatch(jobPinHtml({}, { key: 'done', color: '#16a34a' }, { days: null, pending: false }, 2), /fc-pin-chip/, 'finished work has no chip');
 assert.match(jobPinHtml({}, { key: 'done', color: '#16a34a' }, { days: null, pending: false }, 2), /fc-pin-visits">2</);
 // Appointments: the time today; a countdown and a glow within 2 hours; nothing once it's over.
