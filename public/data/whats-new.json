@@ -3,8 +3,10 @@
   "versions": [
     {
       "date": "Dec 1, 2026",
-      "title": "Worker: On my way text, day in order · night-before YES/NO text · profit per job · before/after side by side · photo numbers · Sent / Done clearly marked · Worker page: \"Couldn't do the job?\" in Spanish · 📥 After photos in, on Home",
+      "title": "📖 Every bid in 3 plain sentences · Worker: On my way text, day in order · night-before YES/NO text · profit per job · before/after side by side · photo numbers · Sent / Done clearly marked · Worker page: \"Couldn't do the job?\" in Spanish · 📥 After photos in, on Home",
       "items": [
+        "📄 Generate Email Package no longer looks dead: when something is missing (like the date you called the tenant, item 4b), the reason shows right under the button with a ✏️ Fill it in button that jumps to that box.",
+        "📖 Every bid now opens with the job in 3 plain sentences, above HPD's capitals: what to fix and how big (\"Fix: 48 sq ft of sheetrock and 67 sq ft of painting\"), where (\"Where: Apt 3B, bathroom and living room\"), and the hard part in yellow (lead paint, asbestos, mold, Secure Tech lock, electric strike, fire-rated material, AEP building) or \"Nothing special\". When HPD's sizes say APPROX it reminds you to measure on site.",
         "📤 Jobs sent to HPD say \"📤 Sent to HPD\" on the map pin and finished ones \"✅ Done\"; the job card starts with a big SENT / DONE line. The Filters open with one simple row: 🔨 To do · 📤 Sent · ✅ Done · 🗂 All, with how many in each.",
         "🗺 The map tags use words now: \"5 days left\", \"3 days late\", \"⏳ stuck 4 days\", \"🏁 done 3 days ago, not sent\" (no more \"1d\").",
         "🔢 Picked photos from your phone? 👁 See opens on them: each photo has a number (#1, #2…) and ◀ ▶ to move it. Pair 1 = Before #1 with After #1, and the AFFIDAVIT package keeps your numbers.",

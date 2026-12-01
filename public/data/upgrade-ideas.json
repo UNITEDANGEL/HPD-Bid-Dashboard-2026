@@ -629,12 +629,6 @@
     "title": "Next on the plan: smarter bids",
     "items": [
       {
-        "id": "plan-bid-3-sentences",
-        "icon": "📖",
-        "title": "Every bid in 3 plain sentences",
-        "why": "Above HPD's capitals, the job is told in 3 short sentences: what to fix, where, how big, and the hard part (lead, asbestos, special lock)."
-      },
-      {
         "id": "plan-material-list",
         "icon": "🧱",
         "title": "Material list from the job",

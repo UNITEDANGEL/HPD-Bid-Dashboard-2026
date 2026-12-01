@@ -504,6 +504,10 @@
 /* The job at a glance (lib/job-summary.ts) and My price from your rates (lib/my-rates.ts). */
 .fc-job-sum { margin: 8px 0; padding: 10px 12px; border-radius: 12px; background: #0c4a6e; border: 1px solid #38bdf8; color: #f0f9ff; }
 .fc-job-sum > b { display: block; margin-bottom: 4px; font: 800 15px system-ui; }
+/* 📖 The job in 3 plain sentences (plan item 64), big and clear above the list. */
+.fc-job-sum .fc-job-story { display: grid; gap: 4px; margin: 0 0 8px; padding-bottom: 8px; border-bottom: 1px solid #38bdf866; }
+.fc-job-sum .fc-job-story p { margin: 0; font: 700 16.5px/1.4 system-ui; color: #f0f9ff; }
+.fc-job-sum .fc-job-story p:last-child { color: #fde047; }
 .fc-job-sum ul { margin: 0; padding-left: 18px; display: grid; gap: 2px; }
 .fc-job-sum li { font: 700 15.5px/1.35 system-ui; }
 .fc-job-sum li.is-secure-tech, .fc-job-sum li.is-electric-strike { color: #fde047; }

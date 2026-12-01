@@ -97,6 +97,8 @@ try {
       await page.fill('[data-hpd-smoke="paperwork-attempt-2"]', "2026-10-02");
       await page.locator('[data-hpd-smoke="paperwork-generate-pdf-only"]').click();
       await page.getByText("at least 72 hours apart").first().waitFor({ timeout: 10000 });
+      // 1 Dec (owner, EQ31299: "Generate email package is not working"): the reason shows right under the buttons too.
+      assert.match(await page.locator('[data-hpd-smoke="paperwork-generate-status"]').innerText(), /72 hours apart/);
       await page.fill('[data-hpd-smoke="paperwork-attempt-2"]', "2026-10-04");
       if (await page.locator('[data-hpd-smoke="paperwork-call-1"]').count()) await page.fill('[data-hpd-smoke="paperwork-call-1"]', "2026-09-30");
       await generateReady();

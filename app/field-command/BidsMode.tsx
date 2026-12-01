@@ -22,6 +22,7 @@ import { getPages } from "../../lib/page-cache";
 import { bestWithFloor, floorKind, readFloors, saveFloor, type Floors } from "../../lib/cost-floor";
 import { jobSummary, lineText, unitOf } from "../../lib/job-summary";
 import { termsIn } from "../../lib/construction-terms";
+import { jobStory } from "../../lib/job-story";
 import type { ChatCard } from "../../lib/chat-cards";
 import { jobGlyphSvg, jobIcon } from "../../lib/job-icon";
 import { readRates, saveRate, unitWord, type Rates } from "../../lib/my-rates";
@@ -1583,6 +1584,7 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
               ) : <button type="button" className="fc-nobid-open" data-hpd-smoke="fc-nobid" onClick={() => setNoBidAsk(true)}>🚫 No bid</button>;
             })()}
             <div className="fc-job-sum" id="fc-sec-job" data-hpd-smoke="fc-job-sum">
+              {(() => { const story = jobStory(selected.description || ""); return story.length ? <div className="fc-job-story" data-hpd-smoke="fc-job-story">{story.map((t, i) => <p key={i}>{t}</p>)}</div> : null; })()}
               <b>📋 The job</b>
               <ul>{summary.lines.length ? summary.lines.map((l) => <li key={l.key} className={`is-${l.key}`}>{lineText(l)}</li>) : <li>General repair (see HPD&apos;s text below)</li>}</ul>
               {summary.where.length || summary.rooms.length ? <p data-hpd-smoke="fc-job-where">📍 {[...summary.where, ...summary.rooms].join(" · ")}{summary.rooms.length > 1 ? ` (${summary.rooms.length} areas)` : ""}</p> : null}

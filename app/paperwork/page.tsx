@@ -6387,6 +6387,24 @@ export default function PaperworkPage() {
               <button className="paperwork-secondary paperwork-pdf-only" data-hpd-smoke="paperwork-generate-print" type="button" onClick={() => generateCompletePackage(false, true, true)} disabled={!canGeneratePackage}>
                 Print Copy (sign in ink + notary)
               </button>
+              {/* 1 Dec (owner, EQ31299: "Generate email package is not working"): the reason it stopped showed only at the top of the page,
+                  off screen on the phone. It shows here under the buttons, with a jump to the box that needs filling in. */}
+              {(() => {
+                const missing = outcome === "no_access" ? noAccessDetailsProblem(form) : "";
+                const why = pdfStatus || (missing ? `Before the package: ${missing}` : "");
+                if (!why) return null;
+                const goTo = () => {
+                  const field = document.querySelector<HTMLInputElement>(/item 4b/.test(missing) ? '[data-hpd-smoke="paperwork-call-1"]' : '[data-hpd-smoke="paperwork-attempt-1"]');
+                  field?.scrollIntoView({ behavior: "smooth", block: "center" });
+                  window.setTimeout(() => field?.focus(), 400);
+                };
+                return (
+                  <p className="paperwork-pdf-status" data-hpd-smoke="paperwork-generate-status" aria-live="polite">
+                    {why}
+                    {missing ? <button type="button" className="paperwork-secondary" data-hpd-smoke="paperwork-generate-goto" onClick={goTo}>✏️ Fill it in ›</button> : null}
+                  </p>
+                );
+              })()}
               <small>{packageJobLoading ? "Loading COA address and ITB page 3 description before package creation." : "Email ZIP limit: 18 MB. Saved media stays unchanged."}</small>
             </div>
             </details>
