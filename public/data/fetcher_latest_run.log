@@ -1,4 +1,4 @@
-Fetcher run started: 2026-12-01T22:01:55.751Z
+Fetcher run started: 2026-12-01T22:11:44.247Z
 credentials.json validated as JSON.
 token.json validated as JSON.
 Credentials file exists. Starting 14-day fetcher pipeline.
@@ -25,9 +25,9 @@ JSON saved -> /home/runner/work/HPD-Bid-Dashboard-2026/HPD-Bid-Dashboard-2026/me
 
 === FETCHR MATCHER V5 DONE ===
 
-Downloading COA messages:   0%|          | 0/7 [00:00<?, ?it/s]Downloading COA messages:  14%|█▍        | 1/7 [00:00<00:00,  9.00it/s]Downloading COA messages:  29%|██▊       | 2/7 [00:00<00:00,  9.29it/s]Downloading COA messages:  57%|█████▋    | 4/7 [00:00<00:00, 10.14it/s]Downloading COA messages:  71%|███████▏  | 5/7 [00:00<00:00,  9.81it/s]Downloading COA messages:  86%|████████▌ | 6/7 [00:00<00:00,  9.79it/s]Downloading COA messages: 100%|██████████| 7/7 [00:00<00:00,  9.90it/s]
-Geocoding COA addresses:   0%|          | 0/6 [00:00<?, ?it/s]Geocoding COA addresses: 100%|██████████| 6/6 [00:00<00:00, 170039.35it/s]
-Fetching ITBs for COA OMOs:   0%|          | 0/6 [00:00<?, ?it/s]Fetching ITBs for COA OMOs:  17%|█▋        | 1/6 [00:00<00:03,  1.41it/s]Fetching ITBs for COA OMOs:  33%|███▎      | 2/6 [00:02<00:04,  1.06s/it]Fetching ITBs for COA OMOs:  50%|█████     | 3/6 [00:02<00:02,  1.33it/s]Fetching ITBs for COA OMOs:  67%|██████▋   | 4/6 [00:02<00:01,  1.60it/s]Fetching ITBs for COA OMOs:  83%|████████▎ | 5/6 [00:03<00:00,  1.87it/s]Fetching ITBs for COA OMOs: 100%|██████████| 6/6 [00:03<00:00,  2.06it/s]Fetching ITBs for COA OMOs: 100%|██████████| 6/6 [00:03<00:00,  1.67it/s]
+Downloading COA messages:   0%|          | 0/7 [00:00<?, ?it/s]Downloading COA messages:  29%|██▊       | 2/7 [00:00<00:00, 10.50it/s]Downloading COA messages:  57%|█████▋    | 4/7 [00:00<00:00, 10.09it/s]Downloading COA messages:  86%|████████▌ | 6/7 [00:00<00:00, 10.13it/s]Downloading COA messages: 100%|██████████| 7/7 [00:00<00:00, 10.12it/s]
+Geocoding COA addresses:   0%|          | 0/6 [00:00<?, ?it/s]Geocoding COA addresses: 100%|██████████| 6/6 [00:00<00:00, 139037.70it/s]
+Fetching ITBs for COA OMOs:   0%|          | 0/6 [00:00<?, ?it/s]Fetching ITBs for COA OMOs:  17%|█▋        | 1/6 [00:00<00:03,  1.52it/s]Fetching ITBs for COA OMOs:  33%|███▎      | 2/6 [00:01<00:02,  1.70it/s]Fetching ITBs for COA OMOs:  50%|█████     | 3/6 [00:01<00:01,  2.04it/s]Fetching ITBs for COA OMOs:  67%|██████▋   | 4/6 [00:01<00:00,  2.19it/s]Fetching ITBs for COA OMOs:  83%|████████▎ | 5/6 [00:02<00:00,  2.34it/s]Fetching ITBs for COA OMOs: 100%|██████████| 6/6 [00:02<00:00,  2.36it/s]Fetching ITBs for COA OMOs: 100%|██████████| 6/6 [00:02<00:00,  2.17it/s]
 
 
 ========== Safe merge fetcher output into dashboard data ==========
@@ -153,10 +153,10 @@ $ python scripts/fetch_sent_paperwork.py --since 2026/11/17
 
 Ã¢Å¡Â Ã¯Â¸Â  WARNING: No Google API key found. Geocoding will return NO_KEY.
 Loaded Gmail token.json with OAuth client fields.
-Reading 120 sent emails with attachments...
-  0/120
-  100/120
-Sent paperwork: 1004 OMOs with an affidavit / invoice sent (65 with the affidavit type read) from 120 emails since 2026/11/17
+Reading 122 sent emails with attachments...
+  0/122
+  100/122
+Sent paperwork: 1005 OMOs with an affidavit / invoice sent (66 with the affidavit type read) from 122 emails since 2026/11/17
 
 
 ========== Read HPD requests for paperwork ==========
@@ -167,7 +167,7 @@ $ python scripts/fetch_hpd_requests.py --since 2026/11/17
 Ã¢Å¡Â Ã¯Â¸Â  WARNING: No Google API key found. Geocoding will return NO_KEY.
 Loaded Gmail token.json with OAuth client fields.
 Reading 27 emails from HPD staff...
-Reading 48 emails you sent HPD staff...
+Reading 49 emails you sent HPD staff...
 HPD requests: 44 OMOs HPD asked about (paperwork / status) from 27 staff emails since 2026/11/17
 
 
@@ -179,7 +179,7 @@ HPD job status: 948 of 1030 jobs found, 182 still open at HPD, 766 closed
 ========== Update market awards from NYC Open Data ==========
 $ node scripts/update-market-awards.mjs
 Full descriptions not re-sealed (Invalid key length); award prices still updated.
-Market awards: 3918 awarded jobs with full descriptions (994 yours, 2924 other contractors) from 4339 invitations; 3 new descriptions kept tonight; 42498 awards in Open Data since 2025-01-01
+Market awards: 3918 awarded jobs with full descriptions (994 yours, 2924 other contractors) from 4339 invitations; 0 new descriptions kept tonight; 42498 awards in Open Data since 2025-01-01
 
 
 ========== Verify mapping ==========
@@ -267,7 +267,7 @@ Junk-only description sample:
 PAPERWORK DATA QUALITY CHECKED
 
 
-Fetcher run finished: 2026-12-01T22:07:51.941Z
+Fetcher run finished: 2026-12-01T22:18:27.600Z
 {
   "fetchedCoaItems": 6,
   "fetchedItbItems": 6,

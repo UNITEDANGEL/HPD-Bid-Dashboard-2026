@@ -1,5 +1,5 @@
 {
-"generatedAt": "2026-12-01T22:07:16.265840+00:00",
+"generatedAt": "2026-12-01T22:18:02.965659+00:00",
 "since": "2026/11/17",
 "jobs": {
 "EN04541": [
@@ -21207,6 +21207,23 @@
 "file": "ER00171_refused-access_Public-Area-Exterior_package_20260728__invoice-affidavit-package__ER00171-refused-access-affidavi",
 "outcome": "refused_access",
 "subject": "ER00171_refused-access_Public-Area-Exterior_package_20260728__invoice-affidavit-package__ER00171-refused-access-affidavit-invoice"
+}
+],
+"ER00267": [
+{
+"date": "2026-12-01",
+"to": "\"Lewis, Joy-Ann (HPD)\" <LewisJ@hpd.nyc.gov>",
+"file": "AFTER VIDEO-03 - ER00267.mov",
+"outcome": "work_completed",
+"subject": "Fwd: SIGNED - ER00267 - Work Completed - 611 WEST 158 STREET, 10032",
+"via": "hpd-staff"
+},
+{
+"date": "2026-12-01",
+"to": "uac525@gmail.com",
+"file": "SIGNED - ER00267 - Work Completed.pdf",
+"outcome": "work_completed",
+"subject": "SIGNED - ER00267 - Work Completed - 611 WEST 158 STREET, 10032"
 }
 ],
 "ER00272": [
