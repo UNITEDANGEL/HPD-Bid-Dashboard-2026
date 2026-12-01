@@ -19,7 +19,7 @@ import { readLocalOverrides } from "../lib/override-sync";
 import { paperworkNextHref } from "../lib/field-next-action";
 import { countFieldPhotos, firstBeforeAt } from "../lib/field-photo-store";
 import { listFieldVisits } from "../lib/field-visit-store";
-import { workerNewSet } from "../lib/worker-new";
+import { workerNewSet, afterPhotosIn } from "../lib/worker-new";
 
 type Bid = { omo: string; bidDue: string; bidDueTime: string; receivedAt?: number };
 type Award = { OMO?: string; AwardDate?: string; BuildingAddress?: string };
@@ -60,6 +60,7 @@ export default function HomeScreen() {
   const [noAccess, setNoAccess] = useState<AccessWaiting[]>([]);
   const [countdown, setCountdown] = useState<Countdown[]>([]);
   const [doneSend, setDoneSend] = useState<DoneToSend[]>([]); // 🏁 Work done, send it (plan item 37)
+  const [afterIn, setAfterIn] = useState<{ omo: string; at: string; outcome: string }[]>([]); // 📥 After photos in, on Home (1 Dec)
   const [workerNote, setWorkerNote] = useState(""); // 📤 Send this week's list to the worker
   const [wfOverrides, setWfOverrides] = useState<Record<string, Record<string, unknown>>>({}); // 🚧 Not started yet
   const [startedHere, setStartedHere] = useState<string[]>([]); // 🚧 visits / photos saved on this phone
@@ -108,6 +109,8 @@ export default function HomeScreen() {
           for (const [k, v] of Object.entries(upper(local))) merged[k] = { ...(merged[k] || {}), ...v };
           setDoneSend(workDoneToSend({ jobs: jobsList, overrides: merged, sent: sent?.jobs, closed: hpd?.jobs, today: nyDay(new Date()) }));
           setWfOverrides(merged);
+          // 📥 After photos in, on Home (1 Dec): the worker's After photos reached the job (shared entry), not sent to HPD yet.
+          setAfterIn(afterPhotosIn({ overrides: merged, sent: sent?.jobs, closed: hpd?.jobs }));
         });
         // 📞 Late jobs: who to call (plan item 23): tenant (signed in only) or the super saved for the building.
         const addresses: Record<string, string> = {};
@@ -228,6 +231,26 @@ export default function HomeScreen() {
                 ) : null}
               </span>
             ) : null}
+          </span>
+        </div>
+      ) : null}
+
+      {afterIn.length ? (
+        <div className="home-card" data-hpd-smoke="home-after-in">
+          <span className="home-icon">📥</span>
+          <span className="home-text">
+            <strong>After photos in</strong>
+            <b className="home-big">{afterIn.length} job{afterIn.length === 1 ? "" : "s"} with the worker&apos;s After photos, not sent to HPD</b>
+            {afterIn.map((a) => {
+              const hrs = Math.max(0, Math.floor((now.getTime() - Date.parse(a.at)) / 3600000));
+              return (
+                <a key={a.omo} href={paperworkNextHref(a.omo, a.outcome)} data-hpd-smoke="home-after-in-row" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, padding: "8px 0", borderTop: "1px solid #24324f", color: "inherit", fontSize: 17, fontWeight: 800, textDecoration: "none" }}>
+                  <span>{a.omo}: photos in {hrs < 1 ? "just now" : `${hrs}h ago`}</span>
+                  <span style={{ background: "#16a34a", color: "#fff", borderRadius: 10, padding: "8px 12px", fontSize: 16, whiteSpace: "nowrap" }}>Send to HPD ›</span>
+                </a>
+              );
+            })}
+            <small>In case you missed the phone alert. Tap Send to see the paperwork preview first; nothing is sent until you say so.</small>
           </span>
         </div>
       ) : null}

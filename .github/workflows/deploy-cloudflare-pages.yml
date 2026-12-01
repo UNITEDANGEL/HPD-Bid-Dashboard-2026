@@ -393,6 +393,7 @@ jobs:
             scripts/test-browser-pays-best.mjs \
             scripts/test-browser-award-countdown.mjs \
             scripts/test-browser-done-send.mjs \
+            scripts/test-browser-after-in-home.mjs \
             scripts/test-browser-map-days-left.mjs \
             scripts/test-browser-worker-new.mjs \
             scripts/test-browser-map-needs-after.mjs \
