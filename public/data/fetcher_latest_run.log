@@ -1,4 +1,4 @@
-Fetcher run started: 2026-12-01T15:12:02.720Z
+Fetcher run started: 2026-12-01T15:21:38.463Z
 credentials.json validated as JSON.
 token.json validated as JSON.
 Credentials file exists. Starting 14-day fetcher pipeline.
@@ -25,9 +25,9 @@ JSON saved -> /home/runner/work/HPD-Bid-Dashboard-2026/HPD-Bid-Dashboard-2026/me
 
 === FETCHR MATCHER V5 DONE ===
 
-Downloading COA messages:   0%|          | 0/7 [00:00<?, ?it/s]Downloading COA messages:  14%|█▍        | 1/7 [00:00<00:00,  8.56it/s]Downloading COA messages:  29%|██▊       | 2/7 [00:00<00:00,  7.09it/s]Downloading COA messages:  57%|█████▋    | 4/7 [00:00<00:00,  8.60it/s]Downloading COA messages:  71%|███████▏  | 5/7 [00:00<00:00,  8.85it/s]Downloading COA messages:  86%|████████▌ | 6/7 [00:00<00:00,  8.99it/s]Downloading COA messages: 100%|██████████| 7/7 [00:00<00:00,  8.90it/s]
-Geocoding COA addresses:   0%|          | 0/6 [00:00<?, ?it/s]Geocoding COA addresses: 100%|██████████| 6/6 [00:00<00:00, 179755.89it/s]
-Fetching ITBs for COA OMOs:   0%|          | 0/6 [00:00<?, ?it/s]Fetching ITBs for COA OMOs:  17%|█▋        | 1/6 [00:00<00:03,  1.37it/s]Fetching ITBs for COA OMOs:  33%|███▎      | 2/6 [00:01<00:02,  1.84it/s]Fetching ITBs for COA OMOs:  50%|█████     | 3/6 [00:01<00:01,  2.06it/s]Fetching ITBs for COA OMOs:  67%|██████▋   | 4/6 [00:02<00:01,  1.99it/s]Fetching ITBs for COA OMOs:  83%|████████▎ | 5/6 [00:02<00:00,  2.18it/s]Fetching ITBs for COA OMOs: 100%|██████████| 6/6 [00:02<00:00,  2.20it/s]Fetching ITBs for COA OMOs: 100%|██████████| 6/6 [00:02<00:00,  2.06it/s]
+Downloading COA messages:   0%|          | 0/7 [00:00<?, ?it/s]Downloading COA messages:  29%|██▊       | 2/7 [00:00<00:00, 14.08it/s]Downloading COA messages:  57%|█████▋    | 4/7 [00:00<00:00, 13.52it/s]Downloading COA messages:  86%|████████▌ | 6/7 [00:00<00:00, 12.60it/s]Downloading COA messages: 100%|██████████| 7/7 [00:00<00:00, 13.13it/s]
+Geocoding COA addresses:   0%|          | 0/6 [00:00<?, ?it/s]Geocoding COA addresses: 100%|██████████| 6/6 [00:00<00:00, 139810.13it/s]
+Fetching ITBs for COA OMOs:   0%|          | 0/6 [00:00<?, ?it/s]Fetching ITBs for COA OMOs:  17%|█▋        | 1/6 [00:00<00:02,  1.97it/s]Fetching ITBs for COA OMOs:  33%|███▎      | 2/6 [00:00<00:01,  2.57it/s]Fetching ITBs for COA OMOs:  50%|█████     | 3/6 [00:01<00:01,  2.88it/s]Fetching ITBs for COA OMOs:  67%|██████▋   | 4/6 [00:01<00:00,  2.67it/s]Fetching ITBs for COA OMOs:  83%|████████▎ | 5/6 [00:01<00:00,  2.87it/s]Fetching ITBs for COA OMOs: 100%|██████████| 6/6 [00:02<00:00,  2.99it/s]Fetching ITBs for COA OMOs: 100%|██████████| 6/6 [00:02<00:00,  2.81it/s]
 
 
 ========== Safe merge fetcher output into dashboard data ==========
@@ -129,7 +129,7 @@ Loaded Gmail token.json with OAuth client fields.
 UPCOMING BIDS QUERY: from:OMOBid@hpd.nyc.gov "INVITATION TO BID" has:attachment filename:pdf after:2026/11/17
 UPCOMING BIDS QUERY: from:hpd.nyc.gov -from:OMOBid@hpd.nyc.gov has:attachment filename:pdf ("invitation to bid" OR "scope of work") after:2026/11/17
 Past bids kept for revising: 278
-Upcoming bids: 18 not awarded yet (18 on the map), 4 received today, from 88 emails
+Upcoming bids: 19 not awarded yet (19 on the map), 5 received today, from 89 emails
 
 /home/runner/.local/lib/python3.12/site-packages/fitz/__init__.py:17: FutureWarning: The `fitz` API is deprecated and will be removed in future. Use `import pymupdf` instead.
   warnings.warn(
@@ -178,7 +178,7 @@ HPD job status: 948 of 1030 jobs found, 182 still open at HPD, 766 closed
 ========== Update market awards from NYC Open Data ==========
 $ node scripts/update-market-awards.mjs
 Full descriptions not re-sealed (Invalid key length); award prices still updated.
-Market awards: 3914 awarded jobs with full descriptions (994 yours, 2920 other contractors) from 4329 invitations; 0 new descriptions kept tonight; 42433 awards in Open Data since 2025-01-01
+Market awards: 3914 awarded jobs with full descriptions (994 yours, 2920 other contractors) from 4330 invitations; 1 new descriptions kept tonight; 42433 awards in Open Data since 2025-01-01
 
 
 ========== Verify mapping ==========
@@ -266,7 +266,7 @@ Junk-only description sample:
 PAPERWORK DATA QUALITY CHECKED
 
 
-Fetcher run finished: 2026-12-01T15:17:04.825Z
+Fetcher run finished: 2026-12-01T15:28:38.383Z
 {
   "fetchedCoaItems": 6,
   "fetchedItbItems": 6,
