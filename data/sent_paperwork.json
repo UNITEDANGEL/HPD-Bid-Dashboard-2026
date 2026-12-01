@@ -1,5 +1,5 @@
 {
-"generatedAt": "2026-12-01T17:18:19.794910+00:00",
+"generatedAt": "2026-12-01T17:36:34.406559+00:00",
 "since": "2026/11/17",
 "jobs": {
 "EN04541": [
@@ -22481,6 +22481,14 @@
 "file": "ER09991 WORK DESCRIPTION.pdf",
 "outcome": "",
 "subject": "Re: [EXTERNAL] Fwd: Bid - OMO ER09991 - 306 EAST 116 STREET APT. 2A - United Angel Construction Corp.",
+"via": "hpd-staff"
+},
+{
+"date": "2026-12-01",
+"to": "\"Campbell, Roy (HPD)\" <campbelr@hpd.nyc.gov>",
+"file": "ER09991.pdf",
+"outcome": "",
+"subject": "ER09991",
 "via": "hpd-staff"
 }
 ]
