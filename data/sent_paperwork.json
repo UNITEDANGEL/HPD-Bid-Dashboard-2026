@@ -1,5 +1,5 @@
 {
-"generatedAt": "2026-12-01T19:55:19.475009+00:00",
+"generatedAt": "2026-12-01T20:08:00.318453+00:00",
 "since": "2026/11/17",
 "jobs": {
 "EN04541": [
@@ -20863,6 +20863,23 @@
 "outcome": "",
 "subject": "Re: OMO#EQ31289- STOP WORK NOTICE",
 "via": "hpd-staff"
+}
+],
+"EQ31299": [
+{
+"date": "2026-12-01",
+"to": "\"Lewis, Joy-Ann (HPD)\" <LewisJ@hpd.nyc.gov>",
+"file": "SIGNED - EQ31299 - No Access.pdf",
+"outcome": "no_access",
+"subject": "Fwd: SIGNED - EQ31299 - No Access - 270 ST NICHOLAS AVENUE, 10027",
+"via": "hpd-staff"
+},
+{
+"date": "2026-12-01",
+"to": "uac525@gmail.com",
+"file": "SIGNED - EQ31299 - No Access.pdf",
+"outcome": "no_access",
+"subject": "SIGNED - EQ31299 - No Access - 270 ST NICHOLAS AVENUE, 10027"
 }
 ],
 "EQ31364": [
