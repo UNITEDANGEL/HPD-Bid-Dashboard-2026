@@ -104,6 +104,7 @@ jobs:
           node scripts/test-worker-uploads.mjs
           node scripts/test-worker-boss-tools.mjs
           node scripts/test-five-ideas-dec1.mjs
+          node scripts/test-on-site.mjs
           node scripts/test-worker-new.cjs
           node scripts/test-phone-storage.mjs
           node scripts/test-overnight.mjs

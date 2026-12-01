@@ -17,6 +17,7 @@ try {
   await c.route(/hpd-status-worker\.[^/]+\.workers\.dev/, (r) => r.fulfill({ json: { ok: true, overrides: {}, accepted: [] } }));
   await c.addInitScript((k) => {
     navigator.share = (d) => { window.__shared = d; return Promise.resolve(); };
+    navigator.canShare = () => true;
     localStorage.setItem("hpd-building-contacts", JSON.stringify({ [k]: { name: "Super Jose", phone: "2125550147", note: "basement door", savedAt: "2026-11-08T12:00:00Z" } }));
   }, buildingKey(job.BuildingAddress));
   // 👷 25 Nov: the worker link carries the job's upload pass; what the worker sent comes onto the card by itself (faked Drive).
@@ -141,27 +142,23 @@ try {
   if (job.ITBFile) {
     itb.open = true;
     await page.locator('[data-hpd-smoke="jc-crew-pages"]').click();
-    const ready = await page.waitForFunction(() => { const b = document.querySelector('[data-hpd-smoke="jc-crew-pages"]'); return b?.getAttribute("data-ready") || (/Couldn't open/.test(document.querySelector('[data-hpd-smoke="jc-crew-msg"]')?.textContent || "") ? "none" : ""); }, null, { timeout: 60000 }).then((h) => h.jsonValue());
+    // 1 Dec (owner: "all the links at the same time ... the work description and everything"; "one link"): once HPD's pages
+    // are drawn, their own button goes away and 👷 Send to a worker shares the one link AND the pages in one message.
+    const ready = await page.waitForFunction(() => !document.querySelector('[data-hpd-smoke="jc-crew-pages"]') ? "drawn" : /Couldn't open/.test(document.querySelector('[data-hpd-smoke="jc-crew-msg"]')?.textContent || "") ? "none" : "", null, { timeout: 60000 }).then((h) => h.jsonValue());
     if (ready === "none") console.log("HPD pages: PDF not readable here (no key)");
     if (ready !== "none") {
-      assert.ok(Number(ready) >= 1, "HPD pages drawn");
-      await page.evaluate(() => { window.__shared = null; });
-      await page.locator('[data-hpd-smoke="jc-crew-pages"]').click();
-      await page.waitForFunction(() => window.__shared, null, { timeout: 5000 });
-      const shared = await page.evaluate(() => ({ names: (window.__shared.files || []).map((f) => f.name), text: window.__shared.text }));
-      assert.equal(shared.names.length, Number(ready));
-      assert.ok(shared.names.every((n) => /^EQ15239-HPD-page-\d\.jpg$/.test(n)), shared.names.join(","));
-      assert.match(shared.text, /show them to the tenant/);
-      console.log(`HPD pages shared: ${shared.names.join(", ")}`);
-      // 30 Nov (owner: "one link for one job"): even with HPD's pages ready, Send to a worker is the one link, no PDF.
       await page.evaluate(() => { window.__shared = null; });
       await page.locator('[data-hpd-smoke="jc-crew-send"]').click();
       await page.waitForFunction(() => window.__shared, null, { timeout: 5000 });
-      const one = await page.evaluate(() => ({ n: (window.__shared.files || []).length, text: window.__shared.text || "" }));
-      assert.equal(one.n, 0, "no PDF next to the link");
+      const one = await page.evaluate(() => ({ names: (window.__shared.files || []).map((f) => f.name), text: window.__shared.text || "" }));
+      assert.ok(one.names.length >= 1, "HPD's pages go with the link");
+      assert.ok(one.names.every((n) => /^EQ15239-HPD-page-\d\.jpg$/.test(n)), one.names.join(","));
       assert.match(one.text, /^HPD job EQ15239\n👷 Open your job \(navigate, the work, clock in, photos\): https?:\/\/\S+\/worker\/#o=EQ15239&k=/);
+      assert.equal((one.text.match(/https?:\/\//g) || []).length, 1, "one link only");
       assert.doesNotMatch(one.text, /🧭 Navigate: /);
       assert.match(one.text, /They go straight to the boss's job card, labeled\. No WhatsApp needed\./);
+      assert.match(await page.locator('[data-hpd-smoke="jc-crew-msg"]').innerText(), /in one message: .*HPD's \d description page/);
+      console.log(`One share: the link + ${one.names.join(", ")}`);
     }
   }
   // Untick the tenant: left out.
@@ -214,6 +211,7 @@ try {
   await page.waitForFunction((n) => document.querySelectorAll('[data-hpd-smoke="fc-media-item"]').length === n - 1, beforeN, { timeout: 10000 });
   await page.locator('[data-hpd-smoke="fc-media-viewer-close"]').click();
   // 🗂 30 Nov: one link with all the worker's jobs (each with its own pass).
+  await page.locator('[data-hpd-smoke="jc-worker-basket-fold"] summary').click();
   await page.locator('[data-hpd-smoke="jc-basket-add"]').click();
   assert.match(await page.locator('[data-hpd-smoke="jc-basket-list"]').innerText(), new RegExp(`In the list: ${JOB}`));
   await page.evaluate(() => { window.__shared = null; });
@@ -223,7 +221,7 @@ try {
   assert.match(listText, new RegExp(`Your HPD jobs \\(1\\): ${JOB}`));
   assert.ok(listText.includes(`/worker/#w=${JOB}.${PASS}`), listText);
   await page.locator('[data-hpd-smoke="jc-basket-clear"]').click();
-  await page.locator('[data-hpd-smoke="jc-basket-add"]').waitFor();
+  await page.locator('[data-hpd-smoke="jc-basket-add"]').waitFor({ state: "attached" });
   // 🧾 30 Nov idea 5 (the Kitchen photo went back for a retake above, so 1 file is left): the worker taps Job done: one report on the card (rooms, photos, hours, Drive folder).
   chatLog.push({ at: new Date().toISOString(), from: "worker", text: `HPD job ${JOB} is done. Before: 1, after: 1 (on the job card).`, done: true });
   await page.locator('[data-hpd-smoke="jc-chat-input"]').fill("Thanks");

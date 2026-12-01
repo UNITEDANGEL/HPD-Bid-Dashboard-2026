@@ -137,6 +137,7 @@ function paperLine(p: Paper, nowMs: number): string {
   return d < 0 ? `ran out ${-d} day${d === -1 ? "" : "s"} ago` : d === 0 ? "runs out today" : `${d} day${d === 1 ? "" : "s"} left`;
 }
 import { crewText, workWhere, workFull } from "../../lib/crew-share";
+import { finLine, finOutcome } from "../../lib/fin-line";
 import { workerPacket } from "../../lib/worker-packet";
 import { workerLink, workerListLink } from "../../lib/worker-link";
 import { outsideWord } from "../../lib/rain-route";
@@ -3616,11 +3617,26 @@ export default function FieldCommandClient() {
   // ⏱ 24 / 72-hour notices still to send (owner, 20 Nov: "24 hr and 72 hr on top; when I click I want a map view; on the
   // map the time remaining, especially 24 hr, even if they are past due"): each job's most urgent open notice.
   const clockRow = new Map<string, BoardRow>();
+  // 📤 Sent or ✅ done wins over every notice (owner, 1 Dec: "if it's already sent to HPD it should not be on the map";
+  // "once it's sent it should not be asked anymore"): a job whose package went out from the app, whose paperwork is on
+  // record, or that is closed, leaves the 24 / 72-hour, Priority, ERP and AEP maps (kept under 📦 Sent / archived).
+  const finCache = new Map<string, string>();
+  const finOf = (omo: string) => {
+    if (finCache.has(omo)) return finCache.get(omo) || "";
+    const job = findAnyJob(omo) as JobRecord | undefined;
+    let mark = "";
+    if (job) {
+      const fu = followUpOf(job, followRef.current?.hpd?.[omo], followRef.current?.sent?.[omo], nyToday());
+      mark = fu.state === "done" || fu.state === "hpd-closed" || jobQueue(job) === "completed" ? "done" : fu.state === "sent" || value(job, ["PaperworkSentAt", "PackageEmailedAt"]) ? "sent" : "";
+    }
+    finCache.set(omo, mark);
+    return mark;
+  };
   for (const r of boardRows) {
     if (r.kind !== "ppn" || !r.next || r.steps.sent.done || !r.dueAt) continue;
     // Closed / sent by any other signal (20 Nov, owner: "I closed our two notices, the map still counts the time"): the owner's
     // close, HPD closing the job, paperwork on record after the notice, or a newer-or-same notice of the job already sent.
-    if ((handledMap[r.omo] && handledMap[r.omo] > r.noticeAt) || closedJobs.has(r.omo) || (r.sentAt && r.sentAt >= r.noticeAt.slice(0, 10)) || boardRows.some((x) => x.omo === r.omo && x.kind === "ppn" && (!x.next || x.steps.sent.done) && Date.parse(x.noticeAt) >= Date.parse(r.noticeAt))) continue;
+    if ((handledMap[r.omo] && handledMap[r.omo] > r.noticeAt) || closedJobs.has(r.omo) || (r.sentAt && r.sentAt >= r.noticeAt.slice(0, 10)) || boardSide(r) === "waiting" || finOf(r.omo) || boardRows.some((x) => x.omo === r.omo && x.kind === "ppn" && (!x.next || x.steps.sent.done) && Date.parse(x.noticeAt) >= Date.parse(r.noticeAt))) continue;
     const had = clockRow.get(r.omo);
     if (!had || Date.parse(r.dueAt) < Date.parse(had.dueAt)) clockRow.set(r.omo, r);
   }
@@ -3633,17 +3649,17 @@ export default function FieldCommandClient() {
     h24: new Set([...clockRow.values()].filter((r) => r.hours === 24).sort((a, b) => Date.parse(a.dueAt) - Date.parse(b.dueAt)).map((r) => r.omo)),
     h72: new Set([...clockRow.values()].filter((r) => r.hours === 72).sort((a, b) => Date.parse(a.dueAt) - Date.parse(b.dueAt)).map((r) => r.omo)),
     // 🔥 + every email from Lewis / Gafur still waiting on you, whatever it asks (10 Nov: status update requests too).
-    priority: new Set([...vendorTodo.map((p) => p.omo), ...followReport.hpdAsked.map((r) => r.omo), ...vtAsks(threads, handledMap, (followRef.current?.sent || {}) as Record<string, { sentAt?: string }>).map((a) => a.omo).filter((o) => findAnyJob(o))].filter((o) => !boardAnswered.has(o))),
+    priority: new Set([...vendorTodo.map((p) => p.omo), ...followReport.hpdAsked.map((r) => r.omo), ...vtAsks(threads, handledMap, (followRef.current?.sent || {}) as Record<string, { sentAt?: string }>).map((a) => a.omo).filter((o) => findAnyJob(o))].filter((o) => !boardAnswered.has(o) && !finOf(o))),
     rejected: new Set(openRejections.map((r) => r.omo)),
     corrections: new Set(threadsOf(CORRECTION_KINDS).filter((t) => t.waiting).flatMap((t) => t.omos)),
     print: new Set(toPrint.filter((c) => !c.mailedAt).map((c) => c.omo)),
     all: new Set<string>(),
     // Gafur (AEP, Alternative Enforcement Program) and Lewis (ERP, Emergency Repair Program): the jobs on their
     // notices still to send (nothing sent yet, or HPD found a problem). Sent / done ones are in the archive.
-    aep: new Set(noticeCheckList.items.filter((x) => (x.tone === "tosend" || x.tone === "fix" || x.tone === "check") && boardRows.find((r) => r.key === x.rowKey)?.kind === "docs").map((x) => x.omo)),
-    erp: new Set(noticeCheckList.items.filter((x) => (x.tone === "tosend" || x.tone === "fix" || x.tone === "check") && boardRows.find((r) => r.key === x.rowKey)?.kind === "ppn").map((x) => x.omo)),
+    aep: new Set(noticeCheckList.items.filter((x) => (x.tone === "tosend" || x.tone === "fix" || x.tone === "check") && boardRows.find((r) => r.key === x.rowKey)?.kind === "docs" && !finOf(x.omo)).map((x) => x.omo)),
+    erp: new Set(noticeCheckList.items.filter((x) => (x.tone === "tosend" || x.tone === "fix" || x.tone === "check") && boardRows.find((r) => r.key === x.rowKey)?.kind === "ppn" && !finOf(x.omo)).map((x) => x.omo)),
     // 📦 Sent or done: off the notice maps, kept here.
-    archive: new Set(noticeCheckList.items.filter((x) => x.tone === "sent" || x.tone === "done").map((x) => x.omo)),
+    archive: new Set(noticeCheckList.items.filter((x) => x.tone === "sent" || x.tone === "done" || finOf(x.omo)).map((x) => x.omo)),
   };
   noticeSets.all = new Set([...noticeSets.priority, ...noticeSets.erp, ...noticeSets.aep, ...noticeSets.rejected, ...noticeSets.corrections, ...noticeSets.print].filter((o) => !noticeSets.archive.has(o) || noticeSets.rejected.has(o) || noticeSets.corrections.has(o) || noticeSets.print.has(o)));
   const noticeSetKey = noticeKind ? [...noticeSets[noticeKind]].sort().join(",") : "";
@@ -4490,20 +4506,21 @@ export default function FieldCommandClient() {
               // 📍 Days left on the map (plan, 21 Nov): an awarded job not sent yet (HPD hasn't closed it) shows the days left to
               // HPD's finish date, red when late; same numbers as the Home "Days left to finish" card.
               const left = awardCountdown({ awards: [job as { OMO?: string; AwardDate?: string; WorkCompletionDate?: string }], sent: followRef.current?.sent, closed: followRef.current?.hpd, today: nyToday() })[0];
-              const daysBadge = left && !(lit && showLabel) && (showLabel || left.days <= 0)
+              const finFu = followUpOf(job as Record<string, unknown>, followRef.current?.hpd?.[jobId(job)], followRef.current?.sent?.[jobId(job)], nyToday());
+              const finMark = finFu.state === "done" || finFu.state === "hpd-closed" || jobQueue(job) === "completed" ? "done" : finFu.state === "sent" || value(job, ["PaperworkSentAt", "PackageEmailedAt"]) ? "sent" : "";
+              const daysBadge = !finMark && left && !(lit && showLabel) && (showLabel || left.days <= 0)
                 ? `<span class="fc-days-badge${left.days < 0 ? " is-late" : left.days <= 3 ? " is-soon" : ""}" data-hpd-smoke="fc-days-badge" data-days="${left.days}">${left.days < 0 ? `${-left.days} day${left.days === -1 ? "" : "s"} late` : left.days === 0 ? "due today" : `${left.days} day${left.days === 1 ? "" : "s"} left`}</span>`
                 : "";
               const fromWorker = workerNew(job as Record<string, unknown>) && Boolean(showLabel || lit);
               const stuckDays = pinStuckDays(job as Record<string, unknown>, left?.days);
               // 🏁 Done, not sent (plan, 28 Nov): work done / After photos saved 2+ days ago and the paperwork still not sent to HPD.
               const doneDays = (showLabel || lit) ? doneNotSent({ awards: [job as Record<string, unknown>], sent: followRef.current?.sent, closed: followRef.current?.hpd, today: nyToday(), now: Date.now() })[0]?.days ?? null : null;
-              const finFu = followUpOf(job as Record<string, unknown>, followRef.current?.hpd?.[jobId(job)], followRef.current?.sent?.[jobId(job)], nyToday());
-              const finMark = finFu.state === "done" || finFu.state === "hpd-closed" || jobQueue(job) === "completed" ? "done" : finFu.state === "sent" || value(job, ["PaperworkSentAt", "PackageEmailedAt"]) ? "sent" : "";
+              // One label per finished pin (owner, 1 Dec: outcome and Sent / Done "conflicting each other"): no chip under it.
               const html = (showLabel || lit
-                ? jobPinHtml(job, meta, priority, visit.count, showLabel)
+                ? jobPinHtml(job, meta, priority, visit.count, showLabel && !finMark)
                 : `<span class="fc-job-dot${finMark ? ` is-${finMark}` : ""}" style="--pin-color:${meta.color}"></span>`)
                 // 📤 / ✅ Sent or done, clearly on the pin (owner, 1 Dec: "if a job has been sent or completed it needs to be clearly marked").
-                + (finMark && (showLabel || lit) ? `<span class="fc-fin-tag is-${finMark}" data-hpd-smoke="fc-fin-tag" data-mark="${finMark}">${finMark === "done" ? "✅ Done" : "📤 Sent to HPD"}</span>` : "")
+                + (finMark && (showLabel || lit) && !(lit && (showLabel || /is-glow-(24h|near)/.test(lit.cls))) ? `<span class="fc-fin-tag is-${finMark}" data-hpd-smoke="fc-fin-tag" data-mark="${finMark}">${finLine(job, finMark, finFu.sentAt, finFu.state === "hpd-closed")}</span>` : "")
                 // The notice tag only where there's room (10 Nov: "overlapping pins information"): close pins stay lit
                 // without piling their words on each other; zoom in and each gets its tag.
                 + (lit && (showLabel || /is-glow-(24h|near)/.test(lit.cls)) ? `<span class="fc-glow-tag">${lit.tag}</span>` : "")
@@ -9155,7 +9172,7 @@ ${link}`;
                 const sentAt = fu.sentAt || String(value(selectedJob, ["PaperworkSentAt", "PackageEmailedAt"]) || "");
                 if (!done && !sentAt) return null;
                 const md = (iso: string) => { const t = Date.parse(iso); return Number.isFinite(t) ? new Date(t).toLocaleDateString("en-US", { timeZone: "America/New_York", month: "numeric", day: "numeric" }) : ""; };
-                return <p className={`jc-fin-banner is-${done ? "done" : "sent"}`} data-hpd-smoke="jc-fin-banner" data-mark={done ? "done" : "sent"}>{done ? `✅ DONE · ${fu.status}` : "📤 SENT TO HPD"}{sentAt && md(sentAt) ? ` · paperwork sent ${md(sentAt)}` : ""}{done ? "" : " · waiting for HPD to close it"}</p>;
+                return <p className={`jc-fin-banner is-${done ? "done" : "sent"}`} data-hpd-smoke="jc-fin-banner" data-mark={done ? "done" : "sent"}>{done ? `✅ DONE · ${fu.status}` : `📤 ${finOutcome(selectedJob) ? `${finOutcome(selectedJob).toUpperCase()} · ` : ""}SENT TO HPD`}{sentAt && md(sentAt) ? ` · paperwork sent ${md(sentAt)}` : ""}{done ? "" : " · waiting for HPD to close it"}</p>;
               })()}
               {(() => { const need = photosStillNeeded(counts, value(selectedJob, ["FieldOutcome", "fieldOutcome"])); return <p className={`jc-photo-count ${need.left ? "is-left" : "is-ok"}`} data-hpd-smoke="jc-photo-count">{need.line}</p>; })()}
               {(() => {
@@ -9953,8 +9970,13 @@ ${link}`;
                         if (!got) { setCrewMsg("Sign in to Google in the app first (☰ → Google): the worker's photos go to the job card through it."); return; }
                       }
                       const { text } = crewMessage(selectedJob);
-                      const nav = navigator as Navigator & { share?: (d: { title: string; text?: string }) => Promise<void> };
-                      if (nav.share) { try { await nav.share({ title: `HPD job ${id}`, text }); setCrewMsg("Sent to your worker: one link with everything (navigate, the work, HPD's description, clock in, photos). It goes in the worker's job list by itself."); } catch (e) { setCrewMsg((e as Error)?.name === "NotAllowedError" ? "✓ Link ready: tap 👷 Send to a worker once more." : ""); } }
+                      const nav = navigator as Navigator & { share?: (d: { title: string; text?: string; files?: File[] }) => Promise<void>; canShare?: (d: { files?: File[]; text?: string }) => boolean };
+                      // 1 Dec (owner: "he should get all the links at the same time ... the work description and everything"; "one
+                      // link ... there's multiple links, I don't like that"): HPD's description pages (drawn when the card opened) go in
+                      // the SAME share as the one link, so the worker gets everything in one message.
+                      const pages = hpdPages && hpdPages.id === id && "files" in hpdPages ? hpdPages.files : null;
+                      const withPages = Boolean(pages && pages.length && nav.canShare && nav.canShare({ files: pages, text }));
+                      if (nav.share) { try { await nav.share(withPages ? { title: `HPD job ${id}`, text, files: pages! } : { title: `HPD job ${id}`, text }); setCrewMsg(`Sent to your worker in one message: the job link (navigate, the work, clock in, photos)${withPages ? ` and HPD's ${pages!.length} description page${pages!.length === 1 ? "" : "s"}` : ", the work and HPD's description"}. It goes in the worker's job list by itself.`); } catch (e) { setCrewMsg((e as Error)?.name === "NotAllowedError" ? "✓ Link ready: tap 👷 Send to a worker once more." : ""); } }
                       else { try { await navigator.clipboard.writeText(text); setCrewMsg("Copied: paste it in a text to your worker."); } catch { setCrewMsg(text); } }
                     }}>👷 Send to a worker (one link)</button>
                     {/* 💬 26 Nov: the chat with the worker replaces the WhatsApp button (owner: "instead of WhatsApp ... a chat"). */}
@@ -9988,7 +10010,7 @@ ${link}`;
                       </span>
                       <input ref={workerInputRef} type="file" accept="image/*,video/*" multiple hidden data-hpd-smoke="jc-crew-in-file" onChange={(e) => { const f = e.target.files; void handleWorkerFiles(f).finally(() => { e.target.value = ""; }); }} />
                     </div>
-                    {itbFileName(selectedJob) ? (() => {
+                    {itbFileName(selectedJob) && !(hpdPages && hpdPages.id === id && "files" in hpdPages) ? (() => {
                       const hp = hpdPages && hpdPages.id === id ? hpdPages : null;
                       const files = hp && "files" in hp ? hp.files : null;
                       return (
@@ -10001,6 +10023,9 @@ ${link}`;
                         }}>{hp && "busy" in hp ? "⏳ Getting HPD's pages…" : files ? `📤 Send HPD's ${files.length} page${files.length === 1 ? "" : "s"} to your worker` : "📄 HPD's pages for your worker (to show the tenant)"}</button>
                       );
                     })() : null}
+                    {/* Several jobs in one link: folded away so the card shows ONE send (owner, 1 Dec: "one link ... I don't like multiple"). */}
+                    <details className="jc-worker-basket-fold" data-hpd-smoke="jc-worker-basket-fold" open={basket.length > 0}>
+                    <summary>🗂 Several jobs in one link</summary>
                     <div className="jc-worker-basket" data-hpd-smoke="jc-worker-basket">
                       {basket.some((b) => b.id === id)
                         ? <button type="button" className="jc-email" data-hpd-smoke="jc-basket-remove" onClick={() => keepBasket(basket.filter((b) => b.id !== id))}>✓ In your worker&apos;s job list · take it out</button>
@@ -10011,6 +10036,7 @@ ${link}`;
                         <small data-hpd-smoke="jc-basket-list">In the list: {basket.map((b) => b.id).join(", ")} (tenant phones stay off this link)</small>
                       </> : null}
                     </div>
+                    </details>
                     <label className="jc-crew-tenant"><input type="checkbox" checked={crewTenant} onChange={(e) => setCrewTenant(e.target.checked)} data-hpd-smoke="jc-crew-tenant" /> add the tenant&apos;s name and phone</label>
                     {crewMsg ? <small role="status" data-hpd-smoke="jc-crew-msg">{crewMsg}</small> : null}
                   </div>

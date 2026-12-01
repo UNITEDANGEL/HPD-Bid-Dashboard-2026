@@ -12,6 +12,14 @@ the owner's tap. Dragon / ForexAgent is a separate program: never mixed in here.
 **Owner rule (12 Nov):** do not build ideas on your own. Build only plan items, or an idea after the owner taps Build. Auto-upgrade stays within the plan.
 ---
 
+## 🗺 1 Dec: sent / answered off the map, one clear label, jobs close, one share for the worker (app requests 20261201154937, 171200, 173359, 174442, 180125, 185134, 185953)
+1. ✓ Sent or done wins over every notice: 24 / 72-hour clock, Priority, ERP, AEP skip a job whose package was emailed (PackageEmailedAt), paperwork on record, closed, or whose notice was answered and is waiting on HPD; kept under 📦 Sent / archived. FieldCommandClient finOf.
+2. ✓ One label per finished pin: lib/fin-line.ts ("📤 Refused access · sent to HPD 12/1"); no outcome chip or days badge under it; job card banner says the outcome too. Test: test-on-site.mjs.
+3. ✓ 🔨 Working ends on the 2nd no-access try, package emailed, worker done, or an outcome saved up to 20 min before the arrival mark / with no time (EQ31299, ER09991). lib/on-site.ts; test-on-site.mjs.
+4. ✓ 👷 Send to a worker: the one link + HPD's description pages in ONE share; the separate pages button only while the pages can't be drawn; several-jobs link folded. Test: test-browser-crew-share.mjs.
+5. ☐ Pop-ups only for bids not sent and 24 / 72-hour notices; everything else quietly in 🔔 (requests 20261201153938, 155010, 155520).
+6. ☐ 🚫 No bid on HPD's description page while reading, then the next bid (request 20261201153923).
+
 ## 🛠 1 Dec: the 5 ideas built ("build all 5") + 3 requests from the phone
 - DONE 🚗 On my way (worker page): 10 / 20 / 30 / 45 min buttons; the tenant gets one fixed text from the business number (once per job in 2 hours), or the worker's Messages opens with it when the text service can't; a chat line and a phone alert "🚗 Worker on the way" for the boss. Spanish too.
 - DONE 🌙 Night-before text: 7-8 PM New York, tomorrow's appointments (requested / confirmed) get "reply YES if someone will be home, or NO"; once per job (NightTextFor); Autopilot tenant-text switch respected. The app reads YES / NO / SÍ: "✅ home" / "⛔ not home" tag on the pin and a line on the job card.

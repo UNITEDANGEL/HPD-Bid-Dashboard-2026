@@ -12,9 +12,19 @@ export function onSite(job: Job, now = Date.now()): { since: number; minutes: nu
   const since = t(job.FieldArrivedAt || job.fieldArrivedAt);
   if (!since || nyDay(since) !== nyDay(now) || now - since > 14 * 3600000 || since > now + 60000) return null;
   // An outcome saved after the arrival (work completed, no access, ...) ends the visit.
-  const ended = Math.max(t(job.OutcomeLockedAt || job.outcomeLockedAt), t(job.OnSiteEndedAt), t(job.ArchivedAt));
-  if (ended >= since && /./.test(String(job.FieldOutcome || job.fieldOutcome || job.OnSiteEndedAt || job.ArchivedAt || ""))
-    && !/^(VISIT_STARTED|WORK_STARTED)$/.test(String(job.FieldOutcome || job.fieldOutcome || ""))) return null;
+  const outcome = String(job.FieldOutcome || job.fieldOutcome || "");
+  const started = /^(VISIT_STARTED|WORK_STARTED)$/.test(outcome);
+  // 1 Dec (owner: "jobs they opened today are still working, they should be closed out"): the 2nd no-access try, the
+  // package emailed, the worker's "done" also end it, and so does one saved up to 20 minutes before the phone marked the
+  // arrival (EQ31299: the 2nd try saved at the door at 12:25, the arrival came in at 12:27, and it kept saying Working).
+  const ends = [
+    outcome && !started ? t(job.OutcomeLockedAt || job.outcomeLockedAt) : 0,
+    t(job.OnSiteEndedAt), t(job.ArchivedAt), t(job.NoAccessSecondAttemptAt || job.noAccessSecondAttemptAt), t(job.PackageEmailedAt || job.packageEmailedAt),
+    /^(done|out)$/i.test(String(job.WorkerClockKind || "")) ? t(job.WorkerClockAt) : 0,
+  ];
+  if (Math.max(...ends) >= since - 20 * 60000) return null;
+  // An outcome with no time on it (ER09991, 1 Dec: "Appointment requested") ends it too.
+  if (outcome && !started && !t(job.OutcomeLockedAt || job.outcomeLockedAt)) return null;
   return { since, minutes: Math.max(0, Math.round((now - since) / 60000)) };
 }
 
