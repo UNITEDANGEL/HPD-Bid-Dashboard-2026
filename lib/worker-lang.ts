@@ -96,6 +96,18 @@ const ES: Record<string, string> = {
   "Sent.": "Mandado.",
   "Copied: paste it in a text to your boss.": "Copiado: pégalo en un mensaje a tu jefe.",
   "Marked done on this phone.": "Marcado como terminado en este teléfono.",
+  "🚗 On my way? Tell the tenant:": "🚗 ¿Vas en camino? Avísale al inquilino:",
+  "min": "min",
+  "✓ The tenant got a text: you're on the way.": "✓ El inquilino recibió un mensaje: vas en camino.",
+  "Already told in the last 2 hours.": "Ya se le avisó en las últimas 2 horas.",
+  "Messages opened with the text: tap Send.": "Se abrieron los Mensajes con el texto: toca Enviar.",
+  "✓ Your boss knows you're on the way.": "✓ Tu jefe sabe que vas en camino.",
+  "🗺 Put my day in order": "🗺 Ordenar mi día",
+  "Finding where you are…": "Buscando dónde estás…",
+  "Nearest first from where you are.": "Primero el más cerca de donde estás.",
+  "Your place wasn't shared: soonest due first.": "No se compartió tu ubicación: primero el que vence antes.",
+  "🧭 Drive the whole route": "🧭 Manejar toda la ruta",
+  "stops": "paradas",
 };
 
 export function makeT(lang: Lang) {

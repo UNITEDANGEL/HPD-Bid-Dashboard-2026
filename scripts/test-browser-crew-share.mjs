@@ -237,6 +237,15 @@ try {
   await page.locator('[data-hpd-smoke="jc-report-share"]').click();
   await page.waitForFunction(() => window.__shared, null, { timeout: 10000 });
   assert.match(await page.evaluate(() => window.__shared.text), new RegExp(`^🧾 ${JOB} finished\\nRooms: 0 of 1`));
+  // 💵 1 Dec idea 3: profit on the card: award − receipts − worker hours × the pay you set once (clock out not in yet: 0 h).
+  await page.locator('[data-hpd-smoke="jc-profit"]').waitFor({ timeout: 10000 });
+  assert.match(await page.locator('[data-hpd-smoke="jc-profit"] b').innerText(), /^💵 Profit so far: \$690$/);
+  await page.locator('[data-hpd-smoke="jc-profit-rate"]').fill("25");
+  await page.locator('[data-hpd-smoke="jc-profit-rate-save"]').click();
+  await page.locator('[data-hpd-smoke="jc-profit-rate-edit"]').waitFor({ timeout: 5000 });
+  assert.equal(await page.locator('[data-hpd-smoke="jc-profit-rate-edit"]').innerText(), "✏️ $25/h");
+  assert.match(await page.locator('[data-hpd-smoke="jc-profit-detail"]').innerText(), /^\$690 award − \$0 materials − \$0 worker \(0 h 00 m × \$25\/h\)$/);
+  assert.equal(await page.evaluate(() => localStorage.getItem("hpd-worker-rate")), "25");
   // ⏱ 30 Nov idea 3: this week's hours from every job's clock in / out.
   await page.locator('[data-hpd-smoke="jc-hours-open"]').click();
   await page.locator('[data-hpd-smoke="jc-hours-table"]').waitFor({ timeout: 10000 });

@@ -33,7 +33,7 @@ try {
   await page.waitForFunction(() => document.querySelectorAll(".leaflet-marker-icon, .fc-pin").length > 3, null, { timeout: 120000 });
   await page.waitForFunction(() => document.querySelectorAll('[data-hpd-smoke="fc-done-not-sent"]').length > 0, null, { timeout: 30000 });
   const tags = await page.locator('[data-hpd-smoke="fc-done-not-sent"], [data-hpd-smoke="fc-stuck"], [data-hpd-smoke="fc-needs-after"]').evaluateAll((els) => els.map((e) => ({ smoke: e.getAttribute("data-hpd-smoke"), text: e.textContent, title: e.closest(".leaflet-marker-icon")?.getAttribute("title") || "" })));
-  assert.ok(tags.some((t) => t.title.startsWith(done) && t.smoke === "fc-done-not-sent" && t.text === "🏁 done, not sent 3d · send ›"), `done job has the tag: ${JSON.stringify(tags)}`);
+  assert.ok(tags.some((t) => t.title.startsWith(done) && t.smoke === "fc-done-not-sent" && t.text === "🏁 done 3 days ago, not sent · send ›"), `done job has the tag: ${JSON.stringify(tags)}`);
   assert.equal(tags.filter((t) => t.title.startsWith(done)).length, 1, `only one tag on the done job: ${JSON.stringify(tags)}`);
   assert.ok(!tags.some((t) => t.title.startsWith(sent)), `sent job has none: ${JSON.stringify(tags)}`);
   await page.waitForFunction(() => [...document.querySelectorAll('[data-hpd-smoke="fc-done-not-sent"]')].some((e) => getComputedStyle(e).backgroundColor === "rgb(29, 78, 216)"), null, { timeout: 15000 });

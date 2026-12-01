@@ -25,11 +25,11 @@ try {
   await page.goto(`${baseUrl}/map/?view=all&map=1`, { waitUntil: "load", timeout: 180000 });
   await page.waitForFunction(() => document.querySelectorAll(".leaflet-marker-icon, .fc-pin").length > 3, null, { timeout: 120000 });
   // The late one always shows its badge, even as a dot; wait for the follow data to arrive and the pins to redraw.
-  await page.waitForFunction(() => [...document.querySelectorAll('[data-hpd-smoke="fc-days-badge"]')].some((b) => /3d late/.test(b.textContent || "")), null, { timeout: 30000 });
+  await page.waitForFunction(() => [...document.querySelectorAll('[data-hpd-smoke="fc-days-badge"]')].some((b) => /3 days late/.test(b.textContent || "")), null, { timeout: 30000 });
   const badges = await page.locator('[data-hpd-smoke="fc-days-badge"]').evaluateAll((els) => els.map((e) => ({ text: e.textContent, cls: e.className, days: e.getAttribute("data-days"), title: e.closest(".leaflet-marker-icon")?.getAttribute("title") || "" })));
   const lateBadge = badges.find((b) => b.title.startsWith(late));
   assert.ok(lateBadge, `late job has a badge: ${JSON.stringify(badges)}`);
-  assert.equal(lateBadge.text, "3d late");
+  assert.equal(lateBadge.text, "3 days late");
   assert.equal(lateBadge.days, "-3");
   assert.match(lateBadge.cls, /is-late/, "late badge is red");
   assert.ok(!badges.some((b) => b.title.startsWith(sent)), `job already sent has no badge: ${JSON.stringify(badges)}`);

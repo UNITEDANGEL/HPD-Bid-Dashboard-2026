@@ -11,6 +11,8 @@ import { judgePhoto } from "../../lib/worker-photo-quality";
 import { finishByText, nyDay } from "../../lib/award-countdown";
 import { labelWorkerPhoto } from "../../lib/field-photo-store";
 import { keepLang, makeT, startLang, type Lang } from "../../lib/worker-lang";
+import { dayOrder, metersBetween as apart, milesText, routeUrl, type Stop } from "../../lib/worker-route";
+import { smsHref } from "../../lib/tenant-text";
 
 const tel = (p: string) => `tel:${String(p).replace(/[^\d+]/g, "")}`;
 const key = (id: string) => `hpd-worker-${id}`;
@@ -66,7 +68,12 @@ export default function WorkerPage() {
   const [spotAt, setSpotAt] = useState<{ lat: number; lng: number } | null>(null);
   const [clockBusy, setClockBusy] = useState(false);
   const [list, setList] = useState<WorkerListJob[] | null>(null);
-  const [listRows, setListRows] = useState<Record<string, { address: string; by: string; where: string }>>({});
+  const [listRows, setListRows] = useState<Record<string, { address: string; by: string; where: string; lat?: number; lng?: number }>>({});
+  // 🗺 1 Dec idea 5: the day in order (nearest first from where the phone is) and one route button.
+  const [order, setOrder] = useState<{ ids: string[]; from: { lat: number; lng: number } | null } | null>(null);
+  const [orderBusy, setOrderBusy] = useState(false);
+  // 🚗 1 Dec idea 1: On my way.
+  const [wayBusy, setWayBusy] = useState(false);
   const [listHash, setListHash] = useState("");
 
   useEffect(() => {
@@ -90,13 +97,14 @@ export default function WorkerPage() {
       setReady(true);
       void fetch("/data/COA_Fetcher_2026.json").then((r) => r.json()).then((d) => {
         const rows: Record<string, unknown>[] = Array.isArray(d) ? d : d?.jobs || [];
-        const out: Record<string, { address: string; by: string; where: string }> = {};
+        const out: Record<string, { address: string; by: string; where: string; lat?: number; lng?: number }> = {};
         for (const x of all) {
           const row = rows.find((y) => String(y.OMO || "") === x.id);
           if (!row) { out[x.id] = { address: "", by: "", where: "" }; continue; }
           const s = (k: string) => String(row[k] || "").trim();
           const text = ["ItbPage3Description", "JobDescription", "Job_Description"].map(s).sort((a, b) => b.length - a.length)[0];
-          out[x.id] = { address: s("BuildingAddress").replace(/,\s*\d{5}$/, ""), by: s("WorkCompletionDate"), where: workWhere(text, x.apt) || "" };
+          const lat = Number(row.Latitude ?? row.latitude), lng = Number(row.Longitude ?? row.longitude);
+          out[x.id] = { address: s("BuildingAddress").replace(/,\s*\d{5}$/, ""), by: s("WorkCompletionDate"), where: workWhere(text, x.apt) || "", ...(Number.isFinite(lat) && Number.isFinite(lng) && (lat || lng) ? { lat, lng } : {}) };
         }
         setListRows(out);
       }).catch(() => { /* the job numbers still show */ });
@@ -199,6 +207,26 @@ export default function WorkerPage() {
     setClockBusy(false);
     setMsg(ok ? `${t(kind === "in" ? "🟢 Clocked in: your boss sees it" : "🔴 Clocked out: your boss sees it")} ${t(pos ? "with your place." : "(your place wasn't shared).")}` : t("Not sent: no signal? Tap again."));
   }
+  // 🚗 On my way (1 Dec idea 1): the tenant gets one text from the business number (or the phone's Messages opens with
+  // it), and the boss sees it in the chat.
+  async function onMyWay(minutes: number) {
+    if (!job?.pass || wayBusy) return;
+    setWayBusy(true);
+    const phone = job.tenant?.phone || "";
+    const fallback = `Hello, this is the repair worker for the NYC HPD repair${job.address ? ` at ${job.address.replace(/,\s*\d{5}$/, "")}` : ""} (HPD work order ${job.id}). I'm on my way, about ${minutes} minutes. Please make sure someone is home to let me in. Thank you!`;
+    let d: { messages?: typeof chat; texted?: boolean; why?: string; text?: string; error?: string } = {};
+    try {
+      const r = await fetch("/api/drive/worker-chat", { method: "POST", headers: { "X-HPD-Job": job.id, "X-HPD-Pass": job.pass, "Content-Type": "application/json" }, body: JSON.stringify({ onway: true, minutes, phone, address: addr }) });
+      d = await r.json().catch(() => ({}));
+      if (!r.ok) d = { error: d.error || "No signal? Try again." };
+    } catch { d = { error: "No signal? Try again." }; }
+    setWayBusy(false);
+    if (Array.isArray(d.messages)) setChat(d.messages);
+    if (d.texted) { setMsg(`${t("✓ The tenant got a text: you're on the way.")} (${minutes} min)`); return; }
+    if (d.why === "already") { setMsg(t("Already told in the last 2 hours.")); return; }
+    if (phone) { window.location.href = smsHref(phone, d.text || fallback); setMsg(t("Messages opened with the text: tap Send.")); return; }
+    setMsg(d.error ? t("Not sent: no signal? Tap again.") : t("✓ Your boss knows you're on the way."));
+  }
   const lastClock = [...chat].reverse().find((m) => m.clock)?.clock?.kind || "";
   const retakes = chat.filter((m) => m.from === "boss" && m.retake && !retook.includes(m.at));
   const openRetakes = useRef(retakes);
@@ -250,7 +278,26 @@ export default function WorkerPage() {
       <header className="ios-navbar">{langBtn}<span className="ios-navbar-eyebrow">{t("Your jobs")}</span><h1 className="ios-large-title">{list.length} {t(list.length === 1 ? "job" : "jobs")}</h1></header>
       <div className="ios-content" style={{ fontSize: 20, lineHeight: 1.45 }}>
         <p style={{ fontSize: 17, opacity: 0.8, marginTop: 0 }}>{t("Tap a job to see the work and send its before and after photos.")}</p>
-        {list.map((x) => {
+        {(() => {
+          // 🗺 1 Dec idea 5: nearest first from where the phone is (straight-line), then one route button for the open jobs.
+          const finishedOf = (id: string) => { try { return Boolean(JSON.parse(localStorage.getItem(key(id)) || "{}").finished); } catch { return false; } };
+          const stops: Stop[] = list.map((x) => ({ id: x.id, lat: listRows[x.id]?.lat, lng: listRows[x.id]?.lng, by: listRows[x.id]?.by, address: listRows[x.id]?.address, finished: finishedOf(x.id) }));
+          const url = order ? routeUrl(order.ids.map((id) => stops.find((s) => s.id === id)!).filter(Boolean)) : "";
+          const openN = stops.filter((s) => !s.finished).length;
+          return (
+            <div data-hpd-smoke="worker-day" style={{ display: "grid", gap: 8, margin: "4px 0 10px" }}>
+              <button type="button" disabled={orderBusy || list.length < 2} data-hpd-smoke="worker-day-order" onClick={() => {
+                setOrderBusy(true);
+                const done = (from: { lat: number; lng: number } | null) => { setOrder({ ids: dayOrder(from, stops).map((s) => s.id), from }); setOrderBusy(false); };
+                if (!navigator.geolocation) { done(null); return; }
+                navigator.geolocation.getCurrentPosition((p) => done({ lat: p.coords.latitude, lng: p.coords.longitude }), () => done(null), { enableHighAccuracy: false, timeout: 12000, maximumAge: 120000 });
+              }} style={{ minHeight: 54, borderRadius: 14, border: 0, background: "linear-gradient(135deg,#0a84ff,#5e5ce6)", color: "#fff", fontSize: 19, fontWeight: 900, opacity: list.length < 2 ? 0.5 : 1 }}>{orderBusy ? t("Finding where you are…") : t("🗺 Put my day in order")}</button>
+              {order ? <small data-hpd-smoke="worker-day-how" style={{ fontSize: 15, opacity: 0.85 }}>{order.from ? t("Nearest first from where you are.") : t("Your place wasn't shared: soonest due first.")}</small> : null}
+              {order && url ? <a href={url} target="_blank" rel="noopener noreferrer" data-hpd-smoke="worker-day-route" style={{ display: "block", padding: 14, borderRadius: 14, textAlign: "center", background: "#30a14e", color: "#fff", fontSize: 19, fontWeight: 900, textDecoration: "none" }}>{t("🧭 Drive the whole route")} ({Math.min(openN, 10)} {t("stops")})</a> : null}
+            </div>
+          );
+        })()}
+        {(order ? order.ids.map((id) => list.find((x) => x.id === id)!).filter(Boolean) : list).map((x, i, shown) => {
           const r = listRows[x.id];
           let st: { finished?: boolean; sent?: { before?: number; after?: number } } = {};
           try { st = JSON.parse(localStorage.getItem(key(x.id)) || "{}"); } catch { /* private mode */ }
@@ -259,6 +306,7 @@ export default function WorkerPage() {
             <a key={x.id} href={`/worker/${savedLink(x.id) || workerJobHash(x)}`} onClick={go} data-hpd-smoke="worker-list-job" data-job={x.id} style={{ display: "block", margin: "10px 0", padding: 14, borderRadius: 16, border: `3px solid ${st.finished ? "#30a14e" : "#0a84ff"}`, color: "inherit", textDecoration: "none" }}>
               <b style={{ fontSize: 22 }}>{st.finished ? "✅ " : ""}{x.id}</b>
               <span style={{ display: "block" }}>📍 {r ? r.address || t("Tap to open the job") : "…"}{x.apt ? `, apt ${x.apt}` : ""}</span>
+              {order && r?.lat !== undefined && r?.lng !== undefined ? (() => { const prev = i ? listRows[shown[i - 1].id] : null; const from = i ? (prev?.lat !== undefined && prev?.lng !== undefined ? { lat: prev.lat, lng: prev.lng } : null) : order.from; return from ? <small data-hpd-smoke="worker-day-dist" style={{ display: "block", fontSize: 16, fontWeight: 800, color: "#30d158" }}>{i + 1}. 🚗 {milesText(apart(from, { lat: r.lat!, lng: r.lng! }))}</small> : null; })() : null}
               {r?.where ? <span style={{ display: "block", fontSize: 17 }}>🚪 {r.where}</span> : null}
               <small style={{ display: "block", fontSize: 16, opacity: 0.8 }}>{r?.by ? `⏰ ${finishByText(r.by, nyDay())} · ` : ""}📸 {b} {t("before")} · {a} {t("after")} {t("sent")}{st.finished ? ` · ${t("done")}` : ""}</small>
             </a>
@@ -292,6 +340,14 @@ export default function WorkerPage() {
         <p data-hpd-smoke="worker-address"><strong>📍 {job.address ? addr : lookup === "missing" ? t("Address not found: call your boss") : t("Loading the job…")}</strong>{job.by ? <><br /><span data-hpd-smoke="worker-finish-by">{t("⏰ HPD expects it done by")} {byLang(/\(\d+ days? (left|late)\)|due today/.test(job.by) ? job.by : finishByText(job.by, nyDay()))}</span></> : null}</p>
         {job.where ? <p data-hpd-smoke="worker-where" style={{ padding: "12px 14px", borderRadius: 12, background: "rgba(10,132,255,.12)", fontWeight: 700 }}>{t("🚪 Where:")} {job.where}</p> : null}
         <a style={big} href={maps} data-hpd-smoke="worker-nav">{t("🧭 Navigate")}</a>
+        {job.pass && lastClock !== "in" ? (
+          <div data-hpd-smoke="worker-onway" style={{ marginTop: 10, padding: 12, borderRadius: 14, border: "2px solid #ff9f0a", background: "rgba(255,159,10,.1)" }}>
+            <b style={{ display: "block", fontSize: 18, marginBottom: 8 }}>{t("🚗 On my way? Tell the tenant:")}</b>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 6 }}>
+              {[10, 20, 30, 45].map((m) => <button key={m} type="button" disabled={wayBusy} data-hpd-smoke="worker-onway-btn" data-min={m} onClick={() => void onMyWay(m)} style={{ minHeight: 52, borderRadius: 12, border: 0, background: "#ff9f0a", color: "#111", fontSize: 18, fontWeight: 900, opacity: wayBusy ? 0.6 : 1 }}>{m} {t("min")}</button>)}
+            </div>
+          </div>
+        ) : null}
         {job.pass ? (
           <div data-hpd-smoke="worker-clock" data-state={lastClock || "none"} style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginTop: 10 }}>
             <button type="button" disabled={clockBusy} data-hpd-smoke="worker-clock-in" onClick={() => void clockIt("in")} style={{ ...big, marginTop: 0, fontSize: 18, padding: 14, background: lastClock === "in" ? "#6e6e73" : "#30a14e" }}>{clockBusy ? "…" : lastClock === "in" ? t("🟢 Clocked in") : t("🟢 I'm here: clock in")}</button>

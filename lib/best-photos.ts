@@ -36,8 +36,10 @@ export function roomOf(location?: string): string {
   return String(location || "").split(" · ")[0].trim().toLowerCase();
 }
 
-type Row = { kind: string; mediaType: string; capturedAt: string; location?: string };
-export function bestPhotos<T extends Row>(rows: T[], good: Set<string>, onlyGood = false): T[] {
+type Row = { kind: string; mediaType: string; capturedAt: string; location?: string; id?: string };
+// 🔢 1 Dec: when you numbered the photos (👁 See), your numbers decide the order on each side.
+export function bestPhotos<T extends Row>(rows: T[], good: Set<string>, onlyGood = false, order: { before?: string[]; after?: string[] } = {}): T[] {
+  const picked0 = (r: Row) => { const o = (r.kind === "after" ? order.after : r.kind === "before" ? order.before : null) || []; const i = o.indexOf(String(r.id ?? "")); return i < 0 ? Infinity : i; };
   const side = (k: string) => (k === "before" ? 0 : k === "after" ? 1 : 2);
   const rooms: string[] = [];
   for (const r of [...rows].sort((a, b) => a.capturedAt.localeCompare(b.capturedAt))) { const k = roomOf(r.location); if (!rooms.includes(k)) rooms.push(k); }
@@ -47,6 +49,7 @@ export function bestPhotos<T extends Row>(rows: T[], good: Set<string>, onlyGood
     .filter((r) => !onlyGood || r.mediaType !== "image" || isGood(r) || !picked.has(`${r.kind}|${roomOf(r.location)}`))
     .map((r, i) => ({ r, i }))
     .sort((a, b) => side(a.r.kind) - side(b.r.kind)
+      || (picked0(a.r) === picked0(b.r) ? 0 : picked0(a.r) - picked0(b.r))
       || rooms.indexOf(roomOf(a.r.location)) - rooms.indexOf(roomOf(b.r.location))
       || Number(isGood(b.r)) - Number(isGood(a.r))
       || a.r.capturedAt.localeCompare(b.r.capturedAt) || a.i - b.i)

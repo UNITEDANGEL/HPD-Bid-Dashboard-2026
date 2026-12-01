@@ -43,10 +43,12 @@ const fake = async (url, opt = {}) => {
     if (method === "PATCH") { const b = JSON.parse(opt.body); if (b.appProperties) Object.assign(f.appProperties, b.appProperties); if ("trashed" in b) f.trashed = b.trashed; return Response.json({ id: f.id }); }
     return Response.json(f);
   }
+  if (u.hostname === "api.twilio.com") { sms.push(Object.fromEntries(new URLSearchParams(opt.body))); return Response.json({ sid: "SM1", status: "queued" }); }
   if (u.hostname.endsWith(".workers.dev") && u.pathname === "/override") { stamps.push(JSON.parse(opt.body)); return Response.json({ ok: true }); }
   throw new Error(`unexpected ${method} ${url}`);
 };
 const stamps = [];
+const sms = [];
 const up = (headers, body) => new Request("https://app.example.test/api/drive/worker-start", { method: "POST", headers: { "Content-Type": "application/json", ...headers }, body: JSON.stringify(body) });
 const photo = { mediaId: "w-1", size: 1234, mimeType: "image/jpeg", side: "before", n: 1, takenAt: "2026-11-20T15:00:00Z" };
 
@@ -210,4 +212,24 @@ assert.equal(hrs.length, 1);
 assert.equal(hrs[0].job, "ER08795");
 assert.deepEqual(hrs[0].clocks.map((c) => c.kind), ["in", "out"]);
 assert.deepEqual(Object.keys(hrs[0].clocks[1]).sort(), ["at", "dist", "kind"]);
+// 🚗 On my way (1 Dec idea 1): one fixed text to the tenant, once per job in 2 hours; a chat line + an alert stamp.
+const tw = { ...env, TWILIO_ACCOUNT_SID: "AC1", TWILIO_AUTH_TOKEN: "x", TWILIO_FROM: "+12125550100" };
+r = await handleWorkerPublic(say({ "X-HPD-Job": "ER08795", "X-HPD-Pass": pass }, { onway: true, minutes: 20, phone: "(718) 555-0101", address: "12 Main St, Bronx, 10451" }), "worker-chat", tw, fake, async () => "tok");
+let w = await r.json();
+assert.equal(w.texted, true);
+assert.equal(sms.length, 1);
+assert.equal(sms[0].To, "+17185550101");
+assert.match(sms[0].Body, /^Hello, this is the repair worker from United Angel Construction for the NYC HPD repair at 12 Main St, Bronx \(HPD work order ER08795\)\. I'm on my way, about 20 minutes\./);
+assert.ok(!/10451/.test(sms[0].Body), "zip left out");
+assert.equal(w.messages.slice(-1)[0].text, "🚗 On my way · about 20 min · the tenant got a text");
+assert.equal(stamps.slice(-1)[0].patch.WorkerClockKind, "onway");
+r = await handleWorkerPublic(say({ "X-HPD-Job": "ER08795", "X-HPD-Pass": pass }, { onway: true, minutes: 10, phone: "7185550101" }), "worker-chat", tw, fake, async () => "tok");
+w = await r.json();
+assert.equal(w.why, "already", "a second tap within 2 hours doesn't text again");
+assert.equal(sms.length, 1);
+// No text service: nothing sent, the words come back for the phone's Messages; the boss still sees it.
+r = await handleWorkerPublic(say({ "X-HPD-Job": "ER08796", "X-HPD-Pass": await makePass(env, "ER08796") }, { onway: true, minutes: 30, phone: "7185550101" }), "worker-chat", env, fake, async () => "tok");
+w = await r.json();
+assert.equal(w.texted, false); assert.equal(w.why, "not-set-up"); assert.match(w.text, /about 30 minutes/);
+assert.equal(sms.length, 1);
 console.log("worker upload tests passed");

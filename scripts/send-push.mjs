@@ -11,7 +11,7 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { sendSms, smsReady, usPhone } from "../server/tenant-sms.mjs";
+import { nightBeforeText, sendSms, smsReady, usPhone } from "../server/tenant-sms.mjs";
 
 const ROOT = process.cwd();
 const DRY = process.argv.includes("--dry-run");
@@ -76,9 +76,9 @@ export function workerClockAlerts(records = {}, now = Date.now()) {
     const far = Number(v.WorkerClockFar) || 0;
     const time = new Date(at).toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" });
     const away = far ? ` · ⚠️ ${far < 1000 ? `${far} m` : `${(far / 1609.34).toFixed(1)} miles`} from the building` : "";
-    const title = kind === "in" ? `🟢 Worker clocked in · ${omo}` : kind === "out" ? `🔴 Worker clocked out · ${omo}` : kind === "done" ? `✅ Worker finished · ${omo}` : "";
+    const title = kind === "in" ? `🟢 Worker clocked in · ${omo}` : kind === "out" ? `🔴 Worker clocked out · ${omo}` : kind === "done" ? `✅ Worker finished · ${omo}` : kind === "onway" ? `🚗 Worker on the way · ${omo}` : "";
     if (!title) continue;
-    const body = kind === "done" ? `At ${time}. Open the job: the finished report, photos and hours are on the card.` : `At ${time}${away}.`;
+    const body = kind === "done" ? `At ${time}. Open the job: the finished report, photos and hours are on the card.` : kind === "onway" ? `At ${time}. The tenant was told (when the text service could reach them).` : `At ${time}${away}.`;
     out.push({ key: `wc:${h(`${omo}|${v.WorkerClockAt}|${kind}`)}`, kind: "message", title, body, url: `/map/?view=all&map=1&omo=${omo}`, tag: `wc-${omo}` });
   }
   return out;
@@ -583,6 +583,35 @@ export async function autoTextAwards({ awards, tenants, records, addresses, desc
   return done;
 }
 
+// 🌙 The night before (1 Dec idea 2: "at 7 PM the tenant of tomorrow's job gets 'reply YES if someone will be home'";
+// YES / NO shows on the job, so a NO moves the job before the worker drives there). Tomorrow's appointments (requested
+// or confirmed) get one text each, between 7 and 8 PM New York time, when the text service and the 🤖 Autopilot tenant
+// texts are on. NightTextFor (the appointment day) on the job's record keeps it to one text; the app reads the answer.
+export async function nightBeforeTexts({ tenants, records, addresses, env = process.env, now = Date.now(), fetcher = fetch, save }) {
+  const done = [];
+  if (!smsReady(env) || env.AUTO_TENANT_TEXT === "off" || records?.["SETTINGS-AUTOPILOT"]?.autoTenantText === false) return done;
+  const hour = Number(new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric", hourCycle: "h23" }).format(new Date(now)));
+  if (hour !== 19) return done;
+  const day = (t) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date(t));
+  const tomorrow = day(now + 86400000);
+  const sentNow = [];
+  for (const [k, rec] of Object.entries(records || {})) {
+    const omo = k.trim().toUpperCase();
+    const a = rec?.Appointment;
+    if (!/^[A-Z]{2}\d{5}$/.test(omo) || !a || a.date !== tomorrow || !["requested", "confirmed"].includes(a.state) || rec.NightTextFor === tomorrow || rec.FieldOutcome === "WORK_COMPLETED") continue;
+    const t = tenants?.jobs?.[omo] || {};
+    const phone = usPhone(t.TenantPhone || t.ItbTenantPhone || a.phone);
+    if (!phone) continue;
+    const text = nightBeforeText({ job: omo, address: String(addresses[omo] || ""), apt: t.ApartmentUnit || t.ItbTenantApartment || "", date: a.date, start: a.start, end: a.end });
+    const r = await sendSms(env, phone, text, fetcher);
+    const at = new Date(now).toISOString();
+    await save(omo, r.sent ? { NightTextFor: tomorrow, NightTextAt: at, AccessAnswer: "", AccessAnswerAt: "" } : { NightTextFor: tomorrow, NightTextError: String(r.reason || "").slice(0, 160) });
+    if (r.sent) sentNow.push(omo);
+  }
+  if (sentNow.length) done.push({ key: `nb:${tomorrow}`, kind: "message", title: `🌙 Asked ${sentNow.length} tenant${sentNow.length === 1 ? "" : "s"} about tomorrow`, body: `${sentNow.slice(0, 4).join(", ")}${sentNow.length > 4 ? ` +${sentNow.length - 4}` : ""}: their YES / NO shows on the job.`, url: "/map/?view=all&map=1", tag: "night-before" });
+  return done;
+}
+
 async function main() {
   const k = keyBuf();
   const priv = vapidPrivate();
@@ -627,6 +656,7 @@ async function main() {
       const tenants = tenBuf ? JSON.parse(openSealed(tenBuf, k).toString("utf8")) : null;
       const save = async (omo, record) => { await fetch(`${WORKER}/override`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: omo, patch: record }) }); };
       fresh.push(...await autoTextAwards({ awards: alerts.filter((a) => String(a.tag || "").startsWith("a-")), tenants, records, addresses, descriptions, loadLib, save }));
+      fresh.push(...await nightBeforeTexts({ tenants, records, addresses, save }));
     } catch (e) { console.log(`automatic tenant texts skipped: ${e.message}`); }
   }
   if (ALERT) fresh.push({ key: "alert", kind: "message", title: argOf("title").slice(0, 80) || "🤖 Claude", body: argOf("body").slice(0, 240), url: argOf("url") || "/map/?view=all&map=1", tag: "hpd-claude" });

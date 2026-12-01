@@ -18,6 +18,8 @@ const bids = [order, { ...other, bidDue: tomorrow, bidDueTime: "11:00 AM" }];
 const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
 try {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: "block" });
+  // Live "Claude finished your request" pop-ups (real status-server data) can land over the bid list mid-test: hidden here.
+  await context.addInitScript(() => { const s = document.createElement("style"); s.textContent = '[data-hpd-smoke="fc-hpd-ping"][data-kind="claude"]{display:none!important}'; document.addEventListener("DOMContentLoaded", () => document.head.appendChild(s)); });
   await routePrivate(context);
   await context.addInitScript(() => { try { if (!sessionStorage.getItem("walk-set")) { localStorage.setItem("hpd-bid-walk", "on"); sessionStorage.setItem("walk-set", "1"); } } catch { /* private mode */ } });
   await context.route(/hpd-status-worker\.[^/]+\.workers\.dev/, (r) => r.fulfill({ json: { ok: true, overrides: {}, accepted: [] } }));

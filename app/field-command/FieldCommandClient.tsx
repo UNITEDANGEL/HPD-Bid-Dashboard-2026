@@ -83,7 +83,8 @@ import LeaveCheck from "./LeaveCheck";
 import JobNotes from "./JobNotes";
 import HelperFace, { helperFaceHtml } from "./HelperFace";
 import { onSiteNote } from "../../lib/job-time";
-import { jobMade } from "../../lib/job-made";
+import { jobMade, jobProfit, readWorkerRate, saveWorkerRate } from "../../lib/job-made";
+import { accessAnswer, accessAnswerLine } from "../../lib/access-answer";
 import { leftWithoutAfterPhoto } from "../../lib/leave-reminder";
 import { materialsFor, shoppingList } from "../../lib/materials";
 import { applyBatterySaver, batterySaverOn, cleanHelperName, getHelperLook, HELPER_COLORS, HELPER_HAIRS, HELPER_HATS, HELPER_SKINS, HELPER_STYLES, robotOutfit, setBatterySaver, setHelperLook, useHelperLook, type HelperColor, type HelperHair, type HelperHat, type HelperSkin, type HelperStyle } from "../../lib/helper-look";
@@ -4490,26 +4491,32 @@ export default function FieldCommandClient() {
               // HPD's finish date, red when late; same numbers as the Home "Days left to finish" card.
               const left = awardCountdown({ awards: [job as { OMO?: string; AwardDate?: string; WorkCompletionDate?: string }], sent: followRef.current?.sent, closed: followRef.current?.hpd, today: nyToday() })[0];
               const daysBadge = left && !(lit && showLabel) && (showLabel || left.days <= 0)
-                ? `<span class="fc-days-badge${left.days < 0 ? " is-late" : left.days <= 3 ? " is-soon" : ""}" data-hpd-smoke="fc-days-badge" data-days="${left.days}">${left.days < 0 ? `${-left.days}d late` : left.days === 0 ? "today" : `${left.days}d`}</span>`
+                ? `<span class="fc-days-badge${left.days < 0 ? " is-late" : left.days <= 3 ? " is-soon" : ""}" data-hpd-smoke="fc-days-badge" data-days="${left.days}">${left.days < 0 ? `${-left.days} day${left.days === -1 ? "" : "s"} late` : left.days === 0 ? "due today" : `${left.days} day${left.days === 1 ? "" : "s"} left`}</span>`
                 : "";
               const fromWorker = workerNew(job as Record<string, unknown>) && Boolean(showLabel || lit);
               const stuckDays = pinStuckDays(job as Record<string, unknown>, left?.days);
               // 🏁 Done, not sent (plan, 28 Nov): work done / After photos saved 2+ days ago and the paperwork still not sent to HPD.
               const doneDays = (showLabel || lit) ? doneNotSent({ awards: [job as Record<string, unknown>], sent: followRef.current?.sent, closed: followRef.current?.hpd, today: nyToday(), now: Date.now() })[0]?.days ?? null : null;
+              const finFu = followUpOf(job as Record<string, unknown>, followRef.current?.hpd?.[jobId(job)], followRef.current?.sent?.[jobId(job)], nyToday());
+              const finMark = finFu.state === "done" || finFu.state === "hpd-closed" || jobQueue(job) === "completed" ? "done" : finFu.state === "sent" || value(job, ["PaperworkSentAt", "PackageEmailedAt"]) ? "sent" : "";
               const html = (showLabel || lit
                 ? jobPinHtml(job, meta, priority, visit.count, showLabel)
-                : `<span class="fc-job-dot" style="--pin-color:${meta.color}"></span>`)
+                : `<span class="fc-job-dot${finMark ? ` is-${finMark}` : ""}" style="--pin-color:${meta.color}"></span>`)
+                // 📤 / ✅ Sent or done, clearly on the pin (owner, 1 Dec: "if a job has been sent or completed it needs to be clearly marked").
+                + (finMark && (showLabel || lit) ? `<span class="fc-fin-tag is-${finMark}" data-hpd-smoke="fc-fin-tag" data-mark="${finMark}">${finMark === "done" ? "✅ Done" : "📤 Sent to HPD"}</span>` : "")
                 // The notice tag only where there's room (10 Nov: "overlapping pins information"): close pins stay lit
                 // without piling their words on each other; zoom in and each gets its tag.
                 + (lit && (showLabel || /is-glow-(24h|near)/.test(lit.cls)) ? `<span class="fc-glow-tag">${lit.tag}</span>` : "")
                 + daysBadge // 24-hour notices always show their time (20 Nov); a job near you its distance
                 // 📸 New worker photos (plan item 43): the worker's Before / After came in and the job card wasn't opened yet.
                 + (fromWorker ? `<span class="fc-worker-new" data-hpd-smoke="fc-worker-new">📸 new from worker</span>` : "")
+                // 🌙 The tenant's YES / NO to the night-before text (1 Dec idea 2).
+                + ((() => { const acc = accessAnswerLine(job as Record<string, unknown>, nyToday()); return acc?.tag ? `<span class="fc-access-tag is-${acc.answer}${fromWorker ? " is-second" : ""}" data-hpd-smoke="fc-access-tag" data-answer="${acc.answer}">${acc.tag}</span>` : ""; })())
                 // 🟠 Needs After (plan item 45): Before photos but no After on a job due this week or late.
                 // ⏳ Stuck (plan, 28 Nov): Before photos 3+ days old and still no After: the red tag from Home replaces the orange one.
                 // 🏁 Done, not sent (plan, 28 Nov) comes first: the work is finished, only the paperwork is left.
                 + (doneDays !== null
-                  ? `<span class="fc-needs-after is-done-not-sent${fromWorker ? " is-second" : ""}" data-hpd-smoke="fc-done-not-sent" data-days="${doneDays}" role="button" aria-label="Send the paperwork">🏁 done, not sent ${doneDays}d · send ›</span>`
+                  ? `<span class="fc-needs-after is-done-not-sent${fromWorker ? " is-second" : ""}" data-hpd-smoke="fc-done-not-sent" data-days="${doneDays}" role="button" aria-label="Send the paperwork">🏁 done ${doneDays} day${doneDays === 1 ? "" : "s"} ago, not sent · send ›</span>`
                   : (showLabel || lit) && stuckDays !== null
                   ? `<span class="fc-needs-after is-stuck${fromWorker ? " is-second" : ""}" data-hpd-smoke="fc-stuck" data-days="${stuckDays}" data-left="${left?.days ?? ""}" role="button" aria-label="Ask the worker for the After photos">${stuckTagText(stuckDays, left?.days)}</span>`
                   : (showLabel || lit) && pinNeedsAfter(job as Record<string, unknown>, left?.days) ? `<span class="fc-needs-after${fromWorker ? " is-second" : ""}" data-hpd-smoke="fc-needs-after">🟠 needs After</span>` : "");
@@ -5363,6 +5370,9 @@ export default function FieldCommandClient() {
       for (const m of replies) {
         const job = jobsRef.current.find((j) => { const ph = last10(tenantInfo(j).phone); return ph.length === 10 && ph === last10(m.from); });
         if (job) markTenantReplied(job);
+        // 🌙 1 Dec idea 2: a YES / NO to the night-before text goes on the job (pin tag + job card line).
+        const yn = job && String(value(job, ["NightTextFor"]) || "") >= nyToday() ? accessAnswer(m.body) : null;
+        if (job && yn) { const patch = { AccessAnswer: yn, AccessAnswerAt: m.at }; try { writeSharedWorkflowPatch(jobId(job), patch); } catch {} mergeWorkflowPatchIntoScreen(jobId(job), patch); }
         // 🌐 They wrote in Spanish / Chinese / Russian: remember it, the next texts go in their language.
         if (job && textLang(m.body) !== "en") rememberTenantLang(jobId(job), textLang(m.body));
         // Their words stay on this phone only (not on the job record the status server keeps), for "any texts from tenants".
@@ -6115,6 +6125,10 @@ export default function FieldCommandClient() {
   // ⏱ 30 Nov idea 3: the worker's hours for the week, from every job's clock in / out (read from Drive when opened).
   const [hours, setHours] = useState<{ busy?: boolean; error?: string; shifts?: Shift[]; back: number } | null>(null);
   const [reportMsg, setReportMsg] = useState("");
+  // 💵 1 Dec idea 3: the worker's hourly pay, set once on this phone.
+  const [workerRate, setWorkerRate] = useState(0);
+  const [rateDraft, setRateDraft] = useState("");
+  useEffect(() => { setWorkerRate(readWorkerRate()); }, []);
   async function openHours(back = 0) {
     setHours({ busy: true, back });
     try {
@@ -6250,7 +6264,7 @@ ${link}`;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedJobId]);
 
-  async function handleMediaFiles(files: FileList | null) {
+  async function handleMediaFiles(files: FileList | null, fromPhone = false) {
     if (!selectedJob || !files?.length) return;
     const kind = pendingMediaKindRef.current;
     const id = jobId(selectedJob);
@@ -6297,6 +6311,9 @@ ${link}`;
         if (!value(selectedJob, ["PackageApprovedAt"])) setMediaMessage((m) => `${m} Take all your after photos and videos; nothing is sent until you tap 📦 I'm done: review & send.`);
         setMediaChoice(null);
       }
+      // 🔢 Picked from the phone's photos (owner, 1 Dec: "if I upload from the phone, I want it to display the before and
+      // after; let me pick in the app, like picture number one, number two"): 👁 See opens on them, with the numbers.
+      if (fromPhone && (kind === "before" || kind === "after") && saved.filter((m) => m.mediaType !== "video").length >= 2 && !dark && !blurry) setMediaView({ id, kind });
     } catch (error) {
       setMediaMessage(error instanceof Error ? error.message : "Media save failed.");
     } finally {
@@ -8421,6 +8438,19 @@ ${link}`;
             <button type="button" onClick={resetQuickFilters}>Reset</button>
             <button type="button" onClick={() => setFiltersOpen(false)}>Done</button>
           </div>
+          {/* 👀 One clear choice first (owner, 1 Dec: "make the filter better to view the jobs"): to do, sent to HPD, done, all. */}
+          <div className="fc-show-row" role="radiogroup" aria-label="Show" data-hpd-smoke="fc-show-row">
+            {(() => {
+              const show = followFilter === "sent" ? "sent" : followFilter ? "" : status === "pending" ? "todo" : status === "completed" ? "done" : status === "all" ? "all" : "";
+              const opts: [string, string, number, () => void][] = [
+                ["todo", "🔨 To do", statusCounts.pending || 0, () => { setFollowFilter(""); setStatus("pending"); }],
+                ["sent", "📤 Sent", followReport.counts.waitingOnHpd || 0, () => { setFollowFilter("sent"); }],
+                ["done", "✅ Done", statusCounts.completed || 0, () => { setFollowFilter(""); setStatus("completed"); }],
+                ["all", "🗂 All", jobs.length, () => { setFollowFilter(""); setStatus("all"); }],
+              ];
+              return opts.map(([k, label, n, go]) => <button key={k} type="button" role="radio" aria-checked={show === k} className={`is-${k}${show === k ? " is-active" : ""}`} data-hpd-smoke={`fc-show-${k}`} onClick={go}><b>{label}</b><small>{n}</small></button>);
+            })()}
+          </div>
           <span className="fc-quick-label">⏰ Late or waiting (inside Pending)</span>
           <div className="fc-quick-chips" data-hpd-smoke="fc-follow-chips">
             {([["", "Off", null], ["hpd-asked", "HPD asked", followReport.counts.hpdAsked], ["overdue", "Overdue", followReport.counts.overdue], ["due-week", "Due this week", followReport.counts.dueWeek], ["recent", "Awarded 30 days", followReport.counts.recent], ["sent", "Waiting on HPD", followReport.counts.waitingOnHpd], ["hpd-closed", "Closed at HPD", followReport.counts.hpdClosed]] as const).map(([key, label, count]) => (
@@ -9118,6 +9148,15 @@ ${link}`;
               <button type="button" className="fc-job-sheet-close" aria-label="Close" title="Close job details" onClick={() => setSelectedJob(null)}>
                 <span aria-hidden="true">&times;</span>
               </button>
+              {(() => {
+                // 📤 / ✅ Sent or done, said first on the card (owner, 1 Dec: "if a job has been sent or completed it needs to be clearly marked").
+                const fu = followUpOf(selectedJob as Record<string, unknown>, followRef.current?.hpd?.[jobId(selectedJob)], followRef.current?.sent?.[jobId(selectedJob)], nyToday());
+                const done = fu.state === "done" || fu.state === "hpd-closed" || jobQueue(selectedJob) === "completed";
+                const sentAt = fu.sentAt || String(value(selectedJob, ["PaperworkSentAt", "PackageEmailedAt"]) || "");
+                if (!done && !sentAt) return null;
+                const md = (iso: string) => { const t = Date.parse(iso); return Number.isFinite(t) ? new Date(t).toLocaleDateString("en-US", { timeZone: "America/New_York", month: "numeric", day: "numeric" }) : ""; };
+                return <p className={`jc-fin-banner is-${done ? "done" : "sent"}`} data-hpd-smoke="jc-fin-banner" data-mark={done ? "done" : "sent"}>{done ? `✅ DONE · ${fu.status}` : "📤 SENT TO HPD"}{sentAt && md(sentAt) ? ` · paperwork sent ${md(sentAt)}` : ""}{done ? "" : " · waiting for HPD to close it"}</p>;
+              })()}
               {(() => { const need = photosStillNeeded(counts, value(selectedJob, ["FieldOutcome", "fieldOutcome"])); return <p className={`jc-photo-count ${need.left ? "is-left" : "is-ok"}`} data-hpd-smoke="jc-photo-count">{need.line}</p>; })()}
               {(() => {
                 const omo = jobId(selectedJob);
@@ -9873,6 +9912,27 @@ ${link}`;
                   );
                 })()}
                 {(() => { const mm = jobMade({ award: jobAwardAmount(selectedJob), costs: readCosts((selectedJob as Record<string, unknown>).JobCosts), closed: value(selectedJob, ["FieldOutcome", "fieldOutcome"]) === "WORK_COMPLETED", minutesOnSite: onSiteMinutes(selectedJob) }); return mm ? <p className="jc-on-site" data-hpd-smoke="jc-made" data-made={String(mm.made)}>{mm.text}</p> : null; })()}
+                {(() => {
+                  // 💵 Profit per job (1 Dec idea 3): award − receipts − worker hours on this job × the hourly pay; red when it lost money.
+                  const clocks = (workerChat[id] || []).filter((m) => m.clock && (m.clock.kind === "in" || m.clock.kind === "out")).map((m) => ({ at: m.at, kind: m.clock!.kind as "in" | "out", dist: m.clock!.dist }));
+                  const minutes = workerShifts([{ job: id, clocks }]).reduce((n, x) => n + x.minutes, 0);
+                  const pr = jobProfit({ award: jobAwardAmount(selectedJob), costs: readCosts((selectedJob as Record<string, unknown>).JobCosts), workerMinutes: minutes, rate: workerRate, closed: value(selectedJob, ["FieldOutcome", "fieldOutcome"]) === "WORK_COMPLETED" });
+                  if (!pr) return null;
+                  const keep = () => { const n = Number(rateDraft.replace(/[^0-9.]/g, "")); if (n > 0 && n < 500) { saveWorkerRate(n); setWorkerRate(n); setRateDraft(""); } };
+                  return (
+                    <div className={`jc-profit${pr.lost ? " is-lost" : ""}`} data-hpd-smoke="jc-profit" data-profit={String(pr.profit)}>
+                      <b>{pr.text}</b>
+                      <small data-hpd-smoke="jc-profit-detail">{pr.detail}</small>
+                      {!workerRate || rateDraft ? (
+                        <span className="jc-profit-rate">
+                          <input inputMode="decimal" value={rateDraft} onChange={(e) => setRateDraft(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") keep(); }} placeholder="Worker pay $/hour, like 25" data-hpd-smoke="jc-profit-rate" />
+                          <button type="button" className="jc-email" data-hpd-smoke="jc-profit-rate-save" onClick={keep}>Save</button>
+                        </span>
+                      ) : <button type="button" className="jc-profit-edit" data-hpd-smoke="jc-profit-rate-edit" onClick={() => setRateDraft(String(workerRate))}>✏️ ${workerRate}/h</button>}
+                    </div>
+                  );
+                })()}
+                {(() => { const acc = accessAnswerLine(selectedJob as Record<string, unknown>, nyToday()); return acc ? <p className={`jc-worker-status jc-access is-${acc.answer}${acc.answer === "no" ? " is-error" : ""}`} data-hpd-smoke="jc-access" data-answer={acc.answer}>{acc.text}</p> : null; })()}
                 {!isTestJob(id) ? (
                   <button type="button" className="jc-email" data-hpd-smoke="jc-email" onClick={() => setEmailFor({ job: emailJobOf(selectedJob) })}>✉️ Email {UNIT_NAMES[unitOf(String(selectedJob.JobDescription || selectedJob.Job_Description || ""))]} about this job</button>
                 ) : null}
@@ -10330,7 +10390,7 @@ ${link}`;
                   accept="image/*"
                   multiple
                   className="fc-hidden-file"
-                  onChange={(event) => void handleMediaFiles(event.target.files)}
+                  onChange={(event) => void handleMediaFiles(event.target.files, true)}
                 />
                 <input ref={cameraInputRef} type="file" accept="image/*" capture="environment" className="fc-hidden-file" onChange={(event) => void handleMediaFiles(event.target.files)} />
                 <input ref={videoCameraInputRef} type="file" accept="video/*" capture="environment" className="fc-hidden-file" onChange={(event) => void handleMediaFiles(event.target.files)} />

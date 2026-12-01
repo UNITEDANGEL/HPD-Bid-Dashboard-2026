@@ -8,6 +8,7 @@
 import { useEffect, useState } from "react";
 import { deleteFieldMedia, listFieldEvidenceLite, readFieldMedia, type FieldMediaLite } from "../../lib/field-photo-store";
 import { pairPhotos } from "../../lib/photo-pairs";
+import { inOrder, moveTo, readOrder, saveOrder } from "../../lib/photo-order";
 import { getVideoEntry, STATUS_EVENT } from "../../lib/video-backup";
 import { readOnlyGood, saveGood, saveOnlyGood } from "../../lib/best-photos";
 
@@ -52,6 +53,14 @@ export default function MediaViewer({ jobId, kind, onClose, workerFiles = [], on
   const [onlyGood, setOnlyGood] = useState(() => readOnlyGood(jobId));
   const goodCount = workerFiles.filter((f) => f.ok).length;
   const [tab, setTab] = useState<"before" | "after" | "pairs">(kind);
+  // 🔢 Your numbers (owner, 1 Dec: "let me pick in the app, like picture number one, number two"): per side, on this phone.
+  const [order, setOrder] = useState(() => ({ before: readOrder(jobId, "before"), after: readOrder(jobId, "after") }));
+  const move = (side: "before" | "after", id: string, step: number) => {
+    const ids = moveTo((items || []).filter((x) => x.kind === side), order[side], id, step);
+    saveOrder(jobId, side, ids);
+    setOrder((o) => ({ ...o, [side]: ids }));
+    setSaid(`🔢 ${side === "before" ? "Before" : "After"} photo moved to #${ids.indexOf(id) + 1}. Pairs and the AFFIDAVIT follow your numbers.`);
+  };
   useEffect(() => {
     let live = true;
     const urls: string[] = [];
@@ -76,8 +85,8 @@ export default function MediaViewer({ jobId, kind, onClose, workerFiles = [], on
     const m = await readFieldMedia(id).catch(() => null);
     if (m?.dataUrl) setItems((list) => (list || []).map((x) => (x.id === id ? { ...x, url: m.dataUrl } : x)));
   };
-  const shown = (items || []).filter((x) => x.kind === tab);
-  const pairs = pairPhotos(items || []);
+  const shown = inOrder((items || []).filter((x) => x.kind === tab), tab === "after" ? order.after : order.before);
+  const pairs = pairPhotos(items || [], order);
   const count = (k: "before" | "after") => (items || []).filter((x) => x.kind === k).length;
   return (
     <div className="fc-media-viewer" role="dialog" aria-label="Saved photos and videos" data-hpd-smoke="fc-media-viewer">
@@ -118,6 +127,11 @@ export default function MediaViewer({ jobId, kind, onClose, workerFiles = [], on
                 {x.mediaType === "video"
                   ? (x.url ? <video src={x.url} controls playsInline preload="metadata" /> : <button type="button" className="fc-media-load" onClick={() => void loadOld(x.id)}>🎥 Tap to load this video</button>)
                   : <img src={x.url} alt={`${tab} photo ${i + 1}`} />}
+                <div className="fc-media-num" data-hpd-smoke="fc-media-num">
+                  <b data-hpd-smoke="fc-media-num-n">#{i + 1}</b>
+                  <button type="button" aria-label={`Make it number ${i}`} disabled={i === 0} data-hpd-smoke="fc-media-num-up" onClick={() => move(tab as "before" | "after", x.id, -1)}>◀ #{Math.max(1, i)}</button>
+                  <button type="button" aria-label={`Make it number ${i + 2}`} disabled={i === shown.length - 1} data-hpd-smoke="fc-media-num-down" onClick={() => move(tab as "before" | "after", x.id, 1)}>#{i + 2} ▶</button>
+                </div>
                 {fromWorker(x) ? <b className="fc-media-from-worker" data-hpd-smoke="fc-media-from-worker">👷 From your worker{fromWorker(x)?.where ? ` · ${fromWorker(x)?.where}` : ""}</b> : null}
                 {fromWorker(x) && onApprove ? <button type="button" className={`fc-media-ok${fromWorker(x)?.ok ? " is-on" : ""}`} aria-pressed={Boolean(fromWorker(x)?.ok)} disabled={busy} data-hpd-smoke="fc-media-ok" onClick={() => void approve(x)}>{fromWorker(x)?.ok ? "👍 Good · told your worker" : "👍 Good photo"}</button> : null}
                 {asking === x.id ? (

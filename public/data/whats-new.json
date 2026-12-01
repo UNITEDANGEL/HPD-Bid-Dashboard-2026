@@ -3,8 +3,16 @@
   "versions": [
     {
       "date": "Dec 1, 2026",
-      "title": "Worker page: \"Couldn't do the job?\" in Spanish · 📥 After photos in, on Home",
+      "title": "Worker: On my way text, day in order · night-before YES/NO text · profit per job · before/after side by side · photo numbers · Sent / Done clearly marked · Worker page: \"Couldn't do the job?\" in Spanish · 📥 After photos in, on Home",
       "items": [
+        "📤 Jobs sent to HPD say \"📤 Sent to HPD\" on the map pin and finished ones \"✅ Done\"; the job card starts with a big SENT / DONE line. The Filters open with one simple row: 🔨 To do · 📤 Sent · ✅ Done · 🗂 All, with how many in each.",
+        "🗺 The map tags use words now: \"5 days left\", \"3 days late\", \"⏳ stuck 4 days\", \"🏁 done 3 days ago, not sent\" (no more \"1d\").",
+        "🔢 Picked photos from your phone? 👁 See opens on them: each photo has a number (#1, #2…) and ◀ ▶ to move it. Pair 1 = Before #1 with After #1, and the AFFIDAVIT package keeps your numbers.",
+        "🖼 The AFFIDAVIT package has one more PDF: each room's best Before next to its After on one page, so HPD sees the fix at a glance.",
+        "💵 Profit on the job card: award − receipts − your worker's hours × the hourly pay (set it once). Red when a job lost money.",
+        "🌙 At 7 PM the tenant of tomorrow's appointment gets a text: reply YES if someone will be home, or NO. Their answer shows on the pin (✅ home / ⛔ not home) and on the job card.",
+        "🚗 Your worker taps \"On my way\" (10, 20, 30 or 45 min): the tenant gets a text and your phone gets an alert.",
+        "🗺 Your worker's job list has \"Put my day in order\" (nearest first) and one button that opens the whole route in Google Maps.",
         "🗣 When your worker switches the job page to 🌐 Español, the \"Couldn't do the job?\" box is in Spanish too (Sin acceso, No me dejaron entrar, Lo hizo otra persona, Trabajo a medias). What reaches your job card stays in English, so the right affidavit button still shows.",
         "📥 New Home card \"After photos in\": when your worker's After photos come in and the job isn't sent to HPD yet, it's listed on Home with a green Send to HPD › button (opens the paperwork preview first), in case you missed the phone alert."
       ]

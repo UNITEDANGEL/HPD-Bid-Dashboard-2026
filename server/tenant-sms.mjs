@@ -61,3 +61,21 @@ export async function readReplies(kv, since = "") {
   try { list = JSON.parse((await kv.get(INBOX)) || "[]"); } catch { list = []; }
   return since ? list.filter((r) => r.at > since) : list;
 }
+
+// 🚗 "On my way" (1 Dec idea 1): the worker's one tap texts the tenant, so someone is home (fewer No access trips).
+const plainAddr = (a) => String(a || "").replace(/[^\p{L}\p{N} ,.#'/-]/gu, "").replace(/,\s*\d{5}$/, "").replace(/\s+/g, " ").trim().slice(0, 90);
+export function onMyWayText({ job, address, minutes, company = "United Angel Construction" }) {
+  const m = Math.max(5, Math.min(120, Math.round(Number(minutes) || 20)));
+  const where = plainAddr(address);
+  return `Hello, this is the repair worker from ${company} for the NYC HPD repair${where ? ` at ${where}` : ""}${/^[A-Z]{2}\d{5,6}$/.test(job) ? ` (HPD work order ${job})` : ""}. I'm on my way, about ${m} minutes. Please make sure someone is home to let me in. Thank you!`;
+}
+
+// 🌙 The night before (1 Dec idea 2): at 7 PM the tenant of tomorrow's appointment is asked to answer YES / NO.
+export function nightBeforeText({ job, address, apt, date, start, end, company = "United Angel Construction" }) {
+  const day = new Date(`${date}T12:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", weekday: "long", month: "numeric", day: "numeric" });
+  const t = (hhmm) => { const [h, m] = String(hhmm || "").split(":").map(Number); return Number.isFinite(h) ? `${h % 12 || 12}:${String(m || 0).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}` : ""; };
+  const where = `${plainAddr(address)}${apt ? `, apt ${String(apt).replace(/^apt\.?\s*/i, "")}` : ""}`;
+  const when = start ? ` between ${t(start)} and ${t(end || start)}` : "";
+  return `Hello, this is ${company} about the NYC HPD repair at ${where}${/^[A-Z]{2}\d{5,6}$/.test(job) ? ` (HPD work order ${job})` : ""}. Reminder: we are coming tomorrow, ${day}${when}. Please reply YES if someone will be home to let us in, or NO if not. Thank you!`;
+}
+

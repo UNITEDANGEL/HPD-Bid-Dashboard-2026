@@ -31,6 +31,7 @@ const { signatureBytes } = require(path.join(root, 'lib/signature.ts'));
 const { visitRecordText } = require(path.join(root, 'lib/visit-record.ts'));
 const { checkPaperwork } = require(path.join(root, 'lib/paperwork-check.ts'));
 const bestPhotoLib = require(path.join(root, 'lib/best-photos.ts')); // 📄 30 Nov: room by room, 👍 first
+const pairLib = require(path.join(root, 'lib/before-after-pdf.ts')); // 🖼 1 Dec: before / after side by side
 const output = path.join(root, 'output/pdf/complete-package-test');
 fs.mkdirSync(output, { recursive: true });
 // Synthetic packaging fixture only, never uploaded to a real job or Drive.
@@ -42,6 +43,7 @@ async function run(outcome, awardDate, broken = false) {
     ...oldJobDates, correction: null, datesOkKey: '',
     emailMediaCopies: async rows => rows,
     bestPhotos: bestPhotoLib.bestPhotos, readGood: () => new Set(), readOnlyGood: () => false, packageLeftOutRef: { current: 0 },
+    beforeAfterPairs: pairLib.beforeAfterPairs, readOrder: () => [], beforeAfterPdf: pairLib.beforeAfterPdf, compactImageDataUrl: async (d) => d,
     fitEmailVideos: async rows => rows,
     packageBusyRef: { current: false }, setPackageBusy() {},
     assertEmailPackageSize: size => assert.ok(size > 0 && size <= 18000000),
@@ -88,6 +90,10 @@ async function run(outcome, awardDate, broken = false) {
   const pending = context.pendingCompletePackageRef.current;
   assert.equal(pending.imageCount, 3);
   for (const folder of ['images/before/', 'images/after/', 'images/building/', 'invoice-affidavit-package/']) assert.ok(pending.folderEntries.some(entry => entry.path.startsWith(folder)), folder);
+  // 🖼 1 Dec idea 4: one extra PDF with the before and after side by side, in the package and the HPD email files.
+  const pairs = pending.folderEntries.find(entry => entry.section === 'pairs');
+  assert.ok(pairs && pairs.mimeType === 'application/pdf' && pairs.path === 'BEFORE-AFTER-TEST-PACKAGE.pdf' && Buffer.from(pairs.bytes.slice(0, 5)).toString() === '%PDF-', 'before/after PDF in the package');
+  assert.ok(pending.applicationEntries.includes(pairs), 'and in the application files');
   const pdfEntry = pending.folderEntries.find(entry => entry.section === 'pdf');
   const doc = await pdf.PDFDocument.load(pdfEntry.bytes);
   assert.equal(doc.getPageCount(), 3);

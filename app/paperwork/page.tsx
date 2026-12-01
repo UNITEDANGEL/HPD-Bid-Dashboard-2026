@@ -25,8 +25,10 @@ import { isTestJob, withTestJob } from "../../lib/test-job";
 import { isJunkDescription } from "../../lib/description-quality";
 import { emailMediaCopies, fitEmailVideos, assertEmailPackageSize } from "../../lib/email-package";
 import { bestPhotos, readGood, readOnlyGood } from "../../lib/best-photos";
+import { beforeAfterPairs, beforeAfterPdf } from "../../lib/before-after-pdf";
+import { readOrder } from "../../lib/photo-order";
 import { bytesToDataUrl, saveFieldPacket } from "../../lib/field-packet-store";
-import { type FieldMedia, dataUrlToBytes, listFieldEvidence } from "../../lib/field-photo-store";
+import { type FieldMedia, compactImageDataUrl, dataUrlToBytes, listFieldEvidence } from "../../lib/field-photo-store";
 import { visitRecordText } from "../../lib/visit-record";
 import { flushOverrideOutbox, queueOverrideSync } from "../../lib/override-sync";
 import { usePinchZoom } from "../../lib/use-pinch-zoom";
@@ -143,7 +145,7 @@ type PackageFileEntry = {
   bytes: Uint8Array;
   mimeType: string;
   label: string;
-  section: "pdf" | "manifest" | "record" | "image" | "video";
+  section: "pdf" | "manifest" | "record" | "image" | "video" | "pairs";
 };
 
 type PackageDownloadLink = {
@@ -2795,7 +2797,8 @@ export default function PaperworkPage() {
       // 📄 Room by room, 👍 first; "Only 👍" (set in 👁 See on the job card) leaves out the rest of a room you picked from.
       const onlyGood = readOnlyGood(jobId);
       const ready = phoneRows.filter(mediaHasPackageBytes);
-      const best = bestPhotos(ready, readGood(jobId), onlyGood);
+      const photoOrder = { before: readOrder(jobId, "before"), after: readOrder(jobId, "after") }; // 🔢 1 Dec: your numbers
+      const best = bestPhotos(ready, readGood(jobId), onlyGood, photoOrder);
       packageLeftOutRef.current = ready.length - best.length;
       let includedMedia = await emailMediaCopies(best);
       const skippedMedia = phoneRows.filter((media) => !mediaHasPackageBytes(media));
@@ -2924,9 +2927,18 @@ export default function PaperworkPage() {
             section: "record",
           }
         : null;
-      const folderEntries: PackageFileEntry[] = [pdfEntry, manifestEntry, ...(visitRecordEntry ? [visitRecordEntry] : []), ...mediaEntries];
+      // 🖼 1 Dec idea 4: one extra PDF with each room's best Before and After side by side (👍 first), so HPD sees the fix
+      // at a glance. Small copies of the photos; left out when the email would get too big.
+      let pairsEntry: PackageFileEntry | null = null;
+      try {
+        const pairBytes = await beforeAfterPdf(beforeAfterPairs(includedMedia, readGood(jobId), 8, photoOrder), { jobId: pdf.jobId, address: [packageForm.address, packageForm.borough].filter(Boolean).join(", ") }, (d) => compactImageDataUrl(d, 1100, 0.66));
+        if (pairBytes && pairBytes.byteLength < 2_500_000) pairsEntry = { path: `BEFORE-AFTER-${pdf.jobId}.pdf`, bytes: pairBytes, mimeType: "application/pdf", label: "Before and after side by side", section: "pairs" };
+      } catch { /* the single photos are still in the package */ }
+      if (pairsEntry && packageEntriesSize([pdfEntry, manifestEntry, ...mediaEntries, pairsEntry]) > 17_500_000) pairsEntry = null;
+      const folderEntries: PackageFileEntry[] = [pdfEntry, ...(pairsEntry ? [pairsEntry] : []), manifestEntry, ...(visitRecordEntry ? [visitRecordEntry] : []), ...mediaEntries];
       const applicationEntries: PackageFileEntry[] = [
         pdfEntry,
+        ...(pairsEntry ? [pairsEntry] : []),
         applicationManifestEntry,
         ...mediaEntries.filter((entry) => entry.section === "image"),
       ];
@@ -3176,6 +3188,7 @@ export default function PaperworkPage() {
       if (entry.section === "pdf") return { name: `SIGNED - ${pending.jobId} - ${statusLabel}.pdf`, mimeType: entry.mimeType, bytes: entry.bytes };
       if (entry.section === "manifest") return { name: "Package contents.txt", mimeType: entry.mimeType, bytes: entry.bytes };
       if (entry.section === "record") return { name: `Visit record - ${pending.jobId}.txt`, mimeType: entry.mimeType, bytes: entry.bytes };
+      if (entry.section === "pairs") return { name: `BEFORE AND AFTER - ${pending.jobId}.pdf`, mimeType: entry.mimeType, bytes: entry.bytes, subfolder: "Before and after" };
       const stage = /^(images|videos)\/before\//.test(entry.path) ? "before" : /^(images|videos)\/after\//.test(entry.path) ? "after" : "other";
       const kind = `${stage}${entry.section === "video" ? "-video" : ""}` as "before" | "after" | "other" | "before-video" | "after-video" | "other-video";
       counters[kind] = (counters[kind] || 0) + 1;
@@ -3193,7 +3206,7 @@ export default function PaperworkPage() {
     // "After only" leaves the before photos/videos out of the email; Drive still gets them.
     const isBefore = (file: DeliveryFile) => file.subfolder === "Before photos" || file.subfolder === "Before videos";
     const emailFiles = files.filter((file) => file.mimeType === "application/pdf" || file.subfolder === "Before photos" || file.subfolder === "After photos" || file.mimeType.startsWith("video/"))
-      .filter((file) => emailBeforeMedia || !isBefore(file));
+      .filter((file) => emailBeforeMedia || (!isBefore(file) && file.subfolder !== "Before and after"));
     return {
       folderName: filing.folderName,
       folderPath: filing.path,

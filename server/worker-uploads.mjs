@@ -7,6 +7,7 @@
 //     it can only add files to that job's folder in the owner's Drive (HPD Worker Uploads / <job>), nothing else.
 //   - the owner's job card lists and pulls them in (worker-list, worker-file, worker-done, signed in), labeled Before / After.
 import { handleDriveVideos } from "./drive-videos.mjs";
+import { onMyWayText, sendSms, smsReady, usPhone } from "./tenant-sms.mjs";
 
 export const WORKER_OWNER_ACTIONS = ["worker-ticket", "worker-list", "worker-file", "worker-done", "worker-chat-boss", "worker-retake", "worker-ok", "worker-hours"];
 export const WORKER_PUBLIC_ACTIONS = ["worker-start", "worker-piece", "worker-chat"];
@@ -252,7 +253,7 @@ export async function announceWorkerNew(env, fetcher, job, now = new Date(), aft
 // time and how far from the building (meters, only when far). No place, names or text on the status server; the
 // 10-minute alert run (scripts/send-push.mjs) turns it into an alert.
 export async function stampWorkerClock(env, fetcher, job, kind, dist, now = new Date()) {
-  if (!JOB_ID.test(job) || !["in", "out", "done"].includes(kind)) return false;
+  if (!JOB_ID.test(job) || !["in", "out", "done", "onway"].includes(kind)) return false;
   const worker = String(env?.HPD_STATUS_WORKER_URL || "https://hpd-status-worker.uac525.workers.dev").replace(/\/$/, "");
   const far = Number.isFinite(Number(dist)) && Number(dist) > 150 ? Math.round(Number(dist)) : 0;
   try {
@@ -275,6 +276,23 @@ export async function handleWorkerPublic(request, action, env, fetcher, getAcces
       if (!access) fail("Your boss's Google sign-in needs renewing: ask your boss to open the app.", 503);
       const drive = driveCalls({ Authorization: `Bearer ${access}` }, fetcher);
       const at = new Date().toISOString();
+      // 🚗 On my way (1 Dec idea 1): one text to the tenant (the same fixed words every time, once per job in 2 hours),
+      // and a line in the chat so the boss knows. No text service or no tenant phone: the phone's own Messages opens.
+      if (b.onway === true) {
+        const minutes = Math.max(5, Math.min(120, Math.round(Number(b.minutes) || 20)));
+        const before = await chat(drive, job, null);
+        const recent = before.some((m) => m && m.onway && Date.now() - Date.parse(m.at) < 2 * 3600000);
+        const words = onMyWayText({ job, address: b.address, minutes });
+        const phone = usPhone(b.phone);
+        let texted = false, why = "";
+        if (recent) why = "already";
+        else if (!phone) why = "no-phone";
+        else if (!smsReady(env)) why = "not-set-up";
+        else { const r = await sendSms(env, phone, words, fetcher); texted = r.sent; why = r.sent ? "" : String(r.reason || "not sent").slice(0, 160); }
+        const messages = recent ? before : await chat(drive, job, { at, from: "worker", text: `🚗 On my way · about ${minutes} min${texted ? " · the tenant got a text" : ""}`, onway: true });
+        if (!recent) await stampWorkerClock(env, fetcher, job, "onway");
+        return reply({ messages, texted, why, text: words });
+      }
       const clock = clockEntry(b.clock, at);
       const text = cleanText(b.text);
       const messages = await chat(drive, job, clock || (text ? { at, from: "worker", text, ...(b.done === true ? { done: true } : {}) } : null));

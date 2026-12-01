@@ -17,6 +17,8 @@ const posted = {};
 const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
 try {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: "block" });
+  // Live "Claude finished your request" pop-ups (real status-server data) can land over the bid list mid-test: hidden here.
+  await context.addInitScript(() => { const s = document.createElement("style"); s.textContent = '[data-hpd-smoke="fc-hpd-ping"][data-kind="claude"]{display:none!important}'; document.addEventListener("DOMContentLoaded", () => document.head.appendChild(s)); });
   await routePrivate(context);
   await context.route(/hpd-status-worker\.[^/]+\.workers\.dev/, async (r) => {
     if (r.request().method() === "POST" && /\/override$/.test(r.request().url())) { const b = r.request().postDataJSON(); posted[b.key] = b.patch; return r.fulfill({ json: { ok: true } }); }

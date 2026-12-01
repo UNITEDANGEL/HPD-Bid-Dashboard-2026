@@ -12,6 +12,16 @@ the owner's tap. Dragon / ForexAgent is a separate program: never mixed in here.
 **Owner rule (12 Nov):** do not build ideas on your own. Build only plan items, or an idea after the owner taps Build. Auto-upgrade stays within the plan.
 ---
 
+## 🛠 1 Dec: the 5 ideas built ("build all 5") + 3 requests from the phone
+- DONE 🚗 On my way (worker page): 10 / 20 / 30 / 45 min buttons; the tenant gets one fixed text from the business number (once per job in 2 hours), or the worker's Messages opens with it when the text service can't; a chat line and a phone alert "🚗 Worker on the way" for the boss. Spanish too.
+- DONE 🌙 Night-before text: 7-8 PM New York, tomorrow's appointments (requested / confirmed) get "reply YES if someone will be home, or NO"; once per job (NightTextFor); Autopilot tenant-text switch respected. The app reads YES / NO / SÍ: "✅ home" / "⛔ not home" tag on the pin and a line on the job card.
+- DONE 💵 Profit per job on the job card: award − receipts − worker hours (clock in / out on the job) × the hourly pay set once on the phone; red when it lost money. (Payments page: not added yet.)
+- DONE 🖼 Before / after side by side: one extra PDF in the AFFIDAVIT package (and the HPD email unless "After only"): per room the 👍 (or #1) Before next to the 👍 After, landscape; left out if the email would get too big.
+- DONE 🗺 Worker's day in order: "🗺 Put my day in order" on the worker's job list (nearest first from the phone, straight-line, free), distance per stop, "🧭 Drive the whole route" in Google Maps (10 stops max).
+- DONE 🔢 (owner: "if I upload from the phone, I want it to display the before and after; let me pick in the app, like picture number one, number two"): 👁 See opens by itself after picking photos from the phone; each photo has #1, #2… with ◀ ▶ to move it; Pairs, the AFFIDAVIT package and the side-by-side page follow the numbers.
+- DONE 🗺 (owner: "It says 1D, kind of confusing"): map tags in words: "5 days left", "3 days late", "due today", "⏳ stuck 4 days", "🏁 done 3 days ago, not sent".
+- DONE 📤 (owner: "if a job has been sent or completed it needs to be clearly marked; make the filter better"): pins tagged "📤 Sent to HPD" (blue) / "✅ Done" (green), small dots get a ✓ ring; job card starts with a SENT TO HPD / DONE banner; the filters open with one row: 🔨 To do · 📤 Sent · ✅ Done · 🗂 All, with counts.
+
 ## 🗣 1 Dec: "Couldn't do the job?" in Spanish + 5 new ideas (owner: "keep upgrading what else we can do recommend")
 - DONE: the worker page's "Couldn't do the job?" box (title, note, 4 buttons No access / Refused access / Done by someone else / Partial work, the sent message) and the "Sent / Copied / Marked done" lines now switch to Español too. What goes to the boss's chat stays English so the job card still turns it into the right affidavit button. Test: test-worker-boss-tools checks every outcome button has Spanish.
 - IDEA 1 🚗 "On my way" button for the worker: one tap texts the tenant (automatic tenant texts are allowed) "the HPD repair worker is on the way, about 20 minutes", so fewer No access trips.

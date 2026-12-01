@@ -30,7 +30,7 @@ try {
   await page.waitForFunction(() => document.querySelectorAll(".leaflet-marker-icon, .fc-pin").length > 3, null, { timeout: 120000 });
   await page.waitForFunction(() => document.querySelectorAll('[data-hpd-smoke="fc-stuck"]').length > 0, null, { timeout: 30000 });
   const tags = await page.locator('[data-hpd-smoke="fc-stuck"], [data-hpd-smoke="fc-needs-after"]').evaluateAll((els) => els.map((e) => ({ smoke: e.getAttribute("data-hpd-smoke"), text: e.textContent, title: e.closest(".leaflet-marker-icon")?.getAttribute("title") || "" })));
-  assert.ok(tags.some((t) => t.title.startsWith(stuck) && t.smoke === "fc-stuck" && t.text === "⏳ stuck 5d · 3 days left · ask ›"), `stuck job has the red tag: ${JSON.stringify(tags)}`);
+  assert.ok(tags.some((t) => t.title.startsWith(stuck) && t.smoke === "fc-stuck" && t.text === "⏳ stuck 5 days · 3 days left · ask ›"), `stuck job has the red tag: ${JSON.stringify(tags)}`);
   assert.ok(!tags.some((t) => t.title.startsWith(stuck) && t.smoke === "fc-needs-after"), `stuck job doesn't also show the orange tag: ${JSON.stringify(tags)}`);
   await page.waitForFunction(() => [...document.querySelectorAll('[data-hpd-smoke="fc-stuck"]')].some((e) => getComputedStyle(e).backgroundColor === "rgb(153, 27, 27)"), null, { timeout: 15000 }); // red like Home
   assert.ok(!tags.some((t) => t.title.startsWith(done)), `job with its After has none: ${JSON.stringify(tags)}`);

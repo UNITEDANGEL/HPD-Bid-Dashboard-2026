@@ -89,11 +89,13 @@ try {
   // 💬 26 Nov: the chat with the boss on the job page (same pass).
   let remoteFiles = [];
   const starts = [];
+  const onways = [];
   const chatLog = [{ at: "2026-11-26T14:00:00.000Z", from: "boss", text: "Call me when you get there" }];
   await c.route(/\/api\/drive\/worker-chat$/, async (r) => {
     const h = r.request().headers();
     if (h["x-hpd-pass"] !== "1a2.ABCDEFGHIJKLMNOPQRSTUV") return r.fulfill({ status: 403, json: { error: "no pass" } });
     const b = JSON.parse(r.request().postData() || "{}");
+    if (b.onway) { onways.push({ job: h["x-hpd-job"], ...b }); const again = onways.filter((o) => o.job === h["x-hpd-job"]).length > 1; if (!again) chatLog.push({ at: new Date().toISOString(), from: "worker", text: `🚗 On my way · about ${b.minutes} min · the tenant got a text`, onway: true }); return r.fulfill({ json: { messages: chatLog, texted: !again, why: again ? "already" : "", text: "Hello…" } }); }
     if (b.clock) chatLog.push({ at: new Date().toISOString(), from: "worker", text: `${b.clock.kind === "in" ? "🟢 Clocked in" : "🔴 Clocked out"} · ${b.clock.dist ?? "?"} m`, clock: b.clock });
     else if (b.text) chatLog.push({ at: new Date().toISOString(), from: "worker", text: b.text, ...(b.done ? { done: true } : {}) });
     return r.fulfill({ json: b.files ? { messages: chatLog, files: h["x-hpd-job"] === "EQ15239" ? remoteFiles : [] } : { messages: chatLog } });
@@ -234,6 +236,24 @@ try {
   await page.locator('[data-hpd-smoke="worker-list"]').waitFor({ timeout: 30000 });
   assert.deepEqual(await page.locator('[data-hpd-smoke="worker-list-job"]').evaluateAll((els) => els.map((e) => e.dataset.job)), ["EQ15239", "EQ15489", "ER09354", "EQ15240"]);
   assert.match(await page.locator('[data-hpd-smoke="worker-list-job"][data-job="EQ15240"]').getAttribute("href"), /#o=EQ15240&k=.*&t=Ana/);
+  // 🗺 1 Dec idea 5: the day in order (from where the phone is) and one route button for the open jobs.
+  await c.setGeolocation({ latitude: 40.8448, longitude: -73.8648 });
+  await page.locator('[data-hpd-smoke="worker-day-order"]').click();
+  await page.locator('[data-hpd-smoke="worker-day-how"]').waitFor({ timeout: 15000 });
+  assert.match(await page.locator('[data-hpd-smoke="worker-day-how"]').innerText(), /Nearest first from where you are/);
+  const order = await page.locator('[data-hpd-smoke="worker-list-job"]').evaluateAll((els) => els.map((e) => e.dataset.job));
+  assert.equal(order.length, 4); assert.deepEqual([...order].sort(), ["EQ15239", "EQ15240", "EQ15489", "ER09354"]);
+  const route = new URL(await page.locator('[data-hpd-smoke="worker-day-route"]').getAttribute("href"));
+  assert.equal(route.hostname, "www.google.com"); assert.equal(route.pathname, "/maps/dir/");
+  assert.match(await page.locator('[data-hpd-smoke="worker-day-route"]').innerText(), /Drive the whole route \(\d+ stops\)/);
+  // 🚗 1 Dec idea 1: On my way: one tap, the tenant's phone and the minutes go to the server; a second tap doesn't text again.
+  await page.locator('[data-hpd-smoke="worker-list-job"][data-job="EQ15240"]').click();
+  await page.locator('[data-hpd-smoke="worker-onway"]').waitFor({ timeout: 30000 });
+  await page.locator('[data-hpd-smoke="worker-onway-btn"][data-min="20"]').click();
+  await page.waitForFunction(() => /tenant got a text/.test(document.querySelector('[data-hpd-smoke="worker-msg"]')?.textContent || ""), null, { timeout: 15000 });
+  assert.equal(onways[0].job, "EQ15240"); assert.equal(onways[0].minutes, 20); assert.equal(onways[0].phone, "7185550100");
+  await page.locator('[data-hpd-smoke="worker-onway-btn"][data-min="10"]').click();
+  await page.waitForFunction(() => /Already told/.test(document.querySelector('[data-hpd-smoke="worker-msg"]')?.textContent || ""), null, { timeout: 15000 });
   assert.deepEqual(errors, []);
   console.log("PASS worker view: job, navigate, call, BEFORE / AFTER photos and videos (labeled; straight to the job card with the pass, WhatsApp without), done; nothing about bids or money; job stays in the link");
 } finally { await browser.close(); }

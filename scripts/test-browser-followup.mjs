@@ -64,6 +64,26 @@ try {
   await page.locator('[data-hpd-smoke="fc-filter-button"]').click();
   await active.locator("button").click();
   assert.equal(await active.count(), 0, "✕ clears the follow-up filter");
+  // 👀 1 Dec (owner: "if a job has been sent or completed it needs to be clearly marked ... make the filter better"): one
+  // Show row on top of the filters (To do · Sent · Done · All, with counts); a sent job's card says so first.
+  await page.locator('[data-hpd-smoke="fc-filter-button"]').click();
+  await page.locator('[data-hpd-smoke="fc-show-row"]').waitFor({ timeout: 5000 });
+  assert.equal(await page.locator('[data-hpd-smoke="fc-show-todo"]').getAttribute("aria-checked"), "true", "To do by default");
+  assert.equal(Number((await page.locator('[data-hpd-smoke="fc-show-sent"]').innerText()).replace(/[^0-9]/g, "")), expected.counts.waitingOnHpd, "Sent count = waiting on HPD");
+  await page.locator('[data-hpd-smoke="fc-show-sent"]').click();
+  assert.equal(await page.locator('[data-hpd-smoke="fc-show-sent"]').getAttribute("aria-checked"), "true");
+  assert.equal(await page.locator('[data-hpd-smoke="fc-follow-sent"]').getAttribute("aria-pressed"), "true", "the same as Waiting on HPD");
+  await page.locator('[data-hpd-smoke="fc-show-done"]').click();
+  assert.equal(await page.locator('[data-hpd-smoke="fc-show-done"]').getAttribute("aria-checked"), "true");
+  await page.locator('[data-hpd-smoke="fc-show-todo"]').click();
+  assert.equal(await page.locator('[data-hpd-smoke="fc-show-todo"]').getAttribute("aria-checked"), "true");
+  if (expected.waitingOnHpd.length) {
+    const omo = expected.waitingOnHpd[0].omo;
+    await page.goto(`${baseUrl}/map/?omo=${omo}&view=all`, { waitUntil: "load", timeout: 180000 });
+    await page.locator('[data-hpd-smoke="jc-fin-banner"]').waitFor({ timeout: 60000 });
+    assert.equal(await page.locator('[data-hpd-smoke="jc-fin-banner"]').getAttribute("data-mark"), "sent");
+    assert.match(await page.locator('[data-hpd-smoke="jc-fin-banner"]').innerText(), /^📤 SENT TO HPD/);
+  }
   assert.deepEqual(errors, [], "page errors");
   console.log(`PASS follow-up report: ${shown.overdue} overdue, ${shown.dueWeek} due this week, ${shown.recent} awarded in 30 days, ${shown.waitingOnHpd} waiting on HPD, ${shown.hpdClosed} closed at HPD (match the data files); row opens the job card; tile filters the map; ✕ clears it`);
 } finally {

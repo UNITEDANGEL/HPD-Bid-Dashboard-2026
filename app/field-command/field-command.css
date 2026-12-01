@@ -5514,3 +5514,40 @@ button.jc-worker-status.is-chat { display: block; width: 100%; text-align: left;
 .fc-whatsnew-sheet :is(.fc-idea-do, .fc-change-works, .fc-plan-doall, .fc-auto-upgrade) { box-shadow: 0 0 18px -4px rgba(34, 197, 94, 0.6); }
 .fc-whatsnew-sheet .fc-ask-change textarea:focus { outline: none; box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.3), 0 0 22px rgba(129, 140, 248, 0.5) !important; }
 .fc-whatsnew-sheet :is(button):active { transform: scale(0.97); }
+
+/* 🌙 1 Dec idea 2: the tenant's YES / NO to the night-before text, on the pin and the job card. */
+.fc-access-tag { position: absolute; left: 26px; bottom: -6px; padding: 0 6px; border-radius: 8px; color: #fff; border: 2px solid #fff; font: 900 11px/15px system-ui; white-space: nowrap; pointer-events: none; box-shadow: 0 1px 3px rgba(0,0,0,.35), 0 0 12px rgba(48,209,88,.55); background: #15803d; }
+.fc-access-tag.is-no { background: #b91c1c; box-shadow: 0 1px 3px rgba(0,0,0,.35), 0 0 12px rgba(255,69,58,.6); }
+.fc-access-tag.is-second { bottom: -22px; }
+.jc-worker-status.jc-access.is-yes { border-color: rgba(48,209,88,.6) !important; }
+/* 💵 1 Dec idea 3: profit per job (glow, red when it lost money). */
+.jc-profit { display: grid; gap: 4px; margin: 10px 0; padding: 12px 14px; border-radius: 16px; background: linear-gradient(135deg, rgba(48,209,88,.16), rgba(10,132,255,.10)); border: 1px solid rgba(48,209,88,.45); box-shadow: 0 0 18px rgba(48,209,88,.18); }
+.jc-profit > b { font-size: 18px; }
+.jc-profit small { opacity: .85; font-size: 14px; }
+.jc-profit.is-lost { background: linear-gradient(135deg, rgba(255,69,58,.2), rgba(255,159,10,.1)); border-color: rgba(255,69,58,.6); box-shadow: 0 0 18px rgba(255,69,58,.25); }
+.jc-profit.is-lost > b { color: #ff6b61; }
+.jc-profit-rate { display: flex; gap: 8px; align-items: center; }
+.jc-profit-rate input { flex: 1; min-width: 0; font-size: 16px; padding: 8px 10px; border-radius: 10px; border: 1px solid rgba(142,142,147,.6); background: rgba(255,255,255,.08); color: inherit; }
+.jc-profit-edit { justify-self: start; border: 0; background: transparent; color: #0a84ff; font-weight: 800; font-size: 14px; padding: 2px 0; }
+/* 📤 / ✅ Sent or done, clearly marked (owner, 1 Dec). */
+.fc-fin-tag { position: absolute; left: 26px; top: -14px; padding: 0 7px; border-radius: 8px; color: #fff; border: 2px solid #fff; font: 900 11px/15px system-ui; white-space: nowrap; pointer-events: none; background: #1d4ed8; box-shadow: 0 1px 3px rgba(0,0,0,.35), 0 0 12px rgba(10,132,255,.6); }
+.fc-fin-tag.is-done { background: #15803d; box-shadow: 0 1px 3px rgba(0,0,0,.35), 0 0 12px rgba(48,209,88,.6); }
+.fc-job-dot.is-sent, .fc-job-dot.is-done { position: relative; }
+.fc-job-dot.is-sent::after, .fc-job-dot.is-done::after { content: "✓"; position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font: 900 11px/1 system-ui; }
+.fc-job-dot.is-done { box-shadow: 0 0 0 2px #30d158, 0 0 10px rgba(48,209,88,.7) !important; }
+.fc-job-dot.is-sent { box-shadow: 0 0 0 2px #0a84ff, 0 0 10px rgba(10,132,255,.7) !important; }
+.jc-fin-banner { margin: 4px 0 10px; padding: 12px 14px; border-radius: 14px; font-weight: 900; font-size: 17px; color: #fff; background: linear-gradient(135deg, #1d4ed8, #4f46e5); box-shadow: 0 0 18px rgba(10,132,255,.35); }
+.jc-fin-banner.is-done { background: linear-gradient(135deg, #15803d, #0d9488); box-shadow: 0 0 18px rgba(48,209,88,.35); }
+/* 👀 The Show row on top of the filters: to do, sent, done, all. */
+.fc-show-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 6px 0 12px; }
+.fc-show-row button { display: grid; gap: 2px; justify-items: center; padding: 10px 4px; border-radius: 14px; border: 1px solid rgba(142,142,147,.45); background: rgba(255,255,255,.06); color: inherit; }
+.fc-show-row button b { font-size: 15px; white-space: nowrap; }
+.fc-show-row button small { font-size: 18px; font-weight: 900; opacity: .9; }
+.fc-show-row button.is-active { border-color: transparent; color: #fff; background: linear-gradient(135deg, #0a84ff, #5e5ce6); box-shadow: 0 0 16px rgba(10,132,255,.5); }
+.fc-show-row button.is-sent.is-active { background: linear-gradient(135deg, #1d4ed8, #4f46e5); }
+.fc-show-row button.is-done.is-active { background: linear-gradient(135deg, #15803d, #0d9488); box-shadow: 0 0 16px rgba(48,209,88,.5); }
+/* 🔢 Your photo numbers in 👁 See (owner, 1 Dec). */
+.fc-media-num { display: flex; align-items: center; gap: 6px; margin: 6px 0; }
+.fc-media-num b { min-width: 44px; padding: 4px 8px; border-radius: 10px; text-align: center; font-size: 18px; font-weight: 900; color: #fff; background: linear-gradient(135deg, #0a84ff, #5e5ce6); box-shadow: 0 0 12px rgba(10,132,255,.5); }
+.fc-media-num button { flex: 1; min-height: 40px; border-radius: 10px; border: 1px solid rgba(142,142,147,.5); background: rgba(255,255,255,.08); color: inherit; font-weight: 800; font-size: 15px; }
+.fc-media-num button:disabled { opacity: .35; }

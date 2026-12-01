@@ -129,9 +129,9 @@ console.log('award-countdown tests passed');
   assert.equal(pinStuckDays({ BeforePhotoCount: 2, WorkerNewAt: "2026-11-22T15:00:00Z" }, undefined, now), null, "map pin: not awarded / already sent");
   assert.equal(pinStuckDays({ BeforePhotoCount: 2, AfterPhotoCount: 1, WorkerNewAt: "2026-11-22T15:00:00Z" }, 2, now), null, "map pin: has After");
   assert.equal(pinStuckDays({ BeforePhotoCount: 2, BeforePhotoAt: "2026-11-26T15:00:00Z" }, 2, now), null, "map pin: only 1 day");
-  assert.equal(stuckTagText(4, 2), "⏳ stuck 4d · 2 days left · ask ›");
-  assert.equal(stuckTagText(6, -3), "⏳ stuck 6d · 3 days late · ask ›");
-  assert.equal(stuckTagText(5, 0), "⏳ stuck 5d · due today · ask ›");
-  assert.equal(stuckTagText(5, undefined), "⏳ stuck 5d · ask ›");
+  assert.equal(stuckTagText(4, 2), "⏳ stuck 4 days · 2 days left · ask ›");
+  assert.equal(stuckTagText(6, -3), "⏳ stuck 6 days · 3 days late · ask ›");
+  assert.equal(stuckTagText(5, 0), "⏳ stuck 5 days · due today · ask ›");
+  assert.equal(stuckTagText(5, undefined), "⏳ stuck 5 days · ask ›");
   assert.deepEqual(maturityStuck(mw,{ now, overrides: { B: { BeforePhotoCount: 2, WorkerNewAt: "2026-11-20T15:00:00Z" } }, photos: { a: { before: 1, after: 0, beforeAt: "2026-11-24T14:00:00Z" }, c: { before: 1, after: 0, beforeAt: "2026-11-27T10:00:00Z" } } }), { A: 3, B: 7 });
 }
