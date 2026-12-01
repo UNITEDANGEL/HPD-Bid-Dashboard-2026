@@ -1,5 +1,5 @@
 {
-"generatedAt": "2026-12-01T20:58:47.834473+00:00",
+"generatedAt": "2026-12-01T21:08:19.181676+00:00",
 "since": "2026/11/17",
 "jobs": {
 "EN04541": [
@@ -22380,6 +22380,23 @@
 "outcome": "",
 "subject": "Re: OMO#ER07663- VIDEO REQUEST",
 "via": "hpd-staff"
+}
+],
+"ER07704": [
+{
+"date": "2026-12-01",
+"to": "\"Lewis, Joy-Ann (HPD)\" <LewisJ@hpd.nyc.gov>",
+"file": "SIGNED - ER07704 - No Access.pdf",
+"outcome": "no_access",
+"subject": "Fwd: SIGNED - ER07704 - No Access - 646 WEST 160 STREET , 10032",
+"via": "hpd-staff"
+},
+{
+"date": "2026-12-01",
+"to": "uac525@gmail.com",
+"file": "SIGNED - ER07704 - No Access.pdf",
+"outcome": "no_access",
+"subject": "SIGNED - ER07704 - No Access - 646 WEST 160 STREET , 10032"
 }
 ],
 "ER07717": [

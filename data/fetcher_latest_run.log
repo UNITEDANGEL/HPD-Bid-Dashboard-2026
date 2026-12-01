@@ -1,4 +1,4 @@
-Fetcher run started: 2026-12-01T20:52:44.439Z
+Fetcher run started: 2026-12-01T21:03:50.951Z
 credentials.json validated as JSON.
 token.json validated as JSON.
 Credentials file exists. Starting 14-day fetcher pipeline.
@@ -25,9 +25,9 @@ JSON saved -> /home/runner/work/HPD-Bid-Dashboard-2026/HPD-Bid-Dashboard-2026/me
 
 === FETCHR MATCHER V5 DONE ===
 
-Downloading COA messages:   0%|          | 0/7 [00:00<?, ?it/s]Downloading COA messages:  29%|██▊       | 2/7 [00:00<00:00,  9.94it/s]Downloading COA messages:  43%|████▎     | 3/7 [00:00<00:00,  9.70it/s]Downloading COA messages:  57%|█████▋    | 4/7 [00:00<00:00,  9.80it/s]Downloading COA messages:  71%|███████▏  | 5/7 [00:00<00:00,  9.59it/s]Downloading COA messages: 100%|██████████| 7/7 [00:00<00:00, 10.10it/s]Downloading COA messages: 100%|██████████| 7/7 [00:00<00:00,  9.94it/s]
-Geocoding COA addresses:   0%|          | 0/6 [00:00<?, ?it/s]Geocoding COA addresses: 100%|██████████| 6/6 [00:00<00:00, 125203.10it/s]
-Fetching ITBs for COA OMOs:   0%|          | 0/6 [00:00<?, ?it/s]Fetching ITBs for COA OMOs:  17%|█▋        | 1/6 [00:00<00:03,  1.51it/s]Fetching ITBs for COA OMOs:  33%|███▎      | 2/6 [00:01<00:02,  1.98it/s]Fetching ITBs for COA OMOs:  50%|█████     | 3/6 [00:01<00:01,  2.15it/s]Fetching ITBs for COA OMOs:  67%|██████▋   | 4/6 [00:01<00:00,  2.33it/s]Fetching ITBs for COA OMOs:  83%|████████▎ | 5/6 [00:02<00:00,  2.53it/s]Fetching ITBs for COA OMOs: 100%|██████████| 6/6 [00:02<00:00,  2.54it/s]Fetching ITBs for COA OMOs: 100%|██████████| 6/6 [00:02<00:00,  2.33it/s]
+Downloading COA messages:   0%|          | 0/7 [00:00<?, ?it/s]Downloading COA messages:  14%|█▍        | 1/7 [00:00<00:00,  9.17it/s]Downloading COA messages:  29%|██▊       | 2/7 [00:00<00:00,  8.57it/s]Downloading COA messages:  43%|████▎     | 3/7 [00:00<00:00,  8.53it/s]Downloading COA messages:  57%|█████▋    | 4/7 [00:00<00:00,  8.44it/s]Downloading COA messages:  71%|███████▏  | 5/7 [00:00<00:00,  8.35it/s]Downloading COA messages:  86%|████████▌ | 6/7 [00:00<00:00,  7.52it/s]Downloading COA messages: 100%|██████████| 7/7 [00:00<00:00,  8.27it/s]
+Geocoding COA addresses:   0%|          | 0/6 [00:00<?, ?it/s]Geocoding COA addresses: 100%|██████████| 6/6 [00:00<00:00, 161319.38it/s]
+Fetching ITBs for COA OMOs:   0%|          | 0/6 [00:00<?, ?it/s]Fetching ITBs for COA OMOs:  17%|█▋        | 1/6 [00:00<00:03,  1.28it/s]Fetching ITBs for COA OMOs:  33%|███▎      | 2/6 [00:01<00:02,  1.60it/s]Fetching ITBs for COA OMOs:  50%|█████     | 3/6 [00:01<00:01,  1.89it/s]Fetching ITBs for COA OMOs:  67%|██████▋   | 4/6 [00:02<00:00,  2.01it/s]Fetching ITBs for COA OMOs:  83%|████████▎ | 5/6 [00:02<00:00,  2.13it/s]Fetching ITBs for COA OMOs: 100%|██████████| 6/6 [00:02<00:00,  2.29it/s]Fetching ITBs for COA OMOs: 100%|██████████| 6/6 [00:02<00:00,  2.03it/s]
 
 
 ========== Safe merge fetcher output into dashboard data ==========
@@ -153,10 +153,10 @@ $ python scripts/fetch_sent_paperwork.py --since 2026/11/17
 
 Ã¢Å¡Â Ã¯Â¸Â  WARNING: No Google API key found. Geocoding will return NO_KEY.
 Loaded Gmail token.json with OAuth client fields.
-Reading 118 sent emails with attachments...
-  0/118
-  100/118
-Sent paperwork: 1003 OMOs with an affidavit / invoice sent (64 with the affidavit type read) from 118 emails since 2026/11/17
+Reading 120 sent emails with attachments...
+  0/120
+  100/120
+Sent paperwork: 1004 OMOs with an affidavit / invoice sent (65 with the affidavit type read) from 120 emails since 2026/11/17
 
 
 ========== Read HPD requests for paperwork ==========
@@ -167,7 +167,7 @@ $ python scripts/fetch_hpd_requests.py --since 2026/11/17
 Ã¢Å¡Â Ã¯Â¸Â  WARNING: No Google API key found. Geocoding will return NO_KEY.
 Loaded Gmail token.json with OAuth client fields.
 Reading 27 emails from HPD staff...
-Reading 47 emails you sent HPD staff...
+Reading 48 emails you sent HPD staff...
 HPD requests: 44 OMOs HPD asked about (paperwork / status) from 27 staff emails since 2026/11/17
 
 
@@ -267,7 +267,7 @@ Junk-only description sample:
 PAPERWORK DATA QUALITY CHECKED
 
 
-Fetcher run finished: 2026-12-01T20:59:24.930Z
+Fetcher run finished: 2026-12-01T21:08:38.031Z
 {
   "fetchedCoaItems": 6,
   "fetchedItbItems": 6,
