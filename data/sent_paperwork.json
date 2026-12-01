@@ -1,5 +1,5 @@
 {
-"generatedAt": "2026-12-01T17:08:20.143026+00:00",
+"generatedAt": "2026-12-01T17:18:19.794910+00:00",
 "since": "2026/11/17",
 "jobs": {
 "EN04541": [
@@ -21043,6 +21043,14 @@
 "file": "EQ31852_work-completed_B3_package_20260722__invoice-affidavit-package__EQ31852-work-completed-affidavit-invoice.pdf",
 "outcome": "",
 "subject": "EQ31852_work-completed_B3_package_20260722__invoice-affidavit-package__EQ31852-work-completed-affidavit-invoice"
+},
+{
+"date": "2026-12-01",
+"to": "lewisj@hpd.nyc.gov",
+"file": "EQ31852-work-completed-affidavit-invoice.pdf",
+"outcome": "",
+"subject": "OMO# EQ31852 - corrected affidavit and invoice",
+"via": "hpd-staff"
 }
 ],
 "EQ31893": [
