@@ -8,7 +8,7 @@
 //   - the owner's job card lists and pulls them in (worker-list, worker-file, worker-done, signed in), labeled Before / After.
 import { handleDriveVideos } from "./drive-videos.mjs";
 
-export const WORKER_OWNER_ACTIONS = ["worker-ticket", "worker-list", "worker-file", "worker-done", "worker-chat-boss", "worker-retake", "worker-ok"];
+export const WORKER_OWNER_ACTIONS = ["worker-ticket", "worker-list", "worker-file", "worker-done", "worker-chat-boss", "worker-retake", "worker-ok", "worker-hours"];
 export const WORKER_PUBLIC_ACTIONS = ["worker-start", "worker-piece", "worker-chat"];
 
 const DRIVE = "https://www.googleapis.com/drive/v3";
@@ -175,6 +175,27 @@ export async function handleWorkerOwner(request, action, authHeaders, fetcher, e
       const text = `🔁 Please take this again: ${what}.${note ? ` ${note}` : ""}`;
       return reply({ messages: await chat(drive, job, { at: new Date().toISOString(), from: "boss", text, retake: { side, where, video } }) });
     }
+    // ⏱ 30 Nov idea 3: the week's clock in / out from every job's chat (for paying the worker). Time, kind and meters only.
+    if (action === "worker-hours") {
+      const days = Math.max(1, Math.min(62, Number(body.days) || 14));
+      const since = new Date(Date.now() - days * 86400000).toISOString();
+      const q = `trashed = false and modifiedTime > '${since}' and appProperties has { key='hpdKind' and value='${CHAT_KIND}' }`;
+      const r = await call(`${DRIVE}/files?${new URLSearchParams({ q, fields: "files(id,appProperties)", pageSize: "60" })}`);
+      if (!r.ok) fail(`Could not read Google Drive (HTTP ${r.status}).`);
+      const jobs = [];
+      for (const f of (await r.json()).files || []) {
+        const jid = String(f.appProperties?.hpdJob || "");
+        if (!JOB_ID.test(jid) || !validId(f.id)) continue;
+        const c = await call(`${DRIVE}/files/${f.id}?alt=media`);
+        if (!c.ok) continue;
+        let messages = [];
+        try { const d = JSON.parse(await c.text()); messages = Array.isArray(d.messages) ? d.messages : []; } catch { continue; }
+        const clocks = messages.filter((m) => m?.clock && (m.clock.kind === "in" || m.clock.kind === "out") && String(m.at || "") >= since)
+          .map((m) => ({ at: String(m.at), kind: m.clock.kind, ...(Number.isFinite(m.clock.dist) ? { dist: m.clock.dist } : {}) }));
+        if (clocks.length) jobs.push({ job: jid, clocks });
+      }
+      return reply({ jobs });
+    }
     if (action === "worker-ticket") {
       if (!JOB_ID.test(job)) fail("Invalid job.", 400);
       await keepOwner();
@@ -227,6 +248,19 @@ export async function announceWorkerNew(env, fetcher, job, now = new Date(), aft
   } catch { return false; }
 }
 
+// 🔔 Clock in / out and "Job done" (30 Nov idea 2: a phone alert to the boss): the job's shared entry gets the kind, the
+// time and how far from the building (meters, only when far). No place, names or text on the status server; the
+// 10-minute alert run (scripts/send-push.mjs) turns it into an alert.
+export async function stampWorkerClock(env, fetcher, job, kind, dist, now = new Date()) {
+  if (!JOB_ID.test(job) || !["in", "out", "done"].includes(kind)) return false;
+  const worker = String(env?.HPD_STATUS_WORKER_URL || "https://hpd-status-worker.uac525.workers.dev").replace(/\/$/, "");
+  const far = Number.isFinite(Number(dist)) && Number(dist) > 150 ? Math.round(Number(dist)) : 0;
+  try {
+    const r = await fetcher(`${worker}/override`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: job, patch: { WorkerClockAt: now.toISOString(), WorkerClockKind: kind, WorkerClockFar: far } }) });
+    return r.ok;
+  } catch { return false; }
+}
+
 // The worker's phone (no sign-in): only with a valid pass for that job. getAccess() renews the owner's Google access
 // from the saved, encrypted sign-in.
 export async function handleWorkerPublic(request, action, env, fetcher, getAccess) {
@@ -243,7 +277,9 @@ export async function handleWorkerPublic(request, action, env, fetcher, getAcces
       const at = new Date().toISOString();
       const clock = clockEntry(b.clock, at);
       const text = cleanText(b.text);
-      const messages = await chat(drive, job, clock || (text ? { at, from: "worker", text } : null));
+      const messages = await chat(drive, job, clock || (text ? { at, from: "worker", text, ...(b.done === true ? { done: true } : {}) } : null));
+      if (clock) await stampWorkerClock(env, fetcher, job, clock.clock.kind, clock.clock.dist);
+      else if (text && b.done === true) await stampWorkerClock(env, fetcher, job, "done");
       // ✅ The worker's own sent files (side, room, 👍) for the room checklist: no names, links or other jobs.
       return reply(b.files === true ? { messages, files: await sentFiles(drive, job) } : { messages });
     }

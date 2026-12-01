@@ -5372,6 +5372,8 @@ button.jc-worker-status.is-chat { display: block; width: 100%; text-align: left;
 /* 👍 30 Nov: mark a worker's photo good (MediaViewer) */
 .fc-media-ok { display: block; width: 100%; margin: 4px 0; padding: 8px; border-radius: 10px; border: 2px solid #30a14e; background: transparent; color: #30a14e; font-weight: 800; font-size: 15px; }
 .fc-media-ok.is-on { background: #30a14e; color: #fff; }
+.fc-media-only-good { display: flex; align-items: center; gap: 8px; margin: 6px 12px; padding: 10px 12px; border-radius: 12px; background: rgba(48,161,78,.12); font-weight: 800; font-size: 15px; }
+.fc-media-only-good input { width: 22px; height: 22px; }
 .jc-worker-basket { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
 
 /* ✨ A nicer alert pop-up (owner, 30 Nov: "make the little AI pop-up more better ... very plain, gives me messages, asks me
@@ -5391,3 +5393,92 @@ button.jc-worker-status.is-chat { display: block; width: 100%; text-align: left;
 @media (prefers-reduced-motion: reduce) { .fc-hpd-ping.fc-hpd-ping, .fc-hpd-ping .fc-hpd-ping-main > span { animation: none; } }
 /* 🚪 The worker said why the job couldn't be done (30 Nov): a big button to that affidavit. */
 .jc-worker-outcome { display: block; margin: 8px 0; padding: 12px 14px; border-radius: 14px; background: #7f1d1d; border: 2px solid #f87171; color: #fff; font: 800 16px/1.35 system-ui, sans-serif; text-decoration: none; }
+/* 🧾 / ⏱ 30 Nov ideas 3 + 5: the worker's finished report and the week's hours on the job card. */
+.jc-worker-report, .jc-worker-hours { margin: 8px 0; padding: 10px 12px; border-radius: 12px; background: rgba(10, 132, 255, 0.1); font-size: 14px; line-height: 1.4; }
+.jc-worker-report ul { margin: 6px 0; padding-left: 4px; list-style: none; }
+.jc-worker-report li { margin: 3px 0; }
+.jc-worker-hours table { width: 100%; border-collapse: collapse; margin: 6px 0; font-size: 13px; }
+.jc-worker-hours th, .jc-worker-hours td { text-align: left; padding: 4px 3px; border-bottom: 1px solid rgba(127, 127, 127, 0.25); }
+.jc-worker-hours tfoot td { font-weight: 800; border-bottom: 0; }
+.jc-worker-hours tr.is-far td { color: #d70015; }
+.jc-worker-hours .is-error { color: #d70015; }
+
+/* ✨ Glow theme (owner, 30 Nov: "make app look much better i want a glow feel modern"): frosted glass on the floating
+   controls, soft colored light around the main buttons, a glowing edge on the job card and gradient action buttons.
+   Only looks: nothing moves, every button stays where it was. Calmer with "reduce motion". */
+:root { --glow-a: #6366f1; --glow-b: #a855f7; --glow-c: #22d3ee; --glow-ink: rgba(30, 27, 75, 0.38); }
+@keyframes fc-glow-breathe { 0%, 100% { filter: drop-shadow(0 0 6px var(--glow-col, rgba(99, 102, 241, 0.55))); } 50% { filter: drop-shadow(0 0 14px var(--glow-col, rgba(99, 102, 241, 0.75))); } }
+@keyframes fc-glow-edge { 0% { background-position: 0% 50%; } 100% { background-position: 200% 50%; } }
+
+/* Frosted glass: search, filter, menu, borough tiles, date. */
+.fc-app .fc-search-field, .fc-app .fc-filter-btn, .fc-app .fc-reveal-controls, .fc-app .fc-borough-chip:not(.is-active), .fc-app .fc-days-btn, .fc-app .fc-stale-btn {
+  background: rgba(255, 255, 255, 0.74) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(180%); backdrop-filter: blur(18px) saturate(180%);
+  border-color: rgba(255, 255, 255, 0.75) !important;
+  box-shadow: 0 12px 30px -10px var(--glow-ink), 0 0 0 1px rgba(99, 102, 241, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.95) !important;
+  transition: box-shadow 0.25s ease, transform 0.15s ease;
+}
+.fc-app .fc-search-field:focus-within { box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.35), 0 0 28px 2px rgba(129, 140, 248, 0.55), 0 12px 30px -10px var(--glow-ink) !important; }
+.fc-app .fc-borough-chip:active, .fc-app .fc-filter-btn:active, .fc-app .fc-days-btn:active { transform: scale(0.95); }
+.fc-app .fc-borough-chip.is-active { box-shadow: 0 0 0 2.5px #1d7a52, 0 0 24px 3px rgba(34, 197, 94, 0.5), 0 10px 24px -10px var(--glow-ink) !important; }
+.fc-app .fc-borough-chip.fc-mn.is-active { box-shadow: 0 0 26px 4px color-mix(in srgb, var(--fc-mn) 60%, transparent), 0 10px 24px -10px var(--glow-ink) !important; }
+.fc-app .fc-borough-chip.fc-bk.is-active { box-shadow: 0 0 26px 4px color-mix(in srgb, var(--fc-bk) 60%, transparent), 0 10px 24px -10px var(--glow-ink) !important; }
+.fc-app .fc-borough-chip.fc-qn.is-active { box-shadow: 0 0 26px 4px color-mix(in srgb, var(--fc-qn) 60%, transparent), 0 10px 24px -10px var(--glow-ink) !important; }
+.fc-app .fc-borough-chip.fc-bx.is-active { box-shadow: 0 0 26px 4px color-mix(in srgb, var(--fc-bx) 60%, transparent), 0 10px 24px -10px var(--glow-ink) !important; }
+.fc-app .fc-borough-chip.fc-si.is-active { box-shadow: 0 0 26px 4px color-mix(in srgb, var(--fc-si) 60%, transparent), 0 10px 24px -10px var(--glow-ink) !important; }
+
+/* Round buttons (bottom dock + right side): a glossy shine and a soft light in their own color. */
+.fc-app .fc-dock .fc-dock-btn > svg, .fc-app .fc-map-controls .fc-map-fab:not(.is-active):not(.is-urgent) > svg {
+  background-image: radial-gradient(120% 95% at 30% 12%, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0) 55%), linear-gradient(180deg, rgba(255, 255, 255, 0) 55%, rgba(0, 0, 0, 0.18)) !important;
+}
+.fc-app .fc-dock .fc-dock-btn { --glow-col: rgba(129, 140, 248, 0.7); }
+.fc-app .fc-dock .fc-dock-btn.is-jobs { --glow-col: rgba(16, 185, 129, 0.85); }
+.fc-app .fc-dock .fc-dock-btn.fc-notices-fab { --glow-col: rgba(239, 68, 68, 0.85); }
+.fc-app .fc-dock .fc-dock-btn > svg { filter: drop-shadow(0 0 8px var(--glow-col)); transition: transform 0.15s ease, filter 0.25s ease; }
+.fc-app .fc-dock .fc-dock-btn.is-glow > svg, .fc-app .fc-dock .fc-dock-btn.is-urgent > svg { animation: fc-glow-breathe 2.4s ease-in-out infinite; }
+.fc-app .fc-dock .fc-dock-btn:active > svg { transform: scale(0.9); }
+.fc-app .fc-map-controls .fc-map-fab:not(.is-active):not(.is-urgent) > svg { box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.95), 0 0 18px 2px rgba(99, 102, 241, 0.45), 0 8px 18px -6px rgba(0, 0, 0, 0.5) !important; }
+.fc-app .fc-dock .fc-dock-btn .fc-fab-label { background: rgba(255, 255, 255, 0.8) !important; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border-radius: 999px; }
+
+/* Pills on the map: Today, money, Claude. */
+.fc-app .fc-today-mini, .fc-app .fc-route-toggle { background: linear-gradient(135deg, rgba(15, 23, 42, 0.92), rgba(49, 46, 129, 0.92)) !important; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: 0 0 0 1px rgba(165, 180, 252, 0.35), 0 0 26px rgba(129, 140, 248, 0.45), 0 10px 24px -8px rgba(0, 0, 0, 0.5) !important; }
+.fc-app .fc-today-mini.is-hot { box-shadow: 0 0 0 1px rgba(252, 165, 165, 0.45), 0 0 28px rgba(239, 68, 68, 0.55), 0 10px 24px -8px rgba(0, 0, 0, 0.5) !important; }
+.fc-app .fc-money-chip { background: linear-gradient(135deg, rgba(5, 46, 22, 0.9), rgba(6, 78, 59, 0.9)) !important; box-shadow: 0 0 0 1px rgba(74, 222, 128, 0.35), 0 0 24px rgba(34, 197, 94, 0.5), 0 8px 20px -8px rgba(0, 0, 0, 0.5) !important; }
+.fc-dock .fc-claude-pct { background: linear-gradient(135deg, var(--glow-a), var(--glow-b)) !important; box-shadow: 0 0 18px rgba(168, 85, 247, 0.7), 0 2px 8px rgba(0, 0, 0, 0.4) !important; }
+.fc-dock .fc-claude-pct.is-working { background: linear-gradient(135deg, #16a34a, #22d3ee) !important; box-shadow: 0 0 18px rgba(34, 211, 238, 0.7), 0 2px 8px rgba(0, 0, 0, 0.4) !important; }
+
+/* The job card: deep glass with a slowly moving light along the top edge. */
+.fc-app .fc-job-sheet { background: linear-gradient(180deg, rgba(17, 24, 51, 0.97), rgba(11, 18, 32, 0.98)) !important; -webkit-backdrop-filter: blur(22px) saturate(160%); backdrop-filter: blur(22px) saturate(160%); box-shadow: 0 -14px 44px -8px rgba(99, 102, 241, 0.45), 0 0 0 1px rgba(129, 140, 248, 0.28) !important; }
+.fc-app .fc-job-sheet::before { content: ""; position: absolute; left: 18px; right: 18px; top: 0; height: 2px; border-radius: 2px; pointer-events: none; z-index: 2; background: linear-gradient(90deg, transparent, var(--glow-c), var(--glow-a), var(--glow-b), transparent, var(--glow-c)); background-size: 200% 100%; animation: fc-glow-edge 6s linear infinite; opacity: 0.9; }
+.jc-email { background: linear-gradient(135deg, #eef2ff, #f5f3ff) !important; border-color: #a5b4fc !important; box-shadow: 0 0 0 1px rgba(129, 140, 248, 0.15), 0 6px 16px -8px rgba(99, 102, 241, 0.55); transition: transform 0.12s ease, box-shadow 0.2s ease; }
+.jc-email:active { transform: scale(0.98); box-shadow: 0 0 0 2px rgba(129, 140, 248, 0.5), 0 0 22px rgba(129, 140, 248, 0.55); }
+.jc-worker-report, .jc-worker-hours { border: 1px solid rgba(129, 140, 248, 0.35); box-shadow: 0 0 22px -6px rgba(99, 102, 241, 0.55); }
+
+@media (prefers-reduced-motion: reduce) {
+  .fc-app .fc-dock .fc-dock-btn > svg, .fc-app .fc-job-sheet::before { animation: none !important; }
+}
+
+/* ✨ Glow on Notices (owner, 30 Nov: "do the same glow on worker page and notices"): night background with soft color
+   light, glass tabs and step tiles that light up in their own color, glowing notice cards (red light when it's urgent),
+   a gradient Check my emails button. Looks only. */
+.fc-app .fc-board-sheet { background: radial-gradient(600px 360px at 0% 0%, rgba(99, 102, 241, 0.22), transparent 60%), radial-gradient(520px 360px at 100% 30%, rgba(168, 85, 247, 0.16), transparent 60%), linear-gradient(180deg, #0b1124, #070b16) !important; }
+.fc-app .fc-board-sheet > header { background: rgba(11, 17, 36, 0.72) !important; -webkit-backdrop-filter: blur(18px) saturate(160%); backdrop-filter: blur(18px) saturate(160%); border-bottom: 1px solid rgba(129, 140, 248, 0.25) !important; box-shadow: 0 8px 24px -14px rgba(99, 102, 241, 0.7); }
+.fc-app .fc-board-sheet > header button { border: 1px solid rgba(165, 180, 252, 0.35) !important; background: rgba(30, 41, 79, 0.6) !important; box-shadow: 0 0 16px -4px rgba(129, 140, 248, 0.6); }
+.fc-app .fc-board-sheet .fc-scan > button { background: linear-gradient(135deg, #2563eb, #6366f1 55%, #a855f7) !important; border: 0 !important; color: #fff !important; box-shadow: 0 0 26px rgba(99, 102, 241, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.35) !important; }
+.fc-app .fc-board-sheet .fc-scan > button:active { transform: scale(0.98); }
+.fc-app .fc-board-filter button, .fc-app .fc-board-sides button, .fc-app .fc-board-sum > span {
+  background: linear-gradient(160deg, rgba(30, 41, 79, 0.7), rgba(15, 23, 42, 0.7)) !important; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  border-color: rgba(129, 140, 248, 0.3) !important; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 6px 18px -10px rgba(0, 0, 0, 0.8); transition: transform 0.12s ease, box-shadow 0.25s ease;
+}
+.fc-app .fc-board-filter button:active, .fc-app .fc-board-sides button:active { transform: scale(0.96); }
+.fc-app .fc-board-filter button.is-on { background: linear-gradient(135deg, #ffffff, #e0e7ff) !important; color: #0f172a !important; border-color: #fff !important; box-shadow: 0 0 24px rgba(165, 180, 252, 0.7) !important; }
+.fc-app .fc-board-sides button.is-on { box-shadow: 0 0 22px rgba(129, 140, 248, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.1) !important; border-color: #a5b4fc !important; }
+.fc-app .fc-board-sides button.is-on.is-tosend { background: linear-gradient(160deg, rgba(124, 45, 18, 0.85), rgba(67, 20, 7, 0.85)) !important; border-color: #fb923c !important; box-shadow: 0 0 24px rgba(249, 115, 22, 0.65) !important; }
+.fc-app .fc-board-row { background: linear-gradient(160deg, rgba(30, 41, 79, 0.62), rgba(15, 23, 42, 0.78)) !important; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); box-shadow: 0 0 22px -8px rgba(245, 158, 11, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.06); }
+.fc-app .fc-board-row.is-docs { box-shadow: 0 0 22px -8px rgba(56, 189, 248, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.06); }
+.fc-app .fc-board-row.is-hot, .fc-app .fc-board-row.is-late { box-shadow: 0 0 28px -4px rgba(239, 68, 68, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.06) !important; }
+.fc-app .fc-board-row.is-late { background: linear-gradient(160deg, rgba(69, 10, 10, 0.85), rgba(42, 11, 11, 0.9)) !important; }
+.fc-app .fc-board-row.is-done { box-shadow: 0 0 20px -8px rgba(34, 197, 94, 0.6); }
+.fc-app .fc-prio-card { box-shadow: 0 0 26px -6px rgba(249, 115, 22, 0.6), 0 10px 24px -14px rgba(0, 0, 0, 0.6); }
+.fc-app .fc-prio-card.is-24h, .fc-app .fc-prio-card.is-late { box-shadow: 0 0 30px -4px rgba(239, 68, 68, 0.7), 0 10px 24px -14px rgba(0, 0, 0, 0.6); }
+.fc-app .fc-board-sheet .fc-line2 { box-shadow: 0 0 22px -6px rgba(239, 68, 68, 0.6); }

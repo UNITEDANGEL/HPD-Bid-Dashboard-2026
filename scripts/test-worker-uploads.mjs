@@ -188,4 +188,26 @@ const clocked = (await r.json()).messages.slice(-1)[0];
 assert.equal(clocked.from, "worker");
 assert.match(clocked.text, /^🟢 Clocked in at .* · at the building \(30 m away\)$/);
 assert.equal(clocked.clock.kind, "in");
+// 🔔 Clock in stamps the job's shared entry (kind, time, meters only when far): the alert run rings the boss.
+const clockStamp = stamps.filter((x) => x.patch?.WorkerClockKind).slice(-1)[0];
+assert.equal(clockStamp.key, "ER08795");
+assert.deepEqual(Object.keys(clockStamp.patch).sort(), ["WorkerClockAt", "WorkerClockFar", "WorkerClockKind"], "no place, no names");
+assert.equal(clockStamp.patch.WorkerClockKind, "in");
+assert.equal(clockStamp.patch.WorkerClockFar, 0, "at the building: not far");
+r = await handleWorkerPublic(say({ "X-HPD-Job": "ER08795", "X-HPD-Pass": pass }, { clock: { kind: "out", lat: 40.7, lng: -73.9, dist: 2400 } }), "worker-chat", env, fake, async () => "tok");
+assert.equal(stamps.slice(-1)[0].patch.WorkerClockFar, 2400);
+r = await handleWorkerPublic(say({ "X-HPD-Job": "ER08795", "X-HPD-Pass": pass }, { text: "HPD job ER08795 is done. Before: 2, after: 1 (on the job card).", done: true }), "worker-chat", env, fake, async () => "tok");
+assert.equal((await r.json()).messages.slice(-1)[0].done, true, "the done message is marked (the job card shows the report)");
+assert.equal(stamps.slice(-1)[0].patch.WorkerClockKind, "done");
+const before = stamps.length;
+await handleWorkerPublic(say({ "X-HPD-Job": "ER08795", "X-HPD-Pass": pass }, { text: "just a message" }), "worker-chat", env, fake, async () => "tok");
+assert.equal(stamps.length, before, "a plain message doesn't ring");
+// ⏱ The week's hours: every job's clock in / out (time, kind, meters), nothing else from the chat.
+r = await handleWorkerOwner(own({ days: 14 }), "worker-hours", {}, fake, env, async () => {});
+assert.equal(r.status, 200);
+const hrs = (await r.json()).jobs;
+assert.equal(hrs.length, 1);
+assert.equal(hrs[0].job, "ER08795");
+assert.deepEqual(hrs[0].clocks.map((c) => c.kind), ["in", "out"]);
+assert.deepEqual(Object.keys(hrs[0].clocks[1]).sort(), ["at", "dist", "kind"]);
 console.log("worker upload tests passed");

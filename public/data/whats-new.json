@@ -3,6 +3,19 @@
   "versions": [
     {
       "date": "Nov 30, 2026",
+      "title": "New glow look · your worker: alerts, hours, finished report, Spanish, 👍 photos in the AFFIDAVIT",
+      "items": [
+        "✨ New glow look: frosted-glass search and buttons on the map, soft colored light around the round buttons, a glowing edge on the job card, and glass cards on Home with gradient numbers. Notices and your worker's page glow too (Before orange, After green, Navigate blue). Every button is where it was.",
+        "🔔 Your phone rings when your worker clocks in, clocks out or taps \"Job done\" (with ⚠️ if they were far from the building).",
+        "⏱ On a job card: \"⏱ Worker hours this week (all jobs)\": day, job, in, out and hours, with the total. 📤 Share it or ⬇ get it as a spreadsheet. ‹ Week before shows last week.",
+        "🧾 When your worker taps Job done, the job card shows one report: rooms with before and after, photo count, 👍, hours on site and the Drive folder. 📤 Share the report.",
+        "🗣 Your worker's link has a 🌐 Español button (the phone remembers it). HPD's description and the room names on the photos stay in English.",
+        "📄 The AFFIDAVIT package now keeps the photos room by room, with your 👍 photos first. In 👁 See, tick \"AFFIDAVIT: only my 👍 photos\" to leave out the other photos of a room where you picked a 👍.",
+        "📍 In your worker's job list, a job that isn't on HPD's public list now says \"Tap to open the job\" instead of \"…\"."
+      ]
+    },
+    {
+      "date": "Nov 30, 2026",
       "title": "Claude's progress in words · One link per job for your worker · Worker: couldn't do it · Nicer alerts · Construction words · After photos in: tap to send · Your date for start and finish · Ask for After from the stuck tag · Your worker: rooms, 👍, clock in, one link for all jobs",
       "items": [
         "🤖 Claude's progress now says it in words, not just a %: \"3 of 4 steps done\", then each step with ✅ done, ▶ doing now and ⏳ still to do. Same on the round 🤖 button (\"Working 3 of 4\"), the small Claude icon and Your requests.",

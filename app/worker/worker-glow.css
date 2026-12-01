@@ -1,0 +1,42 @@
+/* ✨ Glow on the worker's page (owner, 30 Nov: "do the same glow on worker page and notices"): night background with
+   soft color light, glass panels, and the big buttons lit in their own color (blue Navigate, green clock in / Call,
+   red clock out, orange Before / Job done, green After). Looks only: the page's buttons and words are the same. */
+main.ios-app[data-hpd-smoke^="worker"] {
+  background: radial-gradient(520px 380px at 0% -5%, rgba(99, 102, 241, 0.3), transparent 60%), radial-gradient(460px 380px at 110% 25%, rgba(168, 85, 247, 0.22), transparent 60%), radial-gradient(520px 420px at 50% 110%, rgba(34, 211, 238, 0.14), transparent 60%), #070b16;
+  background-attachment: fixed;
+}
+main.ios-app[data-hpd-smoke^="worker"] .ios-navbar { background: rgba(9, 13, 30, 0.7); border-bottom-color: rgba(129, 140, 248, 0.22); box-shadow: 0 10px 26px -18px rgba(99, 102, 241, 0.9); }
+main.ios-app[data-hpd-smoke^="worker"] .ios-large-title { background: linear-gradient(90deg, #fff, #c7d2fe 60%, #a5f3fc); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+/* Big buttons: a glossy shine and a glow in their color. */
+main[data-hpd-smoke^="worker"] :is([data-hpd-smoke="worker-nav"], [data-hpd-smoke="worker-clock-in"], [data-hpd-smoke="worker-clock-out"], [data-hpd-smoke^="worker-call"], [data-hpd-smoke="worker-done"], [data-hpd-smoke^="worker-photo-before"], [data-hpd-smoke^="worker-video-before"], [data-hpd-smoke^="worker-photo-after"], [data-hpd-smoke^="worker-video-after"], [data-hpd-smoke="worker-chat-send"], [data-hpd-smoke="worker-retake-go"]) {
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0) 55%) !important;
+  box-shadow: 0 0 22px -2px var(--wg, rgba(10, 132, 255, 0.6)), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+  transition: transform 0.12s ease, box-shadow 0.25s ease;
+}
+main[data-hpd-smoke^="worker"] :is(a, button, label):active { transform: scale(0.97); }
+main[data-hpd-smoke^="worker"] [data-hpd-smoke="worker-nav"], main[data-hpd-smoke^="worker"] [data-hpd-smoke="worker-chat-send"] { --wg: rgba(10, 132, 255, 0.7); }
+main[data-hpd-smoke^="worker"] [data-hpd-smoke="worker-clock-in"], main[data-hpd-smoke^="worker"] [data-hpd-smoke^="worker-call"], main[data-hpd-smoke^="worker"] [data-hpd-smoke^="worker-photo-after"], main[data-hpd-smoke^="worker"] [data-hpd-smoke^="worker-video-after"] { --wg: rgba(48, 209, 88, 0.6); }
+main[data-hpd-smoke^="worker"] [data-hpd-smoke="worker-clock-out"], main[data-hpd-smoke^="worker"] [data-hpd-smoke="worker-retake-go"] { --wg: rgba(255, 69, 58, 0.65); }
+main[data-hpd-smoke^="worker"] [data-hpd-smoke="worker-done"], main[data-hpd-smoke^="worker"] [data-hpd-smoke^="worker-photo-before"], main[data-hpd-smoke^="worker"] [data-hpd-smoke^="worker-video-before"] { --wg: rgba(255, 159, 10, 0.65); }
+main[data-hpd-smoke^="worker"] button:disabled { box-shadow: none !important; }
+
+/* Panels: glass with a glowing edge in the panel's color. */
+main[data-hpd-smoke^="worker"] :is([data-hpd-smoke="worker-side-before"], [data-hpd-smoke="worker-side-after"], [data-hpd-smoke="worker-rooms"], [data-hpd-smoke="worker-spots"], [data-hpd-smoke="worker-chat"], [data-hpd-smoke="worker-where"], [data-hpd-smoke="worker-retake"], [data-hpd-smoke="worker-doubt"], [data-hpd-smoke="worker-list-job"]) {
+  background-color: rgba(17, 24, 51, 0.55);
+  -webkit-backdrop-filter: blur(14px) saturate(160%); backdrop-filter: blur(14px) saturate(160%);
+  box-shadow: 0 0 26px -8px var(--wp, rgba(99, 102, 241, 0.6)), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+main[data-hpd-smoke^="worker"] [data-hpd-smoke="worker-side-before"], main[data-hpd-smoke^="worker"] [data-hpd-smoke="worker-doubt"] { --wp: rgba(255, 159, 10, 0.6); }
+main[data-hpd-smoke^="worker"] [data-hpd-smoke="worker-side-after"], main[data-hpd-smoke^="worker"] [data-hpd-smoke="worker-rooms"] { --wp: rgba(48, 209, 88, 0.55); }
+main[data-hpd-smoke^="worker"] [data-hpd-smoke="worker-retake"] { --wp: rgba(255, 69, 58, 0.7); }
+main[data-hpd-smoke^="worker"] [data-hpd-smoke="worker-spots"], main[data-hpd-smoke^="worker"] [data-hpd-smoke="worker-chat"], main[data-hpd-smoke^="worker"] [data-hpd-smoke="worker-where"], main[data-hpd-smoke^="worker"] [data-hpd-smoke="worker-list-job"] { --wp: rgba(10, 132, 255, 0.55); }
+
+/* Room and spot chips: glass; the picked one glows. */
+main[data-hpd-smoke^="worker"] [data-hpd-smoke="worker-spot"], main[data-hpd-smoke^="worker"] [data-hpd-smoke="worker-spot-other"], main[data-hpd-smoke^="worker"] [data-hpd-smoke="worker-room"] { border: 1px solid rgba(165, 180, 252, 0.2) !important; }
+main[data-hpd-smoke^="worker"] [data-hpd-smoke="worker-spot"][aria-pressed="true"] { box-shadow: 0 0 18px rgba(10, 132, 255, 0.75); }
+main[data-hpd-smoke^="worker"] [data-hpd-smoke="worker-lang"] { box-shadow: 0 0 16px -2px rgba(10, 132, 255, 0.6); background: rgba(10, 132, 255, 0.12) !important; }
+main[data-hpd-smoke^="worker"] [data-hpd-smoke="worker-chat-msg"][data-from="worker"] { background-image: linear-gradient(135deg, #0a84ff, #5e5ce6) !important; box-shadow: 0 0 16px -4px rgba(10, 132, 255, 0.7); }
+main[data-hpd-smoke^="worker"] [data-hpd-smoke="worker-chat-msg"][data-from="boss"] { -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border: 1px solid rgba(165, 180, 252, 0.18); }
+main[data-hpd-smoke^="worker"] textarea, main[data-hpd-smoke^="worker"] input:not([type="file"]) { background: rgba(15, 23, 42, 0.7) !important; color: #f5f5f7 !important; border-color: rgba(129, 140, 248, 0.35) !important; }
+main[data-hpd-smoke^="worker"] textarea:focus, main[data-hpd-smoke^="worker"] input:not([type="file"]):focus { outline: none; box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.35), 0 0 22px rgba(129, 140, 248, 0.5); }

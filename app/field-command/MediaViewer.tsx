@@ -9,6 +9,7 @@ import { useEffect, useState } from "react";
 import { deleteFieldMedia, listFieldEvidenceLite, readFieldMedia, type FieldMediaLite } from "../../lib/field-photo-store";
 import { pairPhotos } from "../../lib/photo-pairs";
 import { getVideoEntry, STATUS_EVENT } from "../../lib/video-backup";
+import { readOnlyGood, saveGood, saveOnlyGood } from "../../lib/best-photos";
 
 type Item = FieldMediaLite & { url: string; inDrive: boolean; driveError: string; driveId: string };
 
@@ -42,10 +43,14 @@ export default function MediaViewer({ jobId, kind, onClose, workerFiles = [], on
     if (!w || !onApprove || busy) return;
     setBusy(true);
     const ok = await onApprove(w.id, !w.ok);
+    if (ok) saveGood(jobId, w.taken, !w.ok);
     setBusy(false);
     setSaid(ok ? (!w.ok ? "👍 Your worker sees “Boss OK” on this one." : "👍 taken back.") : "⚠️ Couldn't reach your worker's folder (Google sign-in?).");
   };
   const [items, setItems] = useState<Item[] | null>(null);
+  // 📄 Only 👍 in the AFFIDAVIT package (per job, on this device): rooms with a 👍 send only those photos.
+  const [onlyGood, setOnlyGood] = useState(() => readOnlyGood(jobId));
+  const goodCount = workerFiles.filter((f) => f.ok).length;
   const [tab, setTab] = useState<"before" | "after" | "pairs">(kind);
   useEffect(() => {
     let live = true;
@@ -86,6 +91,12 @@ export default function MediaViewer({ jobId, kind, onClose, workerFiles = [], on
         ))}
         <button type="button" role="tab" aria-selected={tab === "pairs"} className={tab === "pairs" ? "is-on" : ""} data-hpd-smoke="fc-media-tab-pairs" onClick={() => setTab("pairs")}>Pairs <b>{pairs.length}</b></button>
       </div>
+      {goodCount ? (
+        <label className="fc-media-only-good" data-hpd-smoke="fc-media-only-good">
+          <input type="checkbox" checked={onlyGood} onChange={(e) => { setOnlyGood(e.target.checked); saveOnlyGood(jobId, e.target.checked); setSaid(e.target.checked ? "📄 The AFFIDAVIT package takes only your 👍 photos in those rooms (rooms with no 👍 keep all)." : "📄 The AFFIDAVIT package takes every photo, 👍 first in each room."); }} />
+          📄 AFFIDAVIT: only my 👍 photos ({goodCount} picked)
+        </label>
+      ) : null}
       {said ? <p className="fc-media-said" role="status" data-hpd-smoke="fc-media-said">{said}</p> : null}
       <div className="fc-media-viewer-body">
         {items === null ? <p>Loading…</p> : tab === "pairs" ? (!pairs.length ? <p>No before/after photos on this phone yet.</p> : (

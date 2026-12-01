@@ -37,3 +37,16 @@
 .papers-row { display: flex; gap: 8px; flex-wrap: wrap; }
 .papers-row .pay-link { border: 0; font-size: 16px; padding: 12px 16px; cursor: pointer; }
 .papers-del { background: none; border: 0; color: #93c5fd; font-size: 14px; padding: 6px 0; cursor: pointer; text-decoration: underline; }
+
+/* ✨ Glow theme (owner, 30 Nov: "i want a glow feel modern"): deep night background with soft color light, glass cards
+   with a glowing edge, the big numbers in a light gradient. */
+.home { background: radial-gradient(900px 500px at 10% -10%, rgba(99, 102, 241, 0.28), transparent 60%), radial-gradient(700px 500px at 110% 20%, rgba(168, 85, 247, 0.22), transparent 60%), radial-gradient(800px 600px at 50% 120%, rgba(34, 211, 238, 0.14), transparent 60%), #070b16; background-attachment: fixed; }
+.home-logo { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.2), 0 0 26px rgba(124, 58, 237, 0.7); }
+.home-card { position: relative; background: linear-gradient(160deg, rgba(30, 41, 79, 0.72), rgba(15, 23, 42, 0.72)); border: 1px solid rgba(129, 140, 248, 0.28); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.03) inset, 0 18px 40px -18px rgba(0, 0, 0, 0.8), 0 0 30px -12px rgba(99, 102, 241, 0.55); transition: transform 0.15s ease, box-shadow 0.25s ease; }
+.home-card:active { transform: scale(0.985); background: linear-gradient(160deg, rgba(37, 51, 99, 0.8), rgba(15, 23, 42, 0.8)); box-shadow: 0 0 0 1px rgba(165, 180, 252, 0.45) inset, 0 0 36px -6px rgba(129, 140, 248, 0.75); }
+.home-bids { background: linear-gradient(160deg, rgba(154, 52, 18, 0.85), rgba(67, 20, 7, 0.85)); border-color: rgba(251, 146, 60, 0.55); box-shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.8), 0 0 34px -8px rgba(249, 115, 22, 0.7); }
+.home-pay-alert { background: linear-gradient(160deg, rgba(127, 29, 29, 0.85), rgba(69, 10, 10, 0.85)); border-color: rgba(248, 113, 113, 0.6); box-shadow: 0 0 34px -8px rgba(239, 68, 68, 0.7); }
+.home-big { background: linear-gradient(90deg, #ffffff, #c7d2fe 60%, #a5f3fc); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.home-bids .home-big { background: linear-gradient(90deg, #ffffff, #fed7aa); -webkit-background-clip: text; background-clip: text; }
+.home-icon { filter: drop-shadow(0 0 10px rgba(165, 180, 252, 0.55)); }
+.pay-card { background: linear-gradient(160deg, rgba(30, 41, 79, 0.72), rgba(15, 23, 42, 0.72)); border-color: rgba(129, 140, 248, 0.28); box-shadow: 0 0 28px -12px rgba(99, 102, 241, 0.55); }

@@ -65,6 +65,25 @@ export function holdQuiet(list, now = Date.now()) {
   return { send: list.filter((a) => QUIET_EXEMPT.has(a.kind)), held: list.filter((a) => !QUIET_EXEMPT.has(a.kind)) };
 }
 
+export function workerClockAlerts(records = {}, now = Date.now()) {
+  const out = [];
+  for (const [k, v] of Object.entries(records || {})) {
+    const omo = k.trim().toUpperCase();
+    if (!/^[A-Z]{2}\d{5,6}$/.test(omo) || !v?.WorkerClockAt) continue;
+    const at = Date.parse(v.WorkerClockAt);
+    if (!Number.isFinite(at) || now - at > 3 * 3600000 || at - now > 600000) continue;
+    const kind = v.WorkerClockKind;
+    const far = Number(v.WorkerClockFar) || 0;
+    const time = new Date(at).toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" });
+    const away = far ? ` · ⚠️ ${far < 1000 ? `${far} m` : `${(far / 1609.34).toFixed(1)} miles`} from the building` : "";
+    const title = kind === "in" ? `🟢 Worker clocked in · ${omo}` : kind === "out" ? `🔴 Worker clocked out · ${omo}` : kind === "done" ? `✅ Worker finished · ${omo}` : "";
+    if (!title) continue;
+    const body = kind === "done" ? `At ${time}. Open the job: the finished report, photos and hours are on the card.` : `At ${time}${away}.`;
+    out.push({ key: `wc:${h(`${omo}|${v.WorkerClockAt}|${kind}`)}`, kind: "message", title, body, url: `/map/?view=all&map=1&omo=${omo}`, tag: `wc-${omo}` });
+  }
+  return out;
+}
+
 // What is new since last time: [{ key, title, body, url, tag }].
 export async function findAlerts({ conversations, bids, sent, requests, now = Date.now(), loadLib, records = {}, pip = null, payments = null, addresses = {}, descriptions = {}, market = null, awards = null, closed = null }) {
   const out = [];
@@ -238,6 +257,9 @@ export async function findAlerts({ conversations, bids, sent, requests, now = Da
     const address = String(addresses[omo] || "").replace(/,\s*\d{5}$/, "");
     out.push({ key: `pj:${h(`${omo}|${j.paid}`)}`, kind: "award", title: `💵 Paid · ${omo}`, body: `${money(j.paid)}${address ? ` · ${address}` : ""}${j.outstanding > 0 ? ` · ${money(j.outstanding)} still owed` : ""}`, url: `/map/?view=all&map=1&omo=${omo}`, tag: `pj-${omo}` });
   }
+  // 🔔 Your worker clocked in / out or tapped Job done (30 Nov idea 2), from the job's shared entry (kind, time, meters
+  // from the building only when far). Only the last 3 hours, so an old one never rings late.
+  for (const a of workerClockAlerts(records, now)) out.push(a);
   // 💵 Friday money report (owner, 22 Oct "next upgrade"): once each Friday from 2 PM, what HPD owes and what holds it up.
   const cash = await moneyReport({ pip, payments, requests, sent, now, loadLib });
   if (cash) out.push(cash);

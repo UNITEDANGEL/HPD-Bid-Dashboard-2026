@@ -24,6 +24,7 @@ import { calendarDay } from "../../lib/job-priority";
 import { isTestJob, withTestJob } from "../../lib/test-job";
 import { isJunkDescription } from "../../lib/description-quality";
 import { emailMediaCopies, fitEmailVideos, assertEmailPackageSize } from "../../lib/email-package";
+import { bestPhotos, readGood, readOnlyGood } from "../../lib/best-photos";
 import { bytesToDataUrl, saveFieldPacket } from "../../lib/field-packet-store";
 import { type FieldMedia, dataUrlToBytes, listFieldEvidence } from "../../lib/field-photo-store";
 import { visitRecordText } from "../../lib/visit-record";
@@ -1529,6 +1530,7 @@ export default function PaperworkPage() {
   }
   const [packageContents, setPackageContents] = useState<{ photos: number; videos: number; videoBytes: number; savedVideos: number; beforePhotos: number; beforeVideos: number; beforeVideoBytes: number } | null>(null);
   const [packagePreviewOpen, setPackagePreviewOpen] = useState(false);
+  const packageLeftOutRef = useRef(0);
   const [fullScreenPdfOpen, setFullScreenPdfOpen] = useState(false);
   const pdfZoom = usePinchZoom(); // pinch / double-tap zoom on the pages (the app itself doesn't zoom)
   // Old-job date check (20 Oct, after EP27382): the dates the owner said are right, for this job.
@@ -2790,7 +2792,12 @@ export default function PaperworkPage() {
       const driveVideos = evidenceRows.filter((media) => media.mediaType === "video" && media.freedAt && media.driveFileId);
       const phoneRows = evidenceRows.filter((media) => !driveVideos.includes(media));
       const driveVideoLinks = driveVideos.map((media) => ({ name: media.name || "video", url: `https://drive.google.com/file/d/${encodeURIComponent(String(media.driveFileId))}/view` }));
-      let includedMedia = await emailMediaCopies(phoneRows.filter(mediaHasPackageBytes));
+      // 📄 Room by room, 👍 first; "Only 👍" (set in 👁 See on the job card) leaves out the rest of a room you picked from.
+      const onlyGood = readOnlyGood(jobId);
+      const ready = phoneRows.filter(mediaHasPackageBytes);
+      const best = bestPhotos(ready, readGood(jobId), onlyGood);
+      packageLeftOutRef.current = ready.length - best.length;
+      let includedMedia = await emailMediaCopies(best);
       const skippedMedia = phoneRows.filter((media) => !mediaHasPackageBytes(media));
       if (skippedMedia.length) {
         setPdfStatus(`${skippedMedia.length} saved media file(s) are missing their original bytes. Package stopped. Restore or re-upload these files before generating the complete package.`);
@@ -6566,6 +6573,7 @@ export default function PaperworkPage() {
                             </li>
                           ))}
                         </ul>
+                        {packageLeftOutRef.current > 0 ? <small data-hpd-smoke="paperwork-only-good">👍 Only your 👍 photos: {packageLeftOutRef.current} other photo{packageLeftOutRef.current === 1 ? "" : "s"} of those rooms left out (change it in 👁 See on the job card).</small> : null}
                         {!packageApproved ? <small>Missing a photo or video? Tap <b>Not done</b>, take it on the job card, then open the package again: it rebuilds with everything.</small> : null}
                       </div>
                     );

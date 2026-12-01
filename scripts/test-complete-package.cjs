@@ -30,6 +30,7 @@ const { drawInvoicePage } = require(path.join(root, 'lib/invoice-pdf.ts'));
 const { signatureBytes } = require(path.join(root, 'lib/signature.ts'));
 const { visitRecordText } = require(path.join(root, 'lib/visit-record.ts'));
 const { checkPaperwork } = require(path.join(root, 'lib/paperwork-check.ts'));
+const bestPhotoLib = require(path.join(root, 'lib/best-photos.ts')); // 📄 30 Nov: room by room, 👍 first
 const output = path.join(root, 'output/pdf/complete-package-test');
 fs.mkdirSync(output, { recursive: true });
 // Synthetic packaging fixture only, never uploaded to a real job or Drive.
@@ -40,6 +41,7 @@ async function run(outcome, awardDate, broken = false) {
   const context = { ...pdf, ...paperwork, ...noAccess, ...tenantContact, ...materials, ...descriptionQuality, drawInvoicePage, checkPaperwork, signatureBytes, visitRecordText, signatureRef: { current: `data:image/png;base64,${imageBytes.toString('base64')}` }, calendarDay, console, Uint8Array, ArrayBuffer, TextEncoder, Date, Buffer, Blob, File, URL,
     ...oldJobDates, correction: null, datesOkKey: '',
     emailMediaCopies: async rows => rows,
+    bestPhotos: bestPhotoLib.bestPhotos, readGood: () => new Set(), readOnlyGood: () => false, packageLeftOutRef: { current: 0 },
     fitEmailVideos: async rows => rows,
     packageBusyRef: { current: false }, setPackageBusy() {},
     assertEmailPackageSize: size => assert.ok(size > 0 && size <= 18000000),

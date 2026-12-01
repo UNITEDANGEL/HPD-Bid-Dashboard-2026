@@ -1,0 +1,84 @@
+// 30 Nov ideas: 📄 best photos for the AFFIDAVIT, ⏱ worker hours + 🧾 finished report, 🗣 Spanish worker page,
+// 🔔 clock alerts. Plain functions, no network.
+import { pathToFileURL } from "node:url";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import ts from "typescript";
+import { workerClockAlerts } from "./send-push.mjs";
+
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), "hpd-wbt-"));
+const load = async (name) => {
+  fs.writeFileSync(path.join(dir, `${name}.mjs`), ts.transpileModule(fs.readFileSync(`lib/${name}.ts`, "utf8"), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText);
+  return import(pathToFileURL(path.join(dir, `${name}.mjs`)).href);
+};
+
+// 📄 Room by room (Before, then After), 👍 first; "Only 👍" drops the rest of a picked room, never videos or unpicked rooms.
+const { bestPhotos, roomOf } = await load("best-photos");
+assert.equal(roomOf("KITCHEN · Apt 3B"), "kitchen");
+const m = (id, kind, room, min, type = "image") => ({ id, kind, mediaType: type, location: `${room} · Apt 3B`, capturedAt: new Date(Date.UTC(2026, 10, 30, 14, min)).toISOString() });
+const rows = [m("a1", "after", "KITCHEN", 50), m("b1", "before", "KITCHEN", 1), m("b2", "before", "KITCHEN", 2), m("b3", "before", "BATHROOM", 3), m("v1", "before", "KITCHEN", 4, "video"), m("b4", "before", "KITCHEN", 5), m("a2", "after", "BATHROOM", 51)];
+const good = new Set([rows[5].capturedAt]); // b4 👍
+assert.deepEqual(bestPhotos(rows, good).map((r) => r.id), ["b4", "b1", "b2", "v1", "b3", "a1", "a2"], "Before first, kitchen (first room) then bathroom, 👍 first");
+assert.deepEqual(bestPhotos(rows, good, true).map((r) => r.id), ["b4", "v1", "b3", "a1", "a2"], "only 👍: kitchen before keeps b4 + the video; bathroom (no 👍) keeps all");
+assert.equal(bestPhotos(rows, new Set(), true).length, rows.length, "no 👍 at all: everything stays");
+
+// ⏱ Shifts: in → out same day; a forgotten clock out isn't paid; today's open one is "still on site".
+const { workerShifts, hoursSheet, weekOf, finishedReport, hoursText } = await load("worker-hours");
+const now = Date.parse("2026-11-30T20:00:00Z"); // Monday 3 PM NY
+const t = (d, hh, mm = 0) => new Date(Date.UTC(2026, 10, d, hh + 5, mm)).toISOString(); // NY time (EST)
+const shifts = workerShifts([
+  { job: "ER09354", clocks: [{ at: t(24, 9), kind: "in", dist: 20 }, { at: t(24, 13, 30), kind: "out" }, { at: t(25, 8), kind: "in" }] },
+  { job: "ER07610", clocks: [{ at: t(26, 10), kind: "in", dist: 900 }, { at: t(26, 12, 15), kind: "out" }, { at: t(30, 9), kind: "in" }] },
+], now);
+assert.deepEqual(shifts.map((s) => [s.job, s.day, s.minutes, s.open, s.far]), [
+  ["ER09354", "2026-11-24", 270, false, false],
+  ["ER09354", "2026-11-25", 0, false, false],
+  ["ER07610", "2026-11-26", 135, false, true],
+  ["ER07610", "2026-11-30", 0, true, false],
+]);
+assert.deepEqual(weekOf(now), { from: "2026-11-30", to: "2026-12-06" });
+assert.deepEqual(weekOf(now, 1), { from: "2026-11-23", to: "2026-11-29" });
+const last = hoursSheet(shifts, weekOf(now, 1));
+assert.equal(last.rows.length, 3);
+assert.equal(last.total, 405);
+assert.equal(hoursText(405), "6 h 45 m");
+assert.match(last.text, /Tue, 11\/24 · ER09354 · 9:00 AM → 1:30 PM · 4 h 30 m/);
+assert.ok(last.text.includes("Wed, 11/25 · ER09354 · 8:00 AM → no clock out"+String.fromCharCode(10)));
+assert.match(last.text, /Total: 6 h 45 m$/);
+assert.equal(last.csv.split("\n")[0], "Day,Job,In,Out,Hours");
+assert.match(last.csv, /"Total","","","","6.75"$/);
+assert.match(hoursSheet(shifts, weekOf(now)).text, /still on site/);
+
+// 🧾 Finished report: rooms with both sides, counts, 👍, hours, Drive folder.
+const rep = finishedReport("ER09354", [{ side: "before", where: "Kitchen" }, { side: "after", where: "Kitchen", ok: true }, { side: "before", where: "Bathroom" }], [{ at: t(24, 9), kind: "in" }, { at: t(24, 13, 30), kind: "out" }], "FOLDER1234567", now);
+assert.equal(rep.rooms.filter((r) => r.both).length, 1);
+assert.equal(rep.before, 2); assert.equal(rep.after, 1); assert.equal(rep.good, 1); assert.equal(rep.minutes, 270);
+assert.equal(rep.text, "🧾 ER09354 finished\nRooms: 1 of 2 with before and after (✅ Kitchen 1/1, ⚠️ Bathroom 1/0)\nPhotos: 2 before · 1 after · 👍 1\nHours on site: 4 h 30 m\nDrive folder: https://drive.google.com/drive/folders/FOLDER1234567");
+
+// 🗣 Every t("…") phrase on the worker page has a Spanish line.
+const { makeT, ES_KEYS } = await load("worker-lang");
+const page = fs.readFileSync("app/worker/page.tsx", "utf8");
+const used = [...page.matchAll(/\bt\("([^"]*)"\)/g)].map((x) => x[1].split(String.fromCharCode(92, 39)).join("'"));
+const ternary = [...page.matchAll(/\bt\([^()"]*\?\s*"([^"]+)"\s*:\s*"([^"]+)"\)/g)].flatMap((x) => [x[1], x[2]]);
+const missing = [...used, ...ternary].filter((s) => !ES_KEYS.includes(s));
+assert.deepEqual(missing, [], "Spanish missing for these");
+assert.ok(used.length > 40, `many phrases translated (${used.length})`);
+assert.equal(makeT("es")("✅ Job done"), "✅ Trabajo terminado");
+assert.equal(makeT("en")("✅ Job done"), "✅ Job done");
+assert.equal(makeT("es")("Something new"), "Something new", "unknown text stays English");
+for (const r of ["Too dark: turn the lights on or use the flash, then retake.", "Too bright: move away from the light, then retake.", "Blurry: hold the phone still, then retake."]) {
+  assert.notEqual(makeT("es")(r.replace(/, then retake\.$/, ".")), r.replace(/, then retake\.$/, "."), `photo check reason in Spanish: ${r}`);
+}
+
+// 🔔 Alerts: last 3 hours only; far shows the distance; done says the report is on the card.
+const at = (min) => new Date(now - min * 60000).toISOString();
+const al = workerClockAlerts({ ER09354: { WorkerClockAt: at(5), WorkerClockKind: "in", WorkerClockFar: 0 }, ER07610: { WorkerClockAt: at(30), WorkerClockKind: "out", WorkerClockFar: 2400 }, ER01111: { WorkerClockAt: at(20), WorkerClockKind: "done" }, ER02222: { WorkerClockAt: at(200), WorkerClockKind: "in" }, "HANDLED-ER1": { WorkerClockAt: at(1) } }, now);
+assert.deepEqual(al.map((a) => a.title), ["🟢 Worker clocked in · ER09354", "🔴 Worker clocked out · ER07610", "✅ Worker finished · ER01111"]);
+assert.equal(al[0].body, "At 2:55 PM.");
+assert.equal(al[1].body, "At 2:30 PM · ⚠️ 1.5 miles from the building.");
+assert.match(al[2].body, /finished report/);
+assert.equal(al[0].url, "/map/?view=all&map=1&omo=ER09354");
+assert.notEqual(al[0].key, workerClockAlerts({ ER09354: { WorkerClockAt: at(4), WorkerClockKind: "in" } }, now)[0].key, "a new clock in is a new alert");
+console.log("worker boss tools ok");

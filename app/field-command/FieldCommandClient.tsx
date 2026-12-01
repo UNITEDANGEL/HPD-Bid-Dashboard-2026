@@ -1,5 +1,7 @@
 "use client";
 
+import { syncGood } from "../../lib/best-photos";
+import { finishedReport, hoursSheet, hoursText, nyTime, weekOf, workerShifts, type Shift } from "../../lib/worker-hours";
 import Link from "next/link";
 import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactElement, type MouseEvent as ReactMouseEvent } from "react";
 import AppointmentEditor from "./AppointmentEditor";
@@ -1169,7 +1171,7 @@ const DOCK_LABEL: Record<DockKey, string> = { route: "Route", appts: "Appts", fo
 const DOCK_SLOTS_KEY = "hpd-dock-slots-v1";
 
 const CHAT_DAY_KEY = "hpd-chat-day";
-
+
 // How long an alert pop-up stays before it steps aside by itself (the bar along its bottom shows it).
 const pingLife = (kind: string) => (kind === "fax-ok" ? 6000 : kind === "bid" ? 12000 : 20000);
 
@@ -6047,7 +6049,7 @@ export default function FieldCommandClient() {
   const [workerFiles, setWorkerFiles] = useState<Record<string, { id: string; side: "before" | "after"; taken?: string; where?: string; ok?: boolean }[]>>({});
   // 💬 Chat with the worker (owner, 26 Nov: "instead of WhatsApp can we communicate ... a chat or an app"): the same chat
   // the worker sees on the job link (Drive: HPD Worker Uploads / <job> / chat.json).
-  type ChatMsg = { at: string; from: "boss" | "worker"; text: string; clock?: { kind: "in" | "out"; lat?: number; lng?: number; dist?: number } };
+  type ChatMsg = { at: string; from: "boss" | "worker"; text: string; done?: boolean; clock?: { kind: "in" | "out"; lat?: number; lng?: number; dist?: number } };
   const [workerChat, setWorkerChat] = useState<Record<string, ChatMsg[]>>({});
   const [chatDraft, setChatDraft] = useState("");
   const [chatBusy, setChatBusy] = useState(false);
@@ -6104,6 +6106,23 @@ export default function FieldCommandClient() {
   }
   // 🗂 30 Nov idea list: one link with all the jobs for a worker (each job keeps its own upload pass).
   const [basket, setBasket] = useState<{ id: string; apt?: string }[]>([]);
+  // ⏱ 30 Nov idea 3: the worker's hours for the week, from every job's clock in / out (read from Drive when opened).
+  const [hours, setHours] = useState<{ busy?: boolean; error?: string; shifts?: Shift[]; back: number } | null>(null);
+  const [reportMsg, setReportMsg] = useState("");
+  async function openHours(back = 0) {
+    setHours({ busy: true, back });
+    try {
+      const r = await fetch("/api/drive/worker-hours", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ days: 21 }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) { setHours({ back, error: r.status === 401 ? "Sign in to Google on this phone (☰ → Google) to read your worker's hours." : d.error || "Couldn't read the hours right now." }); return; }
+      setHours({ back, shifts: workerShifts(Array.isArray(d.jobs) ? d.jobs : []) });
+    } catch { setHours({ back, error: "No signal? Try again." }); }
+  }
+  async function shareText(text: string, title: string, done: (m: string) => void) {
+    const nav = navigator as Navigator & { share?: (d: { text: string; title?: string }) => Promise<void> };
+    if (nav.share) { try { await nav.share({ text, title }); done("Sent."); } catch { /* closed */ } return; }
+    try { await navigator.clipboard.writeText(text); done("📋 Copied."); } catch { done(text); }
+  }
   useEffect(() => { try { const b = JSON.parse(localStorage.getItem("hpd-worker-basket") || "[]"); if (Array.isArray(b)) setBasket(b.filter((x) => x && typeof x.id === "string")); } catch { /* private mode */ } }, []);
   const keepBasket = (b: { id: string; apt?: string }[]) => { setBasket(b); try { localStorage.setItem("hpd-worker-basket", JSON.stringify(b)); } catch { /* private mode */ } };
   async function sendBasket() {
@@ -6163,6 +6182,7 @@ ${link}`;
       const list = (listed.files || []) as { id: string; name: string; mimeType: string; side: "before" | "after"; done: boolean; taken?: string; where?: string; ok?: boolean }[];
       setWorkerCount((o) => ({ ...o, [id]: list.length }));
       setWorkerFiles((o) => ({ ...o, [id]: list.map((f) => ({ id: f.id, side: f.side, taken: f.taken, where: f.where, ok: Boolean(f.ok) })) }));
+      syncGood(id, list);
       // 26 Nov (owner: "I should be able to see it from anywhere"): each phone / computer brings them in for itself (not only
       // the first one that opened the card): what this device already has is kept here and checked against its own photos.
       const gotKey = `hpd-worker-got-${id}`;
@@ -9946,6 +9966,52 @@ ${link}`;
                   const hm = `${Math.floor(mins / 60)} h ${Math.round(mins % 60)} m`;
                   return <p className={`jc-worker-status jc-worker-clock${far ? " is-error" : ""}`} data-hpd-smoke="jc-worker-clock" data-on={last.clock?.kind === "in" ? "1" : "0"}>🕘 Worker today: {firstIn ? `in ${t(firstIn.at)}` : "no clock-in"}{last.clock?.kind === "out" ? ` → out ${t(last.at)}` : " · still on site"} · {hm}{far ? " · ⚠️ clocked away from the building (see the chat)" : ""}</p>;
                 })()}
+                {(() => {
+                  // 🧾 30 Nov idea 5: when the worker taps Job done, one report: rooms, photos, 👍, hours, Drive folder.
+                  const msgs = workerChat[id] || [];
+                  const done = [...msgs].reverse().find((m) => m.from === "worker" && (m.done || /^HPD job \S+ is done\./.test(m.text)));
+                  if (!done) return null;
+                  const rep = finishedReport(id, workerFiles[id] || [], msgs.filter((m) => m.clock).map((m) => ({ at: m.at, kind: m.clock!.kind, dist: m.clock!.dist })), workerFolder[id] || "");
+                  return (
+                    <div className="jc-worker-report" data-hpd-smoke="jc-worker-report">
+                      <b>🧾 Your worker finished · {new Date(done.at).toLocaleString("en-US", { timeZone: "America/New_York", month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" })}</b>
+                      <ul>
+                        <li data-hpd-smoke="jc-report-rooms">🚪 Rooms: {rep.rooms.filter((r) => r.both).length} of {rep.rooms.length} with before and after{rep.rooms.length ? <> ({rep.rooms.map((r) => `${r.both ? "✅" : "⚠️"} ${r.room} ${r.before}/${r.after}`).join(", ")})</> : null}</li>
+                        <li data-hpd-smoke="jc-report-photos">📸 {rep.before} before · {rep.after} after{rep.good ? ` · 👍 ${rep.good}` : ""}</li>
+                        <li data-hpd-smoke="jc-report-hours">🕘 On site: {rep.minutes ? hoursText(rep.minutes) : rep.onSite ? "still on site" : "no clock in / out"}{rep.visits > 1 ? ` (${rep.visits} visits)` : ""}</li>
+                        {workerFolder[id] ? <li><a href={`https://drive.google.com/drive/folders/${workerFolder[id]}`} target="_blank" rel="noopener noreferrer" data-hpd-smoke="jc-report-folder">📂 Open the Drive folder</a></li> : null}
+                      </ul>
+                      <button type="button" className="jc-email" data-hpd-smoke="jc-report-share" onClick={() => void shareText(rep.text, `HPD job ${id} finished`, setReportMsg)}>📤 Share the report</button>
+                      {reportMsg ? <small role="status" data-hpd-smoke="jc-report-msg">{reportMsg}</small> : null}
+                    </div>
+                  );
+                })()}
+                {(workerChat[id] || []).some((m) => m.clock) || hours ? (
+                  <div className="jc-worker-hours" data-hpd-smoke="jc-worker-hours">
+                    {!hours ? <button type="button" className="jc-email" data-hpd-smoke="jc-hours-open" onClick={() => void openHours(0)}>⏱ Worker hours this week (all jobs)</button> : hours.busy ? <small>⏳ Reading your worker&apos;s clock in / out…</small> : hours.error ? <small className="is-error" data-hpd-smoke="jc-hours-error">⚠️ {hours.error}</small> : (() => {
+                      const wk = weekOf(Date.now(), hours.back);
+                      const sheet = hoursSheet(hours.shifts || [], wk);
+                      return <>
+                        <b>⏱ Worker hours · {sheet.dayName(wk.from)} – {sheet.dayName(wk.to)}</b>
+                        {sheet.rows.length ? (
+                          <table data-hpd-smoke="jc-hours-table"><thead><tr><th>Day</th><th>Job</th><th>In</th><th>Out</th><th>Hours</th></tr></thead><tbody>
+                            {sheet.rows.map((r) => <tr key={r.job + r.in} data-hpd-smoke="jc-hours-row" className={r.far ? "is-far" : ""}><td>{sheet.dayName(r.day)}</td><td>{r.job}</td><td>{nyTime(r.in)}</td><td>{r.out ? nyTime(r.out) : r.open ? "on site" : "no clock out"}</td><td>{r.out ? hoursText(r.minutes) : "–"}{r.far ? " ⚠️" : ""}</td></tr>)}
+                          </tbody><tfoot><tr><td colSpan={4}>Total</td><td data-hpd-smoke="jc-hours-total">{hoursText(sheet.total)}</td></tr></tfoot></table>
+                        ) : <small data-hpd-smoke="jc-hours-none">No clock in / out this week.</small>}
+                        <div className="jc-worker-basket">
+                          <button type="button" className="jc-email" data-hpd-smoke="jc-hours-prev" disabled={hours.back >= 2} onClick={() => setHours({ ...hours, back: hours.back + 1 })}>‹ Week before</button>
+                          {hours.back ? <button type="button" className="jc-email" data-hpd-smoke="jc-hours-next" onClick={() => setHours({ ...hours, back: hours.back - 1 })}>This week ›</button> : null}
+                          {sheet.rows.length ? <>
+                            <button type="button" className="jc-email" data-hpd-smoke="jc-hours-share" onClick={() => void shareText(sheet.text, "Worker hours", setReportMsg)}>📤 Share</button>
+                            <a className="jc-email" data-hpd-smoke="jc-hours-csv" href={`data:text/csv;charset=utf-8,${encodeURIComponent(sheet.csv)}`} download={`worker-hours-${wk.from}.csv`}>⬇ Spreadsheet</a>
+                          </> : null}
+                          <button type="button" className="jc-email" onClick={() => setHours(null)}>Close</button>
+                        </div>
+                        {sheet.rows.some((r) => !r.out && !r.open) ? <small>“no clock out” days aren&apos;t counted: ask your worker the time.</small> : null}
+                      </>;
+                    })()}
+                  </div>
+                ) : null}
                 {workerFolder[id] ? <a className="jc-worker-drive" data-hpd-smoke="jc-worker-drive" href={`https://drive.google.com/drive/folders/${workerFolder[id]}`} target="_blank" rel="noopener noreferrer">📂 Your worker's photos &amp; videos are saved in your Google Drive by themselves (HPD Worker Uploads › {id}) · Open</a> : null}
                 {counts.total > 0 ? (
                   <div className="jc-media-see" data-hpd-smoke="jc-media-see-row">

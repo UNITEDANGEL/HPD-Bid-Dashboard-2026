@@ -34,6 +34,12 @@ try {
   });
   const retakes = [];
   const oks = [];
+  const hoursAsked = [];
+  await c.route(/\/api\/drive\/worker-hours$/, async (r) => {
+    hoursAsked.push(JSON.parse(r.request().postData() || "{}"));
+    const at = (h, m) => { const d = new Date(); d.setHours(h, m, 0, 0); return d.toISOString(); };
+    return r.fulfill({ json: { jobs: [{ job: JOB, clocks: [{ at: at(8, 0), kind: "in", dist: 30 }, { at: at(11, 45), kind: "out", dist: 20 }] }, { job: "ER09354", clocks: [{ at: at(12, 30), kind: "in", dist: 900 }, { at: at(14, 0), kind: "out" }] }] } });
+  });
   await c.route(/\/api\/drive\/worker-ok$/, async (r) => { const b = JSON.parse(r.request().postData() || "{}"); oks.push(b); return r.fulfill({ json: { ok: b.ok } }); });
   await c.route(/\/api\/drive\/worker-retake$/, async (r) => { const b = JSON.parse(r.request().postData() || "{}"); retakes.push(b); chatLog.push({ at: new Date().toISOString(), from: "boss", text: `🔁 Please take this again: BEFORE photo · Kitchen. ${b.note}`, retake: { side: "before", where: "Kitchen", video: false } }); return r.fulfill({ json: { messages: chatLog } }); });
   await c.route(/\/api\/drive\/worker-(ticket|list|file|done)/, async (r) => {
@@ -187,6 +193,15 @@ try {
   await page.waitForFunction(() => /sees “Boss OK”/.test(document.querySelector('[data-hpd-smoke="fc-media-said"]')?.textContent || ""), null, { timeout: 10000 });
   assert.deepEqual(oks, [{ jobId: JOB, fileId: "f0000000001", ok: true }]);
   assert.match(await fromW.first().locator('[data-hpd-smoke="fc-media-ok"]').innerText(), /Good · told your worker/);
+  // 📄 30 Nov idea 1: the 👍 is kept for the AFFIDAVIT package; "only my 👍 photos" is a per-job choice.
+  assert.deepEqual(await page.evaluate((j) => JSON.parse(localStorage.getItem(`hpd-good-${j}`) || "[]"), JOB), ["2026-11-20T15:00:00.000Z"]);
+  await page.locator('[data-hpd-smoke="fc-media-only-good"]').waitFor({ timeout: 5000 });
+  assert.match(await page.locator('[data-hpd-smoke="fc-media-only-good"]').innerText(), /only my 👍 photos \(1 picked\)/);
+  await page.locator('[data-hpd-smoke="fc-media-only-good"] input').check();
+  assert.equal(await page.evaluate((j) => localStorage.getItem(`hpd-only-good-${j}`), JOB), "1");
+  assert.match(await page.locator('[data-hpd-smoke="fc-media-said"]').innerText(), /only your 👍 photos/);
+  await page.locator('[data-hpd-smoke="fc-media-only-good"] input').uncheck();
+  assert.equal(await page.evaluate((j) => localStorage.getItem(`hpd-only-good-${j}`), JOB), null);
   const beforeN = await page.locator('[data-hpd-smoke="fc-media-item"]').count();
   await fromW.first().locator('[data-hpd-smoke="fc-media-delete"]').click();
   await page.locator('[data-hpd-smoke="fc-media-delete-no"]').click();
@@ -209,6 +224,33 @@ try {
   assert.ok(listText.includes(`/worker/#w=${JOB}.${PASS}`), listText);
   await page.locator('[data-hpd-smoke="jc-basket-clear"]').click();
   await page.locator('[data-hpd-smoke="jc-basket-add"]').waitFor();
+  // 🧾 30 Nov idea 5 (the Kitchen photo went back for a retake above, so 1 file is left): the worker taps Job done: one report on the card (rooms, photos, hours, Drive folder).
+  chatLog.push({ at: new Date().toISOString(), from: "worker", text: `HPD job ${JOB} is done. Before: 1, after: 1 (on the job card).`, done: true });
+  await page.locator('[data-hpd-smoke="jc-chat-input"]').fill("Thanks");
+  await page.locator('[data-hpd-smoke="jc-chat-send"]').click();
+  await page.locator('[data-hpd-smoke="jc-worker-report"]').waitFor({ timeout: 10000 });
+  assert.match(await page.locator('[data-hpd-smoke="jc-report-rooms"]').innerText(), /Rooms: 0 of 1 with before and after \(⚠️ No room picked 0\/1\)/);
+  assert.match(await page.locator('[data-hpd-smoke="jc-report-photos"]').innerText(), /0 before · 1 after/);
+  assert.match(await page.locator('[data-hpd-smoke="jc-report-hours"]').innerText(), /On site: still on site/);
+  assert.equal(await page.locator('[data-hpd-smoke="jc-report-folder"]').getAttribute("href"), "https://drive.google.com/drive/folders/fold00000001");
+  await page.evaluate(() => { window.__shared = null; });
+  await page.locator('[data-hpd-smoke="jc-report-share"]').click();
+  await page.waitForFunction(() => window.__shared, null, { timeout: 10000 });
+  assert.match(await page.evaluate(() => window.__shared.text), new RegExp(`^🧾 ${JOB} finished\\nRooms: 0 of 1`));
+  // ⏱ 30 Nov idea 3: this week's hours from every job's clock in / out.
+  await page.locator('[data-hpd-smoke="jc-hours-open"]').click();
+  await page.locator('[data-hpd-smoke="jc-hours-table"]').waitFor({ timeout: 10000 });
+  assert.deepEqual(hoursAsked, [{ days: 21 }]);
+  const hourRows = await page.locator('[data-hpd-smoke="jc-hours-row"]').allInnerTexts();
+  assert.equal(hourRows.length, 2);
+  assert.match(hourRows[0], new RegExp(`${JOB}\\s+8:00 AM\\s+11:45 AM\\s+3 h 45 m`));
+  assert.match(hourRows[1], /ER09354\s+12:30 PM\s+2:00 PM\s+1 h 30 m ⚠️/);
+  assert.equal(await page.locator('[data-hpd-smoke="jc-hours-total"]').innerText(), "5 h 15 m");
+  assert.match(decodeURIComponent(await page.locator('[data-hpd-smoke="jc-hours-csv"]').getAttribute("href")), /Day,Job,In,Out,Hours[\s\S]*"Total","","","","5.25"/);
+  await page.locator('[data-hpd-smoke="jc-hours-prev"]').click();
+  await page.locator('[data-hpd-smoke="jc-hours-none"]').waitFor({ timeout: 5000 });
+  await page.locator('[data-hpd-smoke="jc-hours-next"]').click();
+  await page.locator('[data-hpd-smoke="jc-hours-table"]').waitFor({ timeout: 5000 });
   assert.deepEqual(errors, []);
   console.log("PASS crew share: worker photos come back into the job card (Before / After by name), job, address, the work, photos still needed, the super, map link; the tenant by default (untick leaves it out), where the work is, HPD's full description, before/after spots, the finish-by date, HPD's pages as pictures");
 } finally {

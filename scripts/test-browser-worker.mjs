@@ -95,7 +95,7 @@ try {
     if (h["x-hpd-pass"] !== "1a2.ABCDEFGHIJKLMNOPQRSTUV") return r.fulfill({ status: 403, json: { error: "no pass" } });
     const b = JSON.parse(r.request().postData() || "{}");
     if (b.clock) chatLog.push({ at: new Date().toISOString(), from: "worker", text: `${b.clock.kind === "in" ? "🟢 Clocked in" : "🔴 Clocked out"} · ${b.clock.dist ?? "?"} m`, clock: b.clock });
-    else if (b.text) chatLog.push({ at: new Date().toISOString(), from: "worker", text: b.text });
+    else if (b.text) chatLog.push({ at: new Date().toISOString(), from: "worker", text: b.text, ...(b.done ? { done: true } : {}) });
     return r.fulfill({ json: b.files ? { messages: chatLog, files: h["x-hpd-job"] === "EQ15239" ? remoteFiles : [] } : { messages: chatLog } });
   });
   await c.route(/\/api\/drive\/worker-(start|piece)/, async (r) => {
@@ -143,6 +143,7 @@ try {
   await page.locator('[data-hpd-smoke="worker-done"]').click();
   await page.waitForFunction(() => /Your boss sees it in the chat/.test(document.querySelector('[data-hpd-smoke="worker-msg"]')?.textContent || ""), null, { timeout: 10000 });
   assert.match(chatLog.slice(-1)[0].text, /HPD job EQ15239 is done/);
+  assert.equal(chatLog.slice(-1)[0].done, true, "marked done: the boss gets an alert and the finished report");
   // 🚪 30 Nov (ER00108): couldn't do it: the outcome buttons show while not done, and the pick goes into the chat.
   await page.locator('[data-hpd-smoke="worker-done"]').click(); // undo
   await page.locator('[data-hpd-smoke="worker-outcome"]').waitFor({ timeout: 5000 });
@@ -205,6 +206,24 @@ try {
   await page.locator('[data-hpd-smoke="worker-list-job"][data-job="ER09354"]').click();
   await page.locator('[data-hpd-smoke="worker-rooms"]').waitFor({ timeout: 30000 });
   assert.deepEqual(await page.locator('[data-hpd-smoke="worker-room"]').evaluateAll((els) => els.map((e) => e.dataset.room)), ["Building entrance door", "Public hall"]);
+  // 🗣 30 Nov idea 4: Español (remembered on the phone); HPD's words and the room names stay in English.
+  assert.equal(await page.locator('[data-hpd-smoke="worker-lang"]').innerText(), "🌐 Español");
+  await page.locator('[data-hpd-smoke="worker-lang"]').click();
+  await page.waitForFunction(() => document.querySelector('[data-hpd-smoke="worker-lang"]')?.getAttribute("data-lang") === "es");
+  assert.equal(await page.locator('[data-hpd-smoke="worker-nav"]').innerText(), "🧭 Cómo llegar");
+  assert.match(await page.locator('[data-hpd-smoke="worker-side-before"] h3').innerText(), /ANTES del trabajo/);
+  assert.match(await page.locator('[data-hpd-smoke="worker-photo-before"]').innerText(), /📷 Foto/);
+  assert.match(await page.locator('[data-hpd-smoke="worker-done"]').innerText(), /Trabajo terminado/);
+  assert.match(await page.locator('[data-hpd-smoke="worker-back-list"]').innerText(), /Todos mis trabajos/);
+  assert.deepEqual(await page.locator('[data-hpd-smoke="worker-room"]').evaluateAll((els) => els.map((e) => e.dataset.room)), ["Building entrance door", "Public hall"], "room names stay English (printed on the photos for HPD)");
+  await page.reload({ waitUntil: "load" });
+  await page.locator('[data-hpd-smoke="worker-job"]').waitFor({ timeout: 30000 });
+  await page.waitForFunction(() => document.querySelector('[data-hpd-smoke="worker-lang"]')?.getAttribute("data-lang") === "es", null, { timeout: 10000 });
+  await page.locator('[data-hpd-smoke="worker-back-list"]').click();
+  await page.locator('[data-hpd-smoke="worker-list"]').waitFor({ timeout: 30000 });
+  assert.match(await page.locator('[data-hpd-smoke="worker-list"] .ios-navbar').innerText(), /Tus trabajos[\s\S]*3 trabajos/i);
+  await page.locator('[data-hpd-smoke="worker-lang"]').click();
+  assert.match(await page.locator('[data-hpd-smoke="worker-list"] .ios-navbar').innerText(), /Your jobs[\s\S]*3 jobs/i);
   // 30 Nov (owner: "once the Worker clicks on the link, the job should be automatically added to the list"): a new job's
   // own link joins the worker's list by itself, and the list opens it with its tenant (the job's own link is kept).
   await page.goto(`${baseUrl}/worker/#o=EQ15240&k=1a2.ABCDEFGHIJKLMNOPQRSTUV&t=Ana&p=7185550100`, { waitUntil: "load" });
