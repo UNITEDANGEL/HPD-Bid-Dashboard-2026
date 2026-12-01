@@ -85,6 +85,17 @@ const ES: Record<string, string> = {
   "✓ Sent anyway:": "✓ Mandada igual:",
   "Open the link your boss sent you. It shows the job: the address, the work and the photos to take.": "Abre el enlace que te mandó tu jefe. Muestra el trabajo: la dirección, el trabajo y las fotos que tomar.",
   "⚠️ This link got cut off on the way, so the job can't show. Ask your boss to send it again.": "⚠️ Este enlace llegó cortado y el trabajo no se puede ver. Pídele a tu jefe que lo mande otra vez.",
+  "Couldn't do the job? Tell your boss what happened:": "¿No pudiste hacer el trabajo? Dile a tu jefe qué pasó:",
+  "A short note (optional): who you talked to, what you saw…": "Una nota corta (opcional): con quién hablaste, qué viste…",
+  "No access": "Sin acceso",
+  "Refused access": "No me dejaron entrar",
+  "Done by someone else": "Lo hizo otra persona",
+  "Partial work": "Trabajo a medias",
+  "✓ Sent to your boss:": "✓ Mandado a tu jefe:",
+  "Take a photo of the door or building if you can.": "Si puedes, toma una foto de la puerta o del edificio.",
+  "Sent.": "Mandado.",
+  "Copied: paste it in a text to your boss.": "Copiado: pégalo en un mensaje a tu jefe.",
+  "Marked done on this phone.": "Marcado como terminado en este teléfono.",
 };
 
 export function makeT(lang: Lang) {

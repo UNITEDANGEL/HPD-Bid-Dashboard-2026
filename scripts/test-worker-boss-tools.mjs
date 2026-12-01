@@ -66,6 +66,8 @@ const missing = [...used, ...ternary].filter((s) => !ES_KEYS.includes(s));
 assert.deepEqual(missing, [], "Spanish missing for these");
 assert.ok(used.length > 40, `many phrases translated (${used.length})`);
 assert.equal(makeT("es")("✅ Job done"), "✅ Trabajo terminado");
+const { WORKER_OUTCOMES } = await load("worker-outcome");
+for (const o of WORKER_OUTCOMES) assert.ok(ES_KEYS.includes(o.label), `Spanish for the "${o.label}" button`);
 assert.equal(makeT("en")("✅ Job done"), "✅ Job done");
 assert.equal(makeT("es")("Something new"), "Something new", "unknown text stays English");
 for (const r of ["Too dark: turn the lights on or use the flash, then retake.", "Too bright: move away from the light, then retake.", "Blurry: hold the phone still, then retake."]) {

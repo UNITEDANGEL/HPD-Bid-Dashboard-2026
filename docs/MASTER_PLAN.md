@@ -12,6 +12,14 @@ the owner's tap. Dragon / ForexAgent is a separate program: never mixed in here.
 **Owner rule (12 Nov):** do not build ideas on your own. Build only plan items, or an idea after the owner taps Build. Auto-upgrade stays within the plan.
 ---
 
+## 🗣 1 Dec: "Couldn't do the job?" in Spanish + 5 new ideas (owner: "keep upgrading what else we can do recommend")
+- DONE: the worker page's "Couldn't do the job?" box (title, note, 4 buttons No access / Refused access / Done by someone else / Partial work, the sent message) and the "Sent / Copied / Marked done" lines now switch to Español too. What goes to the boss's chat stays English so the job card still turns it into the right affidavit button. Test: test-worker-boss-tools checks every outcome button has Spanish.
+- IDEA 1 🚗 "On my way" button for the worker: one tap texts the tenant (automatic tenant texts are allowed) "the HPD repair worker is on the way, about 20 minutes", so fewer No access trips.
+- IDEA 2 🌙 Night-before access text: at 7 PM the tenant of tomorrow's job gets "reply YES if someone will be home"; YES / NO shows on the job pin, a NO moves the job before the worker drives there.
+- IDEA 3 💵 Profit per job: bid price minus worker hours (from the hours sheet × the hourly pay you set once) minus materials, on the job card and in Payments; red when a job lost money.
+- IDEA 4 🖼 Before/after side by side in the AFFIDAVIT: the package puts each room's 👍 before and 👍 after next to each other on one page, so HPD sees the fix at a glance.
+- IDEA 5 🗺 The worker's day in order: "Your jobs" sorts by shortest drive from where the worker is, with one 🧭 button that opens the whole route.
+
 ## 🤖 30 Nov: Claude's progress in words, not a bare % (app request 20261130181143, owner: "I see 95%. I don't understand ... I need to know what you already accomplished")
 
 1. ✓ "3 of 4 steps done" instead of a %, plus the list of steps (✅ done, ▶ doing now, ⏳ to do) on the Claude card, the Claude-now box, the round 🤖 label ("Working 3 of 4"), the small side icon and Your requests. Tests: test-browser-claude-live.mjs, test-browser-claude-now.mjs, test-browser-calculator.mjs.

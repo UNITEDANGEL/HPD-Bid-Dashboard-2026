@@ -2,6 +2,13 @@
   "note": "Plain-words list of changes, newest first. Add an entry with every change (shown in the app: tap the version at the bottom of the map).",
   "versions": [
     {
+      "date": "Dec 1, 2026",
+      "title": "Worker page: \"Couldn't do the job?\" in Spanish",
+      "items": [
+        "🗣 When your worker switches the job page to 🌐 Español, the \"Couldn't do the job?\" box is in Spanish too (Sin acceso, No me dejaron entrar, Lo hizo otra persona, Trabajo a medias). What reaches your job card stays in English, so the right affidavit button still shows."
+      ]
+    },
+    {
       "date": "Nov 30, 2026",
       "title": "New glow look · your worker: alerts, hours, finished report, Spanish, 👍 photos in the AFFIDAVIT · Days left on the stuck tag",
       "items": [
