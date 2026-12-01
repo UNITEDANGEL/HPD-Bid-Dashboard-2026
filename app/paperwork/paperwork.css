@@ -131,3 +131,34 @@ input:disabled[type="date"] { background: #f1f5f9; color: #166534; font-weight: 
 .paperwork-rel-chips button.is-on { background: #0f172a; color: #fff; border-color: #0f172a; }
 /* 25 Nov (ER00332): who refused (Super, Tenant, Manager...), their name and phone, out in the open in the refused card. */
 .paperwork-refused-whois { display: grid; gap: 8px; border-top: 1px dashed rgba(148, 163, 184, 0.5); padding-top: 8px; }
+
+/* ✨ Glow on Paperwork (owner, 30 Nov: "do the same glow on paperwork"): night background with soft color light, glass
+   cards with a glowing edge, glowing outcome choices (green Work Completed, yellow No Work), glowing green action
+   buttons, inputs that light up when you type. Looks only: every field and button stays the same. */
+main.hpd-paperwork-shell {
+  background: radial-gradient(640px 420px at 0% -5%, rgba(99, 102, 241, 0.28), transparent 60%), radial-gradient(560px 420px at 110% 20%, rgba(168, 85, 247, 0.2), transparent 60%), radial-gradient(640px 480px at 50% 110%, rgba(34, 211, 238, 0.12), transparent 60%), #060a16 !important;
+  background-attachment: fixed !important;
+}
+main.hpd-paperwork-shell .paperwork-topbar a, main.hpd-paperwork-shell .paperwork-topbar button { border-color: rgba(165, 180, 252, 0.35) !important; background: rgba(30, 41, 79, 0.55) !important; box-shadow: 0 0 16px -4px rgba(129, 140, 248, 0.6); }
+main.hpd-paperwork-shell .paperwork-card {
+  background: linear-gradient(160deg, rgba(30, 41, 79, 0.6), rgba(12, 18, 36, 0.78)) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(160%); backdrop-filter: blur(16px) saturate(160%);
+  border-color: rgba(129, 140, 248, 0.3) !important;
+  box-shadow: 0 0 34px -12px rgba(99, 102, 241, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 22px 46px -24px rgba(0, 0, 0, 0.9) !important;
+}
+main.hpd-paperwork-shell .paperwork-summary-tile, main.hpd-paperwork-shell .package-choice:not(.active) {
+  background: linear-gradient(160deg, rgba(30, 41, 79, 0.55), rgba(15, 23, 42, 0.7)) !important;
+  border-color: rgba(129, 140, 248, 0.26) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 8px 22px -14px rgba(0, 0, 0, 0.9);
+  transition: transform 0.12s ease, box-shadow 0.25s ease;
+}
+main.hpd-paperwork-shell .package-choice:active, main.hpd-paperwork-shell .paperwork-print:active, main.hpd-paperwork-shell .paperwork-secondary:active { transform: scale(0.98); }
+main.hpd-paperwork-shell .package-choice.active { background: linear-gradient(135deg, #53e69c, #34d399) !important; box-shadow: 0 0 30px rgba(52, 211, 153, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.4) !important; }
+main.hpd-paperwork-shell .package-choice.no-work.active { background: linear-gradient(135deg, #ffd166, #fbbf24) !important; box-shadow: 0 0 30px rgba(251, 191, 36, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.4) !important; }
+main.hpd-paperwork-shell .paperwork-print, main.hpd-paperwork-shell .pkg-approve:not(:disabled) { background-image: linear-gradient(135deg, #6ef0ae, #34d399 60%, #22c1a0) !important; box-shadow: 0 0 24px rgba(52, 211, 153, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.45) !important; }
+main.hpd-paperwork-shell .paperwork-secondary { background: rgba(30, 41, 79, 0.55) !important; border-color: rgba(165, 180, 252, 0.3) !important; box-shadow: 0 0 14px -6px rgba(129, 140, 248, 0.6); }
+main.hpd-paperwork-shell .paperwork-package-badge { box-shadow: 0 0 18px -2px rgba(165, 180, 252, 0.6); }
+main.hpd-paperwork-shell .paperwork-field input, main.hpd-paperwork-shell .paperwork-field select, main.hpd-paperwork-shell .paperwork-field textarea { background: rgba(10, 15, 32, 0.72) !important; border-color: rgba(129, 140, 248, 0.3) !important; transition: box-shadow 0.2s ease, border-color 0.2s ease; }
+main.hpd-paperwork-shell .paperwork-field input:focus, main.hpd-paperwork-shell .paperwork-field select:focus, main.hpd-paperwork-shell .paperwork-field textarea:focus { outline: none; border-color: #a5b4fc !important; box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.3), 0 0 22px rgba(129, 140, 248, 0.5) !important; }
+main.hpd-paperwork-shell .pkg-checklist, main.hpd-paperwork-shell .pkg-contents, main.hpd-paperwork-shell .pkg-photos { border-radius: 14px; box-shadow: 0 0 24px -10px rgba(99, 102, 241, 0.65); }
+main.hpd-paperwork-shell .pkg-checklist li.is-missing { text-shadow: 0 0 12px rgba(251, 191, 36, 0.6); }

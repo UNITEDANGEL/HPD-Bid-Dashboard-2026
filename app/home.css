@@ -50,3 +50,19 @@
 .home-bids .home-big { background: linear-gradient(90deg, #ffffff, #fed7aa); -webkit-background-clip: text; background-clip: text; }
 .home-icon { filter: drop-shadow(0 0 10px rgba(165, 180, 252, 0.55)); }
 .pay-card { background: linear-gradient(160deg, rgba(30, 41, 79, 0.72), rgba(15, 23, 42, 0.72)); border-color: rgba(129, 140, 248, 0.28); box-shadow: 0 0 28px -12px rgba(99, 102, 241, 0.55); }
+
+/* ✨ Glow on Payments (owner, 30 Nov: "do the same glow on payments"): glass cards with a glowing edge in their color
+   (red for checks never cashed, amber for sent-not-paid), money amounts that glow, a glowing Open PIP button and
+   glowing month bars. Looks only. */
+.pay-card { -webkit-backdrop-filter: blur(16px) saturate(160%); backdrop-filter: blur(16px) saturate(160%); }
+.pay-card.is-alert { background: linear-gradient(160deg, rgba(127, 29, 29, 0.78), rgba(69, 10, 10, 0.82)); border-color: rgba(248, 113, 113, 0.65); box-shadow: 0 0 34px -8px rgba(239, 68, 68, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.06); }
+.pay-card.is-warn { background: linear-gradient(160deg, rgba(120, 53, 15, 0.78), rgba(69, 26, 3, 0.82)); border-color: rgba(251, 191, 36, 0.6); box-shadow: 0 0 34px -8px rgba(245, 158, 11, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.06); }
+.pay-card h2 { text-shadow: 0 0 18px rgba(255, 255, 255, 0.25); }
+.pay-card li b { background: linear-gradient(90deg, #ffffff, #c7d2fe); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.pay-card.is-alert li b { background: linear-gradient(90deg, #ffffff, #fecaca); -webkit-background-clip: text; background-clip: text; }
+.pay-card.is-warn li b { background: linear-gradient(90deg, #ffffff, #fde68a); -webkit-background-clip: text; background-clip: text; }
+.pay-link { background: linear-gradient(135deg, #ffffff, #e0e7ff); box-shadow: 0 0 22px rgba(255, 255, 255, 0.35); transition: transform 0.12s ease; }
+.pay-link:active { transform: scale(0.96); }
+.pay-months i { background: linear-gradient(90deg, #22c55e, #4ade80); box-shadow: 0 0 12px rgba(34, 197, 94, 0.65); }
+.papers-in { background: rgba(10, 15, 32, 0.72); border-color: rgba(129, 140, 248, 0.35); }
+.papers-in:focus { outline: none; border-color: #a5b4fc; box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.3), 0 0 22px rgba(129, 140, 248, 0.5); }

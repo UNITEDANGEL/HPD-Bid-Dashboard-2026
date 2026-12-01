@@ -1,0 +1,24 @@
+/* ✨ Glow for all screens (owner, 30 Nov: "do the same glow on what's new" → "do for al"): the same night background with
+   soft color light and glass cards with a glowing edge on every page that didn't have its own glow yet (More, Storage,
+   Automation, Fetcher, Invoice, Outputs, System status, Alerts, Jobs board). Looks only: nothing moves. */
+main.ios-app:not([data-hpd-smoke^="worker"]), main.hpd-auto-shell, main.fetcher-page, main.hpd-invoice-shell, main.hpd-output-shell, main.hpd-status-shell {
+  background: radial-gradient(640px 420px at 0% -5%, rgba(99, 102, 241, 0.26), transparent 60%), radial-gradient(560px 420px at 110% 20%, rgba(168, 85, 247, 0.18), transparent 60%), radial-gradient(640px 480px at 50% 110%, rgba(34, 211, 238, 0.12), transparent 60%), #060a16 !important;
+  background-attachment: fixed !important;
+}
+main.ios-app:not([data-hpd-smoke^="worker"]) .ios-navbar { background: rgba(9, 13, 30, 0.7); border-bottom-color: rgba(129, 140, 248, 0.22); box-shadow: 0 10px 26px -18px rgba(99, 102, 241, 0.9); }
+main.ios-app .ios-large-title { background: linear-gradient(90deg, #fff, #c7d2fe 60%, #a5f3fc); -webkit-background-clip: text; background-clip: text; color: transparent; }
+main.ios-app :is(.ios-list-group, .ios-action-card, .ios-stat-card, .ios-result-card, .ios-tenant-card, .ios-search-field) {
+  background: linear-gradient(160deg, rgba(30, 41, 79, 0.6), rgba(12, 18, 36, 0.75)) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(160%); backdrop-filter: blur(16px) saturate(160%);
+  border: 1px solid rgba(129, 140, 248, 0.26) !important;
+  box-shadow: 0 0 28px -12px rgba(99, 102, 241, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.05) !important;
+}
+main.ios-app :is(.ios-list-row, .ios-chip, .ios-tab, .ios-primary-action):active { transform: scale(0.97); }
+main.ios-app .ios-primary-action { background-image: linear-gradient(135deg, #3b82f6, #6366f1 60%, #a855f7) !important; box-shadow: 0 0 24px rgba(99, 102, 241, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.3); }
+main.ios-app .ios-chip { border: 1px solid rgba(129, 140, 248, 0.3); }
+main.ios-app .ios-stat-icon, main.ios-app .ios-list-icon { filter: drop-shadow(0 0 8px rgba(165, 180, 252, 0.55)); }
+main.ios-app .ios-tabbar { background: rgba(9, 13, 30, 0.72) !important; -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); border-top: 1px solid rgba(129, 140, 248, 0.22); box-shadow: 0 -10px 26px -16px rgba(99, 102, 241, 0.8); }
+main.ios-app .ios-live-dot { box-shadow: 0 0 10px currentColor; }
+:is(main.hpd-auto-shell, main.fetcher-page, main.hpd-invoice-shell, main.hpd-output-shell, main.hpd-status-shell) :is(h1, h2) { text-shadow: 0 0 22px rgba(165, 180, 252, 0.35); }
+/* The "Bigger words" switch on More is a button: it had the browser's light grey, so its white words didn't show. */
+main.ios-app button.ios-settings-row { background: transparent; border: 0; width: 100%; text-align: left; color: inherit; }

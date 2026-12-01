@@ -31,6 +31,8 @@ try {
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto(`${baseUrl}/map/?bids=1`, { waitUntil: "load", timeout: 180000 });
   await openBidList(page);
+  // An alert (e.g. "Claude finished your request") can sit over the top of the list for a few seconds: close it like the owner would.
+  for (const ok of await page.locator('[data-hpd-smoke="fc-hpd-ping-ok"]').all()) await ok.click().catch(() => {});
   await page.locator('[data-hpd-smoke="fc-bids-list"] ol > li', { hasText: "ER90003" }).first().locator("button").first().click();
   const sheet = page.locator('[data-hpd-smoke="fc-bid-sheet"]');
   const calc = sheet.locator('[data-hpd-smoke="fc-my-price"]');

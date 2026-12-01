@@ -3,6 +3,7 @@ import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import "./globals.css";
 import "./dashboard-table-upgrade.css";
+import "./glow-all.css";
 import DriveSessionKeeper from "../components/DriveSessionKeeper";
 import DriveAutoBackup from "../components/DriveAutoBackup";
 import ServiceWorkerRegister from "../components/ServiceWorkerRegister";

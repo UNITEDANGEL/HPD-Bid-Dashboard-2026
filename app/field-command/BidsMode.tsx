@@ -241,6 +241,14 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
   walkRef.current = walk;
   const [records, setRecords] = useState<Record<string, BidRecord>>({});
   const [draft, setDraft] = useState("");
+  // 🎙 30 Nov (owner: "voice process should be very nice and simple"): while the helper listens, the 🎤 glows and a pill
+  // under the price shows "Listening…" and then the words it hears; tap 🎤 again to stop.
+  const [mic, setMic] = useState<{ on: boolean; heard: string }>({ on: false, heard: "" });
+  useEffect(() => {
+    const on = (e: Event) => { const d = (e as CustomEvent<{ on: boolean; heard?: string }>).detail || { on: false }; setMic((m) => ({ on: Boolean(d.on), heard: d.on ? (typeof d.heard === "string" ? d.heard : m.on ? m.heard : "") : "" })); };
+    window.addEventListener("hpd-listening", on);
+    return () => window.removeEventListener("hpd-listening", on);
+  }, []);
   const [reason, setReason] = useState("");
   // A sent bid is locked: its price changes only through "Revise this bid" (HPD already has it).
   const [revising, setRevising] = useState(false);
@@ -1715,8 +1723,11 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
                 <span>$</span>
                 <input inputMode="decimal" aria-label="Bid price" data-hpd-smoke="fc-bid-price" placeholder="0.00" value={draft} disabled={sentLocked} onChange={(e) => setDraft(e.target.value)} />
                 {/* Say the price ("bid 500"): the helper fills it in and saves it. */}
-                {!sentLocked ? <button type="button" className="fc-bid-mic" aria-label="Say the price" data-hpd-smoke="fc-bid-mic" onClick={(e) => { e.preventDefault(); window.dispatchEvent(new Event("hpd-listen")); }}>🎤</button> : null}
+                {!sentLocked ? <button type="button" className={`fc-bid-mic${mic.on ? " is-listening" : ""}`} aria-label={mic.on ? "Stop listening" : "Say the price"} aria-pressed={mic.on} data-hpd-smoke="fc-bid-mic" onClick={(e) => { e.preventDefault(); window.dispatchEvent(new Event(mic.on ? "hpd-listen-stop" : "hpd-listen")); }}>{mic.on ? "⏹" : "🎤"}</button> : null}
               </label>
+              {!sentLocked && mic.on ? (
+                <p className="fc-bid-listening" role="status" data-hpd-smoke="fc-bid-listening"><i aria-hidden="true"><b /><b /><b /><b /></i>{mic.heard ? `“${mic.heard}”` : "Listening… say “bid 500”, or ask “what should I bid?”"}</p>
+              ) : null}
               {!sentLocked && help && help.prices.length >= 5 ? (() => {
                 const best = bestWithFloor(help, selFloor);
                 const mineOk = calc.complete && calc.total > 0;

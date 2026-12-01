@@ -7,6 +7,7 @@
       "items": [
         "⏰ The red \"⏳ stuck\" tag on a map pin now also says the days left to the finish date, like \"⏳ stuck 4d · 2 days left · ask ›\" (or \"3 days late\"), so you call about the most urgent stuck job first.",
         "✨ New glow look: frosted-glass search and buttons on the map, soft colored light around the round buttons, a glowing edge on the job card, and glass cards on Home with gradient numbers. Notices and your worker's page glow too (Before orange, After green, Navigate blue). Every button is where it was.",
+        "✨ Every screen glows now: Bids, Paperwork, the Jobs list, Payments, What's new, More, Storage and the other pages. On More, the \"Bigger words\" row is readable again (it was white on white). 🎤 Saying the price is simpler: the 🎤 pulses red while it listens, a pill under the price shows the words it hears, and tapping it again (⏹) stops. When a bid is read aloud, the button that's talking glows with a moving light.",
         "🔔 Your phone rings when your worker clocks in, clocks out or taps \"Job done\" (with ⚠️ if they were far from the building).",
         "⏱ On a job card: \"⏱ Worker hours this week (all jobs)\": day, job, in, out and hours, with the total. 📤 Share it or ⬇ get it as a spreadsheet. ‹ Week before shows last week.",
         "🧾 When your worker taps Job done, the job card shows one report: rooms with before and after, photo count, 👍, hours on site and the Drive folder. 📤 Share the report.",

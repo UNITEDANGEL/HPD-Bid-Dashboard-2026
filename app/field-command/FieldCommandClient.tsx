@@ -1681,9 +1681,14 @@ export default function FieldCommandClient() {
   startListeningRef.current = startListening;
   useEffect(() => {
     const on = () => startListeningRef.current();
+    // 🎙 30 Nov (owner: "voice process should be very nice and simple"): the bid's 🎤 can also stop it.
+    const off = () => listenRef.current?.stop();
     window.addEventListener("hpd-listen", on);
-    return () => window.removeEventListener("hpd-listen", on);
+    window.addEventListener("hpd-listen-stop", off);
+    return () => { window.removeEventListener("hpd-listen", on); window.removeEventListener("hpd-listen-stop", off); };
   }, []);
+  // The bid sheet shows a glowing "Listening…" pill with the words as they come in.
+  useEffect(() => { window.dispatchEvent(new CustomEvent("hpd-listening", { detail: { on: listening } })); }, [listening]);
   const micRetryRef = useRef(false);
   // 🗣 What you said before a short pause that didn't sound finished (plan item 14): kept, and the next words join it.
   const heldSpeechRef = useRef<{ text: string; at: number } | null>(null);
@@ -1705,6 +1710,7 @@ export default function FieldCommandClient() {
       rec.onresult = (e) => {
         if (closedSince()) return;
         const said = Array.from(e.results).map((r) => r[0].transcript).join(" ");
+        window.dispatchEvent(new CustomEvent("hpd-listening", { detail: { on: true, heard: said } }));
         const sure = Math.min(...Array.from(e.results).map((r) => { const c = (r[0] as { confidence?: number }).confidence; return typeof c === "number" && c > 0 ? c : 1; }));
         const final = Array.from(e.results).every((r) => r.isFinal);
         micRetryRef.current = false;
