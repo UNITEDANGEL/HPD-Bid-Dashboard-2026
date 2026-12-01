@@ -626,25 +626,25 @@
   ],
   "plan": {
     "id": "2026-12-01-a",
-    "title": "Next on the plan: know each job fast and price it right",
+    "title": "Next on the plan: smarter bids",
     "items": [
       {
-        "id": "plan-plain-job-sentences",
+        "id": "plan-bid-3-sentences",
         "icon": "📖",
         "title": "Every bid in 3 plain sentences",
-        "why": "Above HPD's capitals, the job is told in 3 short sentences: what to fix, where in the building, how big, and the hard part (lead, asbestos, Secure Tech lock), so you know the job in 5 seconds."
+        "why": "Above HPD's capitals, the job is told in 3 short sentences: what to fix, where, how big, and the hard part (lead, asbestos, special lock)."
       },
       {
         "id": "plan-material-list",
         "icon": "🧱",
         "title": "Material list from the job",
-        "why": "From the job's sizes the app works out what to buy: sheets of sheetrock, gallons of paint, boxes of tile, closers, so you go to the store once."
+        "why": "From the job's sizes the app works out what to buy (sheetrock, paint, tile, closers), so it's one trip to the store."
       },
       {
         "id": "plan-measured-size-price",
         "icon": "📏",
         "title": "Say the real size, the price updates",
-        "why": "HPD's sizes are APPROX. At the building say or type what you measured (\"it's 150 square feet\") and My price changes right away, before you send the bid."
+        "why": "HPD's sizes are approximate; say or type what you measured and My price changes right away, before the bid is sent."
       }
     ]
   }
