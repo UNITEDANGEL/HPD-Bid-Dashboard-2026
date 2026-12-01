@@ -1,4 +1,4 @@
-Fetcher run started: 2026-12-01T00:52:19.236Z
+Fetcher run started: 2026-12-01T11:31:51.959Z
 credentials.json validated as JSON.
 token.json validated as JSON.
 Credentials file exists. Starting 14-day fetcher pipeline.
@@ -25,9 +25,9 @@ JSON saved -> /home/runner/work/HPD-Bid-Dashboard-2026/HPD-Bid-Dashboard-2026/me
 
 === FETCHR MATCHER V5 DONE ===
 
-Downloading COA messages:   0%|          | 0/7 [00:00<?, ?it/s]Downloading COA messages:  29%|██▊       | 2/7 [00:00<00:00, 14.56it/s]Downloading COA messages:  57%|█████▋    | 4/7 [00:00<00:00, 14.86it/s]Downloading COA messages:  86%|████████▌ | 6/7 [00:00<00:00, 15.01it/s]Downloading COA messages: 100%|██████████| 7/7 [00:00<00:00, 15.02it/s]
-Geocoding COA addresses:   0%|          | 0/6 [00:00<?, ?it/s]Geocoding COA addresses: 100%|██████████| 6/6 [00:00<00:00, 160291.87it/s]
-Fetching ITBs for COA OMOs:   0%|          | 0/6 [00:00<?, ?it/s]Fetching ITBs for COA OMOs:  17%|█▋        | 1/6 [00:00<00:02,  2.17it/s]Fetching ITBs for COA OMOs:  33%|███▎      | 2/6 [00:00<00:01,  2.85it/s]Fetching ITBs for COA OMOs:  50%|█████     | 3/6 [00:01<00:01,  2.99it/s]Fetching ITBs for COA OMOs:  67%|██████▋   | 4/6 [00:01<00:00,  3.14it/s]Fetching ITBs for COA OMOs:  83%|████████▎ | 5/6 [00:01<00:00,  3.36it/s]Fetching ITBs for COA OMOs: 100%|██████████| 6/6 [00:01<00:00,  3.28it/s]Fetching ITBs for COA OMOs: 100%|██████████| 6/6 [00:01<00:00,  3.12it/s]
+Downloading COA messages:   0%|          | 0/7 [00:00<?, ?it/s]Downloading COA messages:  14%|█▍        | 1/7 [00:00<00:00,  6.49it/s]Downloading COA messages:  29%|██▊       | 2/7 [00:00<00:00,  5.01it/s]Downloading COA messages:  43%|████▎     | 3/7 [00:00<00:00,  5.49it/s]Downloading COA messages:  57%|█████▋    | 4/7 [00:00<00:00,  6.55it/s]Downloading COA messages:  71%|███████▏  | 5/7 [00:00<00:00,  6.82it/s]Downloading COA messages:  86%|████████▌ | 6/7 [00:00<00:00,  6.73it/s]Downloading COA messages: 100%|██████████| 7/7 [00:01<00:00,  7.48it/s]Downloading COA messages: 100%|██████████| 7/7 [00:01<00:00,  6.69it/s]
+Geocoding COA addresses:   0%|          | 0/6 [00:00<?, ?it/s]Geocoding COA addresses: 100%|██████████| 6/6 [00:00<00:00, 120410.64it/s]
+Fetching ITBs for COA OMOs:   0%|          | 0/6 [00:00<?, ?it/s]Fetching ITBs for COA OMOs:  17%|█▋        | 1/6 [00:00<00:04,  1.01it/s]Fetching ITBs for COA OMOs:  33%|███▎      | 2/6 [00:01<00:02,  1.39it/s]Fetching ITBs for COA OMOs:  50%|█████     | 3/6 [00:02<00:02,  1.47it/s]Fetching ITBs for COA OMOs:  67%|██████▋   | 4/6 [00:02<00:01,  1.56it/s]Fetching ITBs for COA OMOs:  83%|████████▎ | 5/6 [00:03<00:00,  1.67it/s]Fetching ITBs for COA OMOs: 100%|██████████| 6/6 [00:03<00:00,  1.73it/s]Fetching ITBs for COA OMOs: 100%|██████████| 6/6 [00:03<00:00,  1.58it/s]
 
 
 ========== Safe merge fetcher output into dashboard data ==========
@@ -126,10 +126,10 @@ $ python scripts/fetch_upcoming_bids.py --days 14
 
 Ã¢Å¡Â Ã¯Â¸Â  WARNING: No Google API key found. Geocoding will return NO_KEY.
 Loaded Gmail token.json with OAuth client fields.
-UPCOMING BIDS QUERY: from:OMOBid@hpd.nyc.gov "INVITATION TO BID" has:attachment filename:pdf after:2026/11/16
-UPCOMING BIDS QUERY: from:hpd.nyc.gov -from:OMOBid@hpd.nyc.gov has:attachment filename:pdf ("invitation to bid" OR "scope of work") after:2026/11/16
-Past bids kept for revising: 281
-Upcoming bids: 19 not awarded yet (19 on the map), 13 received today, from 104 emails
+UPCOMING BIDS QUERY: from:OMOBid@hpd.nyc.gov "INVITATION TO BID" has:attachment filename:pdf after:2026/11/17
+UPCOMING BIDS QUERY: from:hpd.nyc.gov -from:OMOBid@hpd.nyc.gov has:attachment filename:pdf ("invitation to bid" OR "scope of work") after:2026/11/17
+Past bids kept for revising: 278
+Upcoming bids: 14 not awarded yet (14 on the map), 0 received today, from 84 emails
 
 /home/runner/.local/lib/python3.12/site-packages/fitz/__init__.py:17: FutureWarning: The `fitz` API is deprecated and will be removed in future. Use `import pymupdf` instead.
   warnings.warn(
@@ -172,8 +172,9 @@ HPD requests: 44 OMOs HPD asked about (paperwork / status) from 25 staff emails 
 
 ========== Update HPD job status from NYC Open Data ==========
 $ node scripts/update-hpd-job-status.mjs
-HPD job status: 948 of 1030 jobs found, 182 still open at HPD, 766 closed
+HPD job status not updated: NYC Open Data answered 503
 
+WARNING: HPD job status was not refreshed: Update HPD job status from NYC Open Data failed with exit code 1
 
 ========== Update market awards from NYC Open Data ==========
 $ node scripts/update-market-awards.mjs
@@ -266,7 +267,7 @@ Junk-only description sample:
 PAPERWORK DATA QUALITY CHECKED
 
 
-Fetcher run finished: 2026-12-01T00:58:09.029Z
+Fetcher run finished: 2026-12-01T11:38:04.942Z
 {
   "fetchedCoaItems": 6,
   "fetchedItbItems": 6,
