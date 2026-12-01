@@ -158,7 +158,7 @@ import { sayOmo } from "../../lib/alert-summary";
 import { addToLog, readLog, unreadCount } from "../../lib/notify-log";
 import { ALERT_KINDS, emailKind, emailTitle, kindOf, type AlertKind } from "../../lib/alert-kinds";
 import { milesLabel, nextJob } from "../../lib/next-job";
-import { afterAskText, awardCountdown, finishByText, pinNeedsAfter, pinStuckDays } from "../../lib/award-countdown";
+import { afterAskText, awardCountdown, finishByText, pinNeedsAfter, pinStuckDays, stuckTagText } from "../../lib/award-countdown";
 import { workerNew } from "../../lib/worker-new";
 import { isTestJob, isTestModeJob, setTestJobLocation, setTestModeJob, testJobLocation, testJobPlace, TEST_JOB_ID, withTestJob } from "../../lib/test-job";
 
@@ -4505,7 +4505,7 @@ export default function FieldCommandClient() {
                 + (doneDays !== null
                   ? `<span class="fc-needs-after is-done-not-sent${fromWorker ? " is-second" : ""}" data-hpd-smoke="fc-done-not-sent" data-days="${doneDays}" role="button" aria-label="Send the paperwork">🏁 done, not sent ${doneDays}d · send ›</span>`
                   : (showLabel || lit) && stuckDays !== null
-                  ? `<span class="fc-needs-after is-stuck${fromWorker ? " is-second" : ""}" data-hpd-smoke="fc-stuck" data-days="${stuckDays}" role="button" aria-label="Ask the worker for the After photos">⏳ stuck ${stuckDays} days · ask ›</span>`
+                  ? `<span class="fc-needs-after is-stuck${fromWorker ? " is-second" : ""}" data-hpd-smoke="fc-stuck" data-days="${stuckDays}" data-left="${left?.days ?? ""}" role="button" aria-label="Ask the worker for the After photos">${stuckTagText(stuckDays, left?.days)}</span>`
                   : (showLabel || lit) && pinNeedsAfter(job as Record<string, unknown>, left?.days) ? `<span class="fc-needs-after${fromWorker ? " is-second" : ""}" data-hpd-smoke="fc-needs-after">🟠 needs After</span>` : "");
               if (map.getZoom() >= 17 && location.jobs.length > 1) {
                 L.polyline([[location.lat, location.lng], position], { color: meta.color, weight: 1, opacity: 0.7, interactive: false }).addTo(layerGroupRef.current);

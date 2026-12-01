@@ -201,6 +201,11 @@ export function pinNeedsAfter(row: Record<string, unknown> | null | undefined, d
   return typeof daysLeft === "number" && daysLeft <= 7 && photosNeedAfter(row);
 }
 
+// ⏰ Days left on the red stuck tag (plan, 30 Nov): "⏳ stuck 4d · 2 days left · ask ›", so the most urgent stuck job is called first.
+export function stuckTagText(stuckDays: number, daysLeft: number | null | undefined) {
+  return `⏳ stuck ${stuckDays}d${typeof daysLeft === "number" ? ` · ${daysLeftText(daysLeft)}` : ""} · ask ›`;
+}
+
 // ⏳ Stuck jobs on the map (plan, 28 Nov): an awarded job not sent yet whose Before photos are 3+ days old with no After
 // gets the same red stuck tag on its map pin as on Home. Returns the days since the Before photo, or null.
 export function pinStuckDays(row: Record<string, unknown> | null | undefined, daysLeft: number | null | undefined, now = Date.now()): number | null {
