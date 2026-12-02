@@ -108,6 +108,17 @@ const ES: Record<string, string> = {
   "Your place wasn't shared: soonest due first.": "No se compartió tu ubicación: primero el que vence antes.",
   "🧭 Drive the whole route": "🧭 Manejar toda la ruta",
   "stops": "paradas",
+  "🚪 At the door: did you get in?": "🚪 En la puerta: ¿pudiste entrar?",
+  "Being here is only a visit. The job starts when you tap Start.": "Estar aquí es solo una visita. El trabajo empieza cuando tocas Empezar.",
+  "▶ Yes, I'm in: start the job": "▶ Sí, entré: empezar el trabajo",
+  "🚪 No access: nobody let me in": "🚪 Sin acceso: nadie me abrió",
+  "▶ Started. Take the BEFORE photos first: tap where you are, then 📷.": "▶ Empezado. Primero las fotos de ANTES: toca dónde estás, luego 📷.",
+  "🚪 No access sent to your boss. Now take a photo of the door or the building.": "🚪 Sin acceso enviado a tu jefe. Ahora toma una foto de la puerta o del edificio.",
+  "🚪 No access. Take a photo of the door or the building for HPD (below).": "🚪 Sin acceso. Toma una foto de la puerta o del edificio para HPD (abajo).",
+  "▶ I got in after all: start the job": "▶ Al final entré: empezar el trabajo",
+  "🚪 Photo of the door (no access)": "🚪 Foto de la puerta (sin acceso)",
+  "🏁 I finished the work: take AFTER photos": "🏁 Terminé el trabajo: fotos de DESPUÉS",
+  "🏁 Now take the AFTER photos: same spots as before, lights on.": "🏁 Ahora las fotos de DESPUÉS: los mismos lugares, luces prendidas.",
 };
 
 export function makeT(lang: Lang) {

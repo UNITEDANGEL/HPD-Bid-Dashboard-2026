@@ -100,7 +100,11 @@ try {
       // 1 Dec (owner, EQ31299: "Generate email package is not working"): the reason shows right under the buttons too.
       assert.match(await page.locator('[data-hpd-smoke="paperwork-generate-status"]').innerText(), /72 hours apart/);
       await page.fill('[data-hpd-smoke="paperwork-attempt-2"]', "2026-10-04");
-      if (await page.locator('[data-hpd-smoke="paperwork-call-1"]').count()) await page.fill('[data-hpd-smoke="paperwork-call-1"]', "2026-09-30");
+      // 2 Dec (owner: "the call date and the visit date are the same"): each try's date sets its call date.
+      if (await page.locator('[data-hpd-smoke="paperwork-call-1"]').count()) {
+        assert.equal(await page.inputValue('[data-hpd-smoke="paperwork-call-1"]'), "2026-10-01", "1st call = 1st try day");
+        assert.equal(await page.inputValue('[data-hpd-smoke="paperwork-call-2"]'), "2026-10-04", "2nd call = 2nd try day");
+      }
       await generateReady();
     }
     await page.locator('[data-hpd-smoke="paperwork-generate-pdf-only"]').click();

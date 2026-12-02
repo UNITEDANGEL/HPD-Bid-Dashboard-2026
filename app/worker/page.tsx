@@ -16,6 +16,8 @@ import { smsHref } from "../../lib/tenant-text";
 
 const tel = (p: string) => `tel:${String(p).replace(/[^\d+]/g, "")}`;
 const key = (id: string) => `hpd-worker-${id}`;
+// "" = at the door (not started) · "noaccess" = couldn't get in · "work" = started (before photos) · "finish" = after photos.
+type Stage = "" | "noaccess" | "work" | "finish";
 type Item = { key: string; side: "before" | "after"; file: File; url: string; video: boolean; state: "local" | "sending" | "sent" | "failed"; pct: number; n: number; spot: string };
 // 📍 Where in the apartment / building the photo is taken (owner, 25 Nov: "are we able to label the location where the picture
 // is taken? Then you can do the numbering"): the worker taps one before taking photos; it is on the photo and in its name.
@@ -33,6 +35,7 @@ export default function WorkerPage() {
   const [ready, setReady] = useState(false);
   const [done, setDone] = useState<Record<string, boolean>>({});
   const [finished, setFinished] = useState(false);
+  const [stage, setStage] = useState<Stage>("");
   const [outcome, setOutcome] = useState<WorkerOutcomeKey | "">("");
   const [outcomeNote, setOutcomeNote] = useState("");
   const [outcomeBusy, setOutcomeBusy] = useState(false);
@@ -114,7 +117,7 @@ export default function WorkerPage() {
     setJob(j);
     setCut(workerHashCut(window.location.hash));
     setReady(true);
-    if (j) { try { const s = JSON.parse(localStorage.getItem(key(j.id)) || "{}"); setDone(s.done || {}); setFinished(!!s.finished); if (s.spot) setSpot(cleanSpot(s.spot)); if (s.sent) setSentCount({ before: Number(s.sent.before) || 0, after: Number(s.sent.after) || 0 }); if (Array.isArray(s.retook)) setRetook(s.retook.map(String)); } catch { /* private mode */ } }
+    if (j) { try { const s = JSON.parse(localStorage.getItem(key(j.id)) || "{}"); setDone(s.done || {}); setFinished(!!s.finished); if (["noaccess", "work", "finish"].includes(s.stage)) setStage(s.stage); if (s.spot) setSpot(cleanSpot(s.spot)); if (s.sent) setSentCount({ before: Number(s.sent.before) || 0, after: Number(s.sent.after) || 0 }); if (Array.isArray(s.retook)) setRetook(s.retook.map(String)); } catch { /* private mode */ } }
     // The short link has only the job number (+ apartment / tenant / super): the address, the work, where it is and HPD's
     // full description come from the site's public job list (no tenant data there).
     if (j && (!j.full || !j.address)) {
@@ -266,7 +269,14 @@ export default function WorkerPage() {
     setMsg(`${t("✓ Sent anyway:")} ${d.side.toUpperCase()}${d.spot ? ` (${d.spot})` : ""}.`);
     if (job?.pass) await send(x);
   }
-  function save(d: Record<string, boolean>, f: boolean) { setDone(d); setFinished(f); if (job) { try { localStorage.setItem(key(job.id), JSON.stringify({ done: d, finished: f, sent: sentCount, spot })); } catch { /* private mode */ } } }
+  function save(d: Record<string, boolean>, f: boolean) { setDone(d); setFinished(f); if (job) { try { localStorage.setItem(key(job.id), JSON.stringify({ done: d, finished: f, sent: sentCount, spot, stage })); } catch { /* private mode */ } } }
+  // ▶ The job's steps (owner, 2 Dec: "being at the location is visiting, not starting ... he might have no access, then ask
+  // him to take a picture; when he starts the job, the before pictures; when he says finish, the after pictures").
+  function goStage(s: Stage, note = "") {
+    setStage(s);
+    if (job) { try { const k = key(job.id); const o = JSON.parse(localStorage.getItem(k) || "{}"); localStorage.setItem(k, JSON.stringify({ ...o, stage: s })); } catch { /* private mode */ } }
+    if (note && job?.pass) void talk(note);
+  }
 
   // Opening a job from the list (or going back) only changes the # part: start the page fresh for it.
   const savedLink = (id: string) => { try { const h = localStorage.getItem(`hpd-worker-link-${id}`) || ""; return /^#o=/.test(h) ? h : ""; } catch { return ""; } };
@@ -329,6 +339,8 @@ export default function WorkerPage() {
   const maps = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${job.address}, NY`)}`;
   const hpdRooms = workRooms(job.full || job.work.join("\n"));
   const extra = job.photos.filter((p) => !/before|after/i.test(p));
+  const nB = Math.max(items.filter((x) => x.side === "before").length, sentCount.before), nA = Math.max(items.filter((x) => x.side === "after").length, sentCount.after);
+  const step: Stage = finished || nA > 0 || stage === "finish" ? "finish" : stage === "work" || (nB > 0 && stage !== "noaccess") ? "work" : stage;
   const big: React.CSSProperties = { display: "block", padding: "16px", borderRadius: 14, fontSize: 20, fontWeight: 700, textAlign: "center", textDecoration: "none", background: "#0a84ff", color: "#fff", border: 0, width: "100%", marginTop: 10 };
   return (
     <main className="ios-app" data-hpd-smoke="worker-job">
@@ -361,6 +373,25 @@ export default function WorkerPage() {
         {/* 📸 Before / After (owner, 25 Nov): a Before and an After part, each with Photo, Video and From phone, as many as
             needed; each one is labeled BEFORE or AFTER and, with the link's pass, goes straight to the boss's job card. */}
         <h2 style={{ marginBottom: 4 }}>{t("📸 Before and after")}</h2>
+        {step === "" ? (
+          <section data-hpd-smoke="worker-gate" style={{ margin: "8px 0 12px", padding: 14, borderRadius: 16, border: "3px solid #0a84ff", background: "rgba(10,132,255,.08)" }}>
+            <b style={{ display: "block", fontSize: 22 }}>{t("🚪 At the door: did you get in?")}</b>
+            <p style={{ margin: "6px 0 0", fontSize: 17, opacity: 0.85 }}>{t("Being here is only a visit. The job starts when you tap Start.")}</p>
+            <button type="button" data-hpd-smoke="worker-start" style={{ ...big, background: "#30a14e" }} onClick={() => { goStage("work", `▶ HPD job ${job.id}: I got in, starting the work.`); setMsg(t("▶ Started. Take the BEFORE photos first: tap where you are, then 📷.")); }}>{t("▶ Yes, I'm in: start the job")}</button>
+            <button type="button" data-hpd-smoke="worker-gate-noaccess" disabled={outcomeBusy} style={{ ...big, background: "#ff453a" }} onClick={async () => {
+              goStage("noaccess"); setSpot("Entrance door");
+              let ok = !job.pass;
+              if (job.pass) { setOutcomeBusy(true); ok = await talk(workerOutcomeText(job.id, "no_access", 0, 0, "")); setOutcomeBusy(false); }
+              if (ok) setOutcome("no_access");
+              setMsg(t(ok ? "🚪 No access sent to your boss. Now take a photo of the door or the building." : "Not sent: no signal? Tap again."));
+            }}>{t("🚪 No access: nobody let me in")}</button>
+          </section>
+        ) : step === "noaccess" ? (
+          <section data-hpd-smoke="worker-noaccess" style={{ margin: "8px 0 12px", padding: 14, borderRadius: 16, border: "3px solid #ff453a", background: "rgba(255,69,58,.08)" }}>
+            <b style={{ display: "block", fontSize: 20 }}>{t("🚪 No access. Take a photo of the door or the building for HPD (below).")}</b>
+            <button type="button" data-hpd-smoke="worker-start" style={{ ...big, background: "#30a14e", fontSize: 18 }} onClick={() => { goStage("work", `▶ HPD job ${job.id}: I got in after all, starting the work.`); setMsg(t("▶ Started. Take the BEFORE photos first: tap where you are, then 📷.")); }}>{t("▶ I got in after all: start the job")}</button>
+          </section>
+        ) : null}
         {retakes.map((m) => (
           <div key={m.at} data-hpd-smoke="worker-retake" data-side={m.retake!.side} style={{ margin: "8px 0", padding: 12, borderRadius: 14, background: "rgba(255,69,58,.16)", border: "2px solid #ff453a" }}>
             <p style={{ margin: 0, fontWeight: 800 }}>{m.text}</p>
@@ -403,7 +434,7 @@ export default function WorkerPage() {
             </div>
           );
         })()}
-        <div data-hpd-smoke="worker-spots" style={{ padding: 12, borderRadius: 16, background: "rgba(10,132,255,.10)", border: spot ? "2px solid transparent" : "2px dashed #0a84ff" }}>
+        {step === "" ? null : <div data-hpd-smoke="worker-spots" style={{ padding: 12, borderRadius: 16, background: "rgba(10,132,255,.10)", border: spot ? "2px solid transparent" : "2px dashed #0a84ff" }}>
           <p style={{ margin: "0 0 8px", fontWeight: 800 }} data-hpd-smoke="worker-spot-now">📍 {spot ? <>{t("Taking photos in:")} <span style={{ color: "#0a84ff" }}>{spot}</span></> : t("First tap where you are (📄 = from HPD's description):")}</p>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
             {/* HPD's description names the spots first (owner, 26 Nov: "the description tells you where you are ... the kitchen window"). */}
@@ -417,13 +448,13 @@ export default function WorkerPage() {
             onBlur={(e) => { const v = cleanSpot(e.target.value); if (v) { setSpot(v); try { const k = key(job.id); const o = JSON.parse(localStorage.getItem(k) || "{}"); localStorage.setItem(k, JSON.stringify({ ...o, spot: v })); } catch { /* private mode */ } } setTyping(false); }}
             onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }} /> : null}
           <p style={{ margin: "8px 0 0", fontSize: 15, opacity: 0.75 }}>{t("Moving to another room? Tap it first. Use the same spot for its before and after.")}</p>
-        </div>
-        {(["before", "after"] as const).map((side) => {
+        </div>}
+        {(["before", "after"] as const).filter((side) => (side === "before" ? step !== "" : step === "finish")).map((side) => {
           const mine = items.filter((x) => x.side === side);
           const color = side === "before" ? "#ff9f0a" : "#30a14e";
           return (
             <section key={side} data-hpd-smoke={`worker-side-${side}`} style={{ margin: "12px 0", padding: 12, borderRadius: 16, border: `3px solid ${color}` }}>
-              <h3 style={{ margin: "0 0 8px", fontSize: 22, color }}>{t(side === "before" ? "1️⃣ BEFORE the work" : "2️⃣ AFTER the work")}{mine.length || sentCount[side] ? <span style={{ fontSize: 16, marginLeft: 8, color: "inherit", opacity: 0.8 }} data-hpd-smoke={`worker-count-${side}`}>{Math.max(mine.length, sentCount[side])} {t("taken")}</span> : null}</h3>
+              <h3 style={{ margin: "0 0 8px", fontSize: 22, color }}>{t(side === "before" ? (step === "noaccess" ? "🚪 Photo of the door (no access)" : "1️⃣ BEFORE the work") : "2️⃣ AFTER the work")}{mine.length || sentCount[side] ? <span style={{ fontSize: 16, marginLeft: 8, color: "inherit", opacity: 0.8 }} data-hpd-smoke={`worker-count-${side}`}>{Math.max(mine.length, sentCount[side])} {t("taken")}</span> : null}</h3>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8 }}>
                 <label style={{ ...big, marginTop: 0, padding: "14px 4px", fontSize: 18, background: color }} data-hpd-smoke={`worker-photo-${side}`} onClick={(e) => { if (!spot) { e.preventDefault(); setMsg(t("📍 First tap where you are (Kitchen, Bathroom…), then take the photo.")); document.querySelector("[data-hpd-smoke=worker-spots]")?.scrollIntoView({ block: "center", behavior: "smooth" }); } }}>{t("📷 Photo")}
                   <input type="file" accept="image/*" capture="environment" multiple hidden data-hpd-smoke={`worker-photo-file-${side}`} onChange={(e) => addFiles(side, e)} />
@@ -467,6 +498,7 @@ export default function WorkerPage() {
             </section>
           );
         })}
+        {step === "work" ? <button type="button" data-hpd-smoke="worker-finish" style={{ ...big, background: "#30a14e" }} onClick={() => { goStage("finish", `🏁 HPD job ${job.id}: work finished, taking the after photos.`); setMsg(t("🏁 Now take the AFTER photos: same spots as before, lights on.")); window.setTimeout(() => document.querySelector("[data-hpd-smoke=worker-side-after]")?.scrollIntoView({ block: "center", behavior: "smooth" }), 100); }}>{t("🏁 I finished the work: take AFTER photos")}</button> : null}
         {job.pass && items.length ? <p data-hpd-smoke="worker-sent-line" style={{ fontSize: 17, fontWeight: 700 }}>{lang === "es" ? t(items.every((x) => x.state === "sent") ? "✓ All are on the job card for your boss." : "Sending to the job card… keep this page open.") : items.every((x) => x.state === "sent") ? `✓ All ${items.length} are on job ${job.id}'s card for your boss.` : `Sending to job ${job.id}'s card… keep this page open.`}</p> : null}
         {job.pass ? (
           <section data-hpd-smoke="worker-chat" style={{ margin: "16px 0", padding: 12, borderRadius: 16, border: "2px solid #0a84ff" }}>

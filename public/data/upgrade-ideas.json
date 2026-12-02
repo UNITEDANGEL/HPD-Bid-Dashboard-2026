@@ -681,14 +681,26 @@
     }
   ],
   "plan": {
-    "id": "2026-12-02-a",
-    "title": "Next on the plan: bids and the store",
+    "id": "2026-12-02-b",
+    "title": "Next on the plan: worker list, Start on your card, 2nd try day",
     "items": [
       {
         "id": "plan-worker-buy-list",
         "icon": "👷",
         "title": "What to buy goes with the worker's job link",
         "why": "The worker's job page shows the same store list, so they bring the right material without calling you."
+      },
+      {
+        "id": "plan-owner-start-noaccess",
+        "icon": "▶",
+        "title": "Start / No access on your own job card",
+        "why": "At the address your card asks \"Did you get in?\": Start takes the before photos, No access saves the 1st try and asks for the door photo."
+      },
+      {
+        "id": "plan-worker-2nd-try",
+        "icon": "📅",
+        "title": "Worker's No access shows the 2nd try day",
+        "why": "After No access the worker sees the day of the 2nd try (72 hours later), and you see it on the map."
       }
     ]
   }

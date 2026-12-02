@@ -4564,7 +4564,7 @@ export default function FieldCommandClient() {
               // Sent / done: no more "🔥 Asked" on it (owner, 1 Dec: "they should not be overlapping once it's sent already, it should not be asked anymore"); a timed 24 / 72-hour notice still shows.
               const glowHit = glowRef.current.get(jobId(job));
               const askedGone = Boolean(finMark && glowHit && /^🔥 (Asked|Docs)$/.test(glowHit.tag));
-              const lit = glowHit || (here ? { tag: `🔨 Working · ${duration(here.minutes)}`, cls: "is-glow is-glow-onsite" } : undefined);
+              const lit = glowHit || (here ? { tag: `${here.started ? "🔨 Working" : "📍 Visiting"} · ${duration(here.minutes)}`, cls: "is-glow is-glow-onsite" } : undefined);
               // 📍 Days left on the map (plan, 21 Nov): an awarded job not sent yet (HPD hasn't closed it) shows the days left to
               // HPD's finish date, red when late; same numbers as the Home "Days left to finish" card.
               const left = awardCountdown({ awards: [job as { OMO?: string; AwardDate?: string; WorkCompletionDate?: string }], sent: followRef.current?.sent, closed: followRef.current?.hpd, today: nyToday() })[0];
@@ -4884,8 +4884,10 @@ export default function FieldCommandClient() {
 
   useEffect(() => {
     if (!routeMapReady || !navigator.geolocation) return;
-    watchIdRef.current = navigator.geolocation.watchPosition(
-      (position) => {
+    // 2 Dec (owner: "my location is not showing"): one slow GPS answer (indoors, a high-accuracy timeout) used to leave
+    // the dot off for good, and coming back to the app could leave the watch asleep. Now a failed fix asks once more
+    // for a rough position (wifi / cell), and opening the app again restarts the watch.
+    const onFix = (position: GeolocationPosition) => {
         setLocateStatus("idle");
         const { latitude, longitude } = position.coords;
         placeUserMarker(latitude, longitude);
@@ -4905,11 +4907,20 @@ export default function FieldCommandClient() {
           // Follow mode: keep the map on you as you move.
           mapRef.current.panTo([latitude, longitude], { animate: true });
         }
-      },
-      () => setLocateStatus("error"),
-      { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 }
-    );
+      };
+    const onFail = () => {
+      if (lastFixRef.current && Date.now() - lastFixRef.current.at < 120_000) return;
+      navigator.geolocation.getCurrentPosition(onFix, () => setLocateStatus("error"), { enableHighAccuracy: false, maximumAge: 120_000, timeout: 20_000 });
+    };
+    const start = () => {
+      if (watchIdRef.current !== null) navigator.geolocation.clearWatch(watchIdRef.current);
+      watchIdRef.current = navigator.geolocation.watchPosition(onFix, onFail, { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 });
+    };
+    start();
+    const back = () => { if (document.visibilityState === "visible") start(); };
+    document.addEventListener("visibilitychange", back);
     return () => {
+      document.removeEventListener("visibilitychange", back);
       if (watchIdRef.current !== null) navigator.geolocation.clearWatch(watchIdRef.current);
       watchIdRef.current = null;
     };
@@ -5608,7 +5619,12 @@ export default function FieldCommandClient() {
         placeUserMarker(latitude, longitude);
         mapRef.current?.flyTo([latitude, longitude], 15);
       },
-      () => setLocateStatus("error"),
+      // No exact GPS answer in 8 s: a rough one (wifi / cell) still puts you on the map.
+      () => navigator.geolocation.getCurrentPosition(
+        (position) => { setLocateStatus("idle"); placeUserMarker(position.coords.latitude, position.coords.longitude); mapRef.current?.flyTo([position.coords.latitude, position.coords.longitude], 15); },
+        () => setLocateStatus("error"),
+        { enableHighAccuracy: false, timeout: 15000, maximumAge: 120_000 }
+      ),
       { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 }
     );
   }
@@ -11974,7 +11990,8 @@ ${link}`;
         return (<>
           <div className="fc-onsite-wrap">
           <button type="button" className="fc-onsite" data-hpd-smoke="fc-onsite" onClick={() => { setSelectedJob(here.j); }}>
-            <b>🔨 Working at {jobId(here.j)}</b>
+            <b data-hpd-smoke="fc-onsite-state" data-started={here.h!.started ? "1" : "0"}>{here.h!.started ? "🔨 Working at" : "📍 Visiting"} {jobId(here.j)}</b>
+            {!here.h!.started ? <small data-hpd-smoke="fc-onsite-start">Not started · tap to open: ▶ Start = before photos, or 🚪 No access</small> : null}
             <span>{jobAddress(here.j).replace(/,\s*\d{5}$/, "")} · since {clockAt(here.h!.since)} · {duration(here.h!.minutes)}</span>
             {(() => { const at = jobLatLng(here.j); const ns = at ? nextStopFrom(at, jobId(here.j)) : null; return ns ? <small data-hpd-smoke="fc-onsite-next">Next: {ns.id} · {ns.address.replace(/,\s*\d{5}$/, "")} · {ns.miles} mi · ~{ns.minutes} min{ns.work ? ` · ${ns.work}` : ""}</small> : null; })()}
           </button>

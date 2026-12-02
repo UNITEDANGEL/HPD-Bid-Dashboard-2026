@@ -425,7 +425,7 @@ function workDatesProblem(form: PackageForm) {
 function noAccessDetailsProblem(form: PackageForm) {
   const attemptProblem = noAccessAttemptProblem(form.firstAttempt, form.secondAttempt);
   if (attemptProblem) return attemptProblem;
-  if (form.tenantPhone && !form.phone1Date) return `Enter the date you called the tenant at ${form.tenantPhone} (item 4b).`;
+  if (form.tenantPhone && !form.phone1Date && !form.firstAttempt) return `Enter the date you called the tenant at ${form.tenantPhone} (item 4b).`;
   return "";
 }
 
@@ -2159,7 +2159,7 @@ export default function PaperworkPage() {
       const todayShown = displayDate(new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" }));
       if (old.attempts && outcome === "no_access" && displayDate(form.secondAttempt || form.fieldDate) === todayShown) {
         const was = { first: form.firstAttempt, second: form.secondAttempt };
-        setForm((f) => ({ ...f, firstAttempt: old.attempts!.first, secondAttempt: old.attempts!.second }));
+        setForm((f) => ({ ...f, firstAttempt: old.attempts!.first, secondAttempt: old.attempts!.second, phone1Date: old.attempts!.first, phone2Date: old.attempts!.second }));
         setAutoDates({ text: `Access attempts set to HPD's window: ${old.attempts.first} and ${old.attempts.second}.`, undo: () => { setForm((f) => ({ ...f, firstAttempt: was.first, secondAttempt: was.second })); setDatesOkKey(old.key); setAutoDates(null); } });
       } else {
         setDatesOkKey(old.key);
@@ -2172,7 +2172,10 @@ export default function PaperworkPage() {
   function update(key: keyof PackageForm, value: string) {
     if (DRAFT_FIELDS.includes(key)) editedRef.current.add(key);
     clearPackagePreview();
-    setForm((current) => ({ ...current, [key]: value }));
+    // No access (owner, 2 Dec: "the call date and the visit date are the same"): the 1st call is on the 1st try's day and
+    // the 2nd call on the 2nd try's day, so picking a try's date sets its call date too.
+    const call = key === "firstAttempt" ? "phone1Date" : key === "secondAttempt" ? "phone2Date" : "";
+    setForm((current) => ({ ...current, [key]: value, ...(call && value ? { [call]: value } : {}) }));
   }
   // Who refused (25 Nov, ER00332): switching from the super to a tenant / manager / anyone clears the super's name and
   // phone that were filled in, so they don't print under someone else.
@@ -2549,8 +2552,9 @@ export default function PaperworkPage() {
           setAffidavitText("Attempt1 Date", firstAttempt);
           setAffidavitText("Attempt2 Date", secondAttempt);
           if (activeForm.tenantPhone) {
-            setAffidavitText("Phone1 Date", displayDate(activeForm.phone1Date));
-            setAffidavitText("Phone2 Date", displayDate(activeForm.phone2Date));
+            // The calls are made on the visit days (owner, 2 Dec): the printed call dates are the attempt dates.
+            setAffidavitText("Phone1 Date", activeForm.firstAttempt ? firstAttempt : displayDate(activeForm.phone1Date));
+            setAffidavitText("Phone2 Date", activeForm.secondAttempt ? secondAttempt : displayDate(activeForm.phone2Date));
           } else {
             // No number to call: the note spans the whole "___ and ___" line.
             const phoneNote = upper(activeForm.phoneNote || noTelephoneNote(false));

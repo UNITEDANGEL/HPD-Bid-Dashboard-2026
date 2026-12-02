@@ -29,6 +29,15 @@ try {
   // 25 Nov (owner: "labels for the before and after pictures ... a video button ... multiple before photos, multiple before
   // videos, same as after"): a BEFORE part and an AFTER part, each with 📷 Photo, 🎥 Video and 🖼 From phone; every one is
   // labeled. This link has no upload pass (an older link): they wait for the WhatsApp button.
+  // ▶ 2 Dec (owner: "being at the location is visiting, not starting ... when he starts the job, the before pictures;
+  // when he says finish, the after pictures"): at the door the worker is asked "did you get in?" first; no photo parts yet.
+  await page.locator('[data-hpd-smoke="worker-gate"]').waitFor({ timeout: 10000 });
+  assert.equal(await page.locator('[data-hpd-smoke="worker-side-before"]').count(), 0, "no before photos until Start");
+  await page.locator('[data-hpd-smoke="worker-start"]').click();
+  await page.locator('[data-hpd-smoke="worker-side-before"]').waitFor({ timeout: 5000 });
+  assert.equal(await page.locator('[data-hpd-smoke="worker-side-after"]').count(), 0, "no after photos until Finish");
+  await page.locator('[data-hpd-smoke="worker-finish"]').click();
+  await page.locator('[data-hpd-smoke="worker-side-after"]').waitFor({ timeout: 5000 });
   for (const side of ["before", "after"]) {
     const sec = page.locator(`[data-hpd-smoke="worker-side-${side}"]`);
     assert.match(await sec.innerText(), side === "before" ? /BEFORE the work/ : /AFTER the work/);
@@ -213,6 +222,8 @@ try {
   await page.locator('[data-hpd-smoke="worker-lang"]').click();
   await page.waitForFunction(() => document.querySelector('[data-hpd-smoke="worker-lang"]')?.getAttribute("data-lang") === "es");
   assert.equal(await page.locator('[data-hpd-smoke="worker-nav"]').innerText(), "🧭 Cómo llegar");
+  assert.match(await page.locator('[data-hpd-smoke="worker-start"]').innerText(), /Sí, entré/);
+  await page.locator('[data-hpd-smoke="worker-start"]').click();
   assert.match(await page.locator('[data-hpd-smoke="worker-side-before"] h3').innerText(), /ANTES del trabajo/);
   assert.match(await page.locator('[data-hpd-smoke="worker-photo-before"]').innerText(), /📷 Foto/);
   assert.match(await page.locator('[data-hpd-smoke="worker-done"]').innerText(), /Trabajo terminado/);

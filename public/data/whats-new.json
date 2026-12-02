@@ -3,6 +3,16 @@
   "versions": [
     {
       "date": "Dec 2, 2026",
+      "title": "📍 Visiting vs Working · worker's Start / Finish · call dates",
+      "items": [
+        "📍 Being at the address now shows as 📍 Visiting. It says 🔨 Working only after you tap Start or take the before photos.",
+        "👷 The worker's job page asks \"Did you get in?\" first: ▶ Yes starts the job and asks for the BEFORE photos; 🚪 No access tells you and asks for a photo of the door. 🏁 I finished asks for the AFTER photos.",
+        "🧭 Your location dot: if the exact GPS is slow, the map uses a rough position so the dot still shows, and it starts again each time you open the app.",
+        "📞 No access affidavit: the 1st call date is now the same day as the 1st try, and the 2nd call the same day as the 2nd try."
+      ]
+    },
+    {
+      "date": "Dec 2, 2026",
       "title": "🛒 One store list for the whole day",
       "items": [
         "🛒 Today's route now has a green \"What to buy today\" list: What to buy for every stop on the route, added up (like 6 sheets of sheetrock for two jobs), with one box of trash bags for the day. Tap 📋 Copy the store list to paste it in a text.",

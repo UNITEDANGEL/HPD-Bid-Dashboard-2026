@@ -8,7 +8,15 @@ type Job = Record<string, unknown>;
 const t = (v: unknown) => { const n = Date.parse(String(v || "")); return Number.isFinite(n) ? n : 0; };
 const nyDay = (ms: number) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date(ms));
 
-export function onSite(job: Job, now = Date.now()): { since: number; minutes: number } | null {
+// 2 Dec (owner: "if I'm just at the location that means visiting; starting is exactly when I hit start"): being at the
+// address is a visit; the job is started only by Start / the first before photo (JobStartedAt) on this visit.
+export function workStarted(job: Job, since = 0): boolean {
+  if (/^(WORK_STARTED|WORK_COMPLETED|PARTIAL_WORK)$/.test(String(job.FieldOutcome || job.fieldOutcome || ""))) return true;
+  const s = t(job.JobStartedAt || job.jobStartedAt);
+  return !!s && s >= since - 20 * 60000;
+}
+
+export function onSite(job: Job, now = Date.now()): { since: number; minutes: number; started: boolean } | null {
   const since = t(job.FieldArrivedAt || job.fieldArrivedAt);
   if (!since || nyDay(since) !== nyDay(now) || now - since > 14 * 3600000 || since > now + 60000) return null;
   // An outcome saved after the arrival (work completed, no access, ...) ends the visit.
@@ -25,7 +33,7 @@ export function onSite(job: Job, now = Date.now()): { since: number; minutes: nu
   if (Math.max(...ends) >= since - 20 * 60000) return null;
   // An outcome with no time on it (ER09991, 1 Dec: "Appointment requested") ends it too.
   if (outcome && !started && !t(job.OutcomeLockedAt || job.outcomeLockedAt)) return null;
-  return { since, minutes: Math.max(0, Math.round((now - since) / 60000)) };
+  return { since, minutes: Math.max(0, Math.round((now - since) / 60000)), started: workStarted(job, since) };
 }
 
 export const duration = (minutes: number) => (minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, "0")} min`);
