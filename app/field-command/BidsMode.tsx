@@ -21,6 +21,7 @@ import ItbPages, { pagePictures } from "./ItbPages";
 import { getPages } from "../../lib/page-cache";
 import { bestWithFloor, floorKind, readFloors, saveFloor, type Floors } from "../../lib/cost-floor";
 import { jobSummary, lineText, unitOf } from "../../lib/job-summary";
+import { materialList, buyText } from "../../lib/material-list";
 import { termsIn } from "../../lib/construction-terms";
 import { jobStory } from "../../lib/job-story";
 import { bidDetail, detailSpeech } from "../../lib/bid-detail";
@@ -1600,6 +1601,7 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
               {summary.where.length || summary.rooms.length ? <p data-hpd-smoke="fc-job-where">📍 {[...summary.where, ...summary.rooms].join(" · ")}{summary.rooms.length > 1 ? ` (${summary.rooms.length} areas)` : ""}</p> : null}
               {(() => { const words = termsIn(selected.description || ""); return words.length ? <p className="fc-job-terms" data-hpd-smoke="fc-job-terms">🔤 <b>HPD&apos;s short words:</b> {words.map(([s, m]) => <span key={s}><b>{s}</b> = {m}</span>)}</p> : null; })()}
             </div>
+            {(() => { const buy = materialList(selected.description || ""); return buy.length ? <div className="fc-buy" id="fc-sec-buy" data-hpd-smoke="fc-buy-list"><b>🛒 What to buy</b><small>From HPD&apos;s sizes (about), rounded up with 10% extra.</small><ul>{buy.map((b) => <li key={b.item + b.unit} className={b.qty == null ? "is-unknown" : undefined}>{buyText(b)}</li>)}</ul><button type="button" data-hpd-smoke="fc-buy-copy" onClick={(e) => { const btn = e.currentTarget; const text = `${selected.omo} · ${selected.address || ""}\n` + buy.map((b) => `- ${buyText(b)}`).join("\n"); navigator.clipboard?.writeText(text).then(() => { btn.textContent = "✓ Copied: paste it in a text"; }, () => { btn.textContent = "Couldn't copy"; }); }}>📋 Copy the list</button></div> : null; })()}
             {(() => {
               const row = checklist.rows.find((r) => r.omo === selected.omo);
               const u = row ? urgency(row.minutesLeft, row.state === "pending" || row.state === "confirmed") : "";

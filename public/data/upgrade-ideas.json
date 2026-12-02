@@ -1,6 +1,6 @@
 {
   "note": "Claude's next upgrade ideas, shown in the app (🤖 Claude > 💡 Ideas, or ask the chat \"give me ideas\"). 👍 Do it turns one into a request. Claude keeps this list fresh: take out what was built, add new ones. Plain words, no tenant data. \"plan\" = the next items of docs/MASTER_PLAN.md: the app asks the owner \"✅ Do all\" and sends them as one request (\"(plan) Do all, in order ...\"); when they are live, put the next plan items here with a new id.",
-  "updated": "2026-12-01",
+  "updated": "2026-12-02",
   "ideas": [
     {
       "id": "sent-date-on-list",
@@ -660,20 +660,26 @@
     }
   ],
   "plan": {
-    "id": "2026-12-01-a",
-    "title": "Next on the plan: smarter bids",
+    "id": "2026-12-02-a",
+    "title": "Next on the plan: bids and the store",
     "items": [
-      {
-        "id": "plan-material-list",
-        "icon": "🧱",
-        "title": "Material list from the job",
-        "why": "From the job's sizes the app works out what to buy (sheetrock, paint, tile, closers), so it's one trip to the store."
-      },
       {
         "id": "plan-measured-size-price",
         "icon": "📏",
         "title": "Say the real size, the price updates",
         "why": "HPD's sizes are approximate; say or type what you measured and My price changes right away, before the bid is sent."
+      },
+      {
+        "id": "plan-day-store-list",
+        "icon": "🛒",
+        "title": "One store list for the whole day",
+        "why": "Add up What to buy for every job on today's route, so one trip to the store covers the day."
+      },
+      {
+        "id": "plan-worker-buy-list",
+        "icon": "👷",
+        "title": "What to buy goes with the worker's job link",
+        "why": "The worker's job page shows the same store list, so they bring the right material without calling you."
       }
     ]
   }

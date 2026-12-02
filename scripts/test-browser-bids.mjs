@@ -164,6 +164,13 @@ try {
   if (bid.description) assert.deepEqual((await sheet.locator('[data-hpd-smoke="fc-job-story"] p').allInnerTexts()).map((t) => t.split(":")[0]), ["Fix", "Where", /^Watch out/.test(await sheet.locator('[data-hpd-smoke="fc-job-story"] p').last().innerText()) ? "Watch out" : "Nothing special"]);
   // 🔤 HPD's shorthand (SQ FT, APPROX, BLDG...) is explained on the card when the job uses it (30 Nov).
   if (/(?:sq\.?\s*ft|sqft|approx|bldg|apt)/i.test(bid.description)) assert.match(await sheet.locator('[data-hpd-smoke="fc-job-terms"]').innerText(), /(SQ FT = square feet|APPROX = approximately|BLDG = building|APT = apartment)/);
+  // 🛒 What to buy (plan 65, 2 Dec): a job with sizes, doors or windows gets a store list with a Copy button.
+  if (/sq ft|door|window/i.test(await sheet.locator('[data-hpd-smoke="fc-job-sum"] ul').innerText())) {
+    const buy = sheet.locator('[data-hpd-smoke="fc-buy-list"]');
+    assert.ok(await buy.locator('li').count() >= 2, "What to buy lists the materials");
+    assert.match(await buy.innerText(), /What to buy/);
+    assert.ok((await buy.locator('[data-hpd-smoke="fc-buy-copy"]').boundingBox()).height >= 44, "Copy button is thumb size");
+  }
   // One card: the building's picture / 360° on top, jump buttons, the building section below the price.
   assert.equal(await sheet.locator('[data-hpd-smoke="fc-bid-jump"] button').count(), 4);
   assert.equal(await sheet.locator('[data-hpd-smoke="fc-bid-building"]').count(), 1);
