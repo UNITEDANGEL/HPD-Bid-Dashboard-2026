@@ -265,6 +265,17 @@ try {
   assert.equal(onways[0].job, "EQ15240"); assert.equal(onways[0].minutes, 20); assert.equal(onways[0].phone, "7185550100");
   await page.locator('[data-hpd-smoke="worker-onway-btn"][data-min="10"]').click();
   await page.waitForFunction(() => /Already told/.test(document.querySelector('[data-hpd-smoke="worker-msg"]')?.textContent || ""), null, { timeout: 15000 });
+  // 🚪 2 Dec (owner 20261202183948: "bigger display of the address ... no access, refused access or work done by others ... he
+  // might not be able to take a picture, that's OK, just write I could not take image"): big address; 3 choices at the door.
+  assert.ok(await page.locator('[data-hpd-smoke="worker-address"] strong').evaluate((e) => parseFloat(getComputedStyle(e).fontSize)) >= 26, "big address");
+  for (const g of ["noaccess", "refused", "others"]) await page.locator(`[data-hpd-smoke="worker-gate-${g}"]`).waitFor({ timeout: 10000 });
+  await page.locator('[data-hpd-smoke="worker-gate-refused"]').click();
+  await page.locator('[data-hpd-smoke="worker-noaccess"][data-gate="refused_access"]').waitFor({ timeout: 10000 });
+  assert.ok(chatLog.some((m) => /HPD job EQ15240 · Refused access/.test(m.text)), "refused access goes to the boss");
+  assert.match(await page.locator('[data-hpd-smoke="worker-side-before"] h3').innerText(), /Photo of the door \(refused access\)/);
+  await page.locator('[data-hpd-smoke="worker-nophoto"]').click();
+  await page.waitForFunction(() => /Told your boss: no photo/.test(document.querySelector('[data-hpd-smoke="worker-nophoto"]')?.textContent || ""), null, { timeout: 10000 });
+  assert.ok(chatLog.some((m) => m.text === "📵 HPD job EQ15240: I could not take a picture."), "no photo goes to the boss");
   assert.deepEqual(errors, []);
   console.log("PASS worker view: job, navigate, call, BEFORE / AFTER photos and videos (labeled; straight to the job card with the pass, WhatsApp without), done; nothing about bids or money; job stays in the link");
 } finally { await browser.close(); }

@@ -18,6 +18,14 @@ const tel = (p: string) => `tel:${String(p).replace(/[^\d+]/g, "")}`;
 const key = (id: string) => `hpd-worker-${id}`;
 // "" = at the door (not started) · "noaccess" = couldn't get in · "work" = started (before photos) · "finish" = after photos.
 type Stage = "" | "noaccess" | "work" | "finish";
+// 🚪 What happened at the door (owner, 2 Dec: "no access, refused access or work done by others ... ask him to take a picture;
+// he might not be able to take a picture, that's OK, just write I could not take image").
+type Gate = "no_access" | "refused_access" | "completed_by_others";
+const GATES: { key: Gate; smoke: string; color: string; label: string; sent: string; title: string; photo: string }[] = [
+  { key: "no_access", smoke: "noaccess", color: "#ff453a", label: "🚪 No access: nobody let me in", sent: "🚪 No access sent to your boss. Now take a photo of the door or the building.", title: "🚪 No access. Take a photo of the door or the building for HPD (below).", photo: "🚪 Photo of the door (no access)" },
+  { key: "refused_access", smoke: "refused", color: "#bf5af2", label: "🚫 Refused access: they won't let me work", sent: "🚫 Refused access sent to your boss. Now take a photo of the door or the building.", title: "🚫 Refused access. Take a photo of the door or the building for HPD (below).", photo: "🚫 Photo of the door (refused access)" },
+  { key: "completed_by_others", smoke: "others", color: "#8e8e93", label: "👷 Already done by someone else", sent: "👷 Done by someone else sent to your boss. Now take a photo of the work that is already done.", title: "👷 Done by someone else. Take a photo of the work that is already done (below).", photo: "👷 Photo of the work already done" },
+];
 type Item = { key: string; side: "before" | "after"; file: File; url: string; video: boolean; state: "local" | "sending" | "sent" | "failed"; pct: number; n: number; spot: string };
 // 📍 Where in the apartment / building the photo is taken (owner, 25 Nov: "are we able to label the location where the picture
 // is taken? Then you can do the numbering"): the worker taps one before taking photos; it is on the photo and in its name.
@@ -36,6 +44,8 @@ export default function WorkerPage() {
   const [done, setDone] = useState<Record<string, boolean>>({});
   const [finished, setFinished] = useState(false);
   const [stage, setStage] = useState<Stage>("");
+  const [gate, setGate] = useState<Gate>("no_access");
+  const [noPhoto, setNoPhoto] = useState(false);
   const [outcome, setOutcome] = useState<WorkerOutcomeKey | "">("");
   const [outcomeNote, setOutcomeNote] = useState("");
   const [outcomeBusy, setOutcomeBusy] = useState(false);
@@ -117,7 +127,7 @@ export default function WorkerPage() {
     setJob(j);
     setCut(workerHashCut(window.location.hash));
     setReady(true);
-    if (j) { try { const s = JSON.parse(localStorage.getItem(key(j.id)) || "{}"); setDone(s.done || {}); setFinished(!!s.finished); if (["noaccess", "work", "finish"].includes(s.stage)) setStage(s.stage); if (s.spot) setSpot(cleanSpot(s.spot)); if (s.sent) setSentCount({ before: Number(s.sent.before) || 0, after: Number(s.sent.after) || 0 }); if (Array.isArray(s.retook)) setRetook(s.retook.map(String)); } catch { /* private mode */ } }
+    if (j) { try { const s = JSON.parse(localStorage.getItem(key(j.id)) || "{}"); setDone(s.done || {}); setFinished(!!s.finished); if (["noaccess", "work", "finish"].includes(s.stage)) setStage(s.stage); if (GATES.some((g) => g.key === s.gate)) setGate(s.gate); setNoPhoto(!!s.noPhoto); if (s.spot) setSpot(cleanSpot(s.spot)); if (s.sent) setSentCount({ before: Number(s.sent.before) || 0, after: Number(s.sent.after) || 0 }); if (Array.isArray(s.retook)) setRetook(s.retook.map(String)); } catch { /* private mode */ } }
     // The short link has only the job number (+ apartment / tenant / super): the address, the work, where it is and HPD's
     // full description come from the site's public job list (no tenant data there).
     if (j && (!j.full || !j.address)) {
@@ -269,12 +279,12 @@ export default function WorkerPage() {
     setMsg(`${t("✓ Sent anyway:")} ${d.side.toUpperCase()}${d.spot ? ` (${d.spot})` : ""}.`);
     if (job?.pass) await send(x);
   }
-  function save(d: Record<string, boolean>, f: boolean) { setDone(d); setFinished(f); if (job) { try { localStorage.setItem(key(job.id), JSON.stringify({ done: d, finished: f, sent: sentCount, spot, stage })); } catch { /* private mode */ } } }
+  function save(d: Record<string, boolean>, f: boolean) { setDone(d); setFinished(f); if (job) { try { localStorage.setItem(key(job.id), JSON.stringify({ done: d, finished: f, sent: sentCount, spot, stage, gate, noPhoto })); } catch { /* private mode */ } } }
   // ▶ The job's steps (owner, 2 Dec: "being at the location is visiting, not starting ... he might have no access, then ask
   // him to take a picture; when he starts the job, the before pictures; when he says finish, the after pictures").
-  function goStage(s: Stage, note = "") {
-    setStage(s);
-    if (job) { try { const k = key(job.id); const o = JSON.parse(localStorage.getItem(k) || "{}"); localStorage.setItem(k, JSON.stringify({ ...o, stage: s })); } catch { /* private mode */ } }
+  function goStage(s: Stage, note = "", g: Gate = gate) {
+    setStage(s); setGate(g);
+    if (job) { try { const k = key(job.id); const o = JSON.parse(localStorage.getItem(k) || "{}"); localStorage.setItem(k, JSON.stringify({ ...o, stage: s, gate: g })); } catch { /* private mode */ } }
     if (note && job?.pass) void talk(note);
   }
 
@@ -349,7 +359,7 @@ export default function WorkerPage() {
       {langBtn}
       <header className="ios-navbar"><span className="ios-navbar-eyebrow">{t("Your job")}</span><h1 className="ios-large-title" data-hpd-smoke="worker-id">{job.id}</h1></header>
       <div className="ios-content" style={{ fontSize: 20, lineHeight: 1.45 }}>
-        <p data-hpd-smoke="worker-address"><strong>📍 {job.address ? addr : lookup === "missing" ? t("Address not found: call your boss") : t("Loading the job…")}</strong>{job.by ? <><br /><span data-hpd-smoke="worker-finish-by">{t("⏰ HPD expects it done by")} {byLang(/\(\d+ days? (left|late)\)|due today/.test(job.by) ? job.by : finishByText(job.by, nyDay()))}</span></> : null}</p>
+        <p data-hpd-smoke="worker-address"><strong style={{ display: "block", fontSize: 27, lineHeight: 1.2 }}>📍 {job.address ? addr : lookup === "missing" ? t("Address not found: call your boss") : t("Loading the job…")}</strong>{job.by ? <><br /><span data-hpd-smoke="worker-finish-by">{t("⏰ HPD expects it done by")} {byLang(/\(\d+ days? (left|late)\)|due today/.test(job.by) ? job.by : finishByText(job.by, nyDay()))}</span></> : null}</p>
         {job.where ? <p data-hpd-smoke="worker-where" style={{ padding: "12px 14px", borderRadius: 12, background: "rgba(10,132,255,.12)", fontWeight: 700 }}>{t("🚪 Where:")} {job.where}</p> : null}
         <a style={big} href={maps} data-hpd-smoke="worker-nav">{t("🧭 Navigate")}</a>
         {job.pass && lastClock !== "in" ? (
@@ -378,17 +388,28 @@ export default function WorkerPage() {
             <b style={{ display: "block", fontSize: 22 }}>{t("🚪 At the door: did you get in?")}</b>
             <p style={{ margin: "6px 0 0", fontSize: 17, opacity: 0.85 }}>{t("Being here is only a visit. The job starts when you tap Start.")}</p>
             <button type="button" data-hpd-smoke="worker-start" style={{ ...big, background: "#30a14e" }} onClick={() => { goStage("work", `▶ HPD job ${job.id}: I got in, starting the work.`); setMsg(t("▶ Started. Take the BEFORE photos first: tap where you are, then 📷.")); }}>{t("▶ Yes, I'm in: start the job")}</button>
-            <button type="button" data-hpd-smoke="worker-gate-noaccess" disabled={outcomeBusy} style={{ ...big, background: "#ff453a" }} onClick={async () => {
-              goStage("noaccess"); setSpot("Entrance door");
-              let ok = !job.pass;
-              if (job.pass) { setOutcomeBusy(true); ok = await talk(workerOutcomeText(job.id, "no_access", 0, 0, "")); setOutcomeBusy(false); }
-              if (ok) setOutcome("no_access");
-              setMsg(t(ok ? "🚪 No access sent to your boss. Now take a photo of the door or the building." : "Not sent: no signal? Tap again."));
-            }}>{t("🚪 No access: nobody let me in")}</button>
+            {GATES.map((g) => (
+              <button key={g.key} type="button" data-hpd-smoke={`worker-gate-${g.smoke}`} disabled={outcomeBusy} style={{ ...big, background: g.color }} onClick={async () => {
+                goStage("noaccess", "", g.key); setSpot(g.key === "completed_by_others" ? "Work already done" : "Entrance door");
+                let ok = !job.pass;
+                if (job.pass) { setOutcomeBusy(true); ok = await talk(workerOutcomeText(job.id, g.key, 0, 0, "")); setOutcomeBusy(false); }
+                if (ok) setOutcome(g.key);
+                setMsg(t(ok ? g.sent : "Not sent: no signal? Tap again."));
+              }}>{t(g.label)}</button>
+            ))}
           </section>
         ) : step === "noaccess" ? (
-          <section data-hpd-smoke="worker-noaccess" style={{ margin: "8px 0 12px", padding: 14, borderRadius: 16, border: "3px solid #ff453a", background: "rgba(255,69,58,.08)" }}>
-            <b style={{ display: "block", fontSize: 20 }}>{t("🚪 No access. Take a photo of the door or the building for HPD (below).")}</b>
+          <section data-hpd-smoke="worker-noaccess" data-gate={gate} style={{ margin: "8px 0 12px", padding: 14, borderRadius: 16, border: `3px solid ${(GATES.find((g) => g.key === gate) || GATES[0]).color}`, background: "rgba(255,69,58,.08)" }}>
+            <b style={{ display: "block", fontSize: 20 }}>{t((GATES.find((g) => g.key === gate) || GATES[0]).title)}</b>
+            {/* Can't take a photo (owner, 2 Dec: "he might not be able to take a picture, that's OK"): one tap tells the boss. */}
+            {nB > 0 ? null : <button type="button" data-hpd-smoke="worker-nophoto" disabled={noPhoto || outcomeBusy} style={{ ...big, background: noPhoto ? "#636366" : "#ff9f0a", fontSize: 18 }} onClick={async () => {
+              let ok = !job.pass;
+              if (job.pass) { setOutcomeBusy(true); ok = await talk(`📵 HPD job ${job.id}: I could not take a picture.`); setOutcomeBusy(false); }
+              if (!ok) { setMsg(t("Not sent: no signal? Tap again.")); return; }
+              setNoPhoto(true);
+              try { const k = key(job.id); const o = JSON.parse(localStorage.getItem(k) || "{}"); localStorage.setItem(k, JSON.stringify({ ...o, noPhoto: true })); } catch { /* private mode */ }
+              setMsg(t("📵 OK. Your boss knows you could not take a photo."));
+            }}>{t(noPhoto ? "✓ Told your boss: no photo" : "📵 I could not take a photo")}</button>}
             <button type="button" data-hpd-smoke="worker-start" style={{ ...big, background: "#30a14e", fontSize: 18 }} onClick={() => { goStage("work", `▶ HPD job ${job.id}: I got in after all, starting the work.`); setMsg(t("▶ Started. Take the BEFORE photos first: tap where you are, then 📷.")); }}>{t("▶ I got in after all: start the job")}</button>
           </section>
         ) : null}
@@ -454,7 +475,7 @@ export default function WorkerPage() {
           const color = side === "before" ? "#ff9f0a" : "#30a14e";
           return (
             <section key={side} data-hpd-smoke={`worker-side-${side}`} style={{ margin: "12px 0", padding: 12, borderRadius: 16, border: `3px solid ${color}` }}>
-              <h3 style={{ margin: "0 0 8px", fontSize: 22, color }}>{t(side === "before" ? (step === "noaccess" ? "🚪 Photo of the door (no access)" : "1️⃣ BEFORE the work") : "2️⃣ AFTER the work")}{mine.length || sentCount[side] ? <span style={{ fontSize: 16, marginLeft: 8, color: "inherit", opacity: 0.8 }} data-hpd-smoke={`worker-count-${side}`}>{Math.max(mine.length, sentCount[side])} {t("taken")}</span> : null}</h3>
+              <h3 style={{ margin: "0 0 8px", fontSize: 22, color }}>{t(side === "before" ? (step === "noaccess" ? (GATES.find((g) => g.key === gate) || GATES[0]).photo : "1️⃣ BEFORE the work") : "2️⃣ AFTER the work")}{mine.length || sentCount[side] ? <span style={{ fontSize: 16, marginLeft: 8, color: "inherit", opacity: 0.8 }} data-hpd-smoke={`worker-count-${side}`}>{Math.max(mine.length, sentCount[side])} {t("taken")}</span> : null}</h3>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8 }}>
                 <label style={{ ...big, marginTop: 0, padding: "14px 4px", fontSize: 18, background: color }} data-hpd-smoke={`worker-photo-${side}`} onClick={(e) => { if (!spot) { e.preventDefault(); setMsg(t("📍 First tap where you are (Kitchen, Bathroom…), then take the photo.")); document.querySelector("[data-hpd-smoke=worker-spots]")?.scrollIntoView({ block: "center", behavior: "smooth" }); } }}>{t("📷 Photo")}
                   <input type="file" accept="image/*" capture="environment" multiple hidden data-hpd-smoke={`worker-photo-file-${side}`} onChange={(e) => addFiles(side, e)} />

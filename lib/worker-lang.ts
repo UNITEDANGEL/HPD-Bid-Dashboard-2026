@@ -119,6 +119,17 @@ const ES: Record<string, string> = {
   "🚪 Photo of the door (no access)": "🚪 Foto de la puerta (sin acceso)",
   "🏁 I finished the work: take AFTER photos": "🏁 Terminé el trabajo: fotos de DESPUÉS",
   "🏁 Now take the AFTER photos: same spots as before, lights on.": "🏁 Ahora las fotos de DESPUÉS: los mismos lugares, luces prendidas.",
+  "🚫 Refused access: they won't let me work": "🚫 Acceso negado: no me dejan trabajar",
+  "👷 Already done by someone else": "👷 Ya lo hizo otra persona",
+  "🚫 Refused access sent to your boss. Now take a photo of the door or the building.": "🚫 Acceso negado enviado a tu jefe. Ahora toma una foto de la puerta o del edificio.",
+  "👷 Done by someone else sent to your boss. Now take a photo of the work that is already done.": "👷 Hecho por otra persona enviado a tu jefe. Ahora toma una foto del trabajo ya hecho.",
+  "🚫 Refused access. Take a photo of the door or the building for HPD (below).": "🚫 Acceso negado. Toma una foto de la puerta o del edificio para HPD (abajo).",
+  "👷 Done by someone else. Take a photo of the work that is already done (below).": "👷 Hecho por otra persona. Toma una foto del trabajo ya hecho (abajo).",
+  "🚫 Photo of the door (refused access)": "🚫 Foto de la puerta (acceso negado)",
+  "👷 Photo of the work already done": "👷 Foto del trabajo ya hecho",
+  "📵 I could not take a photo": "📵 No pude tomar foto",
+  "✓ Told your boss: no photo": "✓ Tu jefe sabe: sin foto",
+  "📵 OK. Your boss knows you could not take a photo.": "📵 Bien. Tu jefe sabe que no pudiste tomar foto.",
 };
 
 export function makeT(lang: Lang) {

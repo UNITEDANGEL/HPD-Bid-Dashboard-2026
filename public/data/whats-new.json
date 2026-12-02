@@ -5,6 +5,8 @@
       "date": "Dec 2, 2026",
       "title": "📍 Visiting vs Working · worker's Start / Finish · call dates",
       "items": [
+        "👷 Worker's job page: the address is bigger, and at the door he picks 🚪 No access, 🚫 Refused access or 👷 Already done by someone else. Each one tells you right away and asks for a photo.",
+        "📵 If he can't take a photo, one tap on \"I could not take a photo\" tells you, so the visit is still recorded.",
         "📍 Being at the address now shows as 📍 Visiting. It says 🔨 Working only after you tap Start or take the before photos.",
         "👷 The worker's job page asks \"Did you get in?\" first: ▶ Yes starts the job and asks for the BEFORE photos; 🚪 No access tells you and asks for a photo of the door. 🏁 I finished asks for the AFTER photos.",
         "🧭 Your location dot: if the exact GPS is slow, the map uses a rough position so the dot still shows, and it starts again each time you open the app.",
