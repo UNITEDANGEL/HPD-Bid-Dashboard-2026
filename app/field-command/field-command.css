@@ -2728,6 +2728,9 @@ button.fc-version-tag { border: 0; cursor: pointer; font: 700 11.5px system-ui; 
 .fc-ask-change h4 { margin: 0; }
 .fc-ask-change textarea { width: 100%; box-sizing: border-box; padding: 8px; border-radius: 8px; border: 1px solid #334155; background: #020617; color: #f8fafc; font: 500 15px/1.4 system-ui; }
 .fc-ask-change button { justify-self: start; min-height: 40px; padding: 0 14px; border-radius: 10px; border: 0; background: #7c3aed; color: #fff; font: 800 14px system-ui; }
+.fc-ask-change .fc-ask-video-btn { background: #0f766e; min-height: 48px; font-size: 15px; }
+.fc-ask-video-picked { display: flex; align-items: center; gap: 8px; margin: 0; padding: 8px 10px; border-radius: 10px; background: #0f172a; border: 1px solid #14b8a6; color: #f8fafc; font: 700 15px/1.3 system-ui; word-break: break-all; }
+.fc-ask-change .fc-ask-video-picked button { min-height: 36px; padding: 0 12px; background: #334155; }
 .fc-ask-change ul { margin: 0; padding-left: 18px; color: #cbd5e1; font: 500 13.5px/1.4 system-ui; }
 button.fc-version-tag { pointer-events: auto; min-height: 24px; padding: 3px 9px; color: #cbd5e1; background: rgba(15, 23, 42, 0.85); }
 

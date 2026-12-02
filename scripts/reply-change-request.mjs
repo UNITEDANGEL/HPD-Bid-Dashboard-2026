@@ -78,6 +78,11 @@ if (flag("list")) {
     let shotNote = "";
     if (typeof v.image === "string" && v.image.startsWith("data:image/jpeg;base64,")) { const p = `${process.env.TEMP || "/tmp"}/hpd-request-${id}.jpg`; (await import("node:fs")).writeFileSync(p, Buffer.from(v.image.split(",")[1], "base64")); shotNote = `
    📷 picture attached: ${p} (open it with Read)`; }
+    // 🎥 A screen video (lib/request-video.ts): 4 still frames saved here; the video itself is in the owner's Google Drive.
+    if (typeof v.videoFrames === "string" && v.videoFrames.startsWith("data:image/jpeg;base64,")) { const p = `${process.env.TEMP || "/tmp"}/hpd-request-${id}-video.jpg`; (await import("node:fs")).writeFileSync(p, Buffer.from(v.videoFrames.split(",")[1], "base64")); shotNote += `
+   🎥 4 frames from the owner's screen video: ${p} (open it with Read)`; }
+    if (v.video && typeof v.video === "object") shotNote += `
+   🎥 video ${v.video.name || ""} (${v.video.mb || "?"} MB): ${v.video.status === "saved" ? `in the owner's Google Drive, HPD Video Backup / Claude requests (https://drive.google.com/file/d/${v.video.driveId}/view)` : v.video.status === "failed" ? `did not upload (${v.video.error || "?"})` : "still uploading"}`;
     const answers = (all[`CHANGE-ANSWER-${id}`]?.answers || []).slice(-3).map((a) => `\n   <- owner's answer (${a.at.slice(0, 16)}): ${a.text}`).join("");
     console.log(`${id} | ${v.text}${shotNote}${answers}${workingOn(all, id) && r?.status !== "Done" ? "\n   🔧 someone is working on it right now: leave it" : ""}${answeredSince(all, id) ? "\n   !! answered after your last note: open again" : ""}${all[`CHANGE-ANSWER-${id}`]?.ok ? "\n   👍 owner checked it: works" : ""}\n   -> ${r ? `${r.status}${steps.length ? ` · ${steps.filter((s) => s.done).length}/${steps.length} steps` : ""} · ${r.updates?.length || 0} update(s)` : "NO REPLY YET"}`);
   }

@@ -59,6 +59,7 @@ import { monthReportPdf, monthSummary } from "../../lib/month-report";
 import { nextFieldAction, paperworkNextHref, paperworkGenerateHref, FIELD_OUTCOMES, fieldOutcomePatch, arrivalVisitPatch, secondTryState, newYorkDay } from "../../lib/field-next-action";
 import { canReadAloud, readAloud, stopReading } from "../../lib/read-aloud";
 import { visitLocationFields, type GpsFix } from "../../lib/visit-record";
+import { MAX_REQUEST_VIDEO_BYTES, uploadRequestVideo, videoStillFrames } from "../../lib/request-video";
 import { adoptServerOverrides, flushOverrideOutbox, mergeOverrideMaps, queueOverrideSync, readOutbox } from "../../lib/override-sync";
 import { fetchServerWorkflowOverrides, HPD_STATUS_WORKER_URL, startOverPatch } from "../../lib/paperwork";
 import { longestCleanDescription } from "../../lib/description-quality";
@@ -1812,6 +1813,10 @@ export default function FieldCommandClient() {
   const [changeStatus, setChangeStatus] = useState("");
   const [changeShot, setChangeShot] = useState("");
   const [changeShotKey, setChangeShotKey] = useState(0);
+  // 🎥 A screen video with your voice for Claude (owner, 1 Dec): goes to your Google Drive; 4 still frames ride with the request.
+  const [changeVideo, setChangeVideo] = useState<File | null>(null);
+  const [changeVideoNote, setChangeVideoNote] = useState("");
+  const changeVideoInputRef = useRef<HTMLInputElement | null>(null);
   const [myRequests, setMyRequests] = useState<{ at: string; text: string }[]>([]);
   useEffect(() => { try { setMyRequests(JSON.parse(localStorage.getItem("hpd-change-requests") || "[]")); } catch { /* private mode */ } }, []);
   // Your requests with their answers (status + dated progress notes), from the status server: CHANGE-REQUEST-<id>
@@ -2072,19 +2077,36 @@ export default function FieldCommandClient() {
     try { await fetch(`${HPD_STATUS_WORKER_URL.replace(/\/$/, "")}/override`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: "AUTO-UPGRADE", patch: { on, at: new Date().toISOString() } }) }); } catch { /* offline */ }
   };
   const askForChange = async () => {
-    const text = changeText.trim();
+    const video = changeVideo;
+    const text = changeText.trim() || (video ? "(video) Watch my screen video: it shows what's wrong." : "");
     if (!text) return;
     const at = new Date().toISOString();
     const list = [{ at, text }, ...myRequests].slice(0, 50);
     setMyRequests(list);
     try { localStorage.setItem("hpd-change-requests", JSON.stringify(list)); } catch { /* private mode */ }
     const shot = changeShot.startsWith("data:image/jpeg") && changeShot.length < 400000 ? changeShot : "";
-    setChangeText(""); setChangeShot(""); setChangeShotKey((k) => k + 1);
+    setChangeText(""); setChangeShot(""); setChangeShotKey((k) => k + 1); setChangeVideo(null);
+    const key = requestKey(at);
+    const post = (patch: Record<string, unknown>) => fetch(`${HPD_STATUS_WORKER_URL.replace(/\/$/, "")}/override`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key, patch }) });
+    // 🎥 4 still frames go with the request (Claude sees the screen right away); the video itself goes to Google Drive.
+    const videoInfo = video ? { name: video.name.slice(0, 120), mb: Math.round((video.size / 1048576) * 10) / 10 } : null;
+    const frames = video ? await videoStillFrames(video) : "";
     try {
-      const r = await fetch(`${HPD_STATUS_WORKER_URL.replace(/\/$/, "")}/override`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: requestKey(at), patch: { at, text: text.slice(0, 2000), version: APP_VERSION, ...(shot ? { image: shot } : {}) } }) });
+      const r = await post({ at, text: text.slice(0, 2000), version: APP_VERSION, ...(shot ? { image: shot } : {}), ...(frames ? { videoFrames: frames } : {}), ...(videoInfo ? { video: { ...videoInfo, status: "uploading" } } : {}) });
       setChangeStatus(r.ok ? `📥 Received. ${pickupLabel(claudeSeenAt)}; progress shows below, live.` : "Saved on this phone; it will be sent when the server answers.");
       if (r.ok) void loadChangeThreads();
     } catch { setChangeStatus("Saved on this phone (offline)."); }
+    if (!video || !videoInfo) return;
+    setChangeVideoNote("🎥 Sending your video to Google Drive… 0%");
+    try {
+      const driveId = await uploadRequestVideo(video, key.slice(15), (p) => setChangeVideoNote(`🎥 Sending your video to Google Drive… ${p}%`));
+      await post({ video: { ...videoInfo, status: "saved", driveId } }).catch(() => undefined);
+      setChangeVideoNote("🎥 Video saved in your Google Drive (HPD Video Backup › Claude requests). Claude has it with your request.");
+    } catch (error) {
+      const why = error instanceof Error ? error.message : "The video didn't upload.";
+      await post({ video: { ...videoInfo, status: "failed", error: why.slice(0, 200) } }).catch(() => undefined);
+      setChangeVideoNote(`🎥 ${why}${frames ? " Claude still got 4 pictures from it." : ""}`);
+    }
   };
   const loadWhatsNew = async () => {
     if (whatsNew) return whatsNew;
@@ -10590,7 +10612,15 @@ ${link}`;
               <h4>💡 Ask for a change</h4>
               <textarea rows={3} data-hpd-smoke="fc-ask-change-text" placeholder="What should be better? e.g. make the notice text bigger, add 15 days to the filter…" value={changeText} onChange={(e) => setChangeText(e.target.value)} />
               <ScreenshotMarker key={changeShotKey} onChange={setChangeShot} />
-              <button type="button" data-hpd-smoke="fc-ask-change-save" disabled={!changeText.trim()} onClick={() => void askForChange()}>Save my request</button>
+              <input ref={changeVideoInputRef} type="file" accept="video/*,.mov,.mp4,.m4v,.webm" hidden data-hpd-smoke="fc-ask-change-video-file" onChange={(e) => { const f = e.target.files?.[0] || null; e.target.value = ""; if (!f) return; if (f.size > MAX_REQUEST_VIDEO_BYTES) { setChangeVideoNote("🎥 That video is over 200 MB. Record a shorter one (under 3 minutes)."); return; } setChangeVideo(f); setChangeVideoNote(""); }} />
+              {changeVideo ? (
+                <p className="fc-ask-video-picked" data-hpd-smoke="fc-ask-change-video-picked">🎥 {changeVideo.name} · {Math.max(0.1, Math.round((changeVideo.size / 1048576) * 10) / 10)} MB <button type="button" aria-label="Remove the video" onClick={() => setChangeVideo(null)}>✕</button></p>
+              ) : (
+                <button type="button" className="fc-ask-video-btn" data-hpd-smoke="fc-ask-change-video" onClick={() => changeVideoInputRef.current?.click()}>🎥 Add a screen video with your voice</button>
+              )}
+              {!changeVideo ? <p className="fc-follow-note">iPhone: hold the Screen Recording button, turn the Microphone on, show me the problem while you talk, then pick the video here.</p> : null}
+              {changeVideoNote ? <p className="fc-follow-note" data-hpd-smoke="fc-ask-change-video-note">{changeVideoNote}</p> : null}
+              <button type="button" data-hpd-smoke="fc-ask-change-save" disabled={!changeText.trim() && !changeVideo} onClick={() => void askForChange()}>Save my request</button>
               <button type="button" className="fc-broken-btn" data-hpd-smoke="fc-broken-send" onClick={() => { const n = changeText; void reportBroken(n).then((ok) => { if (ok) setChangeText(""); }); }}>🐞 Something&apos;s not working: send my last taps</button>
               {changeStatus ? <p className="fc-follow-note" data-hpd-smoke="fc-ask-change-status">{changeStatus}</p> : null}
             </section>

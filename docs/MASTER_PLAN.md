@@ -12,6 +12,10 @@ the owner's tap. Dragon / ForexAgent is a separate program: never mixed in here.
 **Owner rule (12 Nov):** do not build ideas on your own. Build only plan items, or an idea after the owner taps Build. Auto-upgrade stays within the plan.
 ---
 
+## 🎥 1 Dec: screen video with your voice in Ask for a change (app request 20261201202349)
+
+1. ✓ 🎥 Add a screen video with your voice in What's new → Ask for a change: the video goes to the owner's Google Drive in pieces (HPD Video Backup / Claude requests, lib/request-video.ts, same video-start / video-piece as job videos); 4 still frames ride with the request (videoFrames) so Claude sees the screen at once; a video alone can be sent. reply-change-request.mjs --list saves the frames and shows the Drive link. Test: test-browser-ask-video.mjs.
+
 ## 🗺 1 Dec: sent / answered off the map, one clear label, jobs close, one share for the worker (app requests 20261201154937, 171200, 173359, 174442, 180125, 185134, 185953)
 1. ✓ Sent or done wins over every notice: 24 / 72-hour clock, Priority, ERP, AEP skip a job whose package was emailed (PackageEmailedAt), paperwork on record, closed, or whose notice was answered and is waiting on HPD; kept under 📦 Sent / archived. FieldCommandClient finOf.
 2. ✓ One label per finished pin: lib/fin-line.ts ("📤 Refused access · sent to HPD 12/1"); no outcome chip or days badge under it; job card banner says the outcome too. Test: test-on-site.mjs.
