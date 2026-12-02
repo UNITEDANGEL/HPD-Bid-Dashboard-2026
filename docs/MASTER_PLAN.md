@@ -26,6 +26,7 @@ the owner's tap. Dragon / ForexAgent is a separate program: never mixed in here.
 10. ✓ Your original signature always on the affidavit / invoice; a typed stand-in synced from another phone no longer wins (request 20261201201433).
 11. ✓ Sent to HPD or closed by HPD = off the Pending map at once, even if worked today (requests 20261201201735, 201957).
 12. ✓ Big worker videos sized without decoding, so the package no longer freezes (request 20261201204814, ER09330).
+13. ✓ 🐆 Luxury-car look (requests 20261201204614, 202736: "look like the Jaguar ... modern slick"): app/jaguar.css over the glow theme: deep black, brushed-silver hairlines, racing-green main buttons, silver picked tabs, still silver line on the job card (no moving rainbow), urgent / done shown by a thin red / green edge. Looks only, nothing moved; no logos. Test: test-browser-jaguar-look.mjs.
 
 ## 🔔 1 Dec (afternoon): alerts, No bid on HPD's page, slower reading, Claude on the phone
 - DONE (owner: "the message with the robot, I don't like that ... look better and be much faster ... takes up too much screen"): the alert pop-up is one slim bar (small icon, one line + what/when, ✕, swipe up), 5 s (9 s for notices / rejections / failed faxes); Claude's icon ✨.

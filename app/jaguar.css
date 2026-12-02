@@ -1,0 +1,77 @@
+/* 🐆 Luxury-car look (owner, 1 Dec: "I want this app to look like the Jaguar ... really nice modern slick looking"):
+   deep black, brushed-silver hairlines and racing-green accents over the glow theme, calmer light, cleaner type.
+   Looks only: every button stays where it was; red / orange / green status colors on pins and cards are kept.
+   "html" in front of every rule so it wins over the glow rules in the page styles. No logos, nothing copied. */
+html:root { --lux-black: #050607; --lux-graphite: #101315; --lux-graphite-2: #171b1e; --lux-silver: #c9ced3; --lux-silver-dim: rgba(201, 206, 211, 0.22); --lux-green: #0f7a52; --lux-green-hi: #22b07a; --glow-a: #0f7a52; --glow-b: #8c949b; --glow-c: #c9ced3; --glow-ink: rgba(0, 0, 0, 0.5); }
+
+/* Backgrounds: black with one faint green light, no purple. */
+html :is(.fc-app .fc-board-sheet, .fc-app .fc-jobs-sheet, .fc-app .fc-summary-sheet:not(.fc-board-sheet):not(.fc-jobs-sheet), .fc-app .fc-package-sheet:not(.fc-summary-sheet)) {
+  background: radial-gradient(620px 360px at 0% 0%, rgba(15, 122, 82, 0.14), transparent 60%), linear-gradient(180deg, var(--lux-graphite), var(--lux-black)) !important;
+  box-shadow: 0 -14px 40px -10px rgba(0, 0, 0, 0.9), 0 0 0 1px var(--lux-silver-dim) !important;
+}
+html .home, html :is(main.ios-app:not([data-hpd-smoke^="worker"]), main.hpd-auto-shell, main.fetcher-page, main.hpd-invoice-shell, main.hpd-output-shell, main.hpd-status-shell) {
+  background: radial-gradient(760px 460px at 10% -10%, rgba(15, 122, 82, 0.16), transparent 60%), radial-gradient(700px 500px at 110% 110%, rgba(201, 206, 211, 0.06), transparent 60%), var(--lux-black) !important;
+  background-attachment: fixed !important;
+}
+
+/* Sheet headers: dark glass with one silver hairline. */
+html .fc-app :is(.fc-board-sheet, .fc-jobs-sheet, .fc-summary-sheet, .fc-package-sheet) > header { background: rgba(8, 10, 11, 0.82) !important; border-bottom: 1px solid var(--lux-silver-dim) !important; box-shadow: 0 10px 24px -18px #000 !important; }
+html .fc-app :is(.fc-board-sheet, .fc-jobs-sheet, .fc-summary-sheet, .fc-package-sheet) > header button { background: linear-gradient(180deg, #23282c, #121517) !important; border: 1px solid var(--lux-silver-dim) !important; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08) !important; }
+
+/* Cards and list rows: graphite with a thin silver edge, the color light only on urgent / done. */
+html .fc-app :is(.fc-board-row, .fc-jobs-list li button, .fc-board-filter button, .fc-board-sides button, .fc-board-sum > span, .fc-jobs-sheet .fc-notif-tabs button, .fc-jobs-days button),
+html .fc-whatsnew-sheet .fc-whatsnew-day,
+html main.ios-app :is(.ios-list-group, .ios-action-card, .ios-stat-card, .ios-result-card, .ios-tenant-card, .ios-search-field),
+html :is(.home-card, .pay-card):not(.home-bids):not(.home-pay-alert) {
+  background: linear-gradient(165deg, var(--lux-graphite-2), var(--lux-graphite) 60%, #0b0d0e) !important;
+  border-color: var(--lux-silver-dim) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 10px 24px -16px #000 !important;
+}
+html .fc-app .fc-board-row:is(.is-hot, .is-late), html .fc-app .fc-jobs-list li.is-late button { box-shadow: inset 3px 0 0 #e5484d, 0 10px 24px -16px #000 !important; }
+html .fc-app .fc-board-row.is-done, html .fc-app .fc-jobs-list li.is-done button { box-shadow: inset 3px 0 0 var(--lux-green-hi), 0 10px 24px -16px #000 !important; }
+html .fc-app .fc-board-row.is-docs { box-shadow: inset 3px 0 0 #8fb8d8, 0 10px 24px -16px #000 !important; }
+
+/* Picked tab / chip: brushed silver with black words (like a metal switch). */
+html .fc-app :is(.fc-board-filter button.is-on, .fc-jobs-sheet .fc-notif-tabs button.is-on, .fc-jobs-days button.is-on) {
+  background: linear-gradient(180deg, #f2f4f5, #c9ced3 55%, #aeb4ba) !important; color: #0a0c0d !important; border-color: #e6e9eb !important;
+  box-shadow: inset 0 1px 0 #fff, 0 6px 16px -8px #000 !important;
+}
+html .fc-app .fc-board-sides button.is-on { border-color: var(--lux-silver) !important; box-shadow: inset 0 -2px 0 var(--lux-green-hi), 0 6px 16px -8px #000 !important; }
+
+/* Main action buttons: racing green with a fine light edge. */
+html .fc-app .fc-board-sheet .fc-scan > button, html main.ios-app .ios-primary-action, html .fc-whatsnew-sheet :is(.fc-idea-do, .fc-change-works, .fc-plan-doall, .fc-auto-upgrade) {
+  background-image: linear-gradient(180deg, #1a9466, var(--lux-green) 55%, #0a5a3c) !important; color: #fff !important; border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 8px 20px -10px rgba(15, 122, 82, 0.8) !important;
+}
+html .jc-email { background: linear-gradient(180deg, #f6f7f8, #e3e6e9) !important; border-color: #b9bfc5 !important; box-shadow: inset 0 1px 0 #fff, 0 6px 14px -8px rgba(0, 0, 0, 0.45) !important; }
+
+/* The job card: black glass, a silver line on top instead of the moving rainbow. */
+html .fc-app .fc-job-sheet { background: linear-gradient(180deg, rgba(21, 24, 27, 0.98), rgba(6, 7, 8, 0.99)) !important; box-shadow: 0 -16px 40px -12px #000, 0 0 0 1px var(--lux-silver-dim) !important; }
+html .fc-app .fc-job-sheet::before { background: linear-gradient(90deg, transparent, rgba(201, 206, 211, 0.75), transparent) !important; background-size: 100% 100% !important; animation: none !important; height: 1px; opacity: 1; }
+
+/* Map pills (Today, route, Claude %): graphite with a silver edge; money stays green. */
+html .fc-app :is(.fc-today-mini, .fc-route-toggle) { background: linear-gradient(180deg, rgba(30, 34, 38, 0.94), rgba(8, 10, 11, 0.94)) !important; box-shadow: 0 0 0 1px var(--lux-silver-dim), inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 10px 22px -10px #000 !important; }
+html .fc-app .fc-today-mini.is-hot { box-shadow: 0 0 0 1px rgba(229, 72, 77, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 10px 22px -10px #000 !important; }
+html .fc-app .fc-money-chip { background: linear-gradient(180deg, #13734f, #07402b) !important; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14), 0 8px 20px -10px #000 !important; }
+html .fc-dock .fc-claude-pct { background: linear-gradient(180deg, #e9ecee, #a9b0b6) !important; color: #0a0c0d !important; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5) !important; }
+html .fc-dock .fc-claude-pct.is-working { background: linear-gradient(180deg, #1a9466, #0a5a3c) !important; color: #fff !important; }
+
+/* Round buttons: softer light, a silver ring instead of the purple halo. */
+html .fc-app .fc-dock .fc-dock-btn { --glow-col: rgba(0, 0, 0, 0.55); }
+html .fc-app .fc-dock .fc-dock-btn.is-jobs { --glow-col: rgba(34, 176, 122, 0.55); }
+html .fc-app .fc-dock .fc-dock-btn.fc-notices-fab { --glow-col: rgba(229, 72, 77, 0.6); }
+html .fc-app .fc-map-controls .fc-map-fab:not(.is-active):not(.is-urgent) > svg { box-shadow: 0 0 0 2px rgba(233, 236, 238, 0.95), 0 8px 18px -6px rgba(0, 0, 0, 0.55) !important; }
+html .fc-app .fc-search-field:focus-within, html .fc-app .fc-jobs-search:focus, html .fc-whatsnew-sheet .fc-ask-change textarea:focus { box-shadow: 0 0 0 2px var(--lux-green-hi), 0 10px 24px -12px #000 !important; border-color: var(--lux-green-hi) !important; }
+html .fc-app .fc-borough-chip.is-active { box-shadow: 0 0 0 2.5px var(--lux-green), 0 10px 22px -10px #000 !important; }
+
+/* What's new cards: the colored glow becomes a thin silver edge. */
+html .fc-whatsnew-sheet :is(.fc-ask-change, .fc-ideas, .fc-change-thread, .fc-whatsnew-day) { box-shadow: 0 0 0 1px var(--lux-silver-dim), inset 0 1px 0 rgba(255, 255, 255, 0.06) !important; }
+html .fc-whatsnew-sheet .fc-change-bar { box-shadow: none; }
+
+/* Type: titles in brushed silver, a little more open; big numbers silver instead of the blue gradient. */
+html :is(main.ios-app .ios-large-title, .home-big:not(.home-bids .home-big)) { background: linear-gradient(180deg, #ffffff, #c9ced3 70%, #9aa1a8) !important; -webkit-background-clip: text !important; background-clip: text !important; color: transparent !important; letter-spacing: 0.01em; }
+html .fc-app :is(.fc-board-sheet, .fc-jobs-sheet, .fc-summary-sheet, .fc-package-sheet) > header :is(h1, h2, h3, strong) { letter-spacing: 0.02em; }
+html :is(main.hpd-auto-shell, main.fetcher-page, main.hpd-invoice-shell, main.hpd-output-shell, main.hpd-status-shell) :is(h1, h2) { text-shadow: none; }
+html main.ios-app:not([data-hpd-smoke^="worker"]) .ios-navbar, html main.ios-app .ios-tabbar { background: rgba(5, 6, 7, 0.82) !important; border-color: var(--lux-silver-dim) !important; box-shadow: none !important; }
+html .home-logo { box-shadow: 0 0 0 1px rgba(201, 206, 211, 0.4), 0 10px 24px -10px #000; }
+html :is(.home-icon, main.ios-app .ios-stat-icon, main.ios-app .ios-list-icon) { filter: none; }
