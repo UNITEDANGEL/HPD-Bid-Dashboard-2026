@@ -5704,7 +5704,9 @@ export default function FieldCommandClient() {
       ...(()=>{const t2=secondTryState(job as Record<string, unknown>);return t2?{secondTry:{from:t2.dueDay,first:t2.firstLabel}}:{};})(),
       ...(learned?{minutes:learned.minutes,minutesWhy:learned.why}:{}),
       // 🌧 Outside work (roof, facade…) for the rain check on the route.
-      ...(outsideWord(jobScope(job))?{outside:outsideWord(jobScope(job))}:{})}];
+      ...(outsideWord(jobScope(job))?{outside:outsideWord(jobScope(job))}:{}),
+      // 🛒 The day's store list on Today's route adds up What to buy from each stop's work.
+      ...(jobScope(job)!==SCOPE_MISSING?{scope:jobScope(job)}:{})}];
   }), [jobs, calendarDate, timedVisits]);
 
   // Two taps instead of pop-up boxes (the iPhone home-screen app blocks confirm()): the first tap arms the button and

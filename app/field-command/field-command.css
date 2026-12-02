@@ -4477,6 +4477,15 @@ html.hpd-saver *, html.hpd-saver *::before, html.hpd-saver *::after { animation:
 .fc-route-store { display: grid; gap: 6px; margin: 6px 0; }
 .fc-route-store p { margin: 0; font: 700 14px system-ui, sans-serif; }
 .fc-route-store div { display: flex; gap: 6px; flex-wrap: wrap; }
+/* 🛒 One store list for the whole day: What to buy for every stop on Today's route, added up. */
+.fc-route-buy { margin: 6px 0; padding: 10px 12px; border-radius: 12px; background: #14532d; border: 1px solid #4ade80; color: #f0fdf4; }
+.fc-route-buy summary { min-height: 40px; display: flex; align-items: center; font: 800 16px system-ui, sans-serif; cursor: pointer; }
+.fc-route-buy > small { display: block; margin: 2px 0 6px; font: 600 13px/1.3 system-ui, sans-serif; color: #bbf7d0; }
+.fc-route-buy ul { margin: 0; padding-left: 18px; display: grid; gap: 3px; }
+.fc-route-buy li { font: 700 15.5px/1.35 system-ui, sans-serif; }
+.fc-route-buy li small { font-weight: 600; color: #bbf7d0; }
+.fc-route-buy li.is-unknown { color: #fde047; }
+.fc-route-buy button { margin-top: 8px; min-height: 44px; padding: 8px 14px; border-radius: 10px; border: 1px solid #4ade80; background: #166534; color: #fff; font: 800 15px system-ui, sans-serif; }
 /* 🧾 Shopping list in store order (5 Nov). */
 .fc-shop { display: grid; gap: 4px; margin: 8px 0; padding: 10px 12px; border-radius: 14px; background: #0b1220; border: 1px solid #334155; color: #f8fafc; }
 .fc-shop > b { font: 900 15px system-ui, sans-serif; }

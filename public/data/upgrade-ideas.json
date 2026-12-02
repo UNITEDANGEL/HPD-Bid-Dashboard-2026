@@ -664,18 +664,26 @@
       "kind": "new",
       "title": "Money coming next month",
       "why": "From the invoices you sent and how long HPD usually takes to pay, one number: what should come in next month."
+    },
+    {
+      "id": "store-list-check-off",
+      "icon": "☑️",
+      "kind": "better",
+      "title": "Check off the store list in the aisle",
+      "why": "Tap each item on What to buy today as it goes in the cart, so nothing is forgotten and the list remembers what's already bought."
+    },
+    {
+      "id": "store-list-from-van",
+      "icon": "🚐",
+      "kind": "new",
+      "title": "What's already in the van",
+      "why": "Keep a short list of what you carry in the van (screws, tape, closers), and the store list leaves those off."
     }
   ],
   "plan": {
     "id": "2026-12-02-a",
     "title": "Next on the plan: bids and the store",
     "items": [
-      {
-        "id": "plan-day-store-list",
-        "icon": "🛒",
-        "title": "One store list for the whole day",
-        "why": "Add up What to buy for every job on today's route, so one trip to the store covers the day."
-      },
       {
         "id": "plan-worker-buy-list",
         "icon": "👷",

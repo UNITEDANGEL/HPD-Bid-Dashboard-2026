@@ -107,3 +107,23 @@ export function buyText(b: BuyItem) {
   if (!b.unit) return `${b.qty} × ${b.item}`;
   return `${b.qty} ${b.qty === 1 ? ONE[b.unit] || b.unit : b.unit} ${b.item}`;
 }
+
+// 🛒 One store list for the whole day (plan): What to buy for every open stop on Today's route, added up.
+// Same item + unit add together; a size HPD didn't give stays one line per job, with the job's work order.
+export function dayBuyList(jobs: { id: string; scope?: string }[]): { items: (BuyItem & { jobs: string[] })[]; count: number } {
+  const items: (BuyItem & { jobs: string[] })[] = [];
+  let count = 0;
+  for (const j of jobs) {
+    const list = materialList(j.scope || "").filter((b) => b.key !== "basic");
+    if (!list.length) continue;
+    count++;
+    for (const b of list) {
+      const item = b.qty == null ? `${b.item} (${j.id})` : b.item;
+      const same = items.find((x) => x.item === item && x.unit === b.unit && (x.qty == null) === (b.qty == null));
+      if (!same) items.push({ ...b, item, jobs: [j.id] });
+      else { if (same.qty != null && b.qty != null) same.qty += b.qty; if (!same.jobs.includes(j.id)) same.jobs.push(j.id); }
+    }
+  }
+  if (count) items.push({ qty: 1, unit: "box", item: "contractor trash bags", key: "basic", jobs: [] });
+  return { items, count };
+}

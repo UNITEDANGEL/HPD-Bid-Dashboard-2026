@@ -389,6 +389,7 @@ jobs:
             scripts/test-browser-route-clear.mjs \
             scripts/test-browser-auto-next.mjs \
             scripts/test-browser-route-progress.mjs \
+            scripts/test-browser-route-buy.mjs \
             scripts/test-browser-bids.mjs \
             scripts/test-browser-month-glance.mjs \
             scripts/test-browser-access-waiting.mjs \

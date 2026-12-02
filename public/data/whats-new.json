@@ -3,6 +3,13 @@
   "versions": [
     {
       "date": "Dec 2, 2026",
+      "title": "🛒 One store list for the whole day",
+      "items": [
+        "🛒 Today's route now has a green \"What to buy today\" list: What to buy for every stop on the route, added up (like 6 sheets of sheetrock for two jobs), with one box of trash bags for the day. Tap 📋 Copy the store list to paste it in a text."
+      ]
+    },
+    {
+      "date": "Dec 2, 2026",
       "title": "📝 Summary in a small window at the bottom",
       "items": [
         "📝 On HPD's page the summary is now a small window at the bottom that scrolls slowly by itself (it stops while you touch it). HPD's page stays in view. Tap ⤢ to make it big, ⤡ to make it small again; no need to close it."
