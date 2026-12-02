@@ -240,7 +240,19 @@ export default function WorkerPage() {
     if (phone) { window.location.href = smsHref(phone, d.text || fallback); setMsg(t("Messages opened with the text: tap Send.")); return; }
     setMsg(d.error ? t("Not sent: no signal? Tap again.") : t("✓ Your boss knows you're on the way."));
   }
-  const lastClock = [...chat].reverse().find((m) => m.clock)?.clock?.kind || "";
+  const lastClockMsg = [...chat].reverse().find((m) => m.clock);
+  const lastClock = lastClockMsg?.clock?.kind || "";
+  // ⏱ Clocked-in timer (owner, 2 Dec: "when it's clocked in we need a timer over there ... he's walking to the job"):
+  // counts from the clock in, every second, until he clocks out.
+  const clockInAt = lastClock === "in" ? Date.parse(lastClockMsg?.at || "") : NaN;
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  useEffect(() => {
+    if (!Number.isFinite(clockInAt)) return;
+    setNowMs(Date.now());
+    const id = window.setInterval(() => setNowMs(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, [clockInAt]);
+  const clockedFor = Number.isFinite(clockInAt) ? (() => { const s = Math.max(0, Math.floor((nowMs - clockInAt) / 1000)); return `${Math.floor(s / 3600)}:${String(Math.floor(s / 60) % 60).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`; })() : "";
   const retakes = chat.filter((m) => m.from === "boss" && m.retake && !retook.includes(m.at));
   const openRetakes = useRef(retakes);
   openRetakes.current = retakes;
@@ -372,7 +384,7 @@ export default function WorkerPage() {
         ) : null}
         {job.pass ? (
           <div data-hpd-smoke="worker-clock" data-state={lastClock || "none"} style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginTop: 10 }}>
-            <button type="button" disabled={clockBusy} data-hpd-smoke="worker-clock-in" onClick={() => void clockIt("in")} style={{ ...big, marginTop: 0, fontSize: 18, padding: 14, background: lastClock === "in" ? "#6e6e73" : "#30a14e" }}>{clockBusy ? "…" : lastClock === "in" ? t("🟢 Clocked in") : t("🟢 I'm here: clock in")}</button>
+            <button type="button" disabled={clockBusy} data-hpd-smoke="worker-clock-in" onClick={() => void clockIt("in")} style={{ ...big, marginTop: 0, fontSize: 18, padding: 14, background: lastClock === "in" ? "#6e6e73" : "#30a14e" }}>{clockBusy ? "…" : lastClock === "in" ? <>{t("🟢 Clocked in")}{clockedFor ? <span data-hpd-smoke="worker-clock-timer" style={{ display: "block", fontSize: 24, fontVariantNumeric: "tabular-nums" }}>⏱ {clockedFor}</span> : null}</> : t("🟢 Clock in: start my time")}</button>
             <button type="button" disabled={clockBusy || lastClock !== "in"} data-hpd-smoke="worker-clock-out" onClick={() => void clockIt("out")} style={{ ...big, marginTop: 0, fontSize: 18, padding: 14, background: lastClock === "in" ? "#ff453a" : "#6e6e73", opacity: lastClock === "in" ? 1 : 0.6 }}>{t("🔴 Leaving: clock out")}</button>
           </div>
         ) : null}
@@ -551,12 +563,14 @@ export default function WorkerPage() {
           try { if (nav.share) { await nav.share({ text }); setMsg(t("Sent.")); } else { await navigator.clipboard.writeText(text); setMsg(t("Copied: paste it in a text to your boss.")); } } catch { setMsg(t("Marked done on this phone.")); }
         }}>{t(finished ? "✓ Done (tap to undo)" : "✅ Job done")}</button>
         {/* 🚪 Couldn't do it (owner, 30 Nov, ER00108): what happened goes to the boss's job card, which offers the matching affidavit. */}
-        {!finished ? (
+        {/* 2 Dec (owner: "did you get in? It's the same exact thing, why you have two of them, don't confuse it"): No access /
+            Done by others are asked once, at the door. After Start, this box is only for stopping part way. */}
+        {!finished && (step === "work" || step === "finish") ? (
           <section data-hpd-smoke="worker-outcome" style={{ marginTop: 16, padding: 14, borderRadius: 16, border: "2px solid #ff453a", background: "rgba(255,69,58,.08)" }}>
-            <b style={{ display: "block", fontSize: 20, marginBottom: 6 }}>{t("Couldn't do the job? Tell your boss what happened:")}</b>
+            <b style={{ display: "block", fontSize: 20, marginBottom: 6 }}>{t("Had to stop? Tell your boss what happened:")}</b>
             <textarea value={outcomeNote} onChange={(e) => setOutcomeNote(e.target.value)} rows={2} maxLength={300} placeholder={t("A short note (optional): who you talked to, what you saw…")} data-hpd-smoke="worker-outcome-note" style={{ width: "100%", boxSizing: "border-box", fontSize: 17, padding: 10, borderRadius: 12, border: "1px solid #8e8e93" }} />
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginTop: 8 }}>
-              {WORKER_OUTCOMES.map((o) => (
+              {WORKER_OUTCOMES.filter((o) => o.key === "refused_access" || o.key === "partial_work_completed").map((o) => (
                 <button key={o.key} type="button" data-hpd-smoke="worker-outcome-btn" data-outcome={o.key} aria-pressed={outcome === o.key} disabled={outcomeBusy} style={{ minHeight: 58, borderRadius: 14, border: outcome === o.key ? "3px solid #30a14e" : "1px solid #8e8e93", background: outcome === o.key ? "rgba(48,161,78,.18)" : "transparent", color: "inherit", fontSize: 17, fontWeight: 800 }} onClick={async () => {
                   setOutcomeBusy(true);
                   const b = Math.max(items.filter((x) => x.side === "before").length, sentCount.before), a = Math.max(items.filter((x) => x.side === "after").length, sentCount.after);

@@ -158,12 +158,15 @@ try {
   // 🚪 30 Nov (ER00108): couldn't do it: the outcome buttons show while not done, and the pick goes into the chat.
   await page.locator('[data-hpd-smoke="worker-done"]').click(); // undo
   await page.locator('[data-hpd-smoke="worker-outcome"]').waitFor({ timeout: 5000 });
-  assert.equal(await page.locator('[data-hpd-smoke="worker-outcome-btn"]').count(), 4);
+  // 2 Dec: after Start, No access / Done by others are not asked again (the door asks them): only Refused / Partial work.
+  assert.equal(await page.locator('[data-hpd-smoke="worker-outcome-btn"]').count(), 2);
+  assert.equal(await page.locator('[data-hpd-smoke="worker-outcome-btn"][data-outcome="no_access"]').count(), 0, "no access is asked at the door only");
+  assert.match(await page.locator('[data-hpd-smoke="worker-outcome"]').innerText(), /Had to stop\?/);
   await page.locator('[data-hpd-smoke="worker-outcome-note"]').fill("Super not home");
-  await page.locator('[data-hpd-smoke="worker-outcome-btn"][data-outcome="no_access"]').click();
-  await page.waitForFunction(() => /Sent to your boss: No access/.test(document.querySelector('[data-hpd-smoke="worker-msg"]')?.textContent || ""), null, { timeout: 10000 });
-  assert.match(chatLog.slice(-1)[0].text, /^🚪 HPD job EQ15239 · No access: nobody let me in\. Before photos: \d+, after: \d+\. Note: Super not home$/);
-  assert.equal(await page.locator('[data-hpd-smoke="worker-outcome-btn"][data-outcome="no_access"]').getAttribute("aria-pressed"), "true");
+  await page.locator('[data-hpd-smoke="worker-outcome-btn"][data-outcome="refused_access"]').click();
+  await page.waitForFunction(() => /Sent to your boss: Refused access/.test(document.querySelector('[data-hpd-smoke="worker-msg"]')?.textContent || ""), null, { timeout: 10000 });
+  assert.match(chatLog.slice(-1)[0].text, /^🚫 HPD job EQ15239 · Refused access: they would not let me do the work\. Before photos: \d+, after: \d+\. Note: Super not home$/);
+  assert.equal(await page.locator('[data-hpd-smoke="worker-outcome-btn"][data-outcome="refused_access"]').getAttribute("aria-pressed"), "true");
   await page.locator('[data-hpd-smoke="worker-done"]').click(); // back to done for the rest of the test
   // ✅ 30 Nov idea list. Room checklist + 👍 from the boss: what reached the job card, per room.
   remoteFiles = starts.map((b) => ({ mediaId: b.mediaId, side: b.side, where: b.where, video: b.mimeType.startsWith("video/"), ok: b.mediaId === bodies[0].mediaId }));
@@ -175,6 +178,8 @@ try {
   const inMsg = chatLog.find((m) => m.clock?.kind === "in");
   assert.ok(inMsg && Math.abs(inMsg.clock.lat - 40.6501) < 1e-6 && Math.abs(inMsg.clock.lng + 73.9496) < 1e-6, "place sent");
   assert.equal(await page.locator('[data-hpd-smoke="worker-clock-out"]').isEnabled(), true);
+  // ⏱ 2 Dec: a timer counts from the clock in, every second.
+  await page.waitForFunction(() => /⏱ 0:00:0[2-9]/.test(document.querySelector('[data-hpd-smoke="worker-clock-timer"]')?.textContent || ""), null, { timeout: 15000 });
   await page.locator('[data-hpd-smoke="worker-item-ok"]').first().waitFor({ timeout: 10000 });
   const room = page.locator('[data-hpd-smoke="worker-room"][data-room="Back bedroom closet"]');
   assert.equal(await room.getAttribute("data-before"), "1");
