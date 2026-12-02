@@ -1,5 +1,5 @@
 {
-"generatedAt": "2026-12-02T21:36:46.776908+00:00",
+"generatedAt": "2026-12-02T21:48:29.103118+00:00",
 "since": "2026/11/18",
 "jobs": {
 "EN04541": [
@@ -22619,6 +22619,15 @@
 "outcome": "",
 "subject": "Re: 2179 Washington Ave. Bx. ER09460",
 "via": "hpd-staff"
+}
+],
+"ER09579": [
+{
+"date": "2026-12-02",
+"to": "uac525@gmail.com",
+"file": "SIGNED - ER09579 - Refused Access.pdf",
+"outcome": "refused_access",
+"subject": "SIGNED - ER09579 - Refused Access - 1177 WALTON AVENUE, 10452"
 }
 ],
 "ER09991": [
