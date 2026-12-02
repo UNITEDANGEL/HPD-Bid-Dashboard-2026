@@ -29,7 +29,7 @@ try {
   const orb = page.locator('[data-hpd-smoke="fc-claude-orb"]');
   await page.waitForFunction(() => document.querySelector('[data-hpd-smoke="fc-claude-orb"]')?.getAttribute("data-mode") === "working", null, { timeout: 20000 });
   assert.equal(await page.locator('[data-hpd-smoke="fc-ai-orb"]').count(), 0, "one AI: the chat bar");
-  assert.match(await orb.innerText(), /Working/);
+  assert.match(await orb.innerText(), /Claude …/);
   assert.equal(await orb.locator('[data-hpd-smoke="fc-face"]').getAttribute("data-mode"), "working", "the face on the button works (head moving)");
   // One slim live line first (more room on the map); tap it for the whole card.
   const slim = page.locator('[data-hpd-smoke="fc-claude-live"][data-slim="1"]');
@@ -54,7 +54,7 @@ try {
   await page.waitForFunction(() => document.querySelector('[data-hpd-smoke="fc-claude-now-text"]')?.textContent === "Testing on my computer", null, { timeout: 12000 });
   // 2b) Its plan's steps (claude-now --steps / --done, 11 Nov; words, not a bare %, 30 Nov): "Working 2 of 4" on 🤖 and the done / now / left list on the card.
   overrides["CLAUDE-NOW"] = { ...overrides["CLAUDE-NOW"], at: ago(0), steps: [{ text: "Look", done: true }, { text: "Build", done: true }, { text: "Test", done: false }, { text: "Push", done: false }] };
-  await page.waitForFunction(() => /Working 2 of 4/.test(document.querySelector('[data-hpd-smoke="fc-claude-label"]')?.textContent || ""), null, { timeout: 12000 });
+  await page.waitForFunction(() => /Claude 2\/4/.test(document.querySelector('[data-hpd-smoke="fc-claude-label"]')?.textContent || ""), null, { timeout: 12000 });
   { const st = (await card.locator('[data-hpd-smoke="fc-claude-now-steps"]').innerText()).replace(/\s+/g, " ");
     assert.match(st, /Done so far: 2 of 4 steps/, st);
     assert.match(st, /✅ Look ✅ Build ▶ Doing now: Test ⏳ Push/, st);

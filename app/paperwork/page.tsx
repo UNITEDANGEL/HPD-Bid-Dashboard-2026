@@ -36,6 +36,7 @@ import { oldAttemptCheck, oldJobDateCheck } from "../../lib/old-job-dates";
 import { isoDay, usDay } from "../../lib/affidavit-line2";
 import { fixSteps } from "../../lib/notice-fix";
 import HpdMarked from "../field-command/HpdMarked";
+import { backupVideoNow, getVideoEntry } from "../../lib/video-backup";
 import {
   type PaperworkOutcome,
   HPD_STATUS_WORKER_URL,
@@ -1371,6 +1372,16 @@ export default function PaperworkPage() {
     try { const sig = loadSignature(); setRealSigPreview(sig); setRealSigTyped(!sig || localStorage.getItem("hpd-signature-typed") === "1"); } catch { /* private mode */ }
   }, []);
   // The real signature kept in the private files (signed in only): used once, then saved on this phone.
+  // The notary's real ink signature (2 Dec), like yours: a PNG kept encrypted, served to the signed-in owner only.
+  async function loadRealNotarySignature(): Promise<string> {
+    try {
+      const r = await fetch("/api/private/notary-signature", { credentials: "same-origin", cache: "no-store" });
+      if (!r.ok || !/image\/png/.test(r.headers.get("content-type") || "")) return "";
+      const blob = await r.blob();
+      const url = await new Promise<string>((ok, bad) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result || "")); fr.onerror = () => bad(fr.error); fr.readAsDataURL(blob); });
+      return url.startsWith("data:image/png") ? url : "";
+    } catch { return ""; }
+  }
   async function loadRealSignature(): Promise<string> {
     try {
       const r = await fetch("/api/private/signature", { credentials: "same-origin", cache: "no-store" });
@@ -1426,6 +1437,16 @@ export default function PaperworkPage() {
     if (notaryRef.current) { notaryRef.current = { ...notaryRef.current, date: day }; return; }
     let name = DEFAULT_NOTARY_NAME;
     try { name = localStorage.getItem(NOTARY_NAME_KEY) || DEFAULT_NOTARY_NAME; } catch { /* private mode */ }
+    // 2 Dec (owner: "I need the notary signature to be the one I sent you earlier, the real looking one"): the notary's
+    // real ink signature (cut from the notarized ER05228 copy, kept encrypted, signed in only) in place of the typed-name
+    // stand-in; only a notary signature drawn / uploaded on this phone in the Notary card comes first.
+    let ownNotary = false;
+    try { ownNotary = localStorage.getItem("hpd-notary-own") === "1"; } catch { /* private mode */ }
+    if (!ownNotary) {
+      const realNotary = await loadRealNotarySignature();
+      if (realNotary) try { saveSignature(realNotary, NOTARY_SIGNATURE_KEY); localStorage.setItem(NOTARY_NAME_KEY, name); } catch { /* still used below */ }
+      if (realNotary) { notaryRef.current = { signature: realNotary, name, date: day }; setSavedBoth(true); return; }
+    }
     let notarySig = loadSignature(NOTARY_SIGNATURE_KEY);
     if (!notarySig) { notarySig = await signatureFromTypedName(name).catch(() => ""); if (notarySig) try { saveSignature(notarySig, NOTARY_SIGNATURE_KEY); localStorage.setItem(NOTARY_NAME_KEY, name); } catch { /* still used */ } }
     if (notarySig) notaryRef.current = { signature: notarySig, name, date: day };
@@ -2863,10 +2884,28 @@ export default function PaperworkPage() {
           })
         : null;
 
-      const fitted: typeof includedMedia & { leftOut?: string[] } = await fitEmailVideos(includedMedia, pdf.bytes.byteLength + 64_000 + includedMedia.length * 2048, setPdfStatus);
+      const fitted: typeof includedMedia & { leftOut?: string[]; leftOutRows?: typeof includedMedia } = await fitEmailVideos(includedMedia, pdf.bytes.byteLength + 64_000 + includedMedia.length * 2048, setPdfStatus, undefined,
+        async (row) => { const e = await getVideoEntry(row.id).catch(() => undefined); return Boolean(e?.uploadedAt && e.driveFileId); });
       includedMedia = fitted;
       // ER09330 (1 Dec): a video this phone could not shrink is left out of the email copy (still saved on the job card).
-      const leftOutNote = fitted.leftOut?.length ? ` 🎥 ${fitted.leftOut.length} video${fitted.leftOut.length === 1 ? " was" : "s were"} too big for the email and stay${fitted.leftOut.length === 1 ? "s" : ""} saved on the job card (${fitted.leftOut.join(", ")}).` : "";
+      // 2 Dec (owner, ER09330: "it's not letting me send the package, images etc"): a video left out of the email goes
+      // in as its Google Drive link when the video backup already put it in Drive, so HPD still gets the video.
+      let linked = 0;
+      for (const row of fitted.leftOutRows || []) {
+        const entry = await getVideoEntry(row.id).catch(() => undefined);
+        let fileId = entry?.uploadedAt && entry.driveFileId ? String(entry.driveFileId) : "";
+        // Not in Drive yet: put it there now (a few minutes at most), so the email can still carry the video's link.
+        if (!fileId) {
+          setPdfStatus(`☁️ Putting ${row.name || "the video"} in Google Drive so HPD gets its link... Keep this screen open.`);
+          fileId = await backupVideoNow(row.id).catch(() => "");
+        }
+        if (fileId && !driveVideoLinks.some((v) => v.url.includes(fileId))) {
+          driveVideoLinks.push({ name: row.name || "video", url: `https://drive.google.com/file/d/${encodeURIComponent(fileId)}/view` });
+          linked += 1;
+        }
+      }
+      const linkedNote = linked ? ` 🔗 ${linked === fitted.leftOut?.length ? "It goes" : `${linked} go`} in the email as a Google Drive link instead, so HPD still sees the video.` : "";
+      const leftOutNote = (fitted.leftOut?.length ? ` 🎥 ${fitted.leftOut.length} video${fitted.leftOut.length === 1 ? " was" : "s were"} too big for the email and stay${fitted.leftOut.length === 1 ? "s" : ""} saved on the job card (${fitted.leftOut.join(", ")}).` : "") + linkedNote;
 
       const imageMedia = includedMedia.filter((media) => media.mediaType === "image");
       const videoMedia = includedMedia.filter((media) => media.mediaType === "video");

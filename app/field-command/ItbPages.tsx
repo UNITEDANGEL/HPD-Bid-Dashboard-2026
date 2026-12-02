@@ -7,6 +7,8 @@ import { useEffect, useRef, useState } from "react";
 import { getPages, prunePages, putPages } from "../../lib/page-cache";
 import { usePinchZoom } from "../../lib/use-pinch-zoom";
 import { canReadAloud, readAloud, stopReading } from "../../lib/read-aloud";
+import type { DetailSection } from "../../lib/bid-detail";
+import BidDetail from "./BidDetail";
 
 type Rendered = { page: number; url: string };
 
@@ -131,7 +133,7 @@ function readAlongPage(el: HTMLElement, startAt: number, endAt: number, onDone: 
   return off;
 }
 
-export default function ItbPages({ pdfUrl, pageCount, descPages, everyPage, title, showDescription = 0, readAlong = false, onPrice, onSkip, skipLabel, descChars, readAll, readSummary, noBid, onNoBidOpen }: { noBid?: import("react").ReactNode; onNoBidOpen?: () => void; pdfUrl: string; pageCount: number; descPages?: number[]; everyPage?: boolean; title?: string; showDescription?: number; readAlong?: boolean; onPrice?: () => void; onSkip?: () => void; skipLabel?: string; descChars?: number; readAll?: string; readSummary?: string[] }) {
+export default function ItbPages({ pdfUrl, pageCount, descPages, everyPage, title, showDescription = 0, readAlong = false, onPrice, onSkip, skipLabel, descChars, readAll, readSummary, summaryDetail, noBid, onNoBidOpen }: { summaryDetail?: DetailSection[]; noBid?: import("react").ReactNode; onNoBidOpen?: () => void; pdfUrl: string; pageCount: number; descPages?: number[]; everyPage?: boolean; title?: string; showDescription?: number; readAlong?: boolean; onPrice?: () => void; onSkip?: () => void; skipLabel?: string; descChars?: number; readAll?: string; readSummary?: string[] }) {
   // HPD's form (page 2) and every page the job description is on (3, and 4+ when a long job continues).
   const descriptionPages = bidPages(pageCount, descPages);
   const [shown, setShown] = useState<Rendered[] | null>(null);
@@ -276,8 +278,8 @@ export default function ItbPages({ pdfUrl, pageCount, descPages, everyPage, titl
           {/* Read it, then one tap to the price box (2 Nov): the page closes and the keyboard opens on the price. */}
           {showSummary && readSummary?.length ? (
             <div className="fc-itb-summary" data-hpd-smoke="fc-itb-summary">
-              <b>📝 The work in short</b>
-              <ul>{readSummary.map((l, i) => <li key={i}>{l}</li>)}</ul>
+              <b>📝 The work in detail</b>
+              {summaryDetail?.length ? <BidDetail sections={summaryDetail} className="is-light" /> : <ul>{readSummary.map((l, i) => <li key={i}>{l}</li>)}</ul>}
               <button type="button" aria-label="Hide the summary" onClick={() => setShowSummary(false)}>✕</button>
             </div>
           ) : null}

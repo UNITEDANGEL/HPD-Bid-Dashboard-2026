@@ -217,6 +217,23 @@ export async function backupVideos({ api = defaultApi, shouldContinue = () => tr
   await navigator.locks.request("hpd-video-backup", { mode: "exclusive", ifAvailable: true }, async (lock) => { if (lock) await work(); });
 }
 
+// 📦 One video to Drive right now (2 Dec, ER09330: the email package left a big video out and HPD got nothing): the
+// package waits for this one video's upload (after the every-minute backup lets go of it), then links it in the email.
+// Gives up after `maxMs`; the background backup keeps going with it later. Returns the Drive file id, or "".
+export async function backupVideoNow(id: string, maxMs = 240000, api: Api = defaultApi): Promise<string> {
+  const done = async () => { const e = await getEntry(id).catch(() => undefined); return e?.uploadedAt && e.driveFileId ? String(e.driveFileId) : ""; };
+  const already = await done();
+  if (already) return already;
+  const until = Date.now() + maxMs;
+  const go = async () => { if (!(await done())) await backupOne(id, api, () => Date.now() < until); };
+  try {
+    const run = navigator.locks ? navigator.locks.request("hpd-video-backup", { mode: "exclusive" }, go) : go();
+    await Promise.race([run, new Promise((ok) => setTimeout(ok, maxMs))]);
+  } catch { /* not signed in to Google, offline: the email says the video stays on the job card */ }
+  announce();
+  return done();
+}
+
 // Photos: each one goes to Drive (HPD Photo Backup / <job>) once, read one at a time (a photo is
 // small), so the every-minute backup never has to hold all photos at once.
 async function backupPhoto(id: string, api: Api) {

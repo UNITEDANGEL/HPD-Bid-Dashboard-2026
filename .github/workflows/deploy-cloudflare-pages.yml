@@ -183,6 +183,7 @@ jobs:
           node scripts/test-job-stages.mjs
           node scripts/test-job-summary.mjs
           node scripts/test-job-story.mjs
+          node scripts/test-bid-detail.mjs
           node scripts/test-construction-terms.mjs
           node scripts/test-worker-outcome.mjs
           node scripts/test-auto-fix.mjs

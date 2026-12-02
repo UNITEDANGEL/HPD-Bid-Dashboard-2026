@@ -5542,6 +5542,18 @@ export default function FieldCommandClient() {
     if (words) speak(`${arrived ? "You're here. " : ""}Work order ${id.split("").join(" ")}. ${words.slice(0, 600)}`);
   }
 
+  // 🚪 The visit is over (✕ I left): saved on the job, so "🔨 Working" ends on every phone and the computer.
+  function endVisit(job: JobRecord) {
+    const id = jobId(job);
+    const here = onSite(job as Record<string, unknown>);
+    const now = new Date().toISOString();
+    const hist = Array.isArray(job.FieldVisitHistory) ? job.FieldVisitHistory : [];
+    const patch: Record<string, unknown> = { OnSiteEndedAt: now };
+    if (here) Object.assign(patch, { OnSiteMinutes: Number(job.OnSiteMinutes || 0) + here.minutes, FieldVisitHistory: [...hist, { recordedAt: now, outcome: null, note: onSiteRecord(here.since, Date.now()) }] });
+    try { writeSharedWorkflowPatch(id, patch); } catch { /* saved again on the next change */ }
+    mergeWorkflowPatchIntoScreen(id, patch);
+  }
+
   function markArrived(job: JobRecord) {
     const id = jobId(job);
     saveWorkflowStamp(job, "arrived");
@@ -8799,7 +8811,7 @@ ${link}`;
                       }}
                       onPointerUp={() => window.clearTimeout(holdTimerRef.current)}
                       onPointerLeave={() => window.clearTimeout(holdTimerRef.current)} aria-label={`Claude: ${mode === "ask" ? "needs your answer" : mode === "working" ? `working now${claudeNow?.text ? `: ${claudeNow.text}` : ""}` : mode === "on" ? "on, ready for a request" : "off right now"}. ${asks ? "Claude has a question. " : ""}Tap to ask Claude, hold to talk`} onClick={() => { if (holdingRef.current || Date.now() - holdEndedRef.current < 800) return; unlockChime(); if (orbOpensAsk()) { goTo("requests", ""); return; } setAgentFromDock(true); startAgentChat(true); }}>
-                      <span className="fc-ai-orb-core" aria-hidden="true"><HelperFace key={orbBack} mode={orbHappy ? "happy" : mode === "working" ? "working" : mode === "ask" ? "ask" : boardUrgent.some((r) => r.dueAt && hoursLeft(r, Date.now()) < 0) ? "worried" : orbNight ? "sleep" : mode === "off" ? "off" : wonToday ? "proud" : "idle"} size={56} className={orbBack && Date.now() - orbBack < 1500 ? "is-back" : ""} outfit={robotOutfit({ happy: orbHappy, sleep: !orbHappy && mode !== "working" && mode !== "ask" && orbNight, wx: wxChip })} arms={orbHappy ? "thumbs" : orbSay || orbTap ? "wave" : ""} />{goal.total > 0 ? <svg className={`fc-goal-ring${goal.sent >= goal.total ? " is-full" : ""}`} viewBox="0 0 100 100" data-hpd-smoke="fc-goal-ring" data-sent={goal.sent} data-total={goal.total}><circle className="is-track" cx="50" cy="50" r="46" /><circle className="is-done" cx="50" cy="50" r="46" strokeDasharray={`${(289 * Math.min(1, goal.sent / goal.total)).toFixed(1)} 289`} /></svg> : null}{asks ? <b className="fc-claude-orb-badge is-ask" data-hpd-smoke="fc-claude-orb-ask">{asks} question{asks === 1 ? "" : "s"}</b> : autoUpgrade ? <b className="fc-claude-orb-badge is-auto" data-hpd-smoke="fc-claude-orb-auto">🔁</b> : null}</span><span className="fc-fab-label" data-hpd-smoke="fc-claude-label">{mode === "working" || claudeCount !== null ? `Working${claudeCount !== null ? ` ${claudeCount[0]} of ${claudeCount[1]}` : ""}` : "Claude"}</span>{sideCount && !asks ? <b className="fc-claude-orb-count" data-hpd-smoke="fc-claude-orb-count" aria-label={`${sideCount} new`}>{sideCount}</b> : null}
+                      <span className="fc-ai-orb-core" aria-hidden="true"><HelperFace key={orbBack} mode={orbHappy ? "happy" : mode === "working" ? "working" : mode === "ask" ? "ask" : boardUrgent.some((r) => r.dueAt && hoursLeft(r, Date.now()) < 0) ? "worried" : orbNight ? "sleep" : mode === "off" ? "off" : wonToday ? "proud" : "idle"} size={56} className={orbBack && Date.now() - orbBack < 1500 ? "is-back" : ""} outfit={robotOutfit({ happy: orbHappy, sleep: !orbHappy && mode !== "working" && mode !== "ask" && orbNight, wx: wxChip })} arms={orbHappy ? "thumbs" : orbSay || orbTap ? "wave" : ""} />{goal.total > 0 ? <svg className={`fc-goal-ring${goal.sent >= goal.total ? " is-full" : ""}`} viewBox="0 0 100 100" data-hpd-smoke="fc-goal-ring" data-sent={goal.sent} data-total={goal.total}><circle className="is-track" cx="50" cy="50" r="46" /><circle className="is-done" cx="50" cy="50" r="46" strokeDasharray={`${(289 * Math.min(1, goal.sent / goal.total)).toFixed(1)} 289`} /></svg> : null}{asks ? <b className="fc-claude-orb-badge is-ask" data-hpd-smoke="fc-claude-orb-ask">{asks} question{asks === 1 ? "" : "s"}</b> : autoUpgrade ? <b className="fc-claude-orb-badge is-auto" data-hpd-smoke="fc-claude-orb-auto">🔁</b> : null}</span><span className="fc-fab-label" data-hpd-smoke="fc-claude-label">{mode === "working" || claudeCount !== null ? `Claude${claudeCount !== null ? ` ${claudeCount[0]}/${claudeCount[1]}` : " …"}` : "Claude"}</span>{sideCount && !asks ? <b className="fc-claude-orb-count" data-hpd-smoke="fc-claude-orb-count" aria-label={`${sideCount} new`}>{sideCount}</b> : null}
                     </button>
                     {(() => {
                       // % of Claude's tasks: requests from the last 24 h plus any still open (7 days); Done = 100, else steps done.
@@ -11964,7 +11976,12 @@ ${link}`;
           {leaveAsk && leaveAsk.id === jobId(here.j) ? <LeaveCheck jobId={leaveAsk.id} address={jobAddress(here.j).replace(/,\s*\d{5}$/, "")}
             work={["WORK_STARTED", "WORK_COMPLETED", "PARTIAL_WORK"].includes(value(here.j, ["FieldOutcome", "fieldOutcome"]))}
             onTake={(kind) => { const job = here.j; setLeaveAsk(null); setSelectedJob(job); window.setTimeout(() => requestMediaUpload(kind), 300); }}
-            onLeave={(good) => { const ask = leaveAsk; setLeaveAsk(null); try { const m = JSON.parse(localStorage.getItem("hpd-onsite-left") || "{}"); m[ask.id] = ask.since; localStorage.setItem("hpd-onsite-left", JSON.stringify(m)); } catch { /* private mode */ } if (good) setOutcomeMessage(`✓ ${ask.id}: photos look good for HPD. Drive safe.`); setFixTick((n) => n + 1); }} /> : null}
+            onLeave={(good) => { const ask = leaveAsk; setLeaveAsk(null); try { const m = JSON.parse(localStorage.getItem("hpd-onsite-left") || "{}"); m[ask.id] = ask.since; localStorage.setItem("hpd-onsite-left", JSON.stringify(m)); } catch { /* private mode */ }
+              // 2 Dec (owner: "1 job is still working, I tried to close it yesterday, would not let me"): ✕ I left was kept
+              // only on this phone, so the pin kept "🔨 Working" and the computer still had it. Now the end of the visit is
+              // saved on the job (OnSiteEndedAt, like saving an outcome does): it stops everywhere, paperwork lock or not.
+              endVisit(here.j);
+              if (good) setOutcomeMessage(`✓ ${ask.id}: photos look good for HPD. Drive safe.`); setFixTick((n) => n + 1); }} /> : null}
         </>);
       })()}
       {arrivePrompt && !selectedJob ? (

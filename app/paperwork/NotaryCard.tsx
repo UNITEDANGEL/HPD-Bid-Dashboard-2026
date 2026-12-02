@@ -69,6 +69,7 @@ export default function NotaryCard({ minDate, defaultName, onApprove, autoApprov
     try {
       saveSignature(dataUrl, NOTARY_SIGNATURE_KEY);
       localStorage.setItem(NOTARY_NAME_KEY, name.trim());
+      localStorage.setItem("hpd-notary-own", "1"); // drawn / uploaded here: it wins over the saved real one (2 Dec)
       setSaved({ signature: dataUrl, name: name.trim() });
       shareSignatureChange({ notary: dataUrl, notaryName: name.trim() });
     } catch {

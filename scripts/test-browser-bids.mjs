@@ -145,7 +145,14 @@ try {
   const shownDesc = (await sheet.locator('[data-hpd-smoke="fc-bid-description"]').innerText()).trim();
   // A phone in HPD's text is hidden in the public copy and shown when signed in: compare without phone numbers (HPD sometimes runs a word into the number: "CELL 917 559 2436OR").
   const noPhone = (t) => t.replace(/\(phone: sign in to see\)|\(?\b\d{3}\)?[ .-]?\d{3}[ .-]\d{4}(?!\d)/g, "#").replace(/\s+/g, " ").trim();
-  assert.equal(noPhone(shownDesc), noPhone(bid.description), "nothing missing or changed");
+  // A tenant's name / contact is hidden the same way ("(tenant contact: sign in to see)", 2 Dec: ER11xxx "Contact Tenant
+  // Andrew ..."): signed in, the name shows there instead.
+  const mark = "(tenant contact: sign in to see)";
+  const want = noPhone(bid.description);
+  if (want.includes(mark)) {
+    const re = new RegExp(`^${want.split(mark).map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("[\\s\\S]{1,80}?")}$`);
+    assert.match(noPhone(shownDesc), re, "nothing missing or changed (the tenant contact shows when signed in)");
+  } else assert.equal(noPhone(shownDesc), want, "nothing missing or changed");
   // The invitation link opens HPD's PDF through the signed-in private route (fetched like the phone does).
   const viewHref = await sheet.locator('[data-hpd-smoke="fc-bid-view"]').getAttribute("href");
   assert.match(viewHref, /^\/api\/private\/itb\//);

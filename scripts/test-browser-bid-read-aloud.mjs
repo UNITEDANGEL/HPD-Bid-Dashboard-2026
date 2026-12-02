@@ -65,7 +65,10 @@ try {
   assert.equal(s2.length, 2);
   assert.ok(s2[1].length > 3 && s2[1] !== s1[0], `a summary is read: ${s2[1]}`);
   const box = page.locator('[data-hpd-smoke="fc-itb-summary"]');
-  assert.match(await box.innerText(), /The work in short/);
+  assert.match(await box.innerText(), /The work in detail/);
+  // In detail (1 Dec, "go into more details"): the work step by step, from HPD's own words.
+  assert.match(await box.locator('[data-hpd-smoke="fc-bid-detail-steps"]').innerText(), /step by step[\s\S]*Replace all hinges/i);
+  assert.match(s2[1], /step by step/i, "the voice reads the detail too");
   assert.equal(await page.evaluate(() => localStorage.getItem("hpd-read-voice")), "summary");
   // The phone never starts the voice (owner's iPhone, 9 Nov "button is not working"): asked once more, then it says so.
   await sum.click(); // stop

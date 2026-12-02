@@ -5,7 +5,7 @@ import { compressEmailVideo } from "./email-video";
 export const EMAIL_ZIP_MAX_BYTES = 18_000_000;
 
 export async function fitEmailVideos(rows: FieldMedia[], reservedBytes: number, progress: (message: string) => void,
-  compress = compressEmailVideo) {
+  compress = compressEmailVideo, inDrive: (row: FieldMedia) => Promise<boolean> = async () => false) {
   // 1 Dec (owner, ER09330: "it's not letting me generate the affidavit and invoices", stuck on "Preparing..."): the size
   // comes from the saved text's length, not by decoding every 47 MB video again and again (that froze the phone).
   const size = (row: FieldMedia) => dataUrlByteLength(row.dataUrl);
@@ -19,11 +19,15 @@ export async function fitEmailVideos(rows: FieldMedia[], reservedBytes: number, 
   // 1 Dec (owner, ER09330: "I'm unable to generate the email package"): a video this phone can't shrink (or that stays
   // too big) is left out of the EMAIL copy only, instead of stopping the whole package; the original stays saved on the
   // job card. The names come back on .leftOut so the screen can say so.
-  const copies: FieldMedia[] & { leftOut?: string[] } = [];
+  const copies: FieldMedia[] & { leftOut?: string[]; leftOutRows?: FieldMedia[] } = [];
   const leftOut: string[] = [];
+  const leftOutRows: FieldMedia[] = [];
   for (const row of rows) {
     if (row.mediaType !== "video") { copies.push(row); continue; }
     const budget = Math.floor(available * size(row) / videoBytes);
+    // 2 Dec (owner, ER09330: "it worked but took a lot of time, why"): shrinking a big video on the iPhone takes minutes
+    // (and often fails at the end). A video already saved in Google Drive goes in as its link right away instead.
+    if (await inDrive(row).catch(() => false)) { leftOut.push(row.name); leftOutRows.push(row); continue; }
     progress(`Compressing ${row.name} for email... Keep this screen open.`);
     try {
       const copy = await compress(row, budget, value => progress(`Compressing ${row.name}: ${Math.round(value * 100)}%`));
@@ -31,9 +35,10 @@ export async function fitEmailVideos(rows: FieldMedia[], reservedBytes: number, 
       copies.push(copy);
     } catch {
       leftOut.push(row.name);
+      leftOutRows.push(row);
     }
   }
-  if (leftOut.length) copies.leftOut = leftOut;
+  if (leftOut.length) { copies.leftOut = leftOut; copies.leftOutRows = leftOutRows; }
   return copies;
 }
 

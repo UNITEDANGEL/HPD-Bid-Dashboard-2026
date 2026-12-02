@@ -9,7 +9,8 @@ const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePa
 try {
   const c = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: "block" });
   await routePrivate(c);
-  await c.route(/hpd-status-worker\.[^/]+\.workers\.dev/, (r) => (r.request().method() === "POST" ? r.fulfill({ json: { ok: true } }) : r.fulfill({ json: { ok: true, overrides: {}, accepted: [] } })));
+  const posts = [];
+  await c.route(/hpd-status-worker\.[^/]+\.workers\.dev/, (r) => { if (r.request().method() === "POST") { posts.push(r.request().postData() || ""); return r.fulfill({ json: { ok: true } }); } return r.fulfill({ json: { ok: true, overrides: {}, accepted: [] } }); });
   const page = await c.newPage();
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
@@ -44,6 +45,13 @@ try {
   await page.locator('[data-hpd-smoke="fc-newupdate-ok"]').click({ timeout: 4000 }).catch(() => {});
   await page.locator('[data-hpd-smoke="fc-onsite-left"]').click();
   await bar.waitFor({ state: "detached", timeout: 10000 });
+  // 2 Dec ("1 job is still working, I tried to close it yesterday, would not let me"): the end of the visit is saved on
+  // the job (not only on this phone), so the pin and the computer stop saying Working too.
+  for (let i = 0; i < 20 && !posts.some((b) => b.includes(HERE) && b.includes("OnSiteEndedAt")); i++) await page.waitForTimeout(250);
+  assert.ok(posts.some((b) => b.includes(HERE) && b.includes("OnSiteEndedAt")), "✕ I left saves OnSiteEndedAt on the job");
+  assert.equal(await page.locator(".is-glow-onsite").count(), 0, "no 🔨 Working pin after ✕ I left");
+  // As on another phone (no memory of the ✕ here): the job itself says the visit ended.
+  await page.evaluate(() => localStorage.removeItem("hpd-onsite-left"));
   await page.reload({ waitUntil: "load" });
   await settle();
   await page.waitForTimeout(1500);

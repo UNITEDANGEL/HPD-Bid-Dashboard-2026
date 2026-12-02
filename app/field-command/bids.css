@@ -1092,3 +1092,28 @@ i.is-won { background: #16a34a; }
 .fc-itb-nobid-btn.is-on { background: #334155; border-color: #f8fafc; box-shadow: none; }
 .fc-itb-nobid { max-height: 46vh; overflow: auto; margin: 0 0 8px; padding: 10px; border-radius: 16px; background: rgba(15, 23, 42, .94); border: 1px solid rgba(239, 68, 68, .55); box-shadow: 0 0 18px rgba(239, 68, 68, .3); color: #f8fafc; }
 .fc-itb-nobid .fc-nobid { margin: 0; }
+
+/* 📝 The bid in detail (1 Dec, "go into more details"): step by step, sizes, materials, watch out, HPD wants, time. */
+.fc-job-more { margin: 0 0 10px; border-radius: 12px; background: #0b1220; border: 1px solid #38bdf855; }
+.fc-job-more > summary { cursor: pointer; padding: 10px 12px; font: 800 15px/1.3 system-ui, sans-serif; color: #7dd3fc; list-style: none; }
+.fc-job-more > summary::-webkit-details-marker { display: none; }
+.fc-job-more[open] > summary { border-bottom: 1px solid #38bdf833; }
+.fc-bid-detail { display: grid; gap: 10px; padding: 10px 12px 12px; color: #e2e8f0; }
+.fc-bid-detail h4 { text-transform: none; letter-spacing: 0; margin: 0 0 4px; font: 800 15px/1.3 system-ui, sans-serif; color: #f8fafc; }
+.fc-bid-detail ol, .fc-bid-detail ul { margin: 0; padding-left: 20px; display: grid; gap: 4px; font: 600 15px/1.4 system-ui, sans-serif; }
+.fc-bid-detail ol { list-style: none; padding-left: 0; counter-reset: step; }
+.fc-bid-detail ol li:not(.is-place) { counter-increment: step; position: relative; padding-left: 26px; }
+.fc-bid-detail ol li:not(.is-place)::before { content: counter(step); position: absolute; left: 0; top: 1px; width: 20px; height: 20px; border-radius: 10px; background: #1e3a8a; color: #fff; font: 800 12px/20px system-ui; text-align: center; }
+.fc-bid-detail ol li.is-place { margin-top: 4px; font-weight: 800; color: #fbbf24; }
+.fc-bid-detail .is-watch li { color: #fde047; }
+.fc-bid-detail .is-sizes li:last-child { color: #94a3b8; font-size: 13.5px; }
+.fc-itb-summary.fc-itb-summary { max-height: 55vh; }
+.fc-bid-detail.is-light { padding: 6px 0 0; color: #0f172a; }
+.fc-bid-detail.is-light h4 { color: #0f172a; }
+.fc-bid-detail.is-light ol li.is-place { color: #b45309; }
+.fc-bid-detail.is-light .is-watch li { color: #92400e; }
+.fc-bid-detail.is-light .is-sizes li:last-child { color: #475569; }
+.fc-bid-detail .is-money li { color: #bbf7d0; }
+.fc-bid-detail .is-money li:last-child { font-weight: 800; color: #4ade80; }
+.fc-bid-detail.is-light .is-money li { color: #14532d; }
+.fc-bid-detail.is-light .is-money li:last-child { color: #15803d; }

@@ -23,6 +23,8 @@ import { bestWithFloor, floorKind, readFloors, saveFloor, type Floors } from "..
 import { jobSummary, lineText, unitOf } from "../../lib/job-summary";
 import { termsIn } from "../../lib/construction-terms";
 import { jobStory } from "../../lib/job-story";
+import { bidDetail, detailSpeech } from "../../lib/bid-detail";
+import BidDetail from "./BidDetail";
 import type { ChatCard } from "../../lib/chat-cards";
 import { jobGlyphSvg, jobIcon } from "../../lib/job-icon";
 import { readRates, saveRate, unitWord, type Rates } from "../../lib/my-rates";
@@ -652,6 +654,8 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
   }, [help, draftNumber, highPrice, selFloor]);
   const scope = useMemo(() => readScope(selected?.description || ""), [selected]);
   const summary = useMemo(() => jobSummary(selected?.description || ""), [selected]);
+  // 📝 The bid in detail (owner, 1 Dec: "go into more details"): step by step, sizes, materials, watch out, HPD wants, time.
+  const detail = useMemo(() => (selected ? bidDetail(selected.description || "", selected, rates) : null), [selected, rates]);
   // Bid calculator: your rates + extras (floors, locations, borough), lines changed for this job, +/- %.
   const [calcOverride, setCalcOverride] = useState<Record<string, number>>({});
   const [calcAdjust, setCalcAdjust] = useState(0);
@@ -1590,6 +1594,7 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
             {renderNoBid()}
             <div className="fc-job-sum" id="fc-sec-job" data-hpd-smoke="fc-job-sum">
               {(() => { const story = jobStory(selected.description || ""); return story.length ? <div className="fc-job-story" data-hpd-smoke="fc-job-story">{story.map((t, i) => <p key={i}>{t}</p>)}</div> : null; })()}
+              {detail?.sections.length ? <details className="fc-job-more" data-hpd-smoke="fc-job-more"><summary>🔎 More detail: step by step, sizes, materials, what HPD wants</summary><BidDetail sections={detail.sections} /></details> : null}
               <b>📋 The job</b>
               <ul>{summary.lines.length ? summary.lines.map((l) => <li key={l.key} className={`is-${l.key}`}>{lineText(l)}</li>) : <li>General repair (see HPD&apos;s text below)</li>}</ul>
               {summary.where.length || summary.rooms.length ? <p data-hpd-smoke="fc-job-where">📍 {[...summary.where, ...summary.rooms].join(" · ")}{summary.rooms.length > 1 ? ` (${summary.rooms.length} areas)` : ""}</p> : null}
@@ -1624,7 +1629,7 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
               </div>
             ) : null}
             <section>
-              {selected.itbFile ? <ItbPages pdfUrl={itbPdfUrl(selected.itbFile)} pageCount={selected.pages || 3} descPages={selected.descPages} showDescription={showDesc} readAlong={walk} onPrice={sentLocked ? undefined : goToPrice} onSkip={skipFromDesc} noBid={renderNoBid()} onNoBidOpen={() => setNoBidAsk(true)} skipLabel={skipDescLabel} descChars={(selected.description || "").length} readAll={selected.description ? `${selected.omo}. ${selected.description.replace(/\s+/g, " ").trim()}` : undefined} readSummary={jobSummary(selected.description || "").lines.map(lineText)} /> : null}
+              {selected.itbFile ? <ItbPages pdfUrl={itbPdfUrl(selected.itbFile)} pageCount={selected.pages || 3} descPages={selected.descPages} showDescription={showDesc} readAlong={walk} onPrice={sentLocked ? undefined : goToPrice} onSkip={skipFromDesc} noBid={renderNoBid()} onNoBidOpen={() => setNoBidAsk(true)} skipLabel={skipDescLabel} descChars={(selected.description || "").length} readAll={selected.description ? `${selected.omo}. ${selected.description.replace(/\s+/g, " ").trim()}` : undefined} readSummary={detail?.sections.length ? detailSpeech(detail) : jobSummary(selected.description || "").lines.map(lineText)} summaryDetail={detail?.sections} /> : null}
               <button type="button" className="fc-bid-walk" data-hpd-smoke="fc-bid-walk" aria-pressed={walk} onClick={toggleWalk}>{walk ? "🗺 Opening a bid: map first, then HPD's page ✓" : "🗺 Opening a bid: map first, then HPD's page (off)"}</button>
               <div className="fc-bid-desc-head">
                 <button type="button" className="fc-bid-text-toggle" data-hpd-smoke="fc-bid-text-toggle" aria-expanded={showText} onClick={() => setShowText((v) => !v)}>{showText ? "▾ HPD's text" : "▸ Show HPD's text"}</button>

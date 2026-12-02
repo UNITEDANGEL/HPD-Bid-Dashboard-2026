@@ -12,6 +12,15 @@ the owner's tap. Dragon / ForexAgent is a separate program: never mixed in here.
 **Owner rule (12 Nov):** do not build ideas on your own. Build only plan items, or an idea after the owner taps Build. Auto-upgrade stays within the plan.
 ---
 
+## 📝 2 Dec: the bid summary in detail (owner: "make the summary of the bids better ... go into more details")
+- DONE: lib/bid-detail.ts turns HPD's text into sections by rules (no paid AI): 🛠 step by step (a 📍 heading per room / part, plain words, one step per job in long sentences), 📏 sizes per room + what the price uses, 🧱 materials, ⚠️ watch out (leak first / apartment above, light fixture, whole apartment, match existing, HPD's guess sizes, lead / asbestos / mold / AEP), 📋 HPD wants (photos + HPD emails, unit breakdown, SWP, call tenant, sign and return), 📅 time (bid due, days to finish). No phone numbers.
+- DONE: shown in 📝 Summary on HPD's page (taller panel, read aloud) and under the 3 sentences on the bid card (🔎 More detail). Tests: test-bid-detail.mjs, test-browser-bid-read-aloud.mjs.
+- DONE (owner, 2 Dec: "1 job is still working, I tried to close it yesterday, would not let me"): ✕ I left saved only on that phone (localStorage), so the pin kept 🔨 Working and the computer too. Now endVisit() saves OnSiteEndedAt + time on site on the job. Test: test-browser-onsite-left.mjs.
+- DONE: the Claude button says "Claude 2/5" (was "Working 2 of 5", read like a job).
+- DONE (owner, 2 Dec, ER09330: "not letting me send the package, images etc" then "it worked but took a lot of time, why"): the phone spent minutes shrinking a big video before giving up. Now a video already in Drive (video backup) is not shrunk: it goes as a Drive link at once; a left-out video also gets its Drive link in the email. lib/email-package.ts fitEmailVideos(inDrive); test-email-package.cjs.
+- DONE (owner, 2 Dec: "I need the notary signature to be the one I sent you earlier, the real looking one"): the notary's ink signature cut from HPD's returned ER05228 scan (notary page), line and print removed, kept encrypted (public/private/notary-signature.png.enc, /api/private/notary-signature, signed in only); ensureSignatures uses it unless a notary signature was drawn / uploaded on that phone (hpd-notary-own). Test: test-browser-paperwork-real-signature.mjs.
+- NEXT: learn from the owner's own prices which steps cost the most and show a cost hint per step.
+
 ## 🎥 1 Dec: screen video with your voice in Ask for a change (app request 20261201202349)
 
 1. ✓ 🎥 Add a screen video with your voice in What's new → Ask for a change: the video goes to the owner's Google Drive in pieces (HPD Video Backup / Claude requests, lib/request-video.ts, same video-start / video-piece as job videos); 4 still frames ride with the request (videoFrames) so Claude sees the screen at once; a video alone can be sent. reply-change-request.mjs --list saves the frames and shows the Drive link. Test: test-browser-ask-video.mjs.

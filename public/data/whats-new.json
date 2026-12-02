@@ -2,6 +2,20 @@
   "note": "Plain-words list of changes, newest first. Add an entry with every change (shown in the app: tap the version at the bottom of the map).",
   "versions": [
     {
+      "date": "Dec 2, 2026",
+      "title": "📝 Every bid in detail: step by step, sizes, materials, what HPD wants · ✕ I left really ends Working · faster email package with big videos · the notary's real signature",
+      "items": [
+        "📝 Summary on HPD's page now shows the whole job in detail: the work step by step (room by room, in plain words: \"find and fix\" instead of \"trace, locate and repair\"), the size of each room or part, the materials to bring, what to watch out for, what HPD wants (photos, unit breakdown, lead-safe or not, call the tenant) and the days you have to finish.",
+        "🔎 The bid card has the same detail under the 3 sentences: tap \"More detail\".",
+        "💵 \"At your rates\" in the bid detail: each part with your own saved rate (\"Sheetrock 55 sq ft: $495\"), the total, and which parts still need a rate or a size, so you see where the money is while you read.",
+        "🔊 The voice reads the detail too. No tenant names or phone numbers are shown.",
+        "🚪 ✕ I left now ends \"🔨 Working\" for good: it's saved on the job, so the pin, your other phone and the computer stop saying Working too (before, it was only remembered on the phone you tapped).",
+        "✨ The Claude button at the bottom says \"Claude 2/5\" while Claude builds something (it said \"Working 2 of 5\", which looked like a job still working).",
+        "📦 Email package with a big video is fast now: a video already saved in Google Drive goes in the email as its link right away (the phone used to spend minutes trying to shrink it first). A video the phone can't shrink no longer stops the package, and HPD still gets the Drive link. If the video isn't in Drive yet, the package puts it there first (a few minutes at most) so the link still goes to HPD.",
+        "✍️ The notary signature on every affidavit is now the notary's real ink signature (from your notarized ER05228 copy), not typed letters. A notary signature you draw or upload yourself in the Notary card still wins."
+      ]
+    },
+    {
       "date": "Dec 1, 2026",
       "title": "Notices in one box · the app stays open · worker photos in 30 s · your real signature · sent jobs off the Pending map · big videos no longer freeze the package",
       "items": [

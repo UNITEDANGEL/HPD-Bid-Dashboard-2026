@@ -36,9 +36,19 @@ const { assertEmailPackageSize, emailMediaCopies, fitEmailVideos, emailPhotoBudg
   assert.equal(large[0].dataUrl, 'size:20000000');
   // 1 Dec (ER09330): a video that stays too big or can't be shrunk is left out of the email copy, the package still goes.
   const tooBig = await fitEmailVideos(large, 1000000, () => {}, async row => row);
-  assert.equal(tooBig.filter(r => r.mediaType === 'video').length, 0); assert.ok(tooBig.leftOut && tooBig.leftOut.length > 0);
+  assert.equal(tooBig.filter(r => r.mediaType === 'video').length, 0); assert.ok(tooBig.leftOut && tooBig.leftOut.length > 0); assert.equal(tooBig.leftOutRows.length, tooBig.leftOut.length); assert.ok(tooBig.leftOutRows.every((r) => r.mediaType === 'video'), 'the left-out videos come back whole, so the page can link their Drive copy');
+  // 2 Dec ("it worked but took a lot of time"): a video already in Google Drive is not shrunk at all (it goes as a link).
+  let shrunk = 0;
+  const linked = await fitEmailVideos(large, 1000000, () => {}, async (row, budget) => { shrunk++; return { ...row, dataUrl: `size:${budget}` }; }, async (row) => row.name === 'before.mp4');
+  assert.equal(shrunk, 1, 'only the video not in Drive is shrunk');
+  assert.equal(JSON.stringify(linked.leftOut), JSON.stringify(['before.mp4']));
+  assert.equal(linked.filter(r => r.mediaType === 'video').length, 1);
   const odd = await fitEmailVideos(large, 1000000, () => {}, async () => { throw new Error('Unsupported codec'); });
   assert.equal(odd.filter(r => r.mediaType === 'video').length, 0); assert.equal(odd.leftOut.length, tooBig.leftOut.length);
+  // 2 Dec: a left-out video not in Drive yet is put there during packaging, and its link goes in the email.
+  const paper = fs.readFileSync('app/paperwork/page.tsx', 'utf8');
+  assert.match(paper, /for \(const row of fitted\.leftOutRows[\s\S]{0,600}backupVideoNow\(row\.id\)[\s\S]{0,300}driveVideoLinks\.push/, 'left-out video: Drive upload, then its link');
+  assert.match(fs.readFileSync('lib/video-backup.ts', 'utf8'), /export async function backupVideoNow\(id: string, maxMs = 240000/);
   const card = fs.readFileSync('app/field-command/FieldCommandClient.tsx', 'utf8');
   // Upload entries: the Before/After tiles in Media & Documents, plus the guided steps'
   // "Start work" (before) and "Finish work" (after) buttons, plus "+ More before/after", plus "Got in" on a

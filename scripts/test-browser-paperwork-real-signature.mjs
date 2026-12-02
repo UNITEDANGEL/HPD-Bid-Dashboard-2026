@@ -30,6 +30,12 @@ try {
   const saved = await page.evaluate(() => [localStorage.getItem("hpd-signature-typed"), (localStorage.getItem("hpd-signer-signature-v1") || "").length]);
   assert.equal(saved[0], null, "no longer the typed one");
   assert.ok(saved[1] > 1000, "saved on the phone");
+  // 2 Dec (owner: "I need the notary signature to be the one I sent you earlier, the real looking one"): making the
+  // affidavit puts the notary's real ink signature on (from the notarized ER05228 copy), not typed letters.
+  await page.locator('[data-hpd-smoke="paperwork-generate-pdf-only"]').click();
+  await page.waitForFunction(() => (localStorage.getItem("hpd-notary-signature-v1") || "").length > 5000, null, { timeout: 60000 });
+  const notary = await page.evaluate(async () => { const src = localStorage.getItem("hpd-notary-signature-v1"); const im = new Image(); im.src = src; await im.decode(); return { w: im.naturalWidth, h: im.naturalHeight }; });
+  assert.deepEqual(notary, { w: 530, h: 163 }, "the notary's real ink signature");
   assert.deepEqual(errors, []);
   console.log(`PASS real signature: the typed stand-in was replaced by your ink signature (${size.w}x${size.h}) on this phone; Change it (photo) is on the screen`);
 } finally {
