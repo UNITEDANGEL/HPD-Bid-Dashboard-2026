@@ -20,6 +20,7 @@ const ES: Record<string, string> = {
   "⏰ HPD expects it done by": "⏰ HPD lo espera terminado para el",
   "🚪 Where:": "🚪 Dónde:",
   "🧭 Navigate": "🧭 Cómo llegar",
+  "🏢 See the building (Street View)": "🏢 Ver el edificio (Street View)",
   "🟢 Clocked in": "🟢 Entrada marcada",
   "🟢 I'm here: clock in": "🟢 Llegué: marcar entrada",
   "🟢 Clock in: start my time": "🟢 Marcar entrada: empieza mi tiempo",

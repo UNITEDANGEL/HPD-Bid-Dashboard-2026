@@ -5995,6 +5995,21 @@ export default function FieldCommandClient() {
     }
   }
 
+  // The 1st try was on another day than the app has (or the app never had it, e.g. ER04924, 2 Dec): the owner picks
+  // the real date, so a 2nd try that is really due isn't locked behind the 72 hours.
+  function setFirstTryDate(job: JobRecord, day: string) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return;
+    if (paperworkLock(job).locked && !isTestJob(jobId(job))) { setOutcomeMessage(lockedMessage(jobId(job), paperworkLock(job))); return; }
+    const id = jobId(job);
+    const iso = `${day}T16:00:00.000Z`; // midday in New York, so the day never shifts
+    const patch = { NoAccessFirstAttemptAt: iso, noAccessFirstAttemptAt: iso,
+      SecondAttemptAvailableAt: new Date(Date.parse(iso) + 72 * 60 * 60 * 1000).toISOString(), secondAttemptAvailableAt: new Date(Date.parse(iso) + 72 * 60 * 60 * 1000).toISOString() };
+    try { writeSharedWorkflowPatch(id, patch); } catch {}
+    mergeWorkflowPatchIntoScreen(id, patch);
+    const state = secondTryState({ ...job, ...patch });
+    setOutcomeMessage(state?.due ? `📅 ${id}: 1st try set to ${state.firstLabel}. The 2nd try is open now.` : `📅 ${id}: 1st try set to ${state?.firstLabel || day}. 2nd try from ${state?.dueLabel || "3 days later"}.`);
+  }
+
   function secondTryMessage(id: string, dueLabel: string) {
     return `🔒 ${id}: no access saved as the 1st try. Come back from ${dueLabel} for the 2nd try; the affidavit needs both.`;
   }
@@ -9777,6 +9792,12 @@ ${link}`;
                               <button type="button" className="jc-glow" data-hpd-smoke="jc-step-second-no-access" onClick={() => setJobOutcome(selectedJob, "NO_ACCESS_1_WAITING_72H", "2nd try: no access")}>🔒 Still no access: save 2nd try</button>
                               <button type="button" data-hpd-smoke="jc-step-second-got-in" disabled={Boolean(mediaBusy)} onClick={() => gotInOnSecondTry(selectedJob)}>🚪 Got in: start work</button>
                             </div>
+                          ) : null}
+                          {secondTry && !secondTry.due ? (
+                            <label className="jc-first-try-date" data-hpd-smoke="jc-step-first-try-date">
+                              <span>📅 1st try was on another day? Pick it, and the 2nd try opens 3 days after it.</span>
+                              <input type="date" value={secondTry.firstDay} max={secondTry.firstDay} onChange={(event) => setFirstTryDate(selectedJob, event.target.value)} />
+                            </label>
                           ) : null}
                         </div>
                       </li>

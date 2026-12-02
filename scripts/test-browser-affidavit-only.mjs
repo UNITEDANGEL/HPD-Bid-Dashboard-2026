@@ -84,8 +84,27 @@ try {
   await trip.waitFor({ timeout: 5000 });
   assert.match(await trip.innerText(), /Go there for the 2nd try/);
   assert.equal(await trip.locator('[data-hpd-smoke="jc-step-waze"]').count(), 1, "Waze offered for the 2nd try");
+  // The app's 1st try is today but the real 1st try was earlier (ER04924, 2 Dec: "it's saying it's locked"): pick the
+  // real date on the 🔒 2nd try step and the 2nd try opens.
+  await page.evaluate((j) => {
+    const all = JSON.parse(localStorage.getItem("hpd-job-workflow-overrides-v2") || "{}");
+    const now = new Date().toISOString();
+    all[j] = { ...all[j], NoAccessFirstAttemptAt: now, noAccessFirstAttemptAt: now };
+    localStorage.setItem("hpd-job-workflow-overrides-v2", JSON.stringify(all));
+  }, JOB);
+  await page.goto(`${baseUrl}/map/?view=all&map=1&job=${JOB}`, { waitUntil: "load", timeout: 180000 });
+  await page.locator("#fc-job-card").waitFor({ timeout: 120000 });
+  while (await page.locator('[data-hpd-smoke="fc-critical-snooze"]').count()) await page.locator('[data-hpd-smoke="fc-critical-snooze"]').click();
+  const pick = page.locator('[data-hpd-smoke="jc-step-first-try-date"]');
+  await pick.waitFor({ timeout: 20000 });
+  assert.equal(await page.locator('[data-hpd-smoke="jc-step-second-no-access"]').count(), 0, "2nd try not open yet");
+  await pick.locator("input").fill(past);
+  await page.locator('[data-hpd-smoke="jc-step-second-no-access"]').waitFor({ timeout: 5000 });
+  const moved = await page.evaluate((j) => JSON.parse(localStorage.getItem("hpd-job-workflow-overrides-v2") || "{}")[j], JOB);
+  assert.equal(new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date(moved.NoAccessFirstAttemptAt)), past, "1st try moved to the picked day");
+  assert.equal(await pick.count(), 0, "date box gone once the 2nd try is open");
   assert.deepEqual(errors, []);
-  console.log("PASS just the affidavit: before arriving the job card offers Refused access / No access / Done by others / Work completed; Refused access asks the date and who; saved, the package is next (arrive and visit skipped); Change outcome or date opens with the saved date and who, Cancel keeps it, changed to Done by others / No access (1st try) on a past day, then Waze / Google directions offered again for the 2nd try");
+  console.log("PASS just the affidavit: before arriving the job card offers Refused access / No access / Done by others / Work completed; Refused access asks the date and who; saved, the package is next (arrive and visit skipped); Change outcome or date opens with the saved date and who, Cancel keeps it, changed to Done by others / No access (1st try) on a past day, then Waze / Google directions offered again for the 2nd try; a locked 2nd try opens once the real 1st-try date is picked");
   await c.close();
 } finally {
   await browser.close();

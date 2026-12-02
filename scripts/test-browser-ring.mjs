@@ -125,7 +125,8 @@ try {
   await panel.locator('[data-hpd-smoke="fc-notif-tab-done"]').click();
   assert.equal(await rows.count(), 1);
   await panel.locator('[data-hpd-smoke="fc-notif-tab-all"]').click();
-  await rows.filter({ hasText: "EP27382" }).locator(".fc-notif-main").click(); // -> the vendor tracking board
+  // EP27382 has two rows since 2 Dec (the 📋 request and the 📨 "Gafur asks" ring): open the request one.
+  await rows.filter({ hasText: "EP27382" }).filter({ hasText: /Documents request/ }).first().locator(".fc-notif-main").click(); // -> the vendor tracking board
   await page.locator('[data-hpd-smoke="fc-board"]').waitFor();
   const n1 = Number(await page.locator('[data-hpd-smoke="fc-notif-count"]').innerText());
   assert.equal(n1, n0 - 2, "the invitation (handled) and the request (opened) are no longer new");

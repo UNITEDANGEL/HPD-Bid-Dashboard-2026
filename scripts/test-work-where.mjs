@@ -12,4 +12,6 @@ assert.match(workWhere(["PROPERLY CABINET DOORS IN THE KITCHEN LOCATED AT APT", 
 assert.equal(workWhere("REPAIR THE WINDOW GUARDS", "3A"), "Inside the apartment (apt 3A)");
 assert.equal(workWhere("REPAIR THE WINDOW GUARDS"), null);
 assert.equal(workFull([banner, "REPLACE   THE FAUCET.", "EST. $450", "PATCH CEILING"].join(NL)), ["REPLACE THE FAUCET.", "PATCH CEILING"].join(NL));
-console.log("PASS work where: public hallway / bulkhead / apartment rooms / apt only / unknown; full description without the banner or prices");
+// No phone numbers at the bottom for the worker (owner, 2 Dec); sizes stay.
+assert.equal(workFull(["PATCH 10 X 12 SQFT CEILING", "CONTACT SUPER (718) 555-0100", "TENANT 212-555-0147", "MGMT 2125550199"].join(NL)), "PATCH 10 X 12 SQFT CEILING");
+console.log("PASS work where: public hallway / bulkhead / apartment rooms / apt only / unknown; full description without the banner, prices or phone numbers");

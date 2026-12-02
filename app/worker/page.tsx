@@ -13,6 +13,7 @@ import { labelWorkerPhoto } from "../../lib/field-photo-store";
 import { keepLang, makeT, startLang, type Lang } from "../../lib/worker-lang";
 import { dayOrder, metersBetween as apart, milesText, routeUrl, type Stop } from "../../lib/worker-route";
 import { smsHref } from "../../lib/tenant-text";
+import { streetViewLink } from "../../lib/building-photo";
 
 const tel = (p: string) => `tel:${String(p).replace(/[^\d+]/g, "")}`;
 const key = (id: string) => `hpd-worker-${id}`;
@@ -374,6 +375,9 @@ export default function WorkerPage() {
         <p data-hpd-smoke="worker-address"><strong style={{ display: "block", fontSize: 27, lineHeight: 1.2 }}>📍 {job.address ? addr : lookup === "missing" ? t("Address not found: call your boss") : t("Loading the job…")}</strong>{job.by ? <><br /><span data-hpd-smoke="worker-finish-by">{t("⏰ HPD expects it done by")} {byLang(/\(\d+ days? (left|late)\)|due today/.test(job.by) ? job.by : finishByText(job.by, nyDay()))}</span></> : null}</p>
         {job.where ? <p data-hpd-smoke="worker-where" style={{ padding: "12px 14px", borderRadius: 12, background: "rgba(10,132,255,.12)", fontWeight: 700 }}>{t("🚪 Where:")} {job.where}</p> : null}
         <a style={big} href={maps} data-hpd-smoke="worker-nav">{t("🧭 Navigate")}</a>
+        {/* 🏢 The building (owner, 2 Dec: "the location of the building ... should be on the Job card, the image"): Google's free
+            Street View of the spot, so the worker knows the front door before getting there. A link, no paid picture. */}
+        {streetViewLink(spotAt) ? <a style={{ ...big, background: "#3a3a3c", fontSize: 18 }} href={streetViewLink(spotAt) || ""} target="_blank" rel="noreferrer" data-hpd-smoke="worker-building">{t("🏢 See the building (Street View)")}</a> : null}
         {job.pass && lastClock !== "in" ? (
           <div data-hpd-smoke="worker-onway" style={{ marginTop: 10, padding: 12, borderRadius: 14, border: "2px solid #ff9f0a", background: "rgba(255,159,10,.1)" }}>
             <b style={{ display: "block", fontSize: 18, marginBottom: 8 }}>{t("🚗 On my way? Tell the tenant:")}</b>

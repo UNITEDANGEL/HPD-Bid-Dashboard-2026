@@ -12,6 +12,13 @@ the owner's tap. Dragon / ForexAgent is a separate program: never mixed in here.
 **Owner rule (12 Nov):** do not build ideas on your own. Build only plan items, or an idea after the owner taps Build. Auto-upgrade stays within the plan.
 ---
 
+## 📅 2 Dec: a locked 2nd try opens + a cleaner worker page (app requests 20261202190853, owner, ER04924: "start the visit for the second attempt ... it's saying it's locked"; 20261202193309 / 20261202195714: "the location of the building ... the image ... he doesn't need to know all those phone numbers on the bottom")
+
+1. ✓ Job card 🔒 2nd-try step: "📅 1st try was on another day? Pick it". The real 1st-try date moves the 2nd try to 3 days after it, so a 2nd try that is really due isn't locked. app/field-command/FieldCommandClient.tsx setFirstTryDate; test-browser-affidavit-only.mjs.
+2. ✓ Worker page: HPD's description without phone-number lines (lib/crew-share.ts workFull; test-work-where.mjs), and a 🏢 See the building (Street View) button under Navigate (free link, no paid picture; test-browser-worker.mjs).
+3. ☐ See the worker live on the map while clocked in (his phone sends its spot every minute or so; a moving 👷 dot on the map with the time it was seen). Needs a small store on the status worker; watch the daily write limit.
+4. ☐ Photo labels from the work order: the worker confirms the room HPD's description names ("Bathroom: before?") instead of picking from a list; one before/after pair per item.
+
 ## 🗑 2 Dec: delete door photos taken by mistake + a faster ask box (app requests 20261202194115, owner, ER04924: "I should have been able to delete the images I took. Those were took by mistake"; 20261202193338: "this box that I’m typing in is very slow, speech recognition is very slow")
 1. ✓ No access / Refused / Done by others photos show on the job card (👁 See the N door photos) and in a 🚪 Door tab of the viewer, each with 🗑; deleting removes it from the phone, so it stays out of the package. app/field-command/MediaViewer.tsx; test-browser-door-photos.mjs.
 2. ✓ The Ask-for-a-change box keeps its own text (AskBox), so typing or dictating redraws only the box, not the whole map screen. Tests: test-browser-ask-picture.mjs, test-browser-ask-video.mjs.

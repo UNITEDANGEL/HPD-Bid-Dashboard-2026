@@ -28,9 +28,11 @@ export function workWhere(desc: string, apt?: string): string | null {
 }
 
 // HPD's whole description for the worker, without the banner lines and anything with a price.
+// 2 Dec (owner: "he doesn't need to know all those phone numbers on the bottom after the description"): lines with a
+// phone number are left out too (the worker page has its own Call buttons).
 export function workFull(desc: string): string {
   return String(desc || "").split(/\r?\n/).map((l) => l.replace(/\s+/g, " ").trim())
-    .filter((l) => l && !/EMERGENCY OPERATIONS DIVISION|ESSENTIAL SERVICE WORK/i.test(l) && !/\$\s*\d/.test(l)).join("\n").slice(0, 1500);
+    .filter((l) => l && !/EMERGENCY OPERATIONS DIVISION|ESSENTIAL SERVICE WORK/i.test(l) && !/\$\s*\d/.test(l) && !/\(?\b\d{3}\)?[\s.-]*\d{3}[\s.-]?\d{4}\b/.test(l)).join("\n").slice(0, 1500);
 }
 
 const phone = (p: string) => { const d = String(p || "").replace(/\D/g, "").replace(/^1(?=\d{10}$)/, ""); return d.length === 10 ? `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}` : p; };

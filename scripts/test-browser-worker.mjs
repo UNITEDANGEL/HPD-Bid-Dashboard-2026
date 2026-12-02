@@ -86,6 +86,9 @@ try {
   await page.waitForFunction(() => /DRAINAGE/i.test(document.querySelector('[data-hpd-smoke="worker-full"]')?.textContent || ""), null, { timeout: 30000 });
   assert.match(await page.locator('[data-hpd-smoke="worker-address"]').innerText(), /📍 \S.*\d/);
   assert.ok((await page.locator('[data-hpd-smoke="worker-work"] li').count()) >= 1, "the work lines from HPD's description");
+  // 🏢 The building's Street View, from the job's spot (owner, 2 Dec); no phone numbers in HPD's description.
+  assert.match(await page.locator('[data-hpd-smoke="worker-building"]').getAttribute("href"), /google\.com\/maps\/@\?.*map_action=pano/);
+  assert.doesNotMatch(await page.locator('[data-hpd-smoke="worker-full"]').innerText(), /\(?\d{3}\)?[\s.-]*\d{3}[\s.-]?\d{4}/);
   assert.equal(await page.locator('[data-hpd-smoke="worker-call-tenant"]').getAttribute("href"), "tel:7185550100");
   assert.match(await page.locator('[data-hpd-smoke="worker-call-tenant"]').innerText(), /Ana/);
   assert.equal(await page.locator('[data-hpd-smoke^="worker-side-"]').count(), 2, "Before and After parts");
