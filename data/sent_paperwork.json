@@ -1,5 +1,5 @@
 {
-"generatedAt": "2026-12-02T12:07:29.701846+00:00",
+"generatedAt": "2026-12-02T12:16:33.642424+00:00",
 "since": "2026/11/18",
 "jobs": {
 "EN04541": [
@@ -22524,6 +22524,23 @@
 "outcome": "",
 "subject": "OMO No: ER08795 Issuer: JUAN ISIDRO CARVAJAL DIMAS Boro: Brooklyn Bldg Address: 1515, WEST 1 STREET",
 "via": "hpd-staff"
+}
+],
+"ER09330": [
+{
+"date": "2026-12-02",
+"to": "\"Lewis, Joy-Ann (HPD)\" <LewisJ@hpd.nyc.gov>",
+"file": "AFTER VIDEO-01 - ER09330.mp4",
+"outcome": "work_completed",
+"subject": "Fwd: SIGNED - ER09330 - Work Completed - 535 EDGECOMBE AVENUE, 10032",
+"via": "hpd-staff"
+},
+{
+"date": "2026-12-02",
+"to": "uac525@gmail.com",
+"file": "SIGNED - ER09330 - Work Completed.pdf",
+"outcome": "work_completed",
+"subject": "SIGNED - ER09330 - Work Completed - 535 EDGECOMBE AVENUE, 10032"
 }
 ],
 "ER09460": [
