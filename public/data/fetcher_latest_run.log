@@ -1,4 +1,4 @@
-Fetcher run started: 2026-12-02T18:01:45.413Z
+Fetcher run started: 2026-12-02T18:11:58.487Z
 credentials.json validated as JSON.
 token.json validated as JSON.
 Credentials file exists. Starting 14-day fetcher pipeline.
@@ -25,9 +25,9 @@ JSON saved -> /home/runner/work/HPD-Bid-Dashboard-2026/HPD-Bid-Dashboard-2026/me
 
 === FETCHR MATCHER V5 DONE ===
 
-Downloading COA messages:   0%|          | 0/7 [00:00<?, ?it/s]Downloading COA messages:  29%|██▊       | 2/7 [00:01<00:04,  1.21it/s]Downloading COA messages:  43%|████▎     | 3/7 [00:01<00:02,  1.91it/s]Downloading COA messages:  57%|█████▋    | 4/7 [00:01<00:01,  2.70it/s]Downloading COA messages:  86%|████████▌ | 6/7 [00:02<00:00,  4.40it/s]Downloading COA messages: 100%|██████████| 7/7 [00:02<00:00,  5.12it/s]Downloading COA messages: 100%|██████████| 7/7 [00:02<00:00,  3.24it/s]
-Geocoding COA addresses:   0%|          | 0/6 [00:00<?, ?it/s]Geocoding COA addresses: 100%|██████████| 6/6 [00:00<00:00, 177224.11it/s]
-Fetching ITBs for COA OMOs:   0%|          | 0/6 [00:00<?, ?it/s]Fetching ITBs for COA OMOs:  17%|█▋        | 1/6 [00:01<00:08,  1.74s/it]Fetching ITBs for COA OMOs:  33%|███▎      | 2/6 [00:02<00:03,  1.03it/s]Fetching ITBs for COA OMOs:  50%|█████     | 3/6 [00:02<00:02,  1.44it/s]Fetching ITBs for COA OMOs:  67%|██████▋   | 4/6 [00:02<00:01,  1.70it/s]Fetching ITBs for COA OMOs:  83%|████████▎ | 5/6 [00:03<00:00,  1.95it/s]Fetching ITBs for COA OMOs: 100%|██████████| 6/6 [00:03<00:00,  2.17it/s]Fetching ITBs for COA OMOs: 100%|██████████| 6/6 [00:03<00:00,  1.62it/s]
+Downloading COA messages:   0%|          | 0/7 [00:00<?, ?it/s]Downloading COA messages:  14%|█▍        | 1/7 [00:00<00:00,  9.83it/s]Downloading COA messages:  43%|████▎     | 3/7 [00:00<00:00, 10.34it/s]Downloading COA messages:  71%|███████▏  | 5/7 [00:00<00:00, 10.42it/s]Downloading COA messages: 100%|██████████| 7/7 [00:00<00:00,  9.95it/s]Downloading COA messages: 100%|██████████| 7/7 [00:00<00:00, 10.06it/s]
+Geocoding COA addresses:   0%|          | 0/6 [00:00<?, ?it/s]Geocoding COA addresses: 100%|██████████| 6/6 [00:00<00:00, 165564.63it/s]
+Fetching ITBs for COA OMOs:   0%|          | 0/6 [00:00<?, ?it/s]Fetching ITBs for COA OMOs:  17%|█▋        | 1/6 [00:00<00:03,  1.55it/s]Fetching ITBs for COA OMOs:  33%|███▎      | 2/6 [00:01<00:02,  1.98it/s]Fetching ITBs for COA OMOs:  50%|█████     | 3/6 [00:01<00:01,  2.29it/s]Fetching ITBs for COA OMOs:  67%|██████▋   | 4/6 [00:01<00:00,  2.45it/s]Fetching ITBs for COA OMOs:  83%|████████▎ | 5/6 [00:05<00:01,  1.44s/it]Fetching ITBs for COA OMOs: 100%|██████████| 6/6 [00:05<00:00,  1.06s/it]Fetching ITBs for COA OMOs: 100%|██████████| 6/6 [00:05<00:00,  1.12it/s]
 
 
 ========== Safe merge fetcher output into dashboard data ==========
@@ -153,10 +153,10 @@ $ python scripts/fetch_sent_paperwork.py --since 2026/11/18
 
 Ã¢Å¡Â Ã¯Â¸Â  WARNING: No Google API key found. Geocoding will return NO_KEY.
 Loaded Gmail token.json with OAuth client fields.
-Reading 126 sent emails with attachments...
-  0/126
-  100/126
-Sent paperwork: 1007 OMOs with an affidavit / invoice sent (68 with the affidavit type read) from 126 emails since 2026/11/18
+Reading 128 sent emails with attachments...
+  0/128
+  100/128
+Sent paperwork: 1008 OMOs with an affidavit / invoice sent (69 with the affidavit type read) from 128 emails since 2026/11/18
 
 
 ========== Read HPD requests for paperwork ==========
@@ -167,7 +167,7 @@ $ python scripts/fetch_hpd_requests.py --since 2026/11/18
 Ã¢Å¡Â Ã¯Â¸Â  WARNING: No Google API key found. Geocoding will return NO_KEY.
 Loaded Gmail token.json with OAuth client fields.
 Reading 26 emails from HPD staff...
-Reading 51 emails you sent HPD staff...
+Reading 52 emails you sent HPD staff...
 HPD requests: 43 OMOs HPD asked about (paperwork / status) from 26 staff emails since 2026/11/18
 
 
@@ -267,7 +267,7 @@ Junk-only description sample:
 PAPERWORK DATA QUALITY CHECKED
 
 
-Fetcher run finished: 2026-12-02T18:07:07.137Z
+Fetcher run finished: 2026-12-02T18:16:48.699Z
 {
   "fetchedCoaItems": 6,
   "fetchedItbItems": 6,

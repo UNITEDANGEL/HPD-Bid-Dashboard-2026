@@ -1,5 +1,5 @@
 {
-"generatedAt": "2026-12-02T18:06:44.212745+00:00",
+"generatedAt": "2026-12-02T18:16:28.127645+00:00",
 "since": "2026/11/18",
 "jobs": {
 "EN04541": [
@@ -21215,6 +21215,23 @@
 "file": "SIGNED - ER00108 - No Access.pdf",
 "outcome": "no_access",
 "subject": "SIGNED - ER00108 - No Access - 113 WEST 106 STREET, 10025"
+}
+],
+"ER00120": [
+{
+"date": "2026-12-02",
+"to": "\"Lewis, Joy-Ann (HPD)\" <LewisJ@hpd.nyc.gov>",
+"file": "SIGNED - ER00120 - No Access.pdf",
+"outcome": "no_access",
+"subject": "Fwd: SIGNED - ER00120 - No Access - 11 HILLSIDE AVENUE, 10040",
+"via": "hpd-staff"
+},
+{
+"date": "2026-12-02",
+"to": "uac525@gmail.com",
+"file": "SIGNED - ER00120 - No Access.pdf",
+"outcome": "no_access",
+"subject": "SIGNED - ER00120 - No Access - 11 HILLSIDE AVENUE, 10040"
 }
 ],
 "ER00171": [
