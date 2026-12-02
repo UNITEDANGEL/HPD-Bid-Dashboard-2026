@@ -1,5 +1,5 @@
 {
-"generatedAt": "2026-12-02T21:08:33.965052+00:00",
+"generatedAt": "2026-12-02T21:18:42.320831+00:00",
 "since": "2026/11/18",
 "jobs": {
 "EN04541": [
@@ -22685,6 +22685,23 @@
 "outcome": "",
 "subject": "Re: [EXTERNAL] OMO# ER09991 - appointment scheduled for Friday, 12/11",
 "via": "hpd-staff"
+}
+],
+"ER10920": [
+{
+"date": "2026-12-02",
+"to": "\"Gafur, Deoranie (HPD)\" <GafurD@hpd.nyc.gov>",
+"file": "BEFORE-01 - ER10920.jpg",
+"outcome": "refused_access",
+"subject": "Fwd: SIGNED - ER10920 - Refused Access - 620 EAST 178 STREET, 10457",
+"via": "hpd-staff"
+},
+{
+"date": "2026-12-02",
+"to": "uac525@gmail.com",
+"file": "SIGNED - ER10920 - Refused Access.pdf",
+"outcome": "refused_access",
+"subject": "SIGNED - ER10920 - Refused Access - 620 EAST 178 STREET, 10457"
 }
 ]
 }
