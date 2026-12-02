@@ -1,5 +1,5 @@
 {
-"generatedAt": "2026-12-02T19:28:23.892118+00:00",
+"generatedAt": "2026-12-02T19:38:07.755909+00:00",
 "since": "2026/11/18",
 "jobs": {
 "EN04541": [
@@ -22000,6 +22000,15 @@
 "outcome": "",
 "subject": "OMO No: ER04403 Issuer: MATHEWS MATHI Boro: Manhattan Bldg Address: 210, WEST 147 STREET",
 "via": "hpd-staff"
+}
+],
+"ER04924": [
+{
+"date": "2026-12-02",
+"to": "uac525@gmail.com",
+"file": "SIGNED - ER04924 - Refused Access.pdf",
+"outcome": "refused_access",
+"subject": "SIGNED - ER04924 - Refused Access - 2849 WEBB AVENUE, 10468"
 }
 ],
 "ER04964": [
