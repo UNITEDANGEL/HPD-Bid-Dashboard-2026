@@ -5,7 +5,11 @@ import { loadLib } from "./daily-report.mjs";
 const { onSite, duration, onSiteRecord } = await loadLib("on-site");
 const now = Date.parse("2026-11-06T15:30:00-05:00");
 const arrived = "2026-11-06T14:10:00-05:00";
-assert.deepEqual(onSite({ FieldArrivedAt: arrived }, now), { since: Date.parse(arrived), minutes: 80 });
+assert.deepEqual(onSite({ FieldArrivedAt: arrived }, now), { since: Date.parse(arrived), minutes: 80, started: false });
+// 2 Dec (owner: "visiting is not starting"): only Start / before photos (JobStartedAt) or a work outcome make it Working.
+assert.equal(onSite({ FieldArrivedAt: arrived, FieldOutcome: "VISIT_STARTED", OutcomeLockedAt: arrived }, now)?.started, false, "at the address = visiting");
+assert.equal(onSite({ FieldArrivedAt: arrived, JobStartedAt: "2026-11-06T14:30:00-05:00" }, now)?.started, true, "Start / before photos = working");
+assert.equal(onSite({ FieldArrivedAt: arrived, FieldOutcome: "WORK_STARTED", OutcomeLockedAt: "2026-11-06T14:20:00-05:00" }, now)?.started, true, "work started = working");
 assert.deepEqual(onSite({ FieldArrivedAt: arrived, FieldOutcome: "WORK_STARTED", OutcomeLockedAt: "2026-11-06T14:20:00-05:00" }, now)?.minutes, 80, "work started: still there");
 assert.equal(onSite({ FieldArrivedAt: arrived, FieldOutcome: "WORK_COMPLETED", OutcomeLockedAt: "2026-11-06T15:00:00-05:00" }, now), null, "finished");
 assert.equal(onSite({ FieldArrivedAt: "2026-11-05T14:10:00-05:00" }, now), null, "yesterday");
