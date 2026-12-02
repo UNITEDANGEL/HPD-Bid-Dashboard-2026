@@ -165,7 +165,7 @@ try {
   // 🔤 HPD's shorthand (SQ FT, APPROX, BLDG...) is explained on the card when the job uses it (30 Nov).
   if (/(?:sq\.?\s*ft|sqft|approx|bldg|apt)/i.test(bid.description)) assert.match(await sheet.locator('[data-hpd-smoke="fc-job-terms"]').innerText(), /(SQ FT = square feet|APPROX = approximately|BLDG = building|APT = apartment)/);
   // 🛒 What to buy (plan 65, 2 Dec): a job with sizes, doors or windows gets a store list with a Copy button.
-  if (/sq ft|door|window/i.test(await sheet.locator('[data-hpd-smoke="fc-job-sum"] ul').innerText())) {
+  if (/sq ft|door|window/i.test(await sheet.locator('[data-hpd-smoke="fc-job-sum"] > ul').innerText())) {
     const buy = sheet.locator('[data-hpd-smoke="fc-buy-list"]');
     assert.ok(await buy.locator('li').count() >= 2, "What to buy lists the materials");
     assert.match(await buy.innerText(), /What to buy/);
