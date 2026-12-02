@@ -5566,3 +5566,30 @@ button.jc-worker-status.is-chat { display: block; width: 100%; text-align: left;
 .fc-hpd-ping.is-slim .fc-hpd-ping-life { height: 2px !important; opacity: .9; }
 @keyframes fc-ping-slide { from { transform: translateY(-14px); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .fc-hpd-ping.fc-hpd-ping.is-slim { animation: none !important; } }
+/* 📩 Notices = one sheet (1 Dec, owner: "notices its own filter like the bids and the jobs ... nothing overlapping"):
+   the title, ONE sliding filter row (24 h · 72 h · Priority · Rejected · Corrections · Missing docs · Answered …) and the
+   cards of that filter under it, all in one box above the dock. The cards list used to be a second bar of its own. */
+.fc-notice-chooser.is-mini, .fc-app ~ .fc-notice-chooser.is-mini { display: grid !important; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 8px; padding: 8px 10px 10px; max-height: calc(100dvh - var(--fc-dock-total, 90px) - 120px); overflow: hidden; }
+@media (orientation: portrait) { .fc-notice-chooser.is-mini, .fc-app ~ .fc-notice-chooser.is-mini { left: 8px !important; right: 8px !important; max-width: 560px !important; margin: 0 auto !important; } }
+@media (orientation: landscape) and (max-height: 540px) { .fc-notice-chooser.is-mini { max-height: calc(100dvh - 24px); } }
+.fc-notice-chooser.is-mini > header { min-width: 0; grid-column: 1 / -1 !important; grid-row: 1 !important; }
+.fc-notice-chooser.is-mini .fc-board-row2 { grid-column: 2 !important; grid-row: 2 !important; }
+body:has(.fc-notice-chooser.is-mini .fc-notice-tray) .fc-chat-nudge { visibility: hidden; }
+.fc-notice-chooser.is-mini .fc-notice-picks { grid-column: 1; grid-row: 2; align-self: stretch; min-width: 0; width: 100%; }
+.fc-notice-chooser.is-mini .fc-notice-tray { grid-column: 1 / -1; grid-row: 3; }
+.fc-notice-chooser .fc-notice-tray-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fc-notice-chooser.is-mini .fc-notice-picks { display: flex !important; flex: none; flex-wrap: nowrap; overflow-x: auto !important; overflow-y: hidden; gap: 6px; padding: 2px 0 4px !important; scrollbar-width: none; scroll-snap-type: x proximity; }
+.fc-notice-chooser.is-mini .fc-notice-picks::-webkit-scrollbar { display: none; }
+.fc-notice-chooser.is-mini .fc-notice-pick { flex: 0 0 auto !important; display: inline-flex !important; align-items: center; gap: 5px; min-height: 40px !important; padding: 4px 12px !important; border-radius: 20px !important; scroll-snap-align: start; }
+.fc-notice-chooser.is-mini .fc-notice-pick-icon { width: auto; font-size: 16px; }
+.fc-notice-chooser.is-mini .fc-notice-pick-text { display: flex; align-items: center; gap: 4px; }
+.fc-notice-chooser.is-mini .fc-notice-pick b { font-size: 14px !important; white-space: nowrap !important; }
+.fc-notice-chooser.is-mini .fc-notice-pick-timer { display: none; }
+.fc-notice-chooser.is-mini .fc-notice-pick em { position: static !important; min-width: 22px; margin: 0 !important; font: 900 12.5px/22px system-ui, sans-serif !important; }
+.fc-notice-chooser.is-mini .fc-notice-pick.is-list { display: none !important; }
+.fc-notice-chooser .fc-notice-tray { position: static !important; display: flex !important; flex-direction: column; min-height: 0; flex: 0 1 auto; margin: 0; max-width: none; border-radius: 12px; box-shadow: none; z-index: auto; }
+.fc-notice-chooser .fc-notice-tray-head { flex: none; padding: 8px 12px; font-size: 14px; }
+.fc-notice-chooser .fc-notice-tray-head b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fc-notice-chooser .fc-notice-tray ol { max-height: max(80px, min(26vh, 230px, calc(100dvh - var(--fc-dock-total, 90px) - 300px))); overscroll-behavior: contain; }
+.fc-notice-chooser .fc-notice-tray li { padding: 10px 12px; }
+.fc-notice-chooser .fc-notice-tray-text { font-size: 15px; }

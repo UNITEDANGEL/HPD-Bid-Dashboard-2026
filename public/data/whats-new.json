@@ -3,8 +3,9 @@
   "versions": [
     {
       "date": "Dec 1, 2026",
-      "title": "The app stays open · worker photos in 30 s · your real signature · sent jobs off the Pending map · big videos no longer freeze the package",
+      "title": "Notices in one box · the app stays open · worker photos in 30 s · your real signature · sent jobs off the Pending map · big videos no longer freeze the package",
       "items": [
+        "📩 Notices: one box now. Tap Notices: one row of filters to slide (24 h, 72 h, Priority, Rejected, Corrections, Missing docs, Answered) and that filter's jobs as cards right under it, with Show / Answer / Fix. Nothing sits on top of anything; the map shows only those jobs.",
         "📱 The app no longer reloads by itself while you use it: a new version waits and loads when you leave the app (or tap Update).",
         "👷 Your worker's before / after photos show on the open job card within 30 seconds (it used to take up to 2 minutes).",
         "📸 \"You're leaving with no after photo\" asks only once a day per job.",

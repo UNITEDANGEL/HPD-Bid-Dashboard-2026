@@ -48,12 +48,15 @@ try {
   await tray.waitFor({ timeout: 10000 });
   assert.equal(await page.locator('[data-hpd-smoke="fc-board"]').count(), 0, "no board over the map");
   assert.match(await tray.locator('[data-hpd-smoke="fc-notice-tray-toggle"]').innerText(), /📋 \d+ to do · oldest first/);
-  // The map first: the list is one line (10 Nov: "I should see the map and an option to see the list"); it opens and folds.
-  assert.equal(await tray.locator('[data-hpd-smoke="fc-notice-tray-row"]').count(), 0, "folded at first");
+  // One Notices sheet (1 Dec, owner: "its own filter like the bids and the jobs ... nothing overlapping"): the cards show
+  // right under the filter row, inside the same box (not a second bar); ▾ Hide folds them to one line and ▴ Show opens them.
+  assert.ok(await tray.locator('[data-hpd-smoke="fc-notice-tray-row"]').count() > 0, "cards open under the filter row");
+  assert.equal(await chooser.locator('[data-hpd-smoke="fc-notice-tray"]').count(), 1, "the cards are inside the Notices sheet");
+  assert.ok(await chooser.locator('[data-hpd-smoke="fc-notice-pick-h24"]').isVisible(), "the filter row stays on screen with the cards");
+  const ov = await page.evaluate(() => { const r = (q) => document.querySelector(q).getBoundingClientRect(); const p = r('[data-hpd-smoke="fc-notice-chooser"] .fc-notice-picks'), t = r('[data-hpd-smoke="fc-notice-tray"]'), d = document.querySelector(".fc-dock")?.getBoundingClientRect(); return { picksBottom: p.bottom, trayTop: t.top, trayBottom: t.bottom, dockTop: d ? d.top : 9999 }; });
+  assert.ok(ov.picksBottom <= ov.trayTop + 1 && ov.trayBottom <= ov.dockTop + 1, `filter row, cards and dock don't overlap: ${JSON.stringify(ov)}`);
   await tray.locator('[data-hpd-smoke="fc-notice-tray-toggle"]').click();
-  assert.ok(await tray.locator('[data-hpd-smoke="fc-notice-tray-row"]').count() > 0);
-  await tray.locator('[data-hpd-smoke="fc-notice-tray-toggle"]').click();
-  assert.equal(await tray.locator('[data-hpd-smoke="fc-notice-tray-row"]').count(), 0);
+  assert.equal(await tray.locator('[data-hpd-smoke="fc-notice-tray-row"]').count(), 0, "▾ Hide folds the cards");
   assert.match(await title.innerText(), /Priority · \d+/);
   await page.waitForTimeout(1500);
   const lit = await page.locator(".leaflet-marker-icon.is-glow").count();

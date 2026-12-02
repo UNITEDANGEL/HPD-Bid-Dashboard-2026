@@ -1483,6 +1483,9 @@ export default function FieldCommandClient() {
   boardOverMapRef.current = boardOpen && boardWithMap;
   // 📋 The notice list at the bottom of the map (10 Nov): open / folded.
   const [trayOpen, setTrayOpen] = useState(false);
+  // The map frames the notice pins above the sheet again when its cards open or fold (1 Dec).
+  const trayOpenRef = useRef(trayOpen);
+  trayOpenRef.current = trayOpen;
   // The red notices bar sits right above the black 24 / 72 h bar, never on it (owner, 24 Nov: they overlapped). The black
   // bar's height changes with the text size and the phone width, so it is measured.
   useEffect(() => {
@@ -3685,13 +3688,13 @@ export default function FieldCommandClient() {
     { key: "clock", icon: "⏱", short: "24 / 72 h", title: "24 / 72-hour notices", note: "Lewis's 24 and 72-hour notices still to send: time left on each pin, the most urgent first" },
     { key: "h24", icon: "⏰", short: "24 hour", title: "24-hour notices", note: "Only the 24-hour notices still to send, time left on each pin" },
     { key: "h72", icon: "🕒", short: "72 hour", title: "72-hour notices", note: "Only the 72-hour notices still to send, time left on each pin" },
-    { key: "all", icon: "📩", short: "All notices", title: "All notices", note: "Everything on the map at once" },
     { key: "priority", icon: "🔥", short: "Priority", title: "Priority · vendor tracking", note: "Waiting on you: Lewis (ERP) / Gafur (AEP) want the affidavit, invoice or an update" },
-    { key: "erp", icon: "🚨", short: "Lewis · ERP", title: "Lewis · Emergency Repair (ERP) notices", note: "Lewis's 24 / 72-hour notices still to send" },
     { key: "rejected", icon: "💵", short: "Payment rejected", title: "Payment rejected", note: "Procurement rejected the invoice / affidavit: fix & resend" },
     { key: "corrections", icon: "✏️", short: "Corrections", title: "Corrections", note: "HPD staff asked you to correct paperwork" },
-    { key: "aep", icon: "🏛", short: "Gafur · AEP", title: "Gafur · AEP (Alternative Enforcement Program)", note: "Jobs on her lists still to send: affidavit, invoice, photos, updates" },
-    { key: "archive", icon: "📦", short: "Sent / archived", title: "Sent or done notices", note: "Already sent or closed: off the notice maps, kept here" },
+    { key: "aep", icon: "🏛", short: "Missing docs", title: "Gafur · AEP (Alternative Enforcement Program)", note: "Jobs on her lists still to send: affidavit, invoice, photos, updates" },
+    { key: "archive", icon: "📦", short: "Answered / sent", title: "Sent or done notices", note: "Already sent or closed: off the notice maps, kept here" },
+    { key: "all", icon: "📩", short: "All notices", title: "All notices", note: "Everything on the map at once" },
+    { key: "erp", icon: "🚨", short: "Lewis · ERP", title: "Lewis · Emergency Repair (ERP) notices", note: "Lewis's 24 / 72-hour notices still to send" },
     { key: "print", icon: "🖨", short: "Print & mail", title: "Print & mail", note: "Fixed paperwork to sign in ink and mail" },
   ] as const;
   // Earliest Priority item per job (24-hour before 72-hour before missing documents).
@@ -3743,7 +3746,9 @@ export default function FieldCommandClient() {
     // that need attention, with a small drop-down window at the bottom to scroll through them and fix each one by the
     // dates"): the map + the 📋 list at the bottom (fc-notice-tray). The full board is one tap away on the bar.
     // The map first; the 📋 list is one line to open (10 Nov: "I should see the map and an option to see the list").
-    setTrayOpen(false);
+    // 1 Dec (owner: "notices its own filter ... one card per notice, nothing overlapping"): a pick shows its cards right
+    // under the filter row in the same sheet (the map above shows only those jobs); ▾ Hide folds them to one line.
+    setTrayOpen(true);
     setBoardOpen(false);
     setBoardWithMap(false);
   };
@@ -4633,7 +4638,7 @@ export default function FieldCommandClient() {
       // Only a borough tap or a search moves the map. Date windows (30/60/90) and status
       // filters just change which pins show; the map stays on you.
       // The HPD notices layer frames its jobs too (they're spread over the city).
-      const framing = `${borough}|${search}|${followFilter === "notices" ? `notices-${noticeKind}-${boardOverMapRef.current ? "board" : "map"}` : ""}|${showOlderLayer ? "older" : ""}|${jobsOpenRef.current && jobsShownRef.current ? `jobs-${jobsShownRef.current.key}-${jobsMiniRef.current ? "mini" : ""}` : ""}`;
+      const framing = `${borough}|${search}|${followFilter === "notices" ? `notices-${noticeKind}-${boardOverMapRef.current ? "board" : "map"}-${trayOpenRef.current ? "cards" : ""}` : ""}|${showOlderLayer ? "older" : ""}|${jobsOpenRef.current && jobsShownRef.current ? `jobs-${jobsShownRef.current.key}-${jobsMiniRef.current ? "mini" : ""}` : ""}`;
       if (mapFramingRef.current !== framing && points.length && restoredMapViewRef.current && !mapFramingRef.current) {
         // First load after reopening: keep the saved view; later filter/search changes still frame.
         mapFramingRef.current = framing;
@@ -4661,7 +4666,9 @@ export default function FieldCommandClient() {
           // the screen has.
           if (followFilter === "notices") {
             const h = window.innerHeight;
-            const below = boardOverMapRef.current ? Math.round(h * 0.66) + 10 : noticeMiniRef.current ? 170 : 360;
+            // 1 Dec: the Notices sheet now holds the filter row and the cards, so frame above its real top edge.
+            const sheetTop = document.querySelector('[data-hpd-smoke="fc-notice-chooser"]')?.getBoundingClientRect().top || 0;
+            const below = boardOverMapRef.current ? Math.round(h * 0.66) + 10 : noticeMiniRef.current ? Math.max(170, sheetTop > 0 ? Math.round(h - sheetTop) + 10 : 0) : 360;
             const top = Math.min(130, Math.max(60, h - below - 120));
             map.fitBounds(bounds, { ...roomyPad(map, [16, top], [84, Math.min(below, h - top - 60)]), maxZoom: 15 });
           }
@@ -4675,7 +4682,7 @@ export default function FieldCommandClient() {
     return () => {
       cancelled = true;
     };
-  }, [filteredJobs, borough, search, status, daysBack, dateRange, followFilter, showOlderLayer, jobsMini, boardOpen && boardWithMap]);
+  }, [filteredJobs, borough, search, status, daysBack, dateRange, followFilter, showOlderLayer, jobsMini, boardOpen && boardWithMap, trayOpen]);
 
   useEffect(() => {
     darkTilesRef.current = darkTiles;
@@ -10868,9 +10875,7 @@ ${link}`;
               <span className="fc-notice-pick-icon" aria-hidden="true">📋</span><b>The list</b>
             </button>
           </div>
-        </div>
-      ) : null}
-      {/* 📋 The jobs on the notice map, oldest ask first, at the bottom (10 Nov): who asked what and when, Show on map,
+      {/* 📋 The jobs on the notice map, oldest ask first, inside the one Notices sheet under the filter row (1 Dec, owner: "one filter like Bids and Jobs, nothing overlapping"; was a separate bar at the bottom, 10 Nov): who asked what and when, Show on map,
           Answer / Fix. Folds to one line. */}
       {noticeChooser && noticeMini && !noticesOpen && !selectedJob && !boardOpen && !bidsOpen && noticeKind && noticeKind !== "archive" ? (() => {
         const asks = new Map(vtAsks(threads, handledMap, (followRef.current?.sent || {}) as Record<string, { sentAt?: string }>).map((a) => [a.omo, a]));
@@ -10885,7 +10890,9 @@ ${link}`;
           const at = ask?.at || row?.noticeAt || String(job?.HpdAskedAt || "") || "";
           const what = ask ? `${ask.who}: ${ask.subject.replace(/\s+/g, " ").slice(0, 70)}` : row ? `${row.kind === "docs" ? "Gafur" : (row.who || "Lewis").split(/\s+/)[0]}: ${row.subject ? row.subject.slice(0, 70) : "notice"}` : String(job?.HpdAskedFor || "HPD asked");
           const ck = (noticeKind === "clock" || noticeKind === "h24" || noticeKind === "h72") ? clockRow.get(omo) : undefined;
-          return { omo, job, row: ck || row, at, what: ck ? `⏱ ${clockLine(ck)} · ${(ck.who || "Lewis").split(/\s+/)[0]}` : what, due: ck?.dueAt || "" };
+          // 💵 The money held on each Payment rejected card (1 Dec: the map has less room for the $ tags with the cards open).
+          const held = noticeKind === "rejected" ? heldBy.get(omo) || 0 : 0;
+          return { omo, job, row: ck || row, at, what: ck ? `⏱ ${clockLine(ck)} · ${(ck.who || "Lewis").split(/\s+/)[0]}` : held ? `💵 ${money(held)} held · ${what}` : what, due: ck?.dueAt || "" };
         }).filter((x) => x.job).sort((a, b) => (a.due && b.due ? dueOrder(a.due) - dueOrder(b.due) : 0) || (a.at || "9").localeCompare(b.at || "9"));
         if (!items.length) return null;
         const day = (iso: string) => (iso ? new Date(iso).toLocaleDateString("en-US", { month: "numeric", day: "numeric" }) : "");
@@ -10917,6 +10924,8 @@ ${link}`;
           </div>
         );
       })() : null}
+        </div>
+      ) : null}
       {staleOpen ? (
         <div className="fc-package-sheet fc-summary-sheet fc-stale-sheet" role="dialog" aria-label="Old jobs" data-hpd-smoke="fc-stale-sheet">
           <header>

@@ -55,10 +55,11 @@ try {
   assert.match(await tray.locator('[data-hpd-smoke="fc-notice-tray-toggle"]').innerText(), new RegExp(`⏱ \\d+ due soon · \\d+ late · next: (${SOON}|${LEFT}) (24|72)h .+ left`));
   const head = await tray.locator('[data-hpd-smoke="fc-notice-tray-toggle"] b').evaluate((e) => ({ one: getComputedStyle(e).whiteSpace === "nowrap", h: e.getBoundingClientRect().height }));
   assert.ok(head.one && head.h < 30, `the top line stays on one line: ${JSON.stringify(head)}`);
-  await page.waitForFunction(() => { const t = document.querySelector('[data-hpd-smoke="fc-notice-tray-toggle"]')?.getBoundingClientRect(); const c = document.querySelector('[data-hpd-smoke="fc-notice-chooser"]')?.getBoundingClientRect(); return t && c && t.bottom <= c.top + 1; }, null, { timeout: 5000 }).catch(() => {});
-  const gap = await page.evaluate(() => { const t = document.querySelector('[data-hpd-smoke="fc-notice-tray-toggle"]').getBoundingClientRect(); const c = document.querySelector('[data-hpd-smoke="fc-notice-chooser"]').getBoundingClientRect(); return { trayBottom: t.bottom, chooserTop: c.top }; });
-  assert.ok(gap.trayBottom <= gap.chooserTop + 1, `the red notices bar sits above the black 24 / 72 h bar, not on it (24 Nov): ${JSON.stringify(gap)}`);
-  await tray.locator('[data-hpd-smoke="fc-notice-tray-toggle"]').click();
+  // One Notices sheet (1 Dec, owner: "nothing overlapping"): the cards are inside the black 24 / 72 h box, under its filter
+  // row, and open right away (was a separate red bar above it, 24 Nov).
+  assert.equal(await bar.locator('[data-hpd-smoke="fc-notice-tray"]').count(), 1, "the cards are inside the Notices sheet");
+  const gap = await page.evaluate(() => { const t = document.querySelector('[data-hpd-smoke="fc-notice-tray"]').getBoundingClientRect(); const p = document.querySelector('[data-hpd-smoke="fc-notice-chooser"] .fc-notice-picks').getBoundingClientRect(); const c = document.querySelector('[data-hpd-smoke="fc-notice-chooser"]').getBoundingClientRect(); return { picksBottom: p.bottom, trayTop: t.top, trayBottom: t.bottom, chooserBottom: c.bottom }; });
+  assert.ok(gap.picksBottom <= gap.trayTop + 1 && gap.trayBottom <= gap.chooserBottom + 1, `filter row above the cards, both in the sheet: ${JSON.stringify(gap)}`);
   const rows = tray.locator('[data-hpd-smoke="fc-notice-tray-row"]');
   assert.ok([SOON, LEFT].includes(await rows.first().getAttribute("data-omo")), "one that can still be answered on time on top");
   assert.match(await rows.first().locator("small").innerText(), /⏱ (24|72)h · .+ left · Test/);

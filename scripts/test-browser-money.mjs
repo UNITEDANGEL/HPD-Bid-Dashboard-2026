@@ -27,7 +27,8 @@ try {
   const heldText = ((await held.textContent()) || "").trim();
   assert.match(heldText, /^\$[\d,]+ held$/);
   await page.locator('[data-hpd-smoke="fc-notice-pick-rejected"]').click();
-  await page.waitForFunction(() => [...document.querySelectorAll(".is-glow .fc-glow-tag")].some((t) => /^💵 \$[\d,]+$/.test(t.textContent || "")), null, { timeout: 15000 });
+  // 1 Dec: the pick also opens its cards under the filter row; the dollars show on the pins that have room and on each card.
+  await page.waitForFunction(() => [...document.querySelectorAll(".is-glow .fc-glow-tag")].some((t) => /^💵 \$[\d,]+$/.test(t.textContent || "")) || [...document.querySelectorAll('[data-hpd-smoke="fc-notice-tray-row"] small')].some((t) => /^💵 \$[\d,]+ held · /.test(t.textContent || "")), null, { timeout: 15000 });
   if (shots) await page.screenshot({ path: `${shots}/money-1-map.png` });
 
   // The list: Procurement -> 💰 To get paid.
