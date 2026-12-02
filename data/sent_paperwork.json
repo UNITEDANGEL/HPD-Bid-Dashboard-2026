@@ -1,5 +1,5 @@
 {
-"generatedAt": "2026-12-02T20:06:51.594595+00:00",
+"generatedAt": "2026-12-02T20:18:00.731065+00:00",
 "since": "2026/11/18",
 "jobs": {
 "EN04541": [
@@ -21463,6 +21463,23 @@
 "file": "SIGNED - ER00768 - No Access.pdf",
 "outcome": "no_access",
 "subject": "SIGNED - ER00768 - No Access - 126 EAST 103 STREET, 10029"
+}
+],
+"ER00769": [
+{
+"date": "2026-12-02",
+"to": "\"Lewis, Joy-Ann (HPD)\" <LewisJ@hpd.nyc.gov>",
+"file": "SIGNED - ER00769 - No Access.pdf",
+"outcome": "no_access",
+"subject": "Fwd: SIGNED - ER00769 - No Access - 3873 ORLOFF AVENUE, 10463",
+"via": "hpd-staff"
+},
+{
+"date": "2026-12-02",
+"to": "uac525@gmail.com",
+"file": "SIGNED - ER00769 - No Access.pdf",
+"outcome": "no_access",
+"subject": "SIGNED - ER00769 - No Access - 3873 ORLOFF AVENUE, 10463"
 }
 ],
 "ER00857": [
