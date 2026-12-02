@@ -79,8 +79,13 @@ try {
   const na = await page.evaluate((j) => JSON.parse(localStorage.getItem("hpd-job-workflow-overrides-v2") || "{}")[j], JOB);
   assert.equal(new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date(na.NoAccessFirstAttemptAt)), past, "1st try on the past day");
   assert.ok(!na.NoAccessSecondAttemptAt, "no 2nd try yet");
+  // 2nd visit still to do: Waze / Google directions are offered again (owner, 2 Dec).
+  const trip = page.locator('[data-hpd-smoke="jc-step-travel"]');
+  await trip.waitFor({ timeout: 5000 });
+  assert.match(await trip.innerText(), /Go there for the 2nd try/);
+  assert.equal(await trip.locator('[data-hpd-smoke="jc-step-waze"]').count(), 1, "Waze offered for the 2nd try");
   assert.deepEqual(errors, []);
-  console.log("PASS just the affidavit: before arriving the job card offers Refused access / No access / Done by others / Work completed; Refused access asks the date and who; saved, the package is next (arrive and visit skipped); Change outcome or date opens with the saved date and who, Cancel keeps it, changed to Done by others / No access (1st try) on a past day");
+  console.log("PASS just the affidavit: before arriving the job card offers Refused access / No access / Done by others / Work completed; Refused access asks the date and who; saved, the package is next (arrive and visit skipped); Change outcome or date opens with the saved date and who, Cancel keeps it, changed to Done by others / No access (1st try) on a past day, then Waze / Google directions offered again for the 2nd try");
   await c.close();
 } finally {
   await browser.close();

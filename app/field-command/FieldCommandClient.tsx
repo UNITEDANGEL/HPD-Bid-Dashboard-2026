@@ -9555,6 +9555,8 @@ ${link}`;
                 const rawOutcome = value(selectedJob, ["FieldOutcome", "fieldOutcome"]);
                 const savedOutcome = [...noWorkOutcomes, ...workOutcomes].includes(rawOutcome) ? rawOutcome : "";
                 const workStarted = Boolean(stamps.work) || counts.before > 0;
+                // 1st no access saved, 2nd try still to do: the 2nd visit needs directions again (owner, 2 Dec).
+                const secondTryTrip = savedOutcome === "NO_ACCESS_1_WAITING_72H" && !value(selectedJob, ["NoAccessSecondAttemptAt", "noAccessSecondAttemptAt"]);
                 // An outcome saved straight from "Just the affidavit" skips arrive / start visit, so the package is next.
                 const steps = [
                   { done: Boolean(stamps.arrived) || Boolean(savedOutcome) },
@@ -9653,13 +9655,13 @@ ${link}`;
                         </li>
                       );
                     })() : null}
-                    {(value(selectedJob, ["TravelStartedAt"]) || !stamps.arrived) && !savedOutcome ? (
-                      <li className={`jc-step jc-step-travel ${value(selectedJob, ["TravelStartedAt"]) ? "is-done" : "is-current"}`} data-hpd-smoke="jc-step-travel">
+                    {secondTryTrip || ((value(selectedJob, ["TravelStartedAt"]) || !stamps.arrived) && !savedOutcome) ? (
+                      <li className={`jc-step jc-step-travel ${value(selectedJob, ["TravelStartedAt"]) && !secondTryTrip ? "is-done" : "is-current"}`} data-hpd-smoke="jc-step-travel">
                         <span className="jc-step-num" aria-hidden="true">🚗</span>
                         <div>
-                          <b>{value(selectedJob, ["TravelStartedAt"]) ? "On the way" : "Go there"}</b>
+                          <b>{secondTryTrip ? "Go there for the 2nd try" : value(selectedJob, ["TravelStartedAt"]) ? "On the way" : "Go there"}</b>
                           <small>{value(selectedJob, ["TravelStartedAt"]) ? `${value(selectedJob, ["TravelVia"]) || "Navigation"} · ${formatSavedTime(value(selectedJob, ["TravelStartedAt"]))}` : "Open directions; the trip is saved on this job"}</small>
-                          {!stamps.arrived ? (
+                          {!stamps.arrived || secondTryTrip ? (
                             <div className="jc-step-nav">
                               <a className="jc-btn jc-btn-waze" data-hpd-smoke="jc-step-waze" href={wazeHref(selectedJob)} onClick={()=>recordTravel(selectedJob, "Waze")} target="_blank" rel="noreferrer">Waze</a>
                               <a className="jc-btn jc-btn-google" href={directionsHref(selectedJob)} onClick={()=>recordTravel(selectedJob, "Google")} target="_blank" rel="noreferrer">Google</a>

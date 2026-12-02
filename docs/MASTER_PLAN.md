@@ -12,6 +12,15 @@ the owner's tap. Dragon / ForexAgent is a separate program: never mixed in here.
 **Owner rule (12 Nov):** do not build ideas on your own. Build only plan items, or an idea after the owner taps Build. Auto-upgrade stays within the plan.
 ---
 
+## 🚗 2 Dec: directions again on the 2nd visit + a cleaner worker job card (app request 20261202191720, owner: "for the second visit you should ask me to give me the directions again from Waze or Google ... There’s too much repeating information on the Job card ... go through the whole job card again and let’s come up with a better plan")
+1. ✓ 🚗 Go there for the 2nd try: once the 1st no access is saved and the 2nd try is still to do, the job card shows "Go there for the 2nd try" with Waze and Google again (before, any saved outcome hid the trip step). FieldCommandClient secondTryTrip. Test: test-browser-affidavit-only.mjs.
+2. ☐ One tenant box: call / text the tenant shows in 3 places on the job card (top contact, "Text the tenant", tenant sign-in). Keep one box near the top with Call, Text and the last answer.
+3. ☐ One dates line: the date strip, Key dates and the job journey repeat the same dates. Keep one line (award · start · finish · notice due), tap for the rest.
+4. ☐ Photos in one place: the photo count banner, the photo status line and the shot guide say the same thing. One box: what’s still needed + Take photo.
+5. ☐ Description once: short summary on top, "Read all" opens HPD’s full text (now the summary, the description and the ITB page link sit apart).
+6. ☐ Crew tools in one folded box: crew chat, clock in / out, the worker report and hours sit in separate boxes; put them under one "👷 Crew" box that opens on tap.
+(The "only the next step on the job card" part is being built with app request 20261202190853.)
+
 ## 📝 2 Dec: the bid summary in detail (owner: "make the summary of the bids better ... go into more details")
 - DONE: lib/bid-detail.ts turns HPD's text into sections by rules (no paid AI): 🛠 step by step (a 📍 heading per room / part, plain words, one step per job in long sentences), 📏 sizes per room + what the price uses, 🧱 materials, ⚠️ watch out (leak first / apartment above, light fixture, whole apartment, match existing, HPD's guess sizes, lead / asbestos / mold / AEP), 📋 HPD wants (photos + HPD emails, unit breakdown, SWP, call tenant, sign and return), 📅 time (bid due, days to finish). No phone numbers.
 - DONE: shown in 📝 Summary on HPD's page (taller panel, read aloud) and under the 3 sentences on the bid card (🔎 More detail). Tests: test-bid-detail.mjs, test-browser-bid-read-aloud.mjs.
