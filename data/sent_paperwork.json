@@ -1,5 +1,5 @@
 {
-"generatedAt": "2026-12-02T17:17:32.914951+00:00",
+"generatedAt": "2026-12-02T17:26:28.332612+00:00",
 "since": "2026/11/18",
 "jobs": {
 "EN04541": [
@@ -20944,6 +20944,23 @@
 "outcome": "",
 "subject": "OMO No: EQ31492 Issuer: KELLY ANN PERROTTE-DAVID Boro: Manhattan Bldg Address: 315, WEST 138 STREET",
 "via": "hpd-staff"
+}
+],
+"EQ31601": [
+{
+"date": "2026-12-02",
+"to": "\"Lewis, Joy-Ann (HPD)\" <LewisJ@hpd.nyc.gov>",
+"file": "SIGNED - EQ31601 - Refused Access.pdf",
+"outcome": "refused_access",
+"subject": "Fwd: SIGNED - EQ31601 - Refused Access - 2569 7 AVENUE, 10039",
+"via": "hpd-staff"
+},
+{
+"date": "2026-12-02",
+"to": "uac525@gmail.com",
+"file": "SIGNED - EQ31601 - Refused Access.pdf",
+"outcome": "refused_access",
+"subject": "SIGNED - EQ31601 - Refused Access - 2569 7 AVENUE, 10039"
 }
 ],
 "EQ31651": [
