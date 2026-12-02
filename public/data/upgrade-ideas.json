@@ -3,6 +3,13 @@
   "updated": "2026-12-02",
   "ideas": [
     {
+      "id": "keep-measured-size",
+      "icon": "📏",
+      "kind": "better",
+      "title": "Keep the size you measured with the job",
+      "why": "The size you typed on the bid is saved with the job, so the worker's page, the store list and the invoice all use the real size later."
+    },
+    {
       "id": "sent-date-on-list",
       "icon": "📤",
       "kind": "better",
@@ -663,12 +670,6 @@
     "id": "2026-12-02-a",
     "title": "Next on the plan: bids and the store",
     "items": [
-      {
-        "id": "plan-measured-size-price",
-        "icon": "📏",
-        "title": "Say the real size, the price updates",
-        "why": "HPD's sizes are approximate; say or type what you measured and My price changes right away, before the bid is sent."
-      },
       {
         "id": "plan-day-store-list",
         "icon": "🛒",

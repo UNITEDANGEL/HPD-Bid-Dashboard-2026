@@ -3,8 +3,9 @@
   "versions": [
     {
       "date": "Dec 2, 2026",
-      "title": "📍 On site list in every bid",
+      "title": "📍 On site list in every bid · 📏 type the size you measured",
       "items": [
+        "📏 I measured: on a bid with square feet (floor, sheetrock, paint...), type or say the size you measured, like 150 or 12 by 10. My price and 🛒 What to buy change right away, before you send the bid. Leave it empty to use HPD's size.",
         "📍 Every bid's detail has an On site list: what to measure (each size HPD guessed, room by room), which before photos to take (each room once, and where the water comes in on a leak), ask for the apartment above when the leak comes from there, and a close photo of the tile or paint to match."
       ]
     },

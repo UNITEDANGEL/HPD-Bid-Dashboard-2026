@@ -22,6 +22,7 @@ import { getPages } from "../../lib/page-cache";
 import { bestWithFloor, floorKind, readFloors, saveFloor, type Floors } from "../../lib/cost-floor";
 import { jobSummary, lineText, unitOf } from "../../lib/job-summary";
 import { materialList, buyText } from "../../lib/material-list";
+import { parseMeasured, withMeasured } from "../../lib/measured-size";
 import { termsIn } from "../../lib/construction-terms";
 import { jobStory } from "../../lib/job-story";
 import { bidDetail, detailSpeech } from "../../lib/bid-detail";
@@ -654,7 +655,11 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
     return { pct: Math.round((draftNumber / best.price - 1) * 100), chance: Math.round(winChance(help, draftNumber) * 100), best: best.price, bestChance: Math.round(winChance(help, best.price) * 100) };
   }, [help, draftNumber, highPrice, selFloor]);
   const scope = useMemo(() => readScope(selected?.description || ""), [selected]);
-  const summary = useMemo(() => jobSummary(selected?.description || ""), [selected]);
+  const hpdSummary = useMemo(() => jobSummary(selected?.description || ""), [selected]);
+  // 📏 Say the real size (plan 66): what the owner measured replaces HPD's approximate square feet, this job only.
+  const [measured, setMeasured] = useState<Record<string, number>>({});
+  const [measureText, setMeasureText] = useState<Record<string, string>>({});
+  const summary = useMemo(() => withMeasured(hpdSummary, measured), [hpdSummary, measured]);
   // 📝 The bid in detail (owner, 1 Dec: "go into more details"): step by step, sizes, materials, watch out, HPD wants, time.
   const detail = useMemo(() => (selected ? bidDetail(selected.description || "", selected, rates) : null), [selected, rates]);
   // Bid calculator: your rates + extras (floors, locations, borough), lines changed for this job, +/- %.
@@ -687,7 +692,7 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
     })();
     return () => { live = false; };
   }, [selected?.omo, records]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { setRateEdit({}); setNoBidAsk(false); setCalcOverride({}); setCalcAdjust(0); setOverrideEdit(null); }, [selected?.omo]);
+  useEffect(() => { setRateEdit({}); setNoBidAsk(false); setCalcOverride({}); setCalcAdjust(0); setOverrideEdit(null); setMeasured({}); setMeasureText({}); }, [selected?.omo]);
   // No bid -> the NO BID form is made right away and faxed to HPD with two taps (owner, 20 Oct).
   const [noBidDoc, setNoBidDoc] = useState<{ omo: string; url: string; name: string; bytes: Uint8Array } | null>(null);
   const [noBidBusy, setNoBidBusy] = useState("");
@@ -1601,7 +1606,7 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
               {summary.where.length || summary.rooms.length ? <p data-hpd-smoke="fc-job-where">📍 {[...summary.where, ...summary.rooms].join(" · ")}{summary.rooms.length > 1 ? ` (${summary.rooms.length} areas)` : ""}</p> : null}
               {(() => { const words = termsIn(selected.description || ""); return words.length ? <p className="fc-job-terms" data-hpd-smoke="fc-job-terms">🔤 <b>HPD&apos;s short words:</b> {words.map(([s, m]) => <span key={s}><b>{s}</b> = {m}</span>)}</p> : null; })()}
             </div>
-            {(() => { const buy = materialList(selected.description || ""); return buy.length ? <div className="fc-buy" id="fc-sec-buy" data-hpd-smoke="fc-buy-list"><b>🛒 What to buy</b><small>From HPD&apos;s sizes (about), rounded up with 10% extra.</small><ul>{buy.map((b) => <li key={b.item + b.unit} className={b.qty == null ? "is-unknown" : undefined}>{buyText(b)}</li>)}</ul><button type="button" data-hpd-smoke="fc-buy-copy" onClick={(e) => { const btn = e.currentTarget; const text = `${selected.omo} · ${selected.address || ""}\n` + buy.map((b) => `- ${buyText(b)}`).join("\n"); navigator.clipboard?.writeText(text).then(() => { btn.textContent = "✓ Copied: paste it in a text"; }, () => { btn.textContent = "Couldn't copy"; }); }}>📋 Copy the list</button></div> : null; })()}
+            {(() => { const buy = materialList(selected.description || "", measured); return buy.length ? <div className="fc-buy" id="fc-sec-buy" data-hpd-smoke="fc-buy-list"><b>🛒 What to buy</b><small>{Object.keys(measured).length ? "From the size you measured" : "From HPD's sizes (about)"}, rounded up with 10% extra.</small><ul>{buy.map((b) => <li key={b.item + b.unit} className={b.qty == null ? "is-unknown" : undefined}>{buyText(b)}</li>)}</ul><button type="button" data-hpd-smoke="fc-buy-copy" onClick={(e) => { const btn = e.currentTarget; const text = `${selected.omo} · ${selected.address || ""}\n` + buy.map((b) => `- ${buyText(b)}`).join("\n"); navigator.clipboard?.writeText(text).then(() => { btn.textContent = "✓ Copied: paste it in a text"; }, () => { btn.textContent = "Couldn't copy"; }); }}>📋 Copy the list</button></div> : null; })()}
             {(() => {
               const row = checklist.rows.find((r) => r.omo === selected.omo);
               const u = row ? urgency(row.minutesLeft, row.state === "pending" || row.state === "confirmed") : "";
@@ -1792,6 +1797,25 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
                   <span>{mineForThis[0].omo} · {mineForThis[0].date ? `${mineForThis[0].date.slice(5, 7)}/${mineForThis[0].date.slice(8, 10)}` : ""} · {mineForThis[0].sent ? "sent to HPD" : "saved"}{mineForThis.length > 1 ? ` · ${mineForThis.length} of your bids on this kind of work: ${mineForThis.slice(0, 4).map((p) => money(p.price)).join(", ")}` : ""}</span>
                   {mineForThis[0].reason ? <span className="fc-bid-mine-reason">“{mineForThis[0].reason}”</span> : null}
                   {draftValue !== mineForThis[0].price ? <button type="button" onClick={() => pickPrice(String(mineForThis[0].price))}>Use {money(mineForThis[0].price)}</button> : <small>Started from your price. The market numbers are below for comparison.</small>}
+                </div>
+              ) : null}
+              {hpdSummary.lines.some((l) => l.unit === "sqft") ? (
+                <div className="fc-measure" data-hpd-smoke="fc-measure">
+                  <b>📏 I measured</b>
+                  <small>HPD&apos;s sizes are about. Type or say what you measured (like &quot;150&quot; or &quot;12 by 10&quot;): My price and What to buy change right away.</small>
+                  {hpdSummary.lines.filter((l) => l.unit === "sqft").map((l) => {
+                    const k = l.key;
+                    const name = l.key === "floor" && l.detail ? l.detail : l.label[0].toUpperCase() + l.label.slice(1);
+                    const typed = measureText[k] ?? "";
+                    const bad = typed.trim() !== "" && parseMeasured(typed) == null;
+                    return (
+                      <label key={k} className="fc-measure-row" data-key={k}>
+                        <span>{name} · HPD says {l.qty ? `${l.qty} sq ft` : "no size"}</span>
+                        <input type="text" enterKeyHint="done" aria-label={`What you measured for ${name}`} placeholder="sq ft or 12 by 10" data-hpd-smoke="fc-measure-input" value={typed} onChange={(e) => { const v = e.target.value; setMeasureText((x) => ({ ...x, [k]: v })); const n = parseMeasured(v); setMeasured((x) => { const o = { ...x }; if (n) o[k] = n; else delete o[k]; return o; }); }} />
+                        {measured[k] ? <em data-hpd-smoke="fc-measure-used">✓ Using {measured[k]} sq ft{l.qty ? ` (${measured[k] > l.qty ? "+" : ""}${measured[k] - l.qty} vs HPD)` : ""}</em> : bad ? <em className="is-bad">Couldn&apos;t read a size: type a number like 150</em> : null}
+                      </label>
+                    );
+                  })}
                 </div>
               ) : null}
               <div className="fc-my-price" data-hpd-smoke="fc-my-price">

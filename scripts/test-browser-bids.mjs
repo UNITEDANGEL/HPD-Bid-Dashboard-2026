@@ -171,6 +171,18 @@ try {
     assert.match(await buy.innerText(), /What to buy/);
     assert.ok((await buy.locator('[data-hpd-smoke="fc-buy-copy"]').boundingBox()).height >= 44, "Copy button is thumb size");
   }
+  // 📏 I measured (plan 66, 2 Dec): typing the real size ("12 by 20") changes What to buy right away.
+  const measure = sheet.locator('[data-hpd-smoke="fc-measure"]');
+  if (await measure.count()) {
+    const buyBefore = await sheet.locator('[data-hpd-smoke="fc-buy-list"] ul').innerText().catch(() => "");
+    const input = measure.locator('[data-hpd-smoke="fc-measure-input"]').first();
+    assert.ok((await input.boundingBox()).height >= 44, "size box is thumb size");
+    await input.fill("12 by 20");
+    assert.match(await measure.locator('[data-hpd-smoke="fc-measure-used"]').first().innerText(), /Using 240 sq ft/);
+    if (buyBefore) await page.waitForFunction((t) => document.querySelector('[data-hpd-smoke="fc-buy-list"] ul')?.innerText !== t, buyBefore, { timeout: 5000 });
+    await input.fill("");
+    assert.equal(await measure.locator('[data-hpd-smoke="fc-measure-used"]').count(), 0, "empty box = HPD's size again");
+  }
   // One card: the building's picture / 360° on top, jump buttons, the building section below the price.
   assert.equal(await sheet.locator('[data-hpd-smoke="fc-bid-jump"] button').count(), 4);
   assert.equal(await sheet.locator('[data-hpd-smoke="fc-bid-building"]').count(), 1);

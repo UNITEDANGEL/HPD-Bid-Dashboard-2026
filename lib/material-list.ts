@@ -77,9 +77,10 @@ function namedCount(text: string, key: string) {
   return best <= 20 ? best : 0;
 }
 
-export function materialList(description: string): BuyItem[] {
+// measured: square feet the owner measured at the building, by line key (plan 66); they replace HPD's sizes.
+export function materialList(description: string, measured: Record<string, number> = {}): BuyItem[] {
   const summary = jobSummary(description || "");
-  for (const l of summary.lines) { const n = namedCount(description || "", l.key); if (n > l.qty) l.qty = n; }
+  for (const l of summary.lines) { const n = namedCount(description || "", l.key); if (n > l.qty) l.qty = n; if (l.unit === "sqft" && measured[l.key] > 0) l.qty = measured[l.key]; }
   // "Repair sheetrock and paint" with sq ft given only once: paint the same area.
   const patch = summary.lines.find((l) => ["sheetrock", "ceiling", "wall"].includes(l.key) && l.qty)?.qty || 0;
   const out: BuyItem[] = [];
