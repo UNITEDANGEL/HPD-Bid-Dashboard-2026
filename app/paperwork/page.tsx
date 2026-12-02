@@ -1434,7 +1434,6 @@ export default function PaperworkPage() {
       if (sig) rememberSignature(sig);
     }
     const day = packageDay(activeForm, activeOutcome);
-    if (notaryRef.current) { notaryRef.current = { ...notaryRef.current, date: day }; return; }
     let name = DEFAULT_NOTARY_NAME;
     try { name = localStorage.getItem(NOTARY_NAME_KEY) || DEFAULT_NOTARY_NAME; } catch { /* private mode */ }
     // 2 Dec (owner: "I need the notary signature to be the one I sent you earlier, the real looking one"): the notary's
@@ -1445,8 +1444,12 @@ export default function PaperworkPage() {
     if (!ownNotary) {
       const realNotary = await loadRealNotarySignature();
       if (realNotary) try { saveSignature(realNotary, NOTARY_SIGNATURE_KEY); localStorage.setItem(NOTARY_NAME_KEY, name); } catch { /* still used below */ }
-      if (realNotary) { notaryRef.current = { signature: realNotary, name, date: day }; setSavedBoth(true); return; }
+      // 2 Dec (owner, 72-hour notice close-out: "the notary signature should look like original ... it didn't work"): the
+      // Notary card had already put on the typed stand-in saved on this phone by itself, so the real one was never used.
+      // The real one now replaces it even after the card approved (same name and date).
+      if (realNotary) { notaryRef.current = { signature: realNotary, name: notaryRef.current?.name || name, date: day }; setSavedBoth(true); return; }
     }
+    if (notaryRef.current) { notaryRef.current = { ...notaryRef.current, date: day }; return; }
     let notarySig = loadSignature(NOTARY_SIGNATURE_KEY);
     if (!notarySig) { notarySig = await signatureFromTypedName(name).catch(() => ""); if (notarySig) try { saveSignature(notarySig, NOTARY_SIGNATURE_KEY); localStorage.setItem(NOTARY_NAME_KEY, name); } catch { /* still used */ } }
     if (notarySig) notaryRef.current = { signature: notarySig, name, date: day };

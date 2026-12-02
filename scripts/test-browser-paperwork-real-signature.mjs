@@ -36,6 +36,22 @@ try {
   await page.waitForFunction(() => (localStorage.getItem("hpd-notary-signature-v1") || "").length > 5000, null, { timeout: 60000 });
   const notary = await page.evaluate(async () => { const src = localStorage.getItem("hpd-notary-signature-v1"); const im = new Image(); im.src = src; await im.decode(); return { w: im.naturalWidth, h: im.naturalHeight }; });
   assert.deepEqual(notary, { w: 530, h: 163 }, "the notary's real ink signature");
+  // 2 Dec (owner, 72-hour notice close-out: "the notary signature should look like original ... it didn't work"): a phone
+  // that had the typed notary stand-in saved, opened straight into the package (auto=package: the Notary card puts the
+  // saved one on by itself), still gets the notary's real ink signature.
+  const c2 = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: "block" });
+  await routePrivate(c2);
+  await c2.route(/hpd-status-worker\.[^/]+\.workers\.dev/, (r) => r.fulfill({ json: { ok: true, overrides: {}, accepted: [] } }));
+  await c2.route(/\/api\/drive\//, (r) => r.fulfill({ status: 401, json: { connected: false } }));
+  const DOT = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+  await c2.addInitScript((dot) => { if (!sessionStorage.getItem("seeded")) { sessionStorage.setItem("seeded", "1"); localStorage.setItem("hpd-notary-signature-v1", dot); localStorage.setItem("hpd-notary-signature-name-v1", "CHETANPREET MALHI"); } }, DOT);
+  const p2 = await c2.newPage();
+  p2.on("pageerror", (e) => errors.push(e.message));
+  await p2.goto(`${baseUrl}/paperwork/?job=EQ15239&outcome=work_completed&auto=package`, { waitUntil: "load", timeout: 180000 });
+  await p2.waitForFunction(() => (localStorage.getItem("hpd-notary-signature-v1") || "").length > 5000, null, { timeout: 90000 });
+  const notary2 = await p2.evaluate(async () => { const im = new Image(); im.src = localStorage.getItem("hpd-notary-signature-v1"); await im.decode(); return { w: im.naturalWidth, h: im.naturalHeight }; });
+  assert.deepEqual(notary2, { w: 530, h: 163 }, "the typed notary stand-in was replaced by the real ink signature");
+  await c2.close();
   assert.deepEqual(errors, []);
   console.log(`PASS real signature: the typed stand-in was replaced by your ink signature (${size.w}x${size.h}) on this phone; Change it (photo) is on the screen`);
 } finally {
