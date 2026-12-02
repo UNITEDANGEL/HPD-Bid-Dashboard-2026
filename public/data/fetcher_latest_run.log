@@ -1,4 +1,4 @@
-Fetcher run started: 2026-12-02T22:35:20.222Z
+Fetcher run started: 2026-12-02T22:45:09.585Z
 credentials.json validated as JSON.
 token.json validated as JSON.
 Credentials file exists. Starting 14-day fetcher pipeline.
@@ -25,9 +25,9 @@ JSON saved -> /home/runner/work/HPD-Bid-Dashboard-2026/HPD-Bid-Dashboard-2026/me
 
 === FETCHR MATCHER V5 DONE ===
 
-Downloading COA messages:   0%|          | 0/7 [00:00<?, ?it/s]Downloading COA messages:  14%|█▍        | 1/7 [00:00<00:01,  3.56it/s]Downloading COA messages:  29%|██▊       | 2/7 [00:00<00:01,  4.94it/s]Downloading COA messages:  43%|████▎     | 3/7 [00:00<00:00,  5.46it/s]Downloading COA messages:  57%|█████▋    | 4/7 [00:00<00:00,  6.19it/s]Downloading COA messages:  71%|███████▏  | 5/7 [00:00<00:00,  6.23it/s]Downloading COA messages:  86%|████████▌ | 6/7 [00:01<00:00,  6.59it/s]Downloading COA messages: 100%|██████████| 7/7 [00:01<00:00,  6.83it/s]Downloading COA messages: 100%|██████████| 7/7 [00:01<00:00,  6.11it/s]
-Geocoding COA addresses:   0%|          | 0/6 [00:00<?, ?it/s]Geocoding COA addresses: 100%|██████████| 6/6 [00:00<00:00, 192105.53it/s]
-Fetching ITBs for COA OMOs:   0%|          | 0/6 [00:00<?, ?it/s]Fetching ITBs for COA OMOs:  17%|█▋        | 1/6 [00:01<00:05,  1.18s/it]Fetching ITBs for COA OMOs:  33%|███▎      | 2/6 [00:01<00:03,  1.21it/s]Fetching ITBs for COA OMOs:  50%|█████     | 3/6 [00:02<00:02,  1.43it/s]Fetching ITBs for COA OMOs:  67%|██████▋   | 4/6 [00:02<00:01,  1.47it/s]Fetching ITBs for COA OMOs:  83%|████████▎ | 5/6 [00:03<00:00,  1.61it/s]Fetching ITBs for COA OMOs: 100%|██████████| 6/6 [00:04<00:00,  1.65it/s]Fetching ITBs for COA OMOs: 100%|██████████| 6/6 [00:04<00:00,  1.48it/s]
+Downloading COA messages:   0%|          | 0/7 [00:00<?, ?it/s]Downloading COA messages:  29%|██▊       | 2/7 [00:00<00:00, 14.62it/s]Downloading COA messages:  57%|█████▋    | 4/7 [00:00<00:00, 14.25it/s]Downloading COA messages:  86%|████████▌ | 6/7 [00:00<00:00, 14.66it/s]Downloading COA messages: 100%|██████████| 7/7 [00:00<00:00, 14.82it/s]
+Geocoding COA addresses:   0%|          | 0/6 [00:00<?, ?it/s]Geocoding COA addresses: 100%|██████████| 6/6 [00:00<00:00, 171196.08it/s]
+Fetching ITBs for COA OMOs:   0%|          | 0/6 [00:00<?, ?it/s]Fetching ITBs for COA OMOs:  17%|█▋        | 1/6 [00:00<00:02,  2.33it/s]Fetching ITBs for COA OMOs:  33%|███▎      | 2/6 [00:00<00:01,  2.77it/s]Fetching ITBs for COA OMOs:  50%|█████     | 3/6 [00:00<00:00,  3.24it/s]Fetching ITBs for COA OMOs:  67%|██████▋   | 4/6 [00:01<00:00,  2.97it/s]Fetching ITBs for COA OMOs:  83%|████████▎ | 5/6 [00:01<00:00,  3.05it/s]Fetching ITBs for COA OMOs: 100%|██████████| 6/6 [00:02<00:00,  3.01it/s]Fetching ITBs for COA OMOs: 100%|██████████| 6/6 [00:02<00:00,  2.97it/s]
 
 
 ========== Safe merge fetcher output into dashboard data ==========
@@ -267,7 +267,7 @@ Junk-only description sample:
 PAPERWORK DATA QUALITY CHECKED
 
 
-Fetcher run finished: 2026-12-02T22:41:05.933Z
+Fetcher run finished: 2026-12-02T22:50:23.993Z
 {
   "fetchedCoaItems": 6,
   "fetchedItbItems": 6,
