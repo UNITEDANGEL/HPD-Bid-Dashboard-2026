@@ -62,3 +62,15 @@ console.log("PASS bid detail: steps room by room in plain words, sizes per room,
   assert.equal(bidDetail("INSTALL NEW DOOR CLOSER.", {}, {}).sections.some((s) => s.key === "money"), false, "no rates saved: no money section");
   console.log("PASS bid detail at your rates: each part priced with your rate, the rest says what's missing");
 }
+
+// 📍 On site (2 Dec): what to measure (HPD's guessed sizes) and the before photos, each room once.
+{
+  const d = bidDetail("AT APT #4D LOCATION: FOYER, KITCHEN AND ROOM E1 (AKA: BEDROOM). REPAIR LEAK FROM THE APARTMENT ABOVE AND RESTORE BROKEN PLASTER. REPAIR DEFECTIVE CEILING AND WALLS APPROX 55 SQ FT WITH SHEETROCK. PAINT MATCHING TO EXISTING COLOR.");
+  const site = (d.sections.find((s) => s.key === "site") || { lines: [] }).lines;
+  assert.ok(site.some((l) => /^📏 Measure .*ceiling and walls \(HPD says 55 sq ft\)$/.test(l)), site.join(" | "));
+  const photos = site.find((l) => l.startsWith("📸")) || "";
+  assert.equal((photos.match(/kitchen/gi) || []).length, 1, `each room once: ${photos}`);
+  assert.ok(site.includes("🚪 Ask for the apartment above too (the leak may start there)"));
+  assert.ok(site.includes("🎨 Take a close photo of the tile / paint to match"));
+  console.log("PASS bid detail on site: measure HPD's sizes, before photos each room once, the apartment above, the color to match");
+}

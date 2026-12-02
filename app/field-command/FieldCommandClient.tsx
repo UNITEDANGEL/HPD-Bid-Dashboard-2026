@@ -163,6 +163,8 @@ import { ALERT_KINDS, emailKind, emailTitle, kindOf, type AlertKind } from "../.
 import { milesLabel, nextJob } from "../../lib/next-job";
 import { afterAskText, awardCountdown, finishByText, pinNeedsAfter, pinStuckDays, stuckTagText } from "../../lib/award-countdown";
 import { workerNew } from "../../lib/worker-new";
+import { bidDetail } from "../../lib/bid-detail";
+import BidDetail from "./BidDetail";
 import { isTestJob, isTestModeJob, setTestJobLocation, setTestModeJob, testJobLocation, testJobPlace, TEST_JOB_ID, withTestJob } from "../../lib/test-job";
 
 type JobRecord = Record<string, unknown>;
@@ -9496,6 +9498,9 @@ ${link}`;
                       <b>📋 The job</b>
                       <ul>{sum.lines.length ? sum.lines.map((l) => <li key={l.key}>{lineText(l)}</li>) : <li>{scope.replace(/\s+/g, " ").split(/(?<=\.)\s/)[0].slice(0, 140)}</li>}</ul>
                       {where.length ? <p data-hpd-smoke="jc-job-where">📍 {where.join(" · ")}</p> : null}
+                      {/* 🔎 The work in detail on the job card too (2 Dec): the same steps, sizes, materials, watch out and
+                          On site list as the bid, for the day of the work (the bid's dates and prices left out). */}
+                      {(() => { const d = bidDetail(scope).sections.filter((x) => ["steps", "sizes", "materials", "watch", "site"].includes(x.key)); return d.length ? <details className="fc-job-more jc-job-more" data-hpd-smoke="jc-job-more"><summary>🔎 The work in detail: step by step, materials, what to measure and photograph</summary><BidDetail sections={d} /></details> : null; })()}
                     </div>
                   );
                 })() : null}

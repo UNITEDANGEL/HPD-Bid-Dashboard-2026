@@ -217,6 +217,24 @@ export function bidDetail(description: string, dates: BidDates = {}, rates?: Rat
   if (/sign and return/.test(text)) wants.push("Sign and return the bid.");
   if (wants.length) sections.push({ key: "hpd", title: "📋 HPD wants", lines: wants });
 
+  // 📍 On site (2 Dec, "keep upgrading"): what to measure (HPD's guessed sizes) and the before photos to take, room by
+  // room, so a site visit or the worker's first visit gets everything in one go.
+  const site: string[] = [];
+  for (const sz of uniqSizes) {
+    const m = /^(.+?): (\d[\d ×ft]*?(?: sq ft| linear ft| ft)?)$/.exec(sz);
+    if (m) site.push(`📏 Measure ${m[1].replace(/ · /g, " ").toLowerCase()} (HPD says ${m[2]})`);
+  }
+  // Each room once: HPD's rooms, then a heading only when it names a spot not in that list ("Entrance door lock").
+  const roomNames = summary.rooms.map(cap);
+  const placesOnly = steps.filter((l) => l.startsWith("📍")).map((l) => l.replace(/^📍\s*/, ""))
+    .filter((p) => !summary.rooms.some((r) => p.toLowerCase().includes(r)));
+  const roomsSeen = [...new Set([...roomNames, ...placesOnly])].slice(0, 8);
+  if (roomsSeen.length) site.push(`📸 Before photos: ${roomsSeen.join(", ")}${/leak/.test(work) ? " (and where the water comes in)" : ""}`);
+  else if (steps.length) site.push(`📸 Before photos of every spot in the work${/leak/.test(work) ? " (and where the water comes in)" : ""}`);
+  if (/leak/.test(work) && /(?:above|upstairs) (?:apt|apartment)|apartment above|from above/.test(work)) site.push("🚪 Ask for the apartment above too (the leak may start there)");
+  if (/match\w* (?:to )?(?:the )?existing|similar to existing/.test(work)) site.push("🎨 Take a close photo of the tile / paint to match");
+  if (site.length) sections.push({ key: "site", title: "📍 On site", lines: site.slice(0, 10) });
+
   // 📅 Time.
   const time = timeLines(dates);
   if (time.length) sections.push({ key: "time", title: "📅 Time", lines: time });
