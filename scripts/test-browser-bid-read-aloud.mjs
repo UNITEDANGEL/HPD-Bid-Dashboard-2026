@@ -69,6 +69,21 @@ try {
   // In detail (1 Dec, "go into more details"): the work step by step, from HPD's own words.
   assert.match(await box.locator('[data-hpd-smoke="fc-bid-detail-steps"]').innerText(), /step by step[\s\S]*Replace all hinges/i);
   assert.match(s2[1], /step by step/i, "the voice reads the detail too");
+  // 2 Dec (owner: "the summary is taking over the whole page ... stay on the bottom ... scrolling by itself in a small
+  // window ... I should be able to expand it"): small, scrolls by itself, ⤢ makes it big and back.
+  const small = await box.boundingBox();
+  assert.ok(small && small.height <= 844 * 0.26, `a small window: ${small?.height}px`);
+  assert.ok(small.y > 844 * 0.4, "at the bottom half, HPD's page stays in view");
+  const top0 = await box.evaluate((el) => el.scrollTop);
+  await page.waitForFunction((t) => document.querySelector('[data-hpd-smoke="fc-itb-summary"]').scrollTop > t + 10, top0, { timeout: 12000 });
+  await box.locator('[data-hpd-smoke="fc-itb-summary-size"]').click();
+  await page.waitForTimeout(400);
+  const big = await box.boundingBox();
+  const allShown = await box.evaluate((el) => el.scrollHeight <= el.clientHeight + 2);
+  assert.ok(big.height > small.height + 30 && (allShown || big.height > 844 * 0.5), `⤢ makes it bigger (all of it, or most of the screen): ${small.height} -> ${big.height}`);
+  await box.locator('[data-hpd-smoke="fc-itb-summary-size"]').click();
+  await page.waitForTimeout(400);
+  assert.ok((await box.boundingBox()).height <= small.height + 2, "⤡ back to small");
   assert.equal(await page.evaluate(() => localStorage.getItem("hpd-read-voice")), "summary");
   // The phone never starts the voice (owner's iPhone, 9 Nov "button is not working"): asked once more, then it says so.
   await sum.click(); // stop

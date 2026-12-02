@@ -1115,7 +1115,7 @@ i.is-won { background: #16a34a; }
 .fc-bid-detail ol li.is-place { margin-top: 4px; font-weight: 800; color: #fbbf24; }
 .fc-bid-detail .is-watch li { color: #fde047; }
 .fc-bid-detail .is-sizes li:last-child { color: #94a3b8; font-size: 13.5px; }
-.fc-itb-summary.fc-itb-summary { max-height: 55vh; }
+.fc-itb-summary.fc-itb-summary { max-height: 24vh; transition: max-height .2s ease; scroll-behavior: auto; }
 .fc-bid-detail.is-light { padding: 6px 0 0; color: #0f172a; }
 .fc-bid-detail.is-light h4 { color: #0f172a; }
 .fc-bid-detail.is-light ol li.is-place { color: #b45309; }
@@ -1132,3 +1132,8 @@ i.is-won { background: #16a34a; }
 .fc-measure-row input { min-height: 44px; padding: 8px 10px; border-radius: 10px; border: 1px solid #38bdf8; background: #0f172a; color: #fff; font: 700 17px system-ui; }
 .fc-measure-row em { font: 700 14px system-ui; font-style: normal; color: #86efac; }
 .fc-measure-row em.is-bad { color: #fca5a5; }
+/* 2 Dec: a small window at the bottom that scrolls itself; ⤢ makes it big (owner: "cannot take up the whole screen"). */
+.fc-itb-summary.fc-itb-summary.is-big { max-height: 62vh; }
+.fc-itb-summary.is-ticker { padding-right: 10px; overscroll-behavior: contain; }
+.fc-itb-summary .fc-itb-summary-btns { position: sticky; top: 0; float: right; display: flex; gap: 6px; margin: -4px -4px 0 6px; z-index: 1; }
+.fc-itb-summary .fc-itb-summary-btns button { position: static; width: 34px; height: 34px; border-radius: 17px; box-shadow: 0 1px 4px #0003; }

@@ -3,6 +3,13 @@
   "versions": [
     {
       "date": "Dec 2, 2026",
+      "title": "📝 Summary in a small window at the bottom",
+      "items": [
+        "📝 On HPD's page the summary is now a small window at the bottom that scrolls slowly by itself (it stops while you touch it). HPD's page stays in view. Tap ⤢ to make it big, ⤡ to make it small again; no need to close it."
+      ]
+    },
+    {
+      "date": "Dec 2, 2026",
       "title": "📍 On site list in every bid · 📏 type the size you measured",
       "items": [
         "📏 I measured: on a bid with square feet (floor, sheetrock, paint...), type or say the size you measured, like 150 or 12 by 10. My price and 🛒 What to buy change right away, before you send the bid. Leave it empty to use HPD's size.",

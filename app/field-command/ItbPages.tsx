@@ -162,6 +162,22 @@ export default function ItbPages({ pdfUrl, pageCount, descPages, everyPage, titl
   const [speaking, setSpeaking] = useState<Voice>("");
   const [showSummary, setShowSummary] = useState(false);
   const [voiceNote, setVoiceNote] = useState("");
+  // 📝 The summary: a small window that scrolls itself (2 Dec); ⤢ makes it big. A touch stops the scrolling for a moment.
+  const [summaryBig, setSummaryBig] = useState(false);
+  const summaryRef = useRef<HTMLDivElement | null>(null);
+  const summaryHold = useRef(0);
+  useEffect(() => {
+    if (!showSummary || summaryBig) return;
+    let pauseUntil = Date.now() + 2500; // a moment to start reading at the top
+    const t = window.setInterval(() => {
+      const el = summaryRef.current;
+      if (!el || Date.now() < Math.max(pauseUntil, summaryHold.current)) return;
+      if (el.scrollTop + el.clientHeight >= el.scrollHeight - 2) { pauseUntil = Date.now() + 3000; window.setTimeout(() => { if (summaryRef.current) summaryRef.current.scrollTop = 0; }, 2500); return; }
+      el.scrollTop += 1;
+    }, 55); // ~18 px a second: about one line every 1.1 s, slow enough to read along
+    return () => window.clearInterval(t);
+  }, [showSummary, summaryBig, pdfUrl]);
+  useEffect(() => { setSummaryBig(false); if (summaryRef.current) summaryRef.current.scrollTop = 0; }, [pdfUrl]);
   const canVoice = !!(readAll || readSummary?.length) && canReadAloud();
   const summaryText = (readSummary || []).join(". ");
   const say = (v: Voice) => {
@@ -276,11 +292,18 @@ export default function ItbPages({ pdfUrl, pageCount, descPages, everyPage, titl
           )
             : <small className="fc-itb-hint">Pinch or double-tap the page to zoom · drag to move</small>}
           {/* Read it, then one tap to the price box (2 Nov): the page closes and the keyboard opens on the price. */}
+          {/* 2 Dec (owner: "the summary is taking over the whole page ... it needs to stay on the bottom ... scrolling by
+              itself in a small window ... I should be able to expand it"): a small window at the bottom that scrolls slowly by
+              itself (stops while you touch it); tap ⤢ for big, tap again for small. HPD's page stays in view. */}
           {showSummary && readSummary?.length ? (
-            <div className="fc-itb-summary" data-hpd-smoke="fc-itb-summary">
+            <div ref={summaryRef} className={`fc-itb-summary is-ticker${summaryBig ? " is-big" : ""}`} data-hpd-smoke="fc-itb-summary" data-big={summaryBig ? "1" : undefined}
+              onPointerDown={() => { summaryHold.current = Date.now() + 6000; }} onWheel={() => { summaryHold.current = Date.now() + 6000; }}>
+              <div className="fc-itb-summary-btns">
+                <button type="button" data-hpd-smoke="fc-itb-summary-size" aria-label={summaryBig ? "Make the summary small" : "Make the summary bigger"} onClick={() => { setSummaryBig((b) => !b); summaryHold.current = Date.now() + 4000; }}>{summaryBig ? "⤡" : "⤢"}</button>
+                <button type="button" aria-label="Hide the summary" onClick={() => setShowSummary(false)}>✕</button>
+              </div>
               <b>📝 The work in detail</b>
               {summaryDetail?.length ? <BidDetail sections={summaryDetail} className="is-light" /> : <ul>{readSummary.map((l, i) => <li key={i}>{l}</li>)}</ul>}
-              <button type="button" aria-label="Hide the summary" onClick={() => setShowSummary(false)}>✕</button>
             </div>
           ) : null}
           {voiceNote ? <p className="fc-itb-voice-note" role="status" data-hpd-smoke="fc-itb-voice-note">{voiceNote}</p> : null}
