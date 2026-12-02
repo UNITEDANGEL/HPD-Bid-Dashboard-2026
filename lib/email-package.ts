@@ -16,15 +16,24 @@ export async function fitEmailVideos(rows: FieldMedia[], reservedBytes: number, 
   progress(`Making ${videos.length} video${videos.length === 1 ? "" : "s"} (${Math.round(videoBytes / 1_000_000)} MB) fit in the email... Keep this screen open.`);
   const available = EMAIL_ZIP_MAX_BYTES - (total - videoBytes);
   if (!videoBytes || available <= 0) throw new Error("Photos and documents exceed the email budget. No evidence removed.");
-  const copies: FieldMedia[] = [];
+  // 1 Dec (owner, ER09330: "I'm unable to generate the email package"): a video this phone can't shrink (or that stays
+  // too big) is left out of the EMAIL copy only, instead of stopping the whole package; the original stays saved on the
+  // job card. The names come back on .leftOut so the screen can say so.
+  const copies: FieldMedia[] & { leftOut?: string[] } = [];
+  const leftOut: string[] = [];
   for (const row of rows) {
     if (row.mediaType !== "video") { copies.push(row); continue; }
     const budget = Math.floor(available * size(row) / videoBytes);
     progress(`Compressing ${row.name} for email... Keep this screen open.`);
-    const copy = await compress(row, budget, value => progress(`Compressing ${row.name}: ${Math.round(value * 100)}%`));
-    if (size(copy) > budget || !size(copy)) throw new Error("Video copy exceeds its budget. Original retained.");
-    copies.push(copy);
+    try {
+      const copy = await compress(row, budget, value => progress(`Compressing ${row.name}: ${Math.round(value * 100)}%`));
+      if (!copy || size(copy) > budget || !size(copy)) throw new Error("Video copy exceeds its budget. Original retained.");
+      copies.push(copy);
+    } catch {
+      leftOut.push(row.name);
+    }
   }
+  if (leftOut.length) copies.leftOut = leftOut;
   return copies;
 }
 

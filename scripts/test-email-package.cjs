@@ -34,8 +34,11 @@ const { assertEmailPackageSize, emailMediaCopies, fitEmailVideos, emailPhotoBudg
   const reduced = await fitEmailVideos(large, 1000000, () => {}, async (row, budget) => ({ ...row, dataUrl: `size:${budget}` }));
   assert.equal(reduced.length, 2);
   assert.equal(large[0].dataUrl, 'size:20000000');
-  await assert.rejects(fitEmailVideos(large, 1000000, () => {}, async row => row), /exceeds/);
-  await assert.rejects(fitEmailVideos(large, 1000000, () => {}, async () => { throw new Error('Unsupported codec'); }), /Unsupported/);
+  // 1 Dec (ER09330): a video that stays too big or can't be shrunk is left out of the email copy, the package still goes.
+  const tooBig = await fitEmailVideos(large, 1000000, () => {}, async row => row);
+  assert.equal(tooBig.filter(r => r.mediaType === 'video').length, 0); assert.ok(tooBig.leftOut && tooBig.leftOut.length > 0);
+  const odd = await fitEmailVideos(large, 1000000, () => {}, async () => { throw new Error('Unsupported codec'); });
+  assert.equal(odd.filter(r => r.mediaType === 'video').length, 0); assert.equal(odd.leftOut.length, tooBig.leftOut.length);
   const card = fs.readFileSync('app/field-command/FieldCommandClient.tsx', 'utf8');
   // Upload entries: the Before/After tiles in Media & Documents, plus the guided steps'
   // "Start work" (before) and "Finish work" (after) buttons, plus "+ More before/after", plus "Got in" on a

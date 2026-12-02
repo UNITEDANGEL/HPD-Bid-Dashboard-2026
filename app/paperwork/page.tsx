@@ -2863,7 +2863,10 @@ export default function PaperworkPage() {
           })
         : null;
 
-      includedMedia = await fitEmailVideos(includedMedia, pdf.bytes.byteLength + 64_000 + includedMedia.length * 2048, setPdfStatus);
+      const fitted: typeof includedMedia & { leftOut?: string[] } = await fitEmailVideos(includedMedia, pdf.bytes.byteLength + 64_000 + includedMedia.length * 2048, setPdfStatus);
+      includedMedia = fitted;
+      // ER09330 (1 Dec): a video this phone could not shrink is left out of the email copy (still saved on the job card).
+      const leftOutNote = fitted.leftOut?.length ? ` 🎥 ${fitted.leftOut.length} video${fitted.leftOut.length === 1 ? " was" : "s were"} too big for the email and stay${fitted.leftOut.length === 1 ? "s" : ""} saved on the job card (${fitted.leftOut.join(", ")}).` : "";
 
       const imageMedia = includedMedia.filter((media) => media.mediaType === "image");
       const videoMedia = includedMedia.filter((media) => media.mediaType === "video");
@@ -3068,7 +3071,7 @@ export default function PaperworkPage() {
       setPackagePreview(preview);
       setPackagePreviewOpen(true);
       const archiveMessage = await markPackageGenerated(pdf.jobId);
-      setPdfStatus(`${includedMedia.length ? "Folder Package Created" : "PDF-only Folder Created"} for ${statusLabel}. Review the PDF, then save/share the folder files or optional ZIP. ${archiveMessage}`);
+      setPdfStatus(`${includedMedia.length ? "Folder Package Created" : "PDF-only Folder Created"} for ${statusLabel}. Review the PDF, then save/share the folder files or optional ZIP. ${archiveMessage}${leftOutNote}`);
     } catch (error) {
       console.error(error);
       setPdfStatus(error instanceof Error ? error.message : "Could not generate complete package.");
