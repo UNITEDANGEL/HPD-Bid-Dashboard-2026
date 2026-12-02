@@ -486,6 +486,8 @@ jobs:
             scripts/test-browser-claude-live.mjs \
             scripts/test-browser-refused-questions.mjs \
             scripts/test-browser-affidavit-only.mjs \
+            scripts/test-browser-door-photos.mjs \
+            scripts/test-browser-vt-new-ask.mjs \
             scripts/test-browser-started-no-access.mjs \
             scripts/test-browser-voice-outcome.mjs \
             scripts/test-browser-batch-fax.mjs \

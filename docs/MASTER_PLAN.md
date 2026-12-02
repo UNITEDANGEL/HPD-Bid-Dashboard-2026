@@ -12,6 +12,10 @@ the owner's tap. Dragon / ForexAgent is a separate program: never mixed in here.
 **Owner rule (12 Nov):** do not build ideas on your own. Build only plan items, or an idea after the owner taps Build. Auto-upgrade stays within the plan.
 ---
 
+## 🗑 2 Dec: delete door photos taken by mistake + a faster ask box (app requests 20261202194115, owner, ER04924: "I should have been able to delete the images I took. Those were took by mistake"; 20261202193338: "this box that I’m typing in is very slow, speech recognition is very slow")
+1. ✓ No access / Refused / Done by others photos show on the job card (👁 See the N door photos) and in a 🚪 Door tab of the viewer, each with 🗑; deleting removes it from the phone, so it stays out of the package. app/field-command/MediaViewer.tsx; test-browser-door-photos.mjs.
+2. ✓ The Ask-for-a-change box keeps its own text (AskBox), so typing or dictating redraws only the box, not the whole map screen. Tests: test-browser-ask-picture.mjs, test-browser-ask-video.mjs.
+
 ## ✍️ 2 Dec: natural-looking signatures (app request 20261202194927, owner: "make the signature of the principal and the notary look more realistic, a little bit more offset, look natural every time")
 1. ✓ The notary's signature now gets its own small shift / tilt / slant / size per job (before: always the same spot). lib/sign-jitter.ts page "notary"; app/paperwork/page.tsx.
 2. ✓ A bit more variation for both: ±8 pt sideways, ±4 pt up/down, ±3.5° tilt, ±4° slant, 90-108% size. Same job = same look when a copy is made again. Test: test-sign-jitter.mjs.

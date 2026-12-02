@@ -130,6 +130,11 @@ const ES: Record<string, string> = {
   "🚫 Photo of the door (refused access)": "🚫 Foto de la puerta (acceso negado)",
   "👷 Photo of the work already done": "👷 Foto del trabajo ya hecho",
   "📵 I could not take a photo": "📵 No pude tomar foto",
+  "📷 Take the photo now": "📷 Toma la foto ahora",
+  "📷 Take another photo": "📷 Toma otra foto",
+  "🖼 Upload a photo from the phone": "🖼 Subir una foto del teléfono",
+  "photo taken": "foto tomada",
+  "photos taken": "fotos tomadas",
   "✓ Told your boss: no photo": "✓ Tu jefe sabe: sin foto",
   "📵 OK. Your boss knows you could not take a photo.": "📵 Bien. Tu jefe sabe que no pudiste tomar foto.",
 };

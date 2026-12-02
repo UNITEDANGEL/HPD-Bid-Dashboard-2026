@@ -413,8 +413,18 @@ export default function WorkerPage() {
         ) : step === "noaccess" ? (
           <section data-hpd-smoke="worker-noaccess" data-gate={gate} style={{ margin: "8px 0 12px", padding: 14, borderRadius: 16, border: `3px solid ${(GATES.find((g) => g.key === gate) || GATES[0]).color}`, background: "rgba(255,69,58,.08)" }}>
             <b style={{ display: "block", fontSize: 20 }}>{t((GATES.find((g) => g.key === gate) || GATES[0]).title)}</b>
+            {/* 📷 2 Dec (owner: "they should ask me to take the image ... give me the option to take the image or upload the image,
+                better to take the image, and if I couldn't take it then ... I couldn't take the image. You did the opposite"):
+                the camera comes first, then From phone, and only last "I could not take a photo". */}
+            {nB > 0 ? <p data-hpd-smoke="worker-noaccess-taken" style={{ margin: "8px 0 0", fontSize: 18, fontWeight: 800, color: "#30a14e" }}>✓ {nB} {t(nB === 1 ? "photo taken" : "photos taken")}</p> : null}
+            <label style={{ ...big, background: (GATES.find((g) => g.key === gate) || GATES[0]).color, fontSize: 22 }} data-hpd-smoke="worker-noaccess-photo">{t(nB > 0 ? "📷 Take another photo" : "📷 Take the photo now")}
+              <input type="file" accept="image/*" capture="environment" multiple hidden data-hpd-smoke="worker-noaccess-photo-file" onChange={(e) => addFiles("before", e)} />
+            </label>
+            <label style={{ ...big, background: "#3a3a3c", fontSize: 18 }} data-hpd-smoke="worker-noaccess-upload">{t("🖼 Upload a photo from the phone")}
+              <input type="file" accept="image/*,video/*" multiple hidden data-hpd-smoke="worker-noaccess-upload-file" onChange={(e) => addFiles("before", e)} />
+            </label>
             {/* Can't take a photo (owner, 2 Dec: "he might not be able to take a picture, that's OK"): one tap tells the boss. */}
-            {nB > 0 ? null : <button type="button" data-hpd-smoke="worker-nophoto" disabled={noPhoto || outcomeBusy} style={{ ...big, background: noPhoto ? "#636366" : "#ff9f0a", fontSize: 18 }} onClick={async () => {
+            {nB > 0 ? null : <button type="button" data-hpd-smoke="worker-nophoto" disabled={noPhoto || outcomeBusy} style={{ ...big, background: noPhoto ? "#636366" : "transparent", color: "inherit", border: "2px solid #8e8e93", fontSize: 17 }} onClick={async () => {
               let ok = !job.pass;
               if (job.pass) { setOutcomeBusy(true); ok = await talk(`📵 HPD job ${job.id}: I could not take a picture.`); setOutcomeBusy(false); }
               if (!ok) { setMsg(t("Not sent: no signal? Tap again.")); return; }

@@ -12,6 +12,8 @@ import { inOrder, moveTo, readOrder, saveOrder } from "../../lib/photo-order";
 import { getVideoEntry, STATUS_EVENT } from "../../lib/video-backup";
 import { readOnlyGood, saveGood, saveOnlyGood } from "../../lib/best-photos";
 
+const DOOR_LABEL: Record<string, string> = { no_access: "🚪 No access", refused_access: "🚫 Refused access", completed_by_others: "👷 Done by others", general: "📷 Other photo" };
+
 type Item = FieldMediaLite & { url: string; inDrive: boolean; driveError: string; driveId: string };
 
 // 🗑 / 🔁 28 Nov (owner: "I should be able to delete any photo that the worker sent and ask him to retake it"): each item can
@@ -19,7 +21,7 @@ type Item = FieldMediaLite & { url: string; inDrive: boolean; driveError: string
 export type WorkerFileRef = { id: string; side: "before" | "after"; taken?: string; where?: string; ok?: boolean };
 const isoOf = (t?: string) => { const n = Date.parse(t || ""); return Number.isFinite(n) ? new Date(n).toISOString() : ""; };
 
-export default function MediaViewer({ jobId, kind, onClose, workerFiles = [], onRetake, onApprove, onChanged }: { jobId: string; kind: "before" | "after"; onClose: () => void;
+export default function MediaViewer({ jobId, kind, onClose, workerFiles = [], onRetake, onApprove, onChanged }: { jobId: string; kind: "before" | "after" | "door"; onClose: () => void;
   workerFiles?: WorkerFileRef[]; onRetake?: (fileId: string, note: string) => Promise<boolean>; onApprove?: (fileId: string, ok: boolean) => Promise<boolean>; onChanged?: () => void }) {
   const [asking, setAsking] = useState("");
   const [note, setNote] = useState("");
@@ -52,7 +54,7 @@ export default function MediaViewer({ jobId, kind, onClose, workerFiles = [], on
   // 📄 Only 👍 in the AFFIDAVIT package (per job, on this device): rooms with a 👍 send only those photos.
   const [onlyGood, setOnlyGood] = useState(() => readOnlyGood(jobId));
   const goodCount = workerFiles.filter((f) => f.ok).length;
-  const [tab, setTab] = useState<"before" | "after" | "pairs">(kind);
+  const [tab, setTab] = useState<"before" | "after" | "pairs" | "door">(kind);
   // 🔢 Your numbers (owner, 1 Dec: "let me pick in the app, like picture number one, number two"): per side, on this phone.
   const [order, setOrder] = useState(() => ({ before: readOrder(jobId, "before"), after: readOrder(jobId, "after") }));
   const move = (side: "before" | "after", id: string, step: number) => {
@@ -68,7 +70,6 @@ export default function MediaViewer({ jobId, kind, onClose, workerFiles = [], on
       const rows = await listFieldEvidenceLite(jobId).catch(() => [] as FieldMediaLite[]);
       const out: Item[] = [];
       for (const r of rows) {
-        if (r.kind !== "before" && r.kind !== "after") continue;
         const entry = await getVideoEntry(r.id).catch(() => undefined);
         let url = r.dataUrl;
         if (r.mediaType === "video" && entry?.blob) { url = URL.createObjectURL(entry.blob); urls.push(url); }
@@ -85,7 +86,10 @@ export default function MediaViewer({ jobId, kind, onClose, workerFiles = [], on
     const m = await readFieldMedia(id).catch(() => null);
     if (m?.dataUrl) setItems((list) => (list || []).map((x) => (x.id === id ? { ...x, url: m.dataUrl } : x)));
   };
-  const shown = inOrder((items || []).filter((x) => x.kind === tab), tab === "after" ? order.after : order.before);
+  // 🚪 2 Dec (owner, ER04924: "I should have been able to delete the images I took"): photos for No access / Refused /
+  // Done by others were saved but never shown here, so they could not be deleted. They have their own tab now.
+  const isDoor = (x: { kind: string }) => x.kind !== "before" && x.kind !== "after";
+  const shown = tab === "door" ? (items || []).filter(isDoor) : inOrder((items || []).filter((x) => x.kind === tab), tab === "after" ? order.after : order.before);
   const pairs = pairPhotos(items || [], order);
   const count = (k: "before" | "after") => (items || []).filter((x) => x.kind === k).length;
   return (
@@ -98,6 +102,7 @@ export default function MediaViewer({ jobId, kind, onClose, workerFiles = [], on
         {(["before", "after"] as const).map((k) => (
           <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? "is-on" : ""} data-hpd-smoke={`fc-media-tab-${k}`} onClick={() => setTab(k)}>{k === "before" ? "Before" : "After"} <b>{count(k)}</b></button>
         ))}
+        {(items || []).some(isDoor) || tab === "door" ? <button type="button" role="tab" aria-selected={tab === "door"} className={tab === "door" ? "is-on" : ""} data-hpd-smoke="fc-media-tab-door" onClick={() => setTab("door")}>🚪 Door <b>{(items || []).filter(isDoor).length}</b></button> : null}
         <button type="button" role="tab" aria-selected={tab === "pairs"} className={tab === "pairs" ? "is-on" : ""} data-hpd-smoke="fc-media-tab-pairs" onClick={() => setTab("pairs")}>Pairs <b>{pairs.length}</b></button>
       </div>
       {goodCount ? (
@@ -120,18 +125,18 @@ export default function MediaViewer({ jobId, kind, onClose, workerFiles = [], on
               </li>
             ))}
           </ol>
-        )) : !shown.length ? <p>No {tab} photos or videos on this phone yet.</p> : (
+        )) : !shown.length ? <p>No {tab === "door" ? "door (no access)" : tab} photos or videos on this phone yet.</p> : (
           <ol className="fc-media-grid">
             {shown.map((x, i) => (
               <li key={x.id} data-hpd-smoke="fc-media-item" data-type={x.mediaType}>
                 {x.mediaType === "video"
                   ? (x.url ? <video src={x.url} controls playsInline preload="metadata" /> : <button type="button" className="fc-media-load" onClick={() => void loadOld(x.id)}>🎥 Tap to load this video</button>)
                   : <img src={x.url} alt={`${tab} photo ${i + 1}`} />}
-                <div className="fc-media-num" data-hpd-smoke="fc-media-num">
+                {tab === "door" ? <b className="fc-media-door-kind" data-hpd-smoke="fc-media-door-kind">{DOOR_LABEL[x.kind] || "📷 Other photo"}</b> : <div className="fc-media-num" data-hpd-smoke="fc-media-num">
                   <b data-hpd-smoke="fc-media-num-n">#{i + 1}</b>
                   <button type="button" aria-label={`Make it number ${i}`} disabled={i === 0} data-hpd-smoke="fc-media-num-up" onClick={() => move(tab as "before" | "after", x.id, -1)}>◀ #{Math.max(1, i)}</button>
                   <button type="button" aria-label={`Make it number ${i + 2}`} disabled={i === shown.length - 1} data-hpd-smoke="fc-media-num-down" onClick={() => move(tab as "before" | "after", x.id, 1)}>#{i + 2} ▶</button>
-                </div>
+                </div>}
                 {fromWorker(x) ? <b className="fc-media-from-worker" data-hpd-smoke="fc-media-from-worker">👷 From your worker{fromWorker(x)?.where ? ` · ${fromWorker(x)?.where}` : ""}</b> : null}
                 {fromWorker(x) && onApprove ? <button type="button" className={`fc-media-ok${fromWorker(x)?.ok ? " is-on" : ""}`} aria-pressed={Boolean(fromWorker(x)?.ok)} disabled={busy} data-hpd-smoke="fc-media-ok" onClick={() => void approve(x)}>{fromWorker(x)?.ok ? "👍 Good · told your worker" : "👍 Good photo"}</button> : null}
                 {asking === x.id ? (

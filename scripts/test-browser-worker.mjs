@@ -278,6 +278,11 @@ try {
   await page.locator('[data-hpd-smoke="worker-noaccess"][data-gate="refused_access"]').waitFor({ timeout: 10000 });
   assert.ok(chatLog.some((m) => /HPD job EQ15240 · Refused access/.test(m.text)), "refused access goes to the boss");
   assert.match(await page.locator('[data-hpd-smoke="worker-side-before"] h3').innerText(), /Photo of the door \(refused access\)/);
+  // 📷 2 Dec (owner: "they should ask me to take the image ... and if I couldn't take it then ... I couldn't take the image"):
+  // the camera button comes first, then From phone, then I could not take a photo.
+  const doorOrder = await page.locator('[data-hpd-smoke="worker-noaccess"]').evaluate((s) => [...s.querySelectorAll("[data-hpd-smoke]")].map((e) => e.getAttribute("data-hpd-smoke")).filter((k) => /^worker-(noaccess-photo|noaccess-upload|nophoto)$/.test(k)));
+  assert.deepEqual(doorOrder, ["worker-noaccess-photo", "worker-noaccess-upload", "worker-nophoto"], "camera first, I could not take a photo last");
+  assert.equal(await page.locator('[data-hpd-smoke="worker-noaccess-photo-file"]').getAttribute("capture"), "environment", "opens the camera");
   await page.locator('[data-hpd-smoke="worker-nophoto"]').click();
   await page.waitForFunction(() => /Told your boss: no photo/.test(document.querySelector('[data-hpd-smoke="worker-nophoto"]')?.textContent || ""), null, { timeout: 10000 });
   assert.ok(chatLog.some((m) => m.text === "📵 HPD job EQ15240: I could not take a picture."), "no photo goes to the boss");

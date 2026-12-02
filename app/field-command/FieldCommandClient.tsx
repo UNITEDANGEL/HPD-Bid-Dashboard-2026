@@ -3,7 +3,7 @@
 import { syncGood } from "../../lib/best-photos";
 import { finishedReport, hoursSheet, hoursText, nyTime, weekOf, workerShifts, type Shift } from "../../lib/worker-hours";
 import Link from "next/link";
-import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactElement, type MouseEvent as ReactMouseEvent } from "react";
+import { Fragment, memo, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactElement, type MouseEvent as ReactMouseEvent } from "react";
 import AppointmentEditor from "./AppointmentEditor";
 import ScreenshotMarker from "./ScreenshotMarker";
 import TodayRoute from "./TodayRoute";
@@ -1811,7 +1811,12 @@ export default function FieldCommandClient() {
   const [newItems, setNewItems] = useState<string[]>([]);
   // Ask for a change from inside the app: saved on the status server (key CHANGE-REQUEST-<time>) and on this
   // phone; the next upgrade session reads them all (scripts/list-change-requests.mjs).
-  const [changeText, setChangeText] = useState("");
+  // ⚡ 2 Dec (owner: "this box that I'm typing in is very slow, speech recognition is very slow"): the box keeps its own
+  // letters (AskBox below), so typing or dictating no longer redraws this whole screen; only "is there text" comes back here.
+  const changeTextRef = useRef("");
+  const [changeHasText, setChangeHasText] = useState(false);
+  const [changeSeed, setChangeSeed] = useState({ text: "", n: 0 });
+  const setChangeText = (t: string) => { changeTextRef.current = t; setChangeHasText(Boolean(t.trim())); setChangeSeed((x) => ({ text: t, n: x.n + 1 })); };
   const [changeStatus, setChangeStatus] = useState("");
   const [changeShot, setChangeShot] = useState("");
   const [changeShotKey, setChangeShotKey] = useState(0);
@@ -2080,7 +2085,7 @@ export default function FieldCommandClient() {
   };
   const askForChange = async () => {
     const video = changeVideo;
-    const text = changeText.trim() || (video ? "(video) Watch my screen video: it shows what's wrong." : "");
+    const text = changeTextRef.current.trim() || (video ? "(video) Watch my screen video: it shows what's wrong." : "");
     if (!text) return;
     const at = new Date().toISOString();
     const list = [{ at, text }, ...myRequests].slice(0, 50);
@@ -2837,9 +2842,9 @@ export default function FieldCommandClient() {
   const [workflowStamps, setWorkflowStamps] = useState<Record<string, { arrived?: string; visit?: string; work?: string; status?: string }>>({});
   const [workflowLoaded, setWorkflowLoaded] = useState(false);
   const [jobsLoadFailed, setJobsLoadFailed] = useState(false);
-  const [mediaCounts, setMediaCounts] = useState<Record<string, { before: number; after: number; total: number; beforeVideos?: number; afterVideos?: number; beforeDay?: string; afterDay?: string }>>({});
+  const [mediaCounts, setMediaCounts] = useState<Record<string, { before: number; after: number; total: number; door?: number; beforeVideos?: number; afterVideos?: number; beforeDay?: string; afterDay?: string }>>({});
   // Up to 3 thumbnails per stage for the Media & Documents card.
-  const [mediaView, setMediaView] = useState<{ id: string; kind: "before" | "after" } | null>(null);
+  const [mediaView, setMediaView] = useState<{ id: string; kind: "before" | "after" | "door" } | null>(null);
   const [mediaThumbs, setMediaThumbs] = useState<Record<string, { before: string[]; after: string[] }>>({});
   // When each before/after photo/video was saved on this phone (from its id): finds ones taken after the package went out.
   const [mediaSavedTimes, setMediaSavedTimes] = useState<Record<string, { at: string; video: boolean }[]>>({});
@@ -3260,6 +3265,28 @@ export default function FieldCommandClient() {
       if (raw && fresh.length) for (const { r } of fresh.slice(-5)) notify({ kind: "rejection", go: "money", omo: r.omo, title: `💵 Payment rejected · ${r.omo}`, text: String((r as { reason?: string }).reason || "Fix it and send it back").slice(0, 110) });
     } catch { /* private mode */ }
   }, [openRejections.map((r) => `${r.omo}|${r.at}`).join()]); // eslint-disable-line react-hooks/exhaustive-deps
+  // 📨 2 Dec (owner: "as Gafur is asking for the documents, it should get highlighted on the map same time as you get the
+  // message ... reroute us there so we can answer her looking at the job and update it from there"): a NEW email from
+  // vendor tracking (Gafur / Lewis / Saul / Rishi) on a job alerts with the job number and, when no job card is open, takes
+  // the map to that job and opens its card. Its pin already glows 🔥 while the ask is open (priority set below).
+  const vtNow = useMemo(() => vtAsks(threads, handledMap, (followRef.current?.sent || {}) as Record<string, { sentAt?: string }>), [threads, handledMap]);
+  const selectedJobRef = useRef(selectedJob);
+  selectedJobRef.current = selectedJob;
+  useEffect(() => {
+    if (!threads || !vtNow.length) return;
+    try {
+      const raw = localStorage.getItem("hpd-seen-vt-asks");
+      const seen = new Set<string>(raw ? JSON.parse(raw) : []);
+      const fresh = vtNow.filter((a) => !seen.has(`${a.omo}|${a.at}`) && findAnyJob(a.omo));
+      for (const a of vtNow) seen.add(`${a.omo}|${a.at}`);
+      localStorage.setItem("hpd-seen-vt-asks", JSON.stringify([...seen].slice(-600)));
+      if (!raw || !fresh.length) return; // the first time on this phone: what's already there is not "new"
+      const a = fresh[fresh.length - 1];
+      notify({ kind: "request", go: "job", omo: a.omo, who: a.who, title: `📨 ${a.who} asks · ${a.omo}`, text: (fresh.length > 1 ? `${fresh.length} new asks. ` : "") + (a.subject || "Open the job to answer").slice(0, 110) });
+      const job = findAnyJob(a.omo);
+      if (job && !selectedJobRef.current) setSelectedJob(job);
+    } catch { /* private mode */ }
+  }, [vtNow.map((a) => `${a.omo}|${a.at}`).join()]); // eslint-disable-line react-hooks/exhaustive-deps
   const [showAnsweredRejections, setShowAnsweredRejections] = useState(false);
   const [openNotice, setOpenNotice] = useState("");
   const senderName = (by: string) => (/^Department of Housing/i.test(by) ? "HPD Accounts Payable" : by);
@@ -6041,6 +6068,7 @@ export default function FieldCommandClient() {
         before: rows.filter((media) => media.kind === "before").length,
         after: rows.filter((media) => media.kind === "after").length,
         total: rows.length,
+        door: rows.filter((media) => media.kind !== "before" && media.kind !== "after").length,
         beforeVideos: rows.filter((media) => media.kind === "before" && media.mediaType === "video").length,
         beforeDay: localDay(rows.find((media) => media.kind === "before" && media.capturedAt)?.capturedAt),
         afterDay: localDay(rows.find((media) => media.kind === "after" && media.capturedAt)?.capturedAt),
@@ -9243,7 +9271,7 @@ ${link}`;
           const scope = jobScope(selectedJob);
           const tenant = tenantInfo(selectedJob);
           const stamps = workflowStamps[id] || {};
-          const counts = mediaCounts[id] || { before: 0, after: 0, total: 0 };
+          const counts: { before: number; after: number; total: number; door?: number; beforeVideos?: number; afterVideos?: number; beforeDay?: string; afterDay?: string } = mediaCounts[id] || { before: 0, after: 0, total: 0 };
           const next = nextFieldAction(stamps, counts, jobStatus(selectedJob));
           const draft = outcomeDrafts[id] || { outcome: "", note: "" };
           const paperworkHref = paperworkNextHref(id, value(selectedJob, ["WorkflowStatus", "workflowStatus", "FieldOutcome", "fieldOutcome"]));
@@ -10212,6 +10240,8 @@ ${link}`;
                     {(["before", "after"] as const).filter((k) => counts[k]).map((k) => (
                       <button key={k} type="button" data-hpd-smoke={`jc-media-see-${k}`} onClick={() => setMediaView({ id, kind: k })}>👁 See the {counts[k]} {k} {counts[k] === 1 ? "item" : "items"}</button>
                     ))}
+                    {/* 🚪 2 Dec (owner, ER04924): No access / Refused / Done by others photos can be seen and deleted too. */}
+                    {counts.door ? <button type="button" data-hpd-smoke="jc-media-see-door" onClick={() => setMediaView({ id, kind: "door" })}>👁 See the {counts.door} door {counts.door === 1 ? "photo" : "photos"}</button> : null}
                   </div>
                 ) : null}
                 {backup && counts.total > 0 ? (
@@ -10647,7 +10677,7 @@ ${link}`;
             {/* Owner, 14 Nov: "Ask for a change should be on top, I need better flow": ask box + live progress first, then ideas/plan, then the list of changes. */}
             <section className="fc-ask-change" data-hpd-smoke="fc-ask-change">
               <h4>💡 Ask for a change</h4>
-              <textarea rows={3} data-hpd-smoke="fc-ask-change-text" placeholder="What should be better? e.g. make the notice text bigger, add 15 days to the filter…" value={changeText} onChange={(e) => setChangeText(e.target.value)} />
+              <AskBox seed={changeSeed} onText={(v) => { changeTextRef.current = v; setChangeHasText(Boolean(v.trim())); }} />
               <ScreenshotMarker key={changeShotKey} onChange={setChangeShot} />
               <input ref={changeVideoInputRef} type="file" accept="video/*,.mov,.mp4,.m4v,.webm" hidden data-hpd-smoke="fc-ask-change-video-file" onChange={(e) => { const f = e.target.files?.[0] || null; e.target.value = ""; if (!f) return; if (f.size > MAX_REQUEST_VIDEO_BYTES) { setChangeVideoNote("🎥 That video is over 200 MB. Record a shorter one (under 3 minutes)."); return; } setChangeVideo(f); setChangeVideoNote(""); }} />
               {changeVideo ? (
@@ -10657,8 +10687,8 @@ ${link}`;
               )}
               {!changeVideo ? <p className="fc-follow-note">iPhone: hold the Screen Recording button, turn the Microphone on, show me the problem while you talk, then pick the video here.</p> : null}
               {changeVideoNote ? <p className="fc-follow-note" data-hpd-smoke="fc-ask-change-video-note">{changeVideoNote}</p> : null}
-              <button type="button" data-hpd-smoke="fc-ask-change-save" disabled={!changeText.trim() && !changeVideo} onClick={() => void askForChange()}>Save my request</button>
-              <button type="button" className="fc-broken-btn" data-hpd-smoke="fc-broken-send" onClick={() => { const n = changeText; void reportBroken(n).then((ok) => { if (ok) setChangeText(""); }); }}>🐞 Something&apos;s not working: send my last taps</button>
+              <button type="button" data-hpd-smoke="fc-ask-change-save" disabled={!changeHasText && !changeVideo} onClick={() => void askForChange()}>Save my request</button>
+              <button type="button" className="fc-broken-btn" data-hpd-smoke="fc-broken-send" onClick={() => { const n = changeTextRef.current; void reportBroken(n).then((ok) => { if (ok) setChangeText(""); }); }}>🐞 Something&apos;s not working: send my last taps</button>
               {changeStatus ? <p className="fc-follow-note" data-hpd-smoke="fc-ask-change-status">{changeStatus}</p> : null}
             </section>
             {/* Owner, 24 Nov: "Upgrade ideas should be on top after the ask for a change box": ideas right under the ask box, then your requests. */}
@@ -12347,3 +12377,11 @@ ${link}`;
     </main>
   );
 }
+
+// ⚡ The Ask-for-a-change box with its own state: each letter (or dictated word) redraws only this box.
+// The app sets its text (cleared after saving, or a suggestion) through seed; n changes each time, so the same box stays.
+const AskBox = memo(function AskBox({ seed, onText }: { seed: { text: string; n: number }; onText: (v: string) => void }) {
+  const [v, setV] = useState(seed.text);
+  useEffect(() => { setV(seed.text); }, [seed]);
+  return <textarea rows={3} data-hpd-smoke="fc-ask-change-text" placeholder="What should be better? e.g. make the notice text bigger, add 15 days to the filter…" value={v} onChange={(e) => { setV(e.target.value); onText(e.target.value); }} />;
+});
