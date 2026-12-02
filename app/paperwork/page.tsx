@@ -2642,8 +2642,10 @@ export default function PaperworkPage() {
         const page2 = affidavitDoc.getPages()[1];
         if (includeNotaryImage) {
           const notaryImage = await affidavitDoc.embedPng(signatureBytes(notary.signature));
-          const scale = Math.min(box.width / notaryImage.width, box.height / notaryImage.height);
-          page2?.drawImage(notaryImage, { x: box.x, y: box.y, width: notaryImage.width * scale, height: notaryImage.height * scale });
+          // The notary's hand is a little different on every job too (owner, 2 Dec: "look natural every time").
+          const njit = signJitter(form.jobId || selectedId || "", "notary");
+          const scale = Math.min(box.width / notaryImage.width, box.height / notaryImage.height) * njit.scale;
+          page2?.drawImage(notaryImage, { x: box.x + njit.dx, y: box.y + njit.dy, width: notaryImage.width * scale * njit.stretch, height: notaryImage.height * scale, rotate: degrees(njit.rotate), xSkew: degrees(njit.skew) });
         }
 
         const stampSize = 7;

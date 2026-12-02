@@ -12,6 +12,10 @@ the owner's tap. Dragon / ForexAgent is a separate program: never mixed in here.
 **Owner rule (12 Nov):** do not build ideas on your own. Build only plan items, or an idea after the owner taps Build. Auto-upgrade stays within the plan.
 ---
 
+## ✍️ 2 Dec: natural-looking signatures (app request 20261202194927, owner: "make the signature of the principal and the notary look more realistic, a little bit more offset, look natural every time")
+1. ✓ The notary's signature now gets its own small shift / tilt / slant / size per job (before: always the same spot). lib/sign-jitter.ts page "notary"; app/paperwork/page.tsx.
+2. ✓ A bit more variation for both: ±8 pt sideways, ±4 pt up/down, ±3.5° tilt, ±4° slant, 90-108% size. Same job = same look when a copy is made again. Test: test-sign-jitter.mjs.
+
 ## 🚗 2 Dec: directions again on the 2nd visit + a cleaner worker job card (app request 20261202191720, owner: "for the second visit you should ask me to give me the directions again from Waze or Google ... There’s too much repeating information on the Job card ... go through the whole job card again and let’s come up with a better plan")
 1. ✓ 🚗 Go there for the 2nd try: once the 1st no access is saved and the 2nd try is still to do, the job card shows "Go there for the 2nd try" with Waze and Google again (before, any saved outcome hid the trip step). FieldCommandClient secondTryTrip. Test: test-browser-affidavit-only.mjs.
 2. ☐ One tenant box: call / text the tenant shows in 3 places on the job card (top contact, "Text the tenant", tenant sign-in). Keep one box near the top with Call, Text and the last answer.
