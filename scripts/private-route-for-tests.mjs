@@ -37,6 +37,19 @@ export async function markNewsSeen(context) {
       if (!/closed/i.test(String(e?.message || e))) throw e;
     }
   });
+  // ER02330 is the tests' open sample job (email, appointment, costs, notices); its real paperwork went in on 3 Dec, which
+  // moved it off To do. The tests keep it open (not sent). A test that routes sent_paperwork.json itself wins (routed later).
+  await context.route(/\/data\/sent_paperwork\.json/, async (route) => {
+    try {
+      const res = await route.fetch();
+      const data = await res.json().catch(() => null);
+      if (!data || !data.jobs || !data.jobs.ER02330) return await route.fulfill({ response: res });
+      const { ER02330: _sent, ...jobs } = data.jobs;
+      return await route.fulfill({ response: res, json: { ...data, jobs } });
+    } catch (e) {
+      if (!/closed/i.test(String(e?.message || e))) throw e;
+    }
+  });
   let news = [];
   try { news = JSON.parse(fs.readFileSync(path.join(process.cwd(), "public/data/whats-new.json"), "utf8")).versions.flatMap((v) => v.items); } catch { /* none */ }
   await context.addInitScript((items) => { try { if (!localStorage.getItem("hpd-whatsnew-seen")) localStorage.setItem("hpd-whatsnew-seen", JSON.stringify(items)); } catch { /* private mode */ } }, news); // every line (a build a little older or newer still counts as seen)
