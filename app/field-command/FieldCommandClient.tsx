@@ -164,6 +164,7 @@ import { milesLabel, nextJob } from "../../lib/next-job";
 import { afterAskText, awardCountdown, finishByText, pinNeedsAfter, pinStuckDays, stuckTagText } from "../../lib/award-countdown";
 import { workerNew } from "../../lib/worker-new";
 import { bidDetail } from "../../lib/bid-detail";
+import { failKind, getLocation, locateHelp, type LocateFail } from "../../lib/locate";
 import BidDetail from "./BidDetail";
 import { isTestJob, isTestModeJob, setTestJobLocation, setTestModeJob, testJobLocation, testJobPlace, TEST_JOB_ID, withTestJob } from "../../lib/test-job";
 
@@ -2149,6 +2150,7 @@ export default function FieldCommandClient() {
   const safeToReloadRef = useRef(true);
   const [plannerRequest,setPlannerRequest] = useState(0);
   const [locateStatus, setLocateStatus] = useState<"idle" | "loading" | "error">("idle");
+  const [locateFail, setLocateFail] = useState<LocateFail>("unavailable");
   const [scopeOpen, setScopeOpen] = useState(false);
   const [reading, setReading] = useState(false);
   const [speechOk, setSpeechOk] = useState(false);
@@ -4801,9 +4803,10 @@ export default function FieldCommandClient() {
 
   useEffect(() => {
     if (locateStatus !== "error") return;
-    const timer = setTimeout(() => setLocateStatus("idle"), 4000);
+    // Location blocked: the how-to stays long enough to read and follow it.
+    const timer = setTimeout(() => setLocateStatus("idle"), locateFail === "denied" ? 30000 : 6000);
     return () => clearTimeout(timer);
-  }, [locateStatus]);
+  }, [locateStatus, locateFail]);
 
   const mappedFilteredCount = useMemo(
     () => filteredJobs.filter((job) => jobLatLng(job)).length,
@@ -4914,6 +4917,7 @@ export default function FieldCommandClient() {
     // 2 Dec (owner: "my location is not showing"): one slow GPS answer (indoors, a high-accuracy timeout) used to leave
     // the dot off for good, and coming back to the app could leave the watch asleep. Now a failed fix asks once more
     // for a rough position (wifi / cell), and opening the app again restarts the watch.
+    // 3 Dec (iPhone): a phone that says no is told where to switch location on (lib/locate locateHelp).
     const onFix = (position: GeolocationPosition) => {
         setLocateStatus("idle");
         const { latitude, longitude } = position.coords;
@@ -4935,9 +4939,11 @@ export default function FieldCommandClient() {
           mapRef.current.panTo([latitude, longitude], { animate: true });
         }
       };
-    const onFail = () => {
+    const onFail = (error?: GeolocationPositionError) => {
+      const kind = failKind(error?.code);
+      if (kind === "denied") { setLocateFail(kind); setLocateStatus("error"); return; }
       if (lastFixRef.current && Date.now() - lastFixRef.current.at < 120_000) return;
-      navigator.geolocation.getCurrentPosition(onFix, () => setLocateStatus("error"), { enableHighAccuracy: false, maximumAge: 120_000, timeout: 20_000 });
+      navigator.geolocation.getCurrentPosition(onFix, (e) => { setLocateFail(failKind(e?.code)); setLocateStatus("error"); }, { enableHighAccuracy: false, maximumAge: 300_000, timeout: 20_000 });
     };
     const start = () => {
       if (watchIdRef.current !== null) navigator.geolocation.clearWatch(watchIdRef.current);
@@ -5617,14 +5623,9 @@ export default function FieldCommandClient() {
       return;
     }
     if (typeof navigator === "undefined" || !navigator.geolocation) return;
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        const { latitude, longitude, accuracy } = position.coords;
-        void placeUserMarker(latitude, longitude);
-        saveArrivalAt(latitude, longitude, accuracy);
-      },
-      () => setOutcomeMessage("Arrived. Time saved; location wasn't available."),
-      { enableHighAccuracy: true, timeout: 8000, maximumAge: 15_000 }
+    getLocation({ preciseMs: 8000 }).then(
+      (fix) => { void placeUserMarker(fix.lat, fix.lng); saveArrivalAt(fix.lat, fix.lng, fix.accuracy); },
+      (kind: LocateFail) => setOutcomeMessage(`Arrived. Time saved; location wasn't available. ${locateHelp(kind)}`),
     );
   }
 
@@ -5639,20 +5640,15 @@ export default function FieldCommandClient() {
       return;
     }
     setLocateStatus("loading");
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
+    getLocation({ preciseMs: 8000 }).then(
+      (fix) => {
         setLocateStatus("idle");
-        const { latitude, longitude } = position.coords;
-        placeUserMarker(latitude, longitude);
-        mapRef.current?.flyTo([latitude, longitude], 15);
+        lastPositionRef.current = { lat: fix.lat, lng: fix.lng };
+        lastFixRef.current = { ...fix, at: Date.now() };
+        placeUserMarker(fix.lat, fix.lng);
+        mapRef.current?.flyTo([fix.lat, fix.lng], 15);
       },
-      // No exact GPS answer in 8 s: a rough one (wifi / cell) still puts you on the map.
-      () => navigator.geolocation.getCurrentPosition(
-        (position) => { setLocateStatus("idle"); placeUserMarker(position.coords.latitude, position.coords.longitude); mapRef.current?.flyTo([position.coords.latitude, position.coords.longitude], 15); },
-        () => setLocateStatus("error"),
-        { enableHighAccuracy: false, timeout: 15000, maximumAge: 120_000 }
-      ),
-      { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 }
+      (kind: LocateFail) => { setLocateFail(kind); setLocateStatus("error"); },
     );
   }
 
@@ -6502,10 +6498,9 @@ ${link}`;
     if (fix && Date.now() - fix.at < 120000) { apply({ lat: fix.lat, lng: fix.lng }); return; }
     if (!navigator.geolocation) { setMediaMessage("This phone can't share its location."); return; }
     setMediaMessage("Getting your location…");
-    navigator.geolocation.getCurrentPosition(
-      (position) => apply({ lat: position.coords.latitude, lng: position.coords.longitude }),
-      () => setMediaMessage("Couldn't get your location. Allow location for this app, then try again."),
-      { enableHighAccuracy: true, timeout: 15000, maximumAge: 10000 },
+    getLocation().then(
+      (fix) => apply({ lat: fix.lat, lng: fix.lng }),
+      (kind: LocateFail) => setMediaMessage(`Couldn't get your location. ${locateHelp(kind)}`),
     );
   }
 
@@ -9051,7 +9046,7 @@ ${link}`;
               of a warning it says where the phone has you working (the 🔨 job saved from the phone), one tap to open it. */}
           {locateStatus === "error" ? (() => {
             const computer = typeof navigator !== "undefined" && !/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
-            if (!computer) return <p className="fc-map-hint fc-map-hint-warn">Couldn&apos;t get your location · allow location, then tap 📍</p>;
+            if (!computer) return <p className="fc-map-hint fc-map-hint-warn" data-hpd-smoke="fc-locate-help">📍 Couldn&apos;t get your location. {locateHelp(locateFail)}</p>;
             const here = jobs.map((j) => ({ j, h: onSite(j as Record<string, unknown>) })).filter((x) => x.h).sort((a, b) => b.h!.since - a.h!.since)[0];
             return (
               <button type="button" className="fc-map-hint fc-pc-where" data-hpd-smoke="fc-pc-where" onClick={() => { if (here) { setSelectedJob(here.j); } }}>

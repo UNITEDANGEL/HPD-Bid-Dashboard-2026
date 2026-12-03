@@ -20,6 +20,7 @@ import {
   unifiedStorageStatus,
 } from "../../lib/unified-field-store";
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import { getLocation, locateHelp, type LocateFail } from "../../lib/locate";
 
 type JobRecord = Record<string, unknown>;
 type Point = { lat: number; lng: number };
@@ -294,14 +295,13 @@ function describePlan(plan: LocalPlan) {
 
 async function getOrigin(startMode: LocalPlan["startMode"]): Promise<{ point: Point; label: string }> {
   if (startMode === "office") return { point: BASE_POINT, label: "Richmond Hill office" };
-  if (!navigator.geolocation) throw new Error("Location unavailable. Enable location or request a route starting from the office.");
-  return new Promise((resolve, reject) => {
-    navigator.geolocation.getCurrentPosition(
-      (position) => resolve({ point: { lat: position.coords.latitude, lng: position.coords.longitude }, label: "your current location" }),
-      () => reject(new Error("Could not get your location. Allow location and retry, or request a route starting from the office.")),
-      { enableHighAccuracy: true, maximumAge: 30_000, timeout: 10_000 },
-    );
-  });
+  // iPhone (3 Dec): precise first, then the normal location; when blocked, say where to switch it on.
+  try {
+    const fix = await getLocation({ preciseMs: 8000, maxAgeMs: 30_000 });
+    return { point: { lat: fix.lat, lng: fix.lng }, label: "your current location" };
+  } catch (kind) {
+    throw new Error(`Could not get your location. ${locateHelp(kind as LocateFail)} Or start the route from the office.`);
+  }
 }
 
 // Rejected job fixer: jobs HPD sent back whose fix needs a visit go first; set by the drawer after it reads /data/hpd_requests.json.

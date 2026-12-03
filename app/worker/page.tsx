@@ -14,6 +14,7 @@ import { keepLang, makeT, startLang, type Lang } from "../../lib/worker-lang";
 import { dayOrder, metersBetween as apart, milesText, routeUrl, type Stop } from "../../lib/worker-route";
 import { smsHref } from "../../lib/tenant-text";
 import { streetViewLink } from "../../lib/building-photo";
+import { getLocation } from "../../lib/locate";
 
 const tel = (p: string) => `tel:${String(p).replace(/[^\d+]/g, "")}`;
 const key = (id: string) => `hpd-worker-${id}`;
@@ -208,14 +209,12 @@ export default function WorkerPage() {
   async function clockIt(kind: "in" | "out") {
     if (clockBusy) return;
     setClockBusy(true);
-    const pos = await new Promise<GeolocationPosition | null>((res) => {
-      if (!navigator.geolocation) { res(null); return; }
-      navigator.geolocation.getCurrentPosition(res, () => res(null), { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });
-    });
+    // iPhone: precise first, then the normal location when GPS times out (lib/locate).
+    const pos = await getLocation({ preciseMs: 10000, maxAgeMs: 60000 }).catch(() => null);
     const c: Record<string, unknown> = { kind };
     if (pos) {
-      c.lat = pos.coords.latitude; c.lng = pos.coords.longitude;
-      if (spotAt) c.dist = metersBetween(pos.coords.latitude, pos.coords.longitude, spotAt.lat, spotAt.lng);
+      c.lat = pos.lat; c.lng = pos.lng;
+      if (spotAt) c.dist = metersBetween(pos.lat, pos.lng, spotAt.lat, spotAt.lng);
     }
     const ok = await talk("", c);
     setClockBusy(false);
