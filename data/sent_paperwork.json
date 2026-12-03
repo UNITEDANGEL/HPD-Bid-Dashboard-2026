@@ -1,5 +1,5 @@
 {
-"generatedAt": "2026-12-03T19:26:19.146221+00:00",
+"generatedAt": "2026-12-03T19:37:38.517939+00:00",
 "since": "2026/11/19",
 "jobs": {
 "EN04541": [
@@ -20663,6 +20663,23 @@
 "outcome": "",
 "subject": "Re: 24 Hr Poor Performance & Stop Work Notice",
 "via": "hpd-staff"
+}
+],
+"EQ30674": [
+{
+"date": "2026-12-03",
+"to": "\"Lewis, Joy-Ann (HPD)\" <LewisJ@hpd.nyc.gov>",
+"file": "SIGNED - EQ30674 - Refused Access.pdf",
+"outcome": "refused_access",
+"subject": "Fwd: SIGNED - EQ30674 - Refused Access - 770 UNION AVENUE, 10455",
+"via": "hpd-staff"
+},
+{
+"date": "2026-12-03",
+"to": "uac525@gmail.com",
+"file": "SIGNED - EQ30674 - Refused Access.pdf",
+"outcome": "refused_access",
+"subject": "SIGNED - EQ30674 - Refused Access - 770 UNION AVENUE, 10455"
 }
 ],
 "EQ30854": [
