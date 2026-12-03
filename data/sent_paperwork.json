@@ -1,5 +1,5 @@
 {
-"generatedAt": "2026-12-03T18:36:07.759607+00:00",
+"generatedAt": "2026-12-03T18:47:01.801227+00:00",
 "since": "2026/11/19",
 "jobs": {
 "EN04541": [
@@ -21250,6 +21250,14 @@
 "file": "SIGNED - ER00186 - Work Completed.pdf",
 "outcome": "work_completed",
 "subject": "SIGNED - ER00186 - Work Completed - 600 CONCORD AVENUE, 10455"
+},
+{
+"date": "2026-12-03",
+"to": "\"Lewis, Joy-Ann (HPD)\" <LewisJ@hpd.nyc.gov>",
+"file": "AFTER VIDEO-02 - ER00186.mov",
+"outcome": "work_completed",
+"subject": "Fwd: SIGNED - ER00186 - Work Completed - 600 CONCORD AVENUE, 10455",
+"via": "hpd-staff"
 }
 ],
 "ER00267": [
