@@ -1,5 +1,5 @@
 {
-"generatedAt": "2026-12-03T19:37:38.517939+00:00",
+"generatedAt": "2026-12-03T19:47:43.149545+00:00",
 "since": "2026/11/19",
 "jobs": {
 "EN04541": [
@@ -22068,6 +22068,23 @@
 "outcome": "refused_access",
 "subject": "Fwd: SIGNED - ER04924 - Refused Access - 2849 WEBB AVENUE, 10468",
 "via": "hpd-staff"
+}
+],
+"ER04932": [
+{
+"date": "2026-12-03",
+"to": "\"Lewis, Joy-Ann (HPD)\" <LewisJ@hpd.nyc.gov>",
+"file": "SIGNED - ER04932 - Refused Access.pdf",
+"outcome": "refused_access",
+"subject": "Fwd: SIGNED - ER04932 - Refused Access - 1504 SHERIDAN AVENUE, 10457",
+"via": "hpd-staff"
+},
+{
+"date": "2026-12-03",
+"to": "uac525@gmail.com",
+"file": "SIGNED - ER04932 - Refused Access.pdf",
+"outcome": "refused_access",
+"subject": "SIGNED - ER04932 - Refused Access - 1504 SHERIDAN AVENUE, 10457"
 }
 ],
 "ER04964": [
