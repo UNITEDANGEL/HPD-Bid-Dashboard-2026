@@ -27,6 +27,19 @@ assert.deepEqual(vtAsks(threads, {}, { EP11387: { sentAt: "2026-10-30T00:00:00Z"
 const withPdf = [...threads, { id: "f", subject: "sent", omos: ["ER07717"], kind: "message", waiting: false, messages: [msg("2026-10-30T10:00:00Z", "You", true)] }];
 withPdf[5].messages[0].files = ["ER07717 AFF INVOICE.pdf"];
 assert.ok(!vtAsks(withPdf).some((a) => a.omo === "ER07717"), "our AFF INVOICE email after her ask");
+// 3 Dec: a words-only reply ("I will resubmit by end of day") doesn't close an ask for missing documents; a reply with a
+// PDF does; a words reply to a status-update ask still closes it.
+const ask = (text) => ({ ...msg("2026-11-13T17:00:00Z", "Deoranie Gafur"), text });
+const words = msg("2026-12-02T20:22:00Z", "You", true);
+const docsThread = { id: "g", subject: "RE: Missing Documents", omos: ["EP22713", "EO18305"], kind: "correction", waiting: false, messages: [ask("Kindly submit the required document for each listed OMO"), words] };
+assert.deepEqual(vtAsks([docsThread]).map((a) => a.omo).sort(), ["EO18305", "EP22713"], "words-only reply keeps the docs ask open");
+assert.equal(vtAsks([docsThread])[0].who, "Gafur");
+assert.deepEqual(vtAsks([docsThread], {}, { EO18305: { sentAt: "2026-10-23" } }).map((a) => a.omo).sort(), ["EO18305", "EP22713"], "paperwork from before her ask doesn't close it");
+assert.deepEqual(vtAsks([docsThread], {}, { EO18305: { sentAt: "2026-12-03T10:00:00Z" } }).map((a) => a.omo), ["EP22713"], "paperwork after her ask closes it");
+const withAttach = { ...docsThread, messages: [docsThread.messages[0], { ...words, files: ["EP22713 AFF INVOICE.pdf"] }] };
+assert.deepEqual(vtAsks([withAttach]), [], "a reply with the PDF closes it");
+const statusThread = { id: "h", subject: "Status Update", omos: ["EP11387"], kind: "message", waiting: false, messages: [ask("Can you give an update on this job?"), words] };
+assert.deepEqual(vtAsks([statusThread]), [], "a words reply answers a status ask");
 let real = "";
 try {
   const { readFileSync } = fs;

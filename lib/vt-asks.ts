@@ -7,17 +7,30 @@ import type { HpdThread } from "./private-data";
 
 export const VT_PEOPLE = /\b(lewis|gafur|saul|jagdeo|rishi)\b/i;
 
-export type VtAsk = { omo: string; at: string; who: string; subject: string; threadId: string };
+// An ask for paperwork (not just a status update): words-only replies don't close it.
+export const DOCS_ASK = /missing doc|requested doc|required doc|no documents? (was|were) received|documents? (are|is) missing/i;
+
+export type VtAsk ={ omo: string; at: string; who: string; subject: string; threadId: string };
 
 // sent: job -> when its paperwork went to HPD (the "<OMO> AFF INVOICE" PDF in any sent email; public/data/sent_paperwork):
 // sent after their email = closed out, off the map (owner, 10 Nov: "everything that's been sent, archive it").
 export function vtAsks(threads: HpdThread[] | null | undefined, handled: Record<string, string> = {}, sent: Record<string, { sentAt?: string }> = {}): VtAsk[] {
   const out = new Map<string, VtAsk>();
   for (const t of threads || []) {
-    if (!t.waiting || !t.omos?.length) continue;
+    if (!t.omos?.length) continue;
     const msgs = t.messages || [];
-    const last = msgs[msgs.length - 1];
-    if (!last || last.mine || !VT_PEOPLE.test(String(last.from || ""))) continue;
+    // Their last email in the thread. A reply with words only ("I will send them by end of day") doesn't answer an ask
+    // for documents (owner, 3 Dec: "Gafur sent requests on Nov 13 for missing paperwork, it should be on the map in
+    // notices"): it stays open until the paperwork goes out (sent list / an email with a PDF after it).
+    let li = msgs.length - 1;
+    while (li >= 0 && msgs[li].mine) li--;
+    const last = msgs[li];
+    if (!last || !VT_PEOPLE.test(String(last.from || ""))) continue;
+    if (li < msgs.length - 1) {
+      const wantsDocs = DOCS_ASK.test(`${t.subject} ${last.text || ""}`);
+      const sentFiles = msgs.slice(li + 1).some((m) => (m.files || []).some((f) => /\.pdf$/i.test(String(f))));
+      if (!wantsDocs || sentFiles) continue;
+    } else if (!t.waiting) continue;
     const who = /gafur/i.test(last.from) ? "Gafur" : /saul/i.test(last.from) ? "Saul" : /jagdeo|rishi/i.test(last.from) ? "Rishi" : "Lewis";
     for (const omo of t.omos) {
       const h = handled[omo] || "";

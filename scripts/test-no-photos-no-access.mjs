@@ -15,8 +15,8 @@ for (const o of ["NO_ACCESS", "REFUSED_ACCESS", "no_access"]) {
   assert.equal(photoChecklist({ before: 0, after: 0 }, o).length, 0);
   assert.match(checklistLine([], o), /No photos needed/);
 }
-assert.equal(photosStillNeeded({ before: 0, after: 0 }, "WORK_COMPLETED").left, 8);
-assert.equal(photosStillNeeded({ before: 0, after: 0 }).left, 8);
+assert.equal(photosStillNeeded({ before: 1, after: 0 }, "WORK_COMPLETED").left, 1);
+assert.equal(photosStillNeeded({ before: 0, after: 0 }).line, "");
 assert.equal(photoChecklist({ before: 0, after: 0 }).length, 4);
 fs.rmSync(dir, { recursive: true, force: true });
 console.log("no-photos-for-no-access tests passed");

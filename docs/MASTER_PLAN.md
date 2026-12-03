@@ -12,6 +12,16 @@ the owner's tap. Dragon / ForexAgent is a separate program: never mixed in here.
 **Owner rule (12 Nov):** do not build ideas on your own. Build only plan items, or an idea after the owner taps Build. Auto-upgrade stays within the plan.
 ---
 
+## 📷 3 Dec: no "8 photos/videos still needed" on every job card (app request 20261203142413, owner: "Why is this showing up on every Job card? This is not necessary. We could be taking multiple before and after pictures as up to us")
+- DONE: lib/photo-checklist.ts photosStillNeeded: no set number. No photo line on a job with no pictures yet; once pictures come in "📷 5 before, 2 after ✓", and "still to take: after pictures" only when one side has none. The checklist notes say "2 ✓" instead of "2 of 3".
+- Tests: scripts/test-browser-photo-checklist.mjs, scripts/test-no-photos-no-access.mjs.
+
+## 🔥 3 Dec: Gafur's missing documents stay on the map until they're sent (app request 20261203134807, owner: "Gafur sent requests on Nov 13 for missing paperwork it should be on map in notices why it's not there")
+- DONE: lib/vt-asks.ts: a reply with words only ("I will resubmit by end of day") no longer answers a vendor-tracking ask for missing / requested documents; it stays open until the paperwork goes out (sent list or an email with a PDF after the ask). Status-update asks answered in words still close.
+- DONE: map notices (FieldCommandClient): paperwork on record from BEFORE a newer ask no longer hides it from 🔥 Priority / 📩 All; Gafur's open asks also show under 🏛 Missing docs; the pin says "🔥 Gafur asks again". Only HPD closing the job or PIP paying takes it off.
+- Checked on the real emails: 11 jobs came back (EO07047, EO18305, EP07952, EP13707, EP17575, EP18784, EP22713, EP27310, EP27382, EP27450, EP27489); nothing else changed.
+- Test: scripts/test-vt-asks.mjs (now in the deploy workflow).
+
 ## 📍 3 Dec: "could not get my location on iphone"
 - DONE: lib/locate.ts: precise (GPS) first; when the iPhone times out (indoors, just opened) the normal Wi-Fi / cell location is asked so you're on the map anyway; a "no" from the phone isn't asked twice.
 - DONE: used by the map's follow-me watch, 📍 Locate, I have arrived, Move the test job here, Plan my day (start from my location) and the worker's clock in / out.

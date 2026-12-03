@@ -3706,6 +3706,9 @@ export default function FieldCommandClient() {
     finCache.set(omo, mark);
     return mark;
   };
+  // Lewis / Gafur asks still open on a job on the map (sent after their ask = off already, in lib/vt-asks); HPD closing
+  // the job or PIP paying it is the only thing that takes one off from here.
+  const vtOpen = new Set(vtNow.map((a) => a.omo).filter((o) => findAnyJob(o) && !closedJobs.has(o)));
   for (const r of boardRows) {
     if (r.kind !== "ppn" || !r.next || r.steps.sent.done || !r.dueAt) continue;
     // Closed / sent by any other signal (20 Nov, owner: "I closed our two notices, the map still counts the time"): the owner's
@@ -3723,19 +3726,21 @@ export default function FieldCommandClient() {
     h24: new Set([...clockRow.values()].filter((r) => r.hours === 24).sort((a, b) => Date.parse(a.dueAt) - Date.parse(b.dueAt)).map((r) => r.omo)),
     h72: new Set([...clockRow.values()].filter((r) => r.hours === 72).sort((a, b) => Date.parse(a.dueAt) - Date.parse(b.dueAt)).map((r) => r.omo)),
     // 🔥 + every email from Lewis / Gafur still waiting on you, whatever it asks (10 Nov: status update requests too).
-    priority: new Set([...vendorTodo.map((p) => p.omo), ...followReport.hpdAsked.map((r) => r.omo), ...vtAsks(threads, handledMap, (followRef.current?.sent || {}) as Record<string, { sentAt?: string }>).map((a) => a.omo).filter((o) => findAnyJob(o))].filter((o) => !boardAnswered.has(o) && !finOf(o))),
+    // Their open asks (vtOpen) already weigh the sent date against the ask: paperwork on record from BEFORE a newer ask
+    // doesn't hide it (owner, 3 Dec: Gafur's 13 Nov missing-documents list wasn't on the map); only HPD closing / PIP paying does.
+    priority: new Set([...[...vendorTodo.map((p) => p.omo), ...followReport.hpdAsked.map((r) => r.omo)].filter((o) => !boardAnswered.has(o) && !finOf(o)), ...vtOpen]),
     rejected: new Set(openRejections.map((r) => r.omo)),
     corrections: new Set(threadsOf(CORRECTION_KINDS).filter((t) => t.waiting).flatMap((t) => t.omos)),
     print: new Set(toPrint.filter((c) => !c.mailedAt).map((c) => c.omo)),
     all: new Set<string>(),
     // Gafur (AEP, Alternative Enforcement Program) and Lewis (ERP, Emergency Repair Program): the jobs on their
     // notices still to send (nothing sent yet, or HPD found a problem). Sent / done ones are in the archive.
-    aep: new Set(noticeCheckList.items.filter((x) => (x.tone === "tosend" || x.tone === "fix" || x.tone === "check") && boardRows.find((r) => r.key === x.rowKey)?.kind === "docs" && !finOf(x.omo)).map((x) => x.omo)),
+    aep: new Set([...noticeCheckList.items.filter((x) => (x.tone === "tosend" || x.tone === "fix" || x.tone === "check") && boardRows.find((r) => r.key === x.rowKey)?.kind === "docs" && !finOf(x.omo)).map((x) => x.omo), ...vtNow.filter((a) => a.who === "Gafur" && vtOpen.has(a.omo)).map((a) => a.omo)]),
     erp: new Set(noticeCheckList.items.filter((x) => (x.tone === "tosend" || x.tone === "fix" || x.tone === "check") && boardRows.find((r) => r.key === x.rowKey)?.kind === "ppn" && !finOf(x.omo)).map((x) => x.omo)),
     // 📦 Sent or done: off the notice maps, kept here.
-    archive: new Set(noticeCheckList.items.filter((x) => x.tone === "sent" || x.tone === "done" || finOf(x.omo)).map((x) => x.omo)),
+    archive: new Set(noticeCheckList.items.filter((x) => (x.tone === "sent" || x.tone === "done" || finOf(x.omo)) && !vtOpen.has(x.omo)).map((x) => x.omo)),
   };
-  noticeSets.all = new Set([...noticeSets.priority, ...noticeSets.erp, ...noticeSets.aep, ...noticeSets.rejected, ...noticeSets.corrections, ...noticeSets.print].filter((o) => !noticeSets.archive.has(o) || noticeSets.rejected.has(o) || noticeSets.corrections.has(o) || noticeSets.print.has(o)));
+  noticeSets.all = new Set([...noticeSets.priority, ...noticeSets.erp, ...noticeSets.aep, ...noticeSets.rejected, ...noticeSets.corrections, ...noticeSets.print].filter((o) => !noticeSets.archive.has(o) || vtOpen.has(o) || noticeSets.rejected.has(o) || noticeSets.corrections.has(o) || noticeSets.print.has(o)));
   const noticeSetKey = noticeKind ? [...noticeSets[noticeKind]].sort().join(",") : "";
   const NOTICE_KINDS = [
     { key: "clock", icon: "⏱", short: "24 / 72 h", title: "24 / 72-hour notices", note: "Lewis's 24 and 72-hour notices still to send: time left on each pin, the most urgent first" },
@@ -3766,7 +3771,7 @@ export default function FieldCommandClient() {
       const ck = clockRow.get(omo);
       const isClk = kind === "clock" || kind === "h24" || kind === "h72";
       const tag = (isClk || kind === "erp") && ck ? `⏱ ${clockLine(ck)}` : kind === "priority"
-        ? (it ? (it.kind === "missing" ? "🔥 Docs" : `🔥 ${it.kind === "24h" ? "24h" : "72h"} · ${due.replace(" left", "").replace("overdue ", "-")}`) : "🔥 Asked")
+        ? (it ? (it.kind === "missing" ? "🔥 Docs" : `🔥 ${it.kind === "24h" ? "24h" : "72h"} · ${due.replace(" left", "").replace("overdue ", "-")}`) : vtOpen.has(omo) && finOf(omo) ? `🔥 ${vtNow.find((a) => a.omo === omo)?.who || "HPD"} asks again` : "🔥 Asked")
         : kind === "archive" ? "📦 Sent" : kind === "aep" || kind === "erp" ? (() => { const r = boardRows.filter((x) => x.omo === omo).sort((a, b) => Date.parse(b.noticeAt) - Date.parse(a.noticeAt))[0]; const unit = kind === "aep" ? "🏛 AEP" : "🚨 ERP"; return !r ? unit : !r.next ? `${unit} ✓` : r.steps.sent.done ? `${unit} sent` : `${unit} to do`; })() : kind === "rejected" ? (heldBy.get(omo) ? `💵 ${money(heldBy.get(omo) || 0)}` : "💵 Fix") : kind === "corrections" ? "✏️ Fix" : "🖨 Mail";
       const is24 = ck && (isClk || kind === "erp") ? ck.hours === 24 : kind === "priority" && it?.kind === "24h";
       const late = ck && (isClk || kind === "erp") ? Date.parse(ck.dueAt) < Date.now() : kind === "priority" && /overdue/.test(due);
@@ -9309,7 +9314,7 @@ ${link}`;
                 const md = (iso: string) => { const t = Date.parse(iso); return Number.isFinite(t) ? new Date(t).toLocaleDateString("en-US", { timeZone: "America/New_York", month: "numeric", day: "numeric" }) : ""; };
                 return <p className={`jc-fin-banner is-${done ? "done" : "sent"}`} data-hpd-smoke="jc-fin-banner" data-mark={done ? "done" : "sent"}>{done ? `✅ DONE · ${fu.status}` : `📤 ${finOutcome(selectedJob) ? `${finOutcome(selectedJob).toUpperCase()} · ` : ""}SENT TO HPD`}{sentAt && md(sentAt) ? ` · paperwork sent ${md(sentAt)}` : ""}{done ? "" : " · waiting for HPD to close it"}</p>;
               })()}
-              {(() => { const need = photosStillNeeded(counts, value(selectedJob, ["FieldOutcome", "fieldOutcome"])); return <p className={`jc-photo-count ${need.left ? "is-left" : "is-ok"}`} data-hpd-smoke="jc-photo-count">{need.line}</p>; })()}
+              {(() => { const need = photosStillNeeded(counts, value(selectedJob, ["FieldOutcome", "fieldOutcome"])); return need.line ? <p className={`jc-photo-count ${need.left ? "is-left" : "is-ok"}`} data-hpd-smoke="jc-photo-count">{need.line}</p> : null; })()}
               {(() => {
                 const omo = jobId(selectedJob);
                 const it = prioByOmo.get(omo);

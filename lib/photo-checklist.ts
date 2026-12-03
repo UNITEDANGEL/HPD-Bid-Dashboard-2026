@@ -13,7 +13,8 @@ export function photoChecklist(c: MediaCounts | null | undefined, outcome?: stri
   const m = c || { before: 0, after: 0 };
   const bv = m.beforeVideos || 0, av = m.afterVideos || 0;
   const bp = Math.max(0, (m.before || 0) - bv), ap = Math.max(0, (m.after || 0) - av);
-  const photos = (n: number) => (n >= 3 ? `${n} ✓` : n ? `${n} of 3` : "none yet");
+  // As many as you like (owner, 3 Dec): no "1 of 3".
+  const photos = (n: number) => (n ? `${n} ✓` : "none yet");
   return [
     { key: "before-photos", kind: "before", label: "Before photos", done: bp > 0, note: photos(bp) },
     { key: "before-video", kind: "before", label: "Before video", done: bv > 0, note: bv ? `${bv} ✓` : "none yet" },
@@ -28,19 +29,16 @@ export function checklistLine(items: CheckItem[], outcome?: string | null) {
   return left.length ? `Still to take: ${left.map((i) => i.label.toLowerCase()).join(", ")}` : "All photos and videos HPD needs are saved ✓";
 }
 
-// Photo count on every job card (plan, 14 Nov): how many photos/videos are still needed before you leave the building.
-// 3 before photos + 3 after photos + a before and an after video; counts come from the same saved counts as the checklist.
+// Photo count on the job card. 3 Dec (owner: "8 photos/videos still needed ... Why is this showing up on every Job card?
+// This is not necessary. We could be taking multiple before and after pictures as up to us"): no set number. Nothing on a
+// job with no pictures yet; once they come in, how many before / after (photos + videos), and a reminder only when one
+// side has none. left = sides with nothing yet (0-2), only once pictures started.
 export function photosStillNeeded(c: MediaCounts | null | undefined, outcome?: string | null): { left: number; line: string } {
   if (noPhotosNeeded(outcome)) return { left: 0, line: "📷 No photos needed (no access / refused access) ✓" };
-  const m = c || { before: 0, after: 0 };
-  const bv = m.beforeVideos || 0, av = m.afterVideos || 0;
-  const bp = Math.max(0, (m.before || 0) - bv), ap = Math.max(0, (m.after || 0) - av);
-  const left = Math.max(0, 3 - bp) + Math.max(0, 3 - ap) + (bv ? 0 : 1) + (av ? 0 : 1);
-  // 26 Nov (owner saw "4 still needed" after the worker's photos came in): say which ones, so it's clear what came in.
-  const more = (n: number, side: string) => (n > 0 ? [`${n} ${side} photo${n === 1 ? "" : "s"}`] : []);
-  const what = [...more(3 - bp, "before"), ...(bv ? [] : ["a before video"]), ...more(3 - ap, "after"), ...(av ? [] : ["an after video"])];
-  const has = bp + ap + bv + av;
-  return { left, line: left ? `📷 ${left} photo${left === 1 ? "" : "s"}/video${left === 1 ? "" : "s"} still needed: ${what.join(", ")}${has ? ` (you have ${bp + bv} before, ${ap + av} after)` : ""}` : "📷 All photos and videos done ✓" };
+  const b = c?.before || 0, a = c?.after || 0;
+  if (!b && !a) return { left: 0, line: "" };
+  const left = (b ? 0 : 1) + (a ? 0 : 1);
+  return { left, line: `📷 ${b} before, ${a} after${left ? ` · still to take: ${b ? "after" : "before"} pictures` : " ✓"}` };
 }
 
 // 7 AM bids brief (plan, 14 Nov): "3 bids due today, the closest at 11:00 AM, and 2 due tomorrow."
