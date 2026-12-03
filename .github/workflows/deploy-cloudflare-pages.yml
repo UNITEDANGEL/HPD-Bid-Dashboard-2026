@@ -561,6 +561,7 @@ jobs:
             scripts/test-browser-notice-walk.mjs \
             scripts/test-browser-claude-ask-quick.mjs \
             scripts/test-browser-chat-view.mjs \
+            scripts/test-browser-you-dot.mjs \
             scripts/test-browser-goodnight.mjs \
             scripts/test-browser-papers.mjs \
             scripts/test-browser-robot-steps.mjs \

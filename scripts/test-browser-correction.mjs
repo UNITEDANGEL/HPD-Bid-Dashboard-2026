@@ -35,6 +35,12 @@ try {
   // Signed by hand: no signature pad or notary approval on a correction.
   assert.equal(await page.locator("[data-hpd-smoke=paperwork-signature-card], .sig-card, [data-hpd-smoke^=paperwork-notary]").count(), 0, "no signature / notary cards");
   assert.ok(await button.isEnabled(), "preview button works on a job whose paperwork was sent before");
+  // 📅 3 Dec (owner, EQ28775: "for the AFFIDAVIT I need to put today's date ... be able to update the date"): a correction is
+  // dated the day it is redone, today unless you pick another day.
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date());
+  const fixDay = page.locator('[data-hpd-smoke="paperwork-fix-day"] input');
+  assert.equal(await fixDay.inputValue(), today, "the affidavit date box starts on today");
+  assert.match(await page.locator('[data-hpd-smoke="paperwork-correction"]').innerText(), /dated the day you redo it/);
   const before = posts.length;
   await button.click();
   // 1. The preview opens (earlier form used, nothing marked yet).
@@ -46,6 +52,7 @@ try {
   // The details are folded under 🔧 See what was fixed (plan item 4, 11 Nov); the reason stays in view.
   await review.locator('[data-hpd-smoke="paperwork-fixed-more"] > summary').click();
   assert.match(await review.innerText(), /The emailed copy carries your signature and the notary and says COPY/); // 10 Nov
+  assert.match(await review.innerText(), /affidavit and notary date is the day of the correction/);
   const pages = await page.locator('[data-hpd-smoke="paperwork-package-pages"] img').count();
   assert.ok(pages >= 3, `affidavit (2) + invoice pages shown (${pages})`);
   // The pages zoom by themselves in full screen (20 Oct: only the job pages zoom, not the app): a two-finger pinch.

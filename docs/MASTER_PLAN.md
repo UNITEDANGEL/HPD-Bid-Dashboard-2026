@@ -12,6 +12,13 @@ the owner's tap. Dragon / ForexAgent is a separate program: never mixed in here.
 **Owner rule (12 Nov):** do not build ideas on your own. Build only plan items, or an idea after the owner taps Build. Auto-upgrade stays within the plan.
 ---
 
+## 📅 3 Dec: a correction's affidavit is dated the day you redo it (app request 20261203210455, EQ28775: "for the AFFIDAVIT, I need to put today's date that I created the AFFIDAVIT ... be able to update the date")
+1. ✓ Paperwork fix page (?fix=): the affidavit / notary jurat date on a correction is today (New York) instead of the job's last day; everything else (work dates, line 2 = award date) stays as sent. A 📅 Affidavit date box changes it, remembered per job on the phone (hpd-fix-day:<OMO>). Regular packages keep the job's last day. Test: test-browser-correction.mjs.
+
+## 📍 3 Dec: the You dot never covers the pins; better pins (app request 20261203151126, owner: "my location where it says you is overlapping the whatever's on the bottom ... nothing should be overlapping and I told you I need better pins")
+1. ✓ Map: the "You" word sits under the blue dot (a pin and its words sit above and right of its tip); a pin whose words would run over or under the You dot shows as a plain dot (lit pins: a job you are at, a notice, still glow); the blue halo is smaller. Test: test-browser-you-dot.mjs.
+2. ✓ Pins: a shiny head (lighter top, darker edge) and a soft shadow on the ground under the tip, so each pin stands up off the map.
+
 ## 📅 3 Dec: package photos print the affidavit date; job $ hidden behind 👁; chat box on top (app requests 20261203193457, EQ30674: "the image the Worker took had a date stamp on it, but I picked a different refused access date when I closed out AFFIDAVIT"; 20261203194127: "the dollar figure on the work order ... right next to the award ... hidden ... push a button and see it and auto hide ... just for me"; 20261203202143: "This message box needs to be on top")
 1. ✓ lib/photo-date-match.ts + redatePhotoCopies (lib/field-photo-store.ts): when the package is made, each photo's printed DATE line is re-printed to the affidavit's day: refused / done by others = the date on the affidavit; no access = the 1st or 2nd try (oldest day of door photos = 1st try); work done = before photos the work start, after photos the completion. Only the package copies change; the saved photos keep their real date. Test: scripts/test-photo-date-match.mjs.
 2. ✓ Job card: the COA amount is now "Job $" right after Awarded, shown as "$ • • • •"; 👁 Tap to see shows it for 10 s, then it hides by itself (owner's map only; never on the worker's link). Test: test-browser-onsite-left.mjs.

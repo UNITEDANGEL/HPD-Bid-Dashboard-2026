@@ -4588,6 +4588,10 @@ export default function FieldCommandClient() {
           if (!layerGroupRef.current) return;
           layerGroupRef.current.clearLayers();
           const occupied: { x: number; y: number }[] = [];
+          // 📍 The blue You dot keeps its own spot (owner, 3 Dec: "my location where it says you is overlapping ... nothing
+          // should be overlapping"): a pin whose words would run under or over the You dot and its label shows as a plain dot.
+          const meSpot = lastPositionRef.current ? map.latLngToContainerPoint([lastPositionRef.current.lat, lastPositionRef.current.lng]) : null;
+          const underYou = (s: { x: number; y: number }) => Boolean(meSpot && s.x > meSpot.x - 154 && s.x < meSpot.x + 60 && s.y > meSpot.y - 55 && s.y < meSpot.y + 92);
           let focusDistance = Math.min(map.getSize().x, map.getSize().y) * 0.35;
           let focusElement: HTMLElement | null = null;
           // Once per redraw, not per job: the visible area (plus a margin).
@@ -4615,7 +4619,7 @@ export default function FieldCommandClient() {
               const title = `${jobId(job)} - ${meta.label} - ${priority.label} - ${visit.label} - ${visit.count} visits`;
               const screen = map.latLngToContainerPoint(position);
               const nearLit = !litSpots.some((s) => s.id === jobId(job)) && litSpots.some((s) =>Math.abs(s.x - screen.x) < 112 && Math.abs(s.y - screen.y) < 44);
-              const showLabel = !staleIdsRef.current.has(jobId(job)) && !nearLit && reservePinLabel(screen.x, screen.y, occupied);
+              const showLabel = !staleIdsRef.current.has(jobId(job)) && !nearLit && !underYou(screen) && reservePinLabel(screen.x, screen.y, occupied);
               const here = onSite(job as Record<string, unknown>);
               const finFu = followUpOf(job as Record<string, unknown>, followRef.current?.hpd?.[jobId(job)], followRef.current?.sent?.[jobId(job)], nyToday());
               const finMark = finFu.state === "done" || finFu.state === "hpd-closed" || jobQueue(job) === "completed" ? "done" : finFu.state === "sent" || value(job, ["PaperworkSentAt", "PackageEmailedAt"]) ? "sent" : "";
@@ -4915,6 +4919,8 @@ export default function FieldCommandClient() {
       iconAnchor: [20, 20],
     });
     userMarkerRef.current = L.marker([latitude, longitude], { icon, interactive: false, zIndexOffset: 1000 }).addTo(mapRef.current);
+    // The pins redraw once so the ones under the new You dot step aside (3 Dec, "nothing should be overlapping").
+    renderMarkersRef.current?.();
   }
 
   // 📸 Leaving a job you arrived at today with no after photo and no outcome saved: say so once (owner idea, 4 Nov).

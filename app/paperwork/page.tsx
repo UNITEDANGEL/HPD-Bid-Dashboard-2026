@@ -1305,6 +1305,9 @@ export default function PaperworkPage() {
   // signatures, so the corrected package has no signature pictures, keeps the notary stamp, and the
   // notary date is the day of the correction.
   const [correction, setCorrection] = useState<{ rejectedAt: string; reason: string; attempt: string } | null>(null);
+  // 📅 A correction's affidavit is dated the day you redo it (owner, 3 Dec, EQ28775: "the AFFIDAVIT needs to look like it's
+  // done today ... be able to update the date"): today unless you pick another day; remembered per job on this phone.
+  const [fixDay, setFixDayState] = useState("");
   // The email thread HPD's marked-up PDF came in (from the notice's Auto-fix link), to show it next to the fix.
   const [markedThread, setMarkedThread] = useState("");
   useEffect(() => { try { const m = new URLSearchParams(window.location.search).get("marked") || ""; if (/^[A-Za-z0-9_-]{10,200}$/.test(m)) setMarkedThread(m); } catch { /* no params */ } }, []);
@@ -2225,6 +2228,11 @@ export default function PaperworkPage() {
     }
   }
 
+  const fixDayKey = () => `hpd-fix-day:${String(selectedId || "").toUpperCase()}`;
+  useEffect(() => { try { setFixDayState(correction ? localStorage.getItem(fixDayKey()) || "" : ""); } catch { setFixDayState(""); } }, [correction, selectedId]); // eslint-disable-line react-hooks/exhaustive-deps
+  const setFixDay = (day: string) => { setFixDayState(day); try { if (day) localStorage.setItem(fixDayKey(), day); else localStorage.removeItem(fixDayKey()); } catch { /* private mode */ } };
+  // The notary / affidavit date: the job's last day, or on a correction the day it is redone.
+  const affidavitDay = (f: PackageForm, o: PaperworkOutcome) => (correction ? fixDay || todayIsoDate() : packageDay(f, o));
   async function generateAffidavitPdf(options: GeneratePdfOptions = {}): Promise<GeneratedPdfResult | null> {
     const downloadPdf = options.downloadPdf !== false;
     const markGenerated = options.markGenerated !== false;
@@ -2240,8 +2248,8 @@ export default function PaperworkPage() {
     // job's last event (work completed, or the 2nd no-access / refusal date, as edited on this
     // page), not the day the copy is printed: a job closed out days later keeps its real date.
     const notary = printCopy && !(correction && options.notary?.signature && options.signatureImage !== false)
-      ? { signature: "", name: options.notary?.name || DEFAULT_NOTARY_NAME, date: packageDay(activeForm, activeOutcome) }
-      : options.notary ? { ...options.notary, date: packageDay(activeForm, activeOutcome) } : null;
+      ? { signature: "", name: options.notary?.name || DEFAULT_NOTARY_NAME, date: affidavitDay(activeForm, activeOutcome) }
+      : options.notary ? { ...options.notary, date: affidavitDay(activeForm, activeOutcome) } : null;
     const includeNotaryImage = includeSignatureImage && notary;
     const useWorkTemplate = activeOutcome === "work_completed" || activeOutcome === "partial_work_completed";
     const formVersion = affidavitForm(selectedJob);
@@ -6349,7 +6357,10 @@ export default function PaperworkPage() {
                   <p className="paperwork-line2" data-hpd-smoke="paperwork-line2">🗓 Line 2 (&quot;That on ___ I was directed by HPD&quot;) = <b>{usDay(isoDay(award))}</b>, the Confirmation of Award date.{was && was !== isoDay(award) ? <> The one you sent said <s>{usDay(was)}</s>: this fixes it.</> : null}</p>
                 ) : <p className="paperwork-line2" data-hpd-smoke="paperwork-line2">🗓 New HPD form: line 2 names the Confirmation of Award (awarded {usDay(isoDay(award))}); there is no date to fill there.</p>;
               })()}
-              <small>Fix the details above, then preview the corrected package. Nothing is marked or sent until you check the preview and save it. Your signature and the notary&apos;s go on by themselves (a copy), with the notary stamp dated the job&apos;s last day (<b>{displayDate(packageDay(form, outcome))}</b>, the work completion date), not today. The paperwork check runs first.</small>
+              <small>Fix the details above, then preview the corrected package. Nothing is marked or sent until you check the preview and save it. Your signature and the notary&apos;s go on by themselves (a copy), with the affidavit and notary stamp dated the day you redo it (<b>{displayDate(affidavitDay(form, outcome))}</b>). Everything else stays as sent. The paperwork check runs first.</small>
+              <label className="paperwork-fix-day" data-hpd-smoke="paperwork-fix-day" style={{ display: "grid", gap: 4, fontSize: 17, fontWeight: 700 }}>📅 Affidavit date (the day of the correction)
+                <input type="date" value={fixDay || todayIsoDate()} onChange={(e) => setFixDay(e.target.value)} style={{ fontSize: 18, minHeight: 44 }} />
+              </label>
               {outcome === "pending" ? (
                 <div className="paperwork-correction-outcome" data-hpd-smoke="paperwork-correction-outcome">
                   <b>What happened on this job?</b>
@@ -6565,7 +6576,7 @@ export default function PaperworkPage() {
                   <ul>
                     <li>Look at every page below and make sure that problem is fixed.</li>
                     <li>The emailed copy carries your signature and the notary and says <b>COPY</b>; &quot;Download PDF for printing&quot; is the original to sign in ink if HPD asks for it.</li>
-                    <li>The notary date is the job&apos;s last day: <b>{displayDate(packageDay(form, outcome))}</b>.</li>
+                    <li>{correction ? "The affidavit and notary date is the day of the correction" : "The notary date is the job's last day"}: <b>{displayDate(affidavitDay(form, outcome))}</b>.</li>
                   </ul>
                   </details>
                   {correctionSaved && !correctionSaved.startsWith("error:") ? (
