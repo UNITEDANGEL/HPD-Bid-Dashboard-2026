@@ -27,7 +27,7 @@ try {
 
   const ask = page.locator('[data-hpd-smoke="fc-arrive"]');
   await ask.waitFor({ timeout: 60000 });
-  assert.match(await ask.innerText(), /ER07610 · \d+ ft away\. Have you arrived\?/);
+  assert.match(await ask.innerText(), /ER07610 · \d+ ft away\. Start the visit, or just passing by\?/);
   await page.locator('[data-hpd-smoke="fc-arrive-yes"]').click();
   const wo = page.locator('[data-hpd-smoke="fc-work-order"]');
   await wo.waitFor({ timeout: 15000 });

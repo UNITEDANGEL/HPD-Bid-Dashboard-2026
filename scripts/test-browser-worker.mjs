@@ -75,6 +75,8 @@ try {
   await page.reload({ waitUntil: "load" });
   await page.locator('[data-hpd-smoke="worker-done"]').waitFor();
   assert.match(await page.locator('[data-hpd-smoke="worker-done"]').innerText(), /Done/);
+  // 🔒 3 Dec (owner: "with the Worker job done ... closed"): one big CLOSED box once it's done.
+  assert.match(await page.locator('[data-hpd-smoke="worker-closed"]').innerText(), /CLOSED[\s\S]*Job done/);
   const body = await page.locator("body").innerText();
   assert.ok(!/\b(bid|price|invoice|\$\d)/i.test(body), "no money words");
   assert.ok(!requests.some((u) => u.includes("EQ15239") || u.includes("Jose")), "job never sent to a server");
@@ -161,6 +163,7 @@ try {
   // 🚪 30 Nov (ER00108): couldn't do it: the outcome buttons show while not done, and the pick goes into the chat.
   await page.locator('[data-hpd-smoke="worker-done"]').click(); // undo
   await page.locator('[data-hpd-smoke="worker-outcome"]').waitFor({ timeout: 5000 });
+  assert.equal(await page.locator('[data-hpd-smoke="worker-closed"]').count(), 0, "undo opens it again");
   // 2 Dec: after Start, No access / Done by others are not asked again (the door asks them): only Refused / Partial work.
   assert.equal(await page.locator('[data-hpd-smoke="worker-outcome-btn"]').count(), 2);
   assert.equal(await page.locator('[data-hpd-smoke="worker-outcome-btn"][data-outcome="no_access"]').count(), 0, "no access is asked at the door only");

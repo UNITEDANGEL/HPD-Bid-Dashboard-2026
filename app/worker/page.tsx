@@ -598,6 +598,13 @@ export default function WorkerPage() {
             </div>
           </section>
         ) : null}
+        {/* 🔒 3 Dec (owner: "when the job is done it needs to be closed on the job card ... written closed ... with the Worker
+            job done, whatever the outcome is"): once the worker says Job done or what happened, one big CLOSED box. */}
+        {finished || outcome ? (() => { const o = WORKER_OUTCOMES.find((x) => x.key === outcome); return (
+          <section data-hpd-smoke="worker-closed" style={{ marginTop: 16, padding: 16, borderRadius: 16, border: "3px solid #30a14e", background: "rgba(48,161,78,.15)", textAlign: "center" }}>
+            <b style={{ display: "block", fontSize: 28, letterSpacing: 1 }}>🔒 {t("CLOSED")}</b>
+            <span style={{ display: "block", fontSize: 18, marginTop: 4 }}>{finished ? t("Job done") : o ? `${o.icon} ${t(o.label)}` : ""} · {t("sent to your boss")}</span>
+          </section>); })() : null}
         {msg ? <p role="status" data-hpd-smoke="worker-msg">{msg}</p> : null}
         <p style={{ opacity: 0.6, fontSize: 15, marginTop: 24 }}>{t("Only your job is shown here.")}</p>
       </div>

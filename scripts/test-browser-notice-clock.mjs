@@ -58,6 +58,11 @@ try {
   // One Notices sheet (1 Dec, owner: "nothing overlapping"): the cards are inside the black 24 / 72 h box, under its filter
   // row, and open right away (was a separate red bar above it, 24 Nov).
   assert.equal(await bar.locator('[data-hpd-smoke="fc-notice-tray"]').count(), 1, "the cards are inside the Notices sheet");
+  // 3 Dec (owner: "this notice board is taking too much space on the map ... very confusing"): one title line (title,
+  // Change, List, Board side by side) and the whole box at most about 40% of the phone, so the map shows above it.
+  const size = await page.evaluate(() => { const c = document.querySelector('[data-hpd-smoke="fc-notice-chooser"]'); const h = c.querySelector("header"); const r = (e) => e.getBoundingClientRect(); const tops = [h.querySelector("strong"), ...h.querySelectorAll(".fc-notice-mini-btn"), c.querySelector('[data-hpd-smoke="fc-notice-board-open"]')].map((e) => Math.round(r(e).top + r(e).height / 2)); return { box: Math.round(r(c).height), vh: innerHeight, spread: Math.max(...tops) - Math.min(...tops) }; });
+  assert.ok(size.spread <= 6, `title, Change, List and Board on one line: ${JSON.stringify(size)}`);
+  assert.ok(size.box <= size.vh * 0.42, `the notice box leaves the map room: ${JSON.stringify(size)}`);
   const gap = await page.evaluate(() => { const t = document.querySelector('[data-hpd-smoke="fc-notice-tray"]').getBoundingClientRect(); const p = document.querySelector('[data-hpd-smoke="fc-notice-chooser"] .fc-notice-picks').getBoundingClientRect(); const c = document.querySelector('[data-hpd-smoke="fc-notice-chooser"]').getBoundingClientRect(); return { picksBottom: p.bottom, trayTop: t.top, trayBottom: t.bottom, chooserBottom: c.bottom }; });
   assert.ok(gap.picksBottom <= gap.trayTop + 1 && gap.trayBottom <= gap.chooserBottom + 1, `filter row above the cards, both in the sheet: ${JSON.stringify(gap)}`);
   const rows = tray.locator('[data-hpd-smoke="fc-notice-tray-row"]');

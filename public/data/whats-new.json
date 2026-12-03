@@ -5,6 +5,10 @@
       "date": "Dec 3, 2026",
       "title": "📍 Location works on the iPhone",
       "items": [
+        "🗺 The notices box on the map is smaller: one line on top (Change, List, Board side by side), the filter strip, and a short list you scroll. It used to cover half the map.",
+        "📍 Near a job the app no longer says \"start the job\". It asks \"Start the visit, or just passing by?\", also after you tapped Waze or Google (it used to save the arrival by itself). The job starts only with ▶ Start on the job card, or an outcome.",
+        "🔒 Once you save what happened (no access, refused, done by others, work done), the job card says CLOSED in big letters on top. A 1st no access says \"1st visit CLOSED · the 2nd try is next\". ✏️ Change outcome still opens it again.",
+        "🔒 The worker's page shows a big CLOSED box once they tap Job done or say what happened.",
         "✍️ Your signature and the notary's now land a little differently on every affidavit: moved along the line, a different size and tilt, and slightly lighter or darker ink, so no two look like the same stamp.",
         "📷 The job card no longer says \"8 photos/videos still needed\". Take as many before and after pictures as you like: it just shows how many you have (like \"📷 5 before, 2 after ✓\") and reminds you only if the before or after side has none.",
         "🔥 Gafur's missing-documents list (Nov 13, followed up Dec 2) is back on the map under 🔥 Priority and 🏛 Missing docs: 11 jobs. A reply in words (\"I'll send them today\") no longer takes a request for documents off the map; it stays until the affidavit / invoice / photos are actually sent.",

@@ -48,6 +48,8 @@ try {
   assert.equal(await page.locator('[data-hpd-smoke="jc-step-arrived"]').count(), 0, "arrive not asked");
   assert.equal(await page.locator('[data-hpd-smoke="jc-step-travel"]').count(), 0, "no Go there");
   assert.match(await page.locator('[data-hpd-smoke="jc-steps"]').innerText(), /Skipped: outcome saved for the affidavit/);
+  // 🔒 3 Dec (owner: "it needs to be written closed"): a saved outcome = CLOSED on top of the steps.
+  assert.match(await page.locator('[data-hpd-smoke="jc-closed"]').innerText(), /^🔒?\s*CLOSED[\s\S]*Refused access[\s\S]*paperwork is next/);
   assert.match(await page.locator('[data-hpd-smoke="jc-step-package"]').getAttribute("href"), /paperwork/);
   if (shots) await page.locator('[data-hpd-smoke="jc-steps"]').screenshot({ path: `${shots}/affidavit-only-saved.png` });
   // ✏️ Change outcome or date: opens with what was saved (date, who); Cancel keeps it; then Done by others on a past day.
@@ -79,6 +81,8 @@ try {
   const na = await page.evaluate((j) => JSON.parse(localStorage.getItem("hpd-job-workflow-overrides-v2") || "{}")[j], JOB);
   assert.equal(new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date(na.NoAccessFirstAttemptAt)), past, "1st try on the past day");
   assert.ok(!na.NoAccessSecondAttemptAt, "no 2nd try yet");
+  await page.locator('[data-hpd-smoke="jc-closed"]').waitFor({ timeout: 10000 });
+  assert.match(await page.locator('[data-hpd-smoke="jc-closed"]').innerText(), /1st visit CLOSED[\s\S]*No access[\s\S]*2nd try is next/);
   // 2nd visit still to do: Waze / Google directions are offered again (owner, 2 Dec).
   const trip = page.locator('[data-hpd-smoke="jc-step-travel"]');
   await trip.waitFor({ timeout: 5000 });

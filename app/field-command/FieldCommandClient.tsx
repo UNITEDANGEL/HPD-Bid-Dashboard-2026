@@ -4982,12 +4982,12 @@ export default function FieldCommandClient() {
     const meters = distanceMiles({ lat, lng }, at) * 1609.34;
     if (meters > 75) return;
     autoArrivedRef.current.add(id);
-    saveWorkflowStamp(job, "arrived");
-    const patch = { ArrivedLatitude: lat, ArrivedLongitude: lng, ArrivedAccuracyMeters: Math.round(accuracy), ArrivedAutomatically: true,
-      FieldVisitHistory: visitHistoryWith(job, "Arrived (automatic, by GPS)", { lat, lng, accuracy, at: Date.now() }) };
-    try { writeSharedWorkflowPatch(id, patch); } catch {}
-    mergeWorkflowPatchIntoScreen(id, patch);
-    setOutcomeMessage(`📍 You're at the job (${Math.round(meters * 3.28)} ft away): arrival saved automatically.`);
+    // 3 Dec (owner: "every time I'm passing by a job, it asked me to start the job ... you should ask me to start the visit
+    // or I'm passing by"): never saved by itself any more; the same question as on the map, over this job's card.
+    if (arrivePrompt || passingRef.current.has(id)) return;
+    askedArriveRef.current.add(id);
+    setArrivePrompt({ id, address: jobAddress(job), feet: Math.round(meters * 3.28) });
+    ring({ kind: "message", title: `📍 You're near ${jobAddress(job)}`, text: "Start the visit, or just passing by?" });
   };
 
   // "Have you arrived?" (owner, 22 Oct: "even if I use Google or Waze it should know I arrived, or ask me, then we start
@@ -5069,7 +5069,7 @@ export default function FieldCommandClient() {
     if (!best) return;
     askedArriveRef.current.add(jobId(best.job));
     setArrivePrompt({ id: jobId(best.job), address: jobAddress(best.job), feet: Math.round(best.meters * 3.28) });
-    ring({ kind: "message", title: `📍 You're at ${jobAddress(best.job)}`, text: "Have you arrived? Tap Yes to start the job." }); // tone + voice only: the green card is the one place it shows
+    ring({ kind: "message", title: `📍 You're near ${jobAddress(best.job)}`, text: "Start the visit, or just passing by?" }); // tone + voice only: the green card is the one place it shows
   };
 
   // 📱 Text the tenant: a ready text at once, the AI's version when it answers (the owner sends it from Messages).
@@ -9708,6 +9708,25 @@ ${link}`;
                           <b>{secondTryTrip ? "Go there for the 2nd try" : value(selectedJob, ["TravelStartedAt"]) ? "On the way" : "Go there"}</b>
                           <small>{value(selectedJob, ["TravelStartedAt"]) ? `${value(selectedJob, ["TravelVia"]) || "Navigation"} · ${formatSavedTime(value(selectedJob, ["TravelStartedAt"]))}` : "Open directions; the trip is saved on this job"}</small>
                           {!stamps.arrived || secondTryTrip ? (
+                    {/* 🔒 3 Dec (owner: "when the job is done it needs to be closed on the Job card. It needs to be written closed
+                        ... whatever the outcome is. I just recorded and closed"): a saved outcome = CLOSED in big letters on top.
+                        A 1st no access closes that visit; the 2nd try is next. ✏️ Change outcome still opens it again. */}
+                    {savedOutcome && !changing ? (() => {
+                      const firstOnly = savedOutcome === "NO_ACCESS_1_WAITING_72H" && !secondTrySaved;
+                      const at = savedOutcome === "REFUSED_ACCESS" ? value(selectedJob, ["RefusalDate"]) : savedOutcome === "WORK_COMPLETED_BY_OTHERS" ? value(selectedJob, ["CompletedByOthersDate"])
+                        : savedOutcome === "NO_ACCESS_1_WAITING_72H" ? (secondTrySaved || value(selectedJob, ["NoAccessFirstAttemptAt"])) : value(selectedJob, ["ActualWorkCompletionDate"]);
+                      const day = newYorkDay(at);
+                      const dayText = day ? new Date(`${day}T12:00:00`).toLocaleDateString("en-US", { weekday: "short", month: "numeric", day: "numeric" }) : "";
+                      return (
+                        <li className={`jc-step jc-closed${firstOnly ? " is-first" : ""}`} data-hpd-smoke="jc-closed">
+                          <span className="jc-step-num" aria-hidden="true">🔒</span>
+                          <div>
+                            <b>{firstOnly ? "1st visit CLOSED" : "CLOSED"}</b>
+                            <small>{OUTCOME_ICONS[savedOutcome] || "✅"} {FIELD_OUTCOMES[savedOutcome]}{secondTrySaved && savedOutcome === "NO_ACCESS_1_WAITING_72H" ? " (2 tries)" : ""}{dayText ? ` · ${dayText}` : ""}{firstOnly ? " · the 2nd try is next" : steps[5].done ? " · paperwork approved" : " · paperwork is next"}</small>
+                          </div>
+                        </li>
+                      );
+                    })() : null}
                             <div className="jc-step-nav">
                               <a className="jc-btn jc-btn-waze" data-hpd-smoke="jc-step-waze" href={wazeHref(selectedJob)} onClick={()=>recordTravel(selectedJob, "Waze")} target="_blank" rel="noreferrer">Waze</a>
                               <a className="jc-btn jc-btn-google" href={directionsHref(selectedJob)} onClick={()=>recordTravel(selectedJob, "Google")} target="_blank" rel="noreferrer">Google</a>
@@ -12064,13 +12083,16 @@ ${link}`;
               if (good) setOutcomeMessage(`✓ ${ask.id}: photos look good for HPD. Drive safe.`); setFixTick((n) => n + 1); }} /> : null}
         </>);
       })()}
-      {arrivePrompt && !selectedJob ? (
-        <div className="fc-arrive" role="dialog" aria-label="Have you arrived?" data-hpd-smoke="fc-arrive">
-          <b>📍 You&apos;re at {arrivePrompt.address}</b>
-          <span>{arrivePrompt.id} · {arrivePrompt.feet} ft away. Have you arrived?</span>
+      {/* 3 Dec (owner: "only time you start the job is if I hit the Job start button in the Job card"): near a job the
+          app asks "Start the visit, or just passing by?". Start the visit only saves that you're there (time + GPS); the
+          job itself starts with ▶ Start on the card, or an outcome (no access, refused, done by others). */}
+      {arrivePrompt && (!selectedJob || jobId(selectedJob) === arrivePrompt.id) ? (
+        <div className="fc-arrive" role="dialog" aria-label="Start the visit, or just passing by?" data-hpd-smoke="fc-arrive">
+          <b>📍 You&apos;re near {arrivePrompt.address}</b>
+          <span>{arrivePrompt.id} · {arrivePrompt.feet} ft away. Start the visit, or just passing by?</span>
           <div>
-            <button type="button" className="is-yes" data-hpd-smoke="fc-arrive-yes" onClick={() => { const job = jobs.find((j) => jobId(j) === arrivePrompt.id); setArrivePrompt(null); if (job) { openIssueJob(job); markArrived(job); openWorkOrder(job, true); } }}>✅ Yes, start the job</button>
-            <button type="button" data-hpd-smoke="fc-arrive-no" onClick={() => { passingRef.current.add(arrivePrompt.id); setNearPins((cur) => cur.filter((x) => x.omo !== arrivePrompt.id)); setArrivePrompt(null); }}>🚗 I&apos;m just passing</button>
+            <button type="button" className="is-yes" data-hpd-smoke="fc-arrive-yes" onClick={() => { const job = jobs.find((j) => jobId(j) === arrivePrompt.id); setArrivePrompt(null); if (job) { openIssueJob(job); markArrived(job); openWorkOrder(job, true); } }}>📍 Start the visit</button>
+            <button type="button" data-hpd-smoke="fc-arrive-no" onClick={() => { passingRef.current.add(arrivePrompt.id); setNearPins((cur) => cur.filter((x) => x.omo !== arrivePrompt.id)); setArrivePrompt(null); }}>🚗 I&apos;m just passing by</button>
           </div>
         </div>
       ) : null}

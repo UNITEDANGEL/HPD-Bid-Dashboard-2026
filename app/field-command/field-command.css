@@ -5605,3 +5605,23 @@ body:has(.fc-notice-chooser.is-mini .fc-notice-tray) .fc-chat-nudge { visibility
 .fc-notice-chooser .fc-notice-tray ol { max-height: max(80px, min(26vh, 230px, calc(100dvh - var(--fc-dock-total, 90px) - 300px))); overscroll-behavior: contain; }
 .fc-notice-chooser .fc-notice-tray li { padding: 10px 12px; }
 .fc-notice-chooser .fc-notice-tray-text { font-size: 15px; }
+/* 📩 3 Dec (owner: "this notice board is taking too much space on the map ... it's very confusing"): the box was 400 px of an
+   812 px iPhone, its title line broke in two and the list showed 4 cards. Now: ONE line (title · Change · List · Board), the
+   filter strip, and a list about 2 cards tall that scrolls. */
+.fc-notice-chooser.is-mini, .fc-app ~ .fc-notice-chooser.is-mini { grid-template-columns: minmax(0, 1fr) auto !important; gap: 6px !important; padding: 8px !important; }
+.fc-notice-chooser.is-mini > header { grid-column: 1 !important; grid-row: 1 !important; display: flex !important; align-items: center; gap: 5px; min-width: 0; }
+.fc-notice-chooser.is-mini > header strong { flex: 1 1 auto; min-width: 0; font-size: 15px !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fc-notice-chooser.is-mini > header .fc-notice-mini-btn { flex: none; height: 36px !important; padding: 0 9px !important; font-size: 13.5px !important; }
+.fc-notice-chooser.is-mini .fc-board-row2 { grid-column: 2 !important; grid-row: 1 !important; align-self: center; }
+.fc-notice-chooser.is-mini .fc-board-row2 .fc-board-open { height: 36px !important; min-height: 36px !important; padding: 0 9px !important; }
+.fc-notice-chooser.is-mini .fc-notice-picks { grid-column: 1 / -1 !important; grid-row: 2 !important; }
+.fc-notice-chooser.is-mini .fc-notice-tray { grid-column: 1 / -1 !important; grid-row: 3 !important; }
+.fc-notice-chooser .fc-notice-tray ol { max-height: min(150px, 20vh) !important; }
+.fc-notice-chooser .fc-notice-tray li { padding: 7px 10px !important; }
+.fc-notice-chooser .fc-notice-tray-btns button, .fc-notice-chooser .fc-notice-tray-btns a { padding: 7px 9px; }
+/* 🔒 3 Dec: CLOSED on the job card once an outcome is saved (app request 20261203143939). */
+.jc-steps .jc-step.jc-closed { background: #dcfce7; border: 2px solid #16a34a; border-radius: 14px; }
+.jc-steps .jc-step.jc-closed b { font: 900 22px/1.1 system-ui, sans-serif; letter-spacing: .5px; color: #14532d; }
+.jc-steps .jc-step.jc-closed small { font: 700 15px/1.3 system-ui, sans-serif; color: #14532d; }
+.jc-steps .jc-step.jc-closed.is-first { background: #fef9c3; border-color: #ca8a04; }
+.jc-steps .jc-step.jc-closed.is-first b, .jc-steps .jc-step.jc-closed.is-first small { color: #713f12; }

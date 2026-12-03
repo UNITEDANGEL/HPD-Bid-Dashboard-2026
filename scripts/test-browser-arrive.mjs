@@ -37,7 +37,10 @@ try {
   await page.reload({ waitUntil: "load" });
   const ask = page.locator('[data-hpd-smoke="fc-arrive"]');
   await ask.waitFor({ timeout: 60000 });
-  assert.match(await ask.innerText(), new RegExp(`${stop.OMO} · \\d+ ft away\\. Have you arrived\\?`));
+  assert.match(await ask.innerText(), new RegExp(`${stop.OMO} · \\d+ ft away\\. Start the visit, or just passing by\\?`));
+  // 3 Dec (owner: "every time I'm passing by a job, it asked me to start the job"): near a job it never says "start the job".
+  assert.match(await ask.locator('[data-hpd-smoke="fc-arrive-yes"]').innerText(), /Start the visit/);
+  assert.doesNotMatch(await ask.innerText(), /start the job/i);
   // The job near you pulses on the map with how far it is (owner, 20 Nov: "as I'm getting closer to the job, they should pulse").
   await page.waitForFunction((id) => [...document.querySelectorAll(".fc-label-marker.is-glow-near")].some((m) => (m.getAttribute("title") || "").startsWith(id) && /📍 \d+ ft/.test(m.textContent || "")), stop.OMO, { timeout: 20000 });
   assert.match(await ask.locator('[data-hpd-smoke="fc-arrive-no"]').innerText(), /just passing/);
