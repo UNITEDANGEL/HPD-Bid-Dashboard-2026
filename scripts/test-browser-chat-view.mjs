@@ -39,15 +39,17 @@ try {
   const wn = page.locator('[data-hpd-smoke="fc-whatsnew"]');
   await wn.waitFor({ timeout: 10000 });
   assert.match(await wn.locator("header strong").innerText(), /Chat with Claude/);
-  await wn.locator('[data-hpd-smoke="fc-change-thread"]').nth(1).waitFor({ timeout: 15000 });
-  // The typing box on top, newest request right under it, oldest at the bottom.
+  // 3 Dec (owner to Claude: "interactive chat like you are"): the requests are one 💬 Chat stream; in this screen the typing
+  // box is on top and the stream runs newest first right under it, oldest at the bottom.
+  await wn.locator('[data-hpd-smoke="fc-chat-stream"] [data-hpd-smoke="fc-chat-you"]').nth(1).waitFor({ timeout: 15000 });
   const order = await page.evaluate(() => {
-    const ts = [...document.querySelectorAll('[data-hpd-smoke="fc-whatsnew"] [data-hpd-smoke="fc-change-thread"]')];
+    const ts = [...document.querySelectorAll('[data-hpd-smoke="fc-whatsnew"] [data-hpd-smoke="fc-chat-you"]')];
     const y = (sel) => document.querySelector(`[data-hpd-smoke="fc-whatsnew"] ${sel}`)?.getBoundingClientRect().top ?? -1;
-    return { first: ts[0]?.textContent?.includes("Newer request") || false, last: ts[ts.length - 1]?.textContent?.includes("Older request") || false, askAbove: y('[data-hpd-smoke="fc-ask-change"]') < y('[data-hpd-smoke="fc-change-threads"]'), ideasHidden: getComputedStyle(document.querySelector('[data-hpd-smoke="fc-ideas"]')).display === "none" };
+    return { first: ts[0]?.textContent?.includes("Newer request") || false, last: ts[ts.length - 1]?.textContent?.includes("Older request") || false, askAbove: y('[data-hpd-smoke="fc-ask-change"]') < y('[data-hpd-smoke="fc-chat-stream"]'), ideasHidden: !document.querySelector('[data-hpd-smoke="fc-whatsnew"] [data-hpd-smoke="fc-ideas"]')?.getClientRects().length };
   });
   assert.deepEqual(order, { first: true, last: true, askAbove: true, ideasHidden: true }, JSON.stringify(order));
-  assert.match(await wn.locator('[data-hpd-smoke="fc-change-update"]').first().innerText(), /🤖 Claude/);
+  assert.match(await wn.locator('[data-hpd-smoke="fc-chat-claude"]').first().innerText(), /🤖 Claude/);
+  assert.equal(await wn.locator('[data-hpd-smoke="fc-chat-box"]').count(), 0, "one box only: the one on top");
   assert.match(await wn.locator('[data-hpd-smoke="fc-ask-change"] h4').innerText(), /Message Claude/);
   // Ideas and plan come back with one tap.
   await wn.locator('[data-hpd-smoke="fc-chat-more"]').click();

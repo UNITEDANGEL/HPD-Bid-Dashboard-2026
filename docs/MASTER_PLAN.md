@@ -88,7 +88,7 @@ the owner's tap. Dragon / ForexAgent is a separate program: never mixed in here.
 
 ## 🏆 3 Dec (Claude chat session): app requests 185522, 194127, 173835, 174017, 185259, 185746, 154151
 - DONE 185522 "confirmation that I won for that day ... today's award, jobs done today, on a little button": 🏆 Today chip (wins today + $, closed today, bids sent, week $), gold glow on a win day, opens by itself once. Test: test-browser-today-chip.mjs.
-- DONE 194127 "the dollar figure next to the award amount, hidden, push a button to see it, hides by itself, just for me": 👁 $ •••• next to Awarded on the job card, 8 s. (in test-browser-today-chip.mjs)
+- DONE 194127: built by the auto run too (Job $ hidden, 👁 for 10 s); my copy next to Awarded was dropped in the merge.
 - DONE 173835 "see clearly what requests have been made ... what I said and what's going on": Open / Done / All tabs (Open = Claude on it or not checked by you), chat bubbles, 💬 Reply on every request. Test: test-browser-req-chat.mjs.
 - DONE 174017 "a recommendation solution box ... back and forth": an update starting with 💡 shows as "💡 Claude recommends" with 👍 Yes, do it / ✏️ Change it. (test-browser-req-chat.mjs)
 - DONE 185259 "I still don't see the picture of the building" (worker card): Street View picture inside the free allowance, tap for 360°. app/worker/WorkerBuilding.tsx.
