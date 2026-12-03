@@ -1,4 +1,4 @@
-Fetcher run started: 2026-12-03T21:14:39.809Z
+Fetcher run started: 2026-12-03T21:23:43.363Z
 credentials.json validated as JSON.
 token.json validated as JSON.
 Credentials file exists. Starting 14-day fetcher pipeline.
@@ -16,18 +16,18 @@ $ python FetchrMatcherV5.py --update --days 14
 Loaded Gmail token.json with OAuth client fields.
 Refreshing expired Gmail token headlessly.
 GMAIL COA QUERY: from:OMOBid@hpd.nyc.gov subject:"CONFIRMATION OF AWARD" has:attachment filename:pdf after:2026/11/19 before:2026/12/04
-COA items parsed (latest per OMO): 8
-ITB items parsed (latest per OMO): 8
-Final JobRows: 8
+COA items parsed (latest per OMO): 9
+ITB items parsed (latest per OMO): 9
+Final JobRows: 9
 
 CSV saved -> /home/runner/work/HPD-Bid-Dashboard-2026/HPD-Bid-Dashboard-2026/mereged_data_csv_2025/COA_Fetcher_2026.csv
 JSON saved -> /home/runner/work/HPD-Bid-Dashboard-2026/HPD-Bid-Dashboard-2026/mereged_data_csv_2025/COA_Fetcher_2026.json
 
 === FETCHR MATCHER V5 DONE ===
 
-Downloading COA messages:   0%|          | 0/9 [00:00<?, ?it/s]Downloading COA messages:  11%|█         | 1/9 [00:00<00:00,  9.19it/s]Downloading COA messages:  22%|██▏       | 2/9 [00:00<00:00,  9.56it/s]Downloading COA messages:  44%|████▍     | 4/9 [00:00<00:00,  9.86it/s]Downloading COA messages:  67%|██████▋   | 6/9 [00:00<00:00, 10.12it/s]Downloading COA messages:  89%|████████▉ | 8/9 [00:00<00:00, 10.30it/s]Downloading COA messages: 100%|██████████| 9/9 [00:00<00:00, 10.14it/s]
-Geocoding COA addresses:   0%|          | 0/8 [00:00<?, ?it/s]Geocoding COA addresses: 100%|██████████| 8/8 [00:00<00:00, 234646.38it/s]
-Fetching ITBs for COA OMOs:   0%|          | 0/8 [00:00<?, ?it/s]Fetching ITBs for COA OMOs:  12%|█▎        | 1/8 [00:00<00:04,  1.44it/s]Fetching ITBs for COA OMOs:  25%|██▌       | 2/8 [00:01<00:03,  1.62it/s]Fetching ITBs for COA OMOs:  38%|███▊      | 3/8 [00:01<00:02,  2.01it/s]Fetching ITBs for COA OMOs:  50%|█████     | 4/8 [00:02<00:01,  2.15it/s]Fetching ITBs for COA OMOs:  62%|██████▎   | 5/8 [00:02<00:01,  2.33it/s]Fetching ITBs for COA OMOs:  75%|███████▌  | 6/8 [00:02<00:00,  2.44it/s]Fetching ITBs for COA OMOs:  88%|████████▊ | 7/8 [00:03<00:00,  2.40it/s]Fetching ITBs for COA OMOs: 100%|██████████| 8/8 [00:03<00:00,  1.95it/s]Fetching ITBs for COA OMOs: 100%|██████████| 8/8 [00:03<00:00,  2.04it/s]
+Downloading COA messages:   0%|          | 0/10 [00:00<?, ?it/s]Downloading COA messages:  10%|█         | 1/10 [00:00<00:00,  9.74it/s]Downloading COA messages:  30%|███       | 3/10 [00:00<00:00,  9.68it/s]Downloading COA messages:  40%|████      | 4/10 [00:00<00:00,  9.39it/s]Downloading COA messages:  50%|█████     | 5/10 [00:00<00:00,  9.44it/s]Downloading COA messages:  60%|██████    | 6/10 [00:00<00:00,  9.46it/s]Downloading COA messages:  70%|███████   | 7/10 [00:00<00:00,  9.49it/s]Downloading COA messages:  80%|████████  | 8/10 [00:00<00:00,  9.24it/s]Downloading COA messages:  90%|█████████ | 9/10 [00:00<00:00,  9.29it/s]Downloading COA messages: 100%|██████████| 10/10 [00:01<00:00,  9.63it/s]
+Geocoding COA addresses:   0%|          | 0/9 [00:00<?, ?it/s]Geocoding COA addresses: 100%|██████████| 9/9 [00:00<00:00, 253347.22it/s]
+Fetching ITBs for COA OMOs:   0%|          | 0/9 [00:00<?, ?it/s]Fetching ITBs for COA OMOs:  11%|█         | 1/9 [00:00<00:05,  1.45it/s]Fetching ITBs for COA OMOs:  22%|██▏       | 2/9 [00:01<00:04,  1.57it/s]Fetching ITBs for COA OMOs:  33%|███▎      | 3/9 [00:01<00:03,  1.93it/s]Fetching ITBs for COA OMOs:  44%|████▍     | 4/9 [00:02<00:02,  2.09it/s]Fetching ITBs for COA OMOs:  56%|█████▌    | 5/9 [00:02<00:01,  2.19it/s]Fetching ITBs for COA OMOs:  67%|██████▋   | 6/9 [00:02<00:01,  2.34it/s]Fetching ITBs for COA OMOs:  78%|███████▊  | 7/9 [00:03<00:00,  2.39it/s]Fetching ITBs for COA OMOs:  89%|████████▉ | 8/9 [00:03<00:00,  2.52it/s]Fetching ITBs for COA OMOs: 100%|██████████| 9/9 [00:04<00:00,  2.49it/s]Fetching ITBs for COA OMOs: 100%|██████████| 9/9 [00:04<00:00,  2.23it/s]
 
 
 ========== Safe merge fetcher output into dashboard data ==========
@@ -42,22 +42,23 @@ Award amount check ER10820: stored 440.00, COA 440.00
 Award amount check ER10017: stored 2180.00, COA 2180.00
 Safe merge complete
 Master before: 723
-Incoming rows: 8
-Added new OMOs: 0
+Incoming rows: 9
+Added new OMOs: 1
 Skipped existing OMOs: 8
 Updated existing OMOs: 0
-Need geocode: 0
+Need geocode: 1
 Missing ITB: 0
-Missing description: 0
-Master after: 723
+Missing description: 1
+Master after: 724
 Backup: ./data/COA_Fetcher_2026.before_safe_7day_merge.json
 Report: ./data/safe_7day_merge_report.json
 
 
 ========== Geocode new safe-merged jobs ==========
 $ node geocode-new-safe-fetch-jobs.js
-Need geocode: 0
-Geocoded: 0
+Need geocode: 1
+OK ER11177 1055 OCEAN AVENUE, 11226 40.63666 -73.958134 NYC_PLANNING_OK
+Geocoded: 1
 Failed: 0
 Backup: ./data/COA_Fetcher_2026.before_osm_geocode_30_new.json
 
@@ -82,20 +83,22 @@ Backup: ./data/COA_Fetcher_2026.before_recover_9_drive_itbs.json
 
 ========== Recover descriptions from matched ITBs ==========
 $ python recover-new-itb-descriptions.py
-Matched ITBs needing description: 12
-Descriptions patched: 0
+Matched ITBs needing description: 13
+DESCRIPTION OK ER11177 ER11177_120226033750.pdf
+Descriptions patched: 1
 Missing PDF: 12
 Failed: 0
 Backup: data/COA_Fetcher_2026.before_deep_description_recovery.json
 
 Samples:
+{'OMO': 'ER11177', 'Address': '1055 OCEAN AVENUE, 11226', 'RecoveredFrom': 'ER11177_120226033750.pdf', 'Preview': ': NYC HPD EMERGENCY OPERATIONS DIVISION – “ESSENTIAL SERVICE WORK “ AT BUILDING ENTRANCE DOOR, PUBLIC HALL 1ST STORY. REPAIR DOOR TO ADHERE TO LOCAL LAW 111 OF 2018 REPAIR BUILDING ENTRANCE DOOR AND LATCH: MAKE ALL NECES'}
 
 Synced 3 data file(s) to public/data.
 
 ========== Render ITB page 3 assets ==========
 $ node scripts/render-itb-page3-assets.js --copy-pdfs
 {
-  "rendered": 0,
+  "rendered": 1,
   "reused": 722,
   "copiedPdfs": 0,
   "missingSource": 1,
@@ -108,9 +111,9 @@ ITB page manifest written to /home/runner/work/HPD-Bid-Dashboard-2026/HPD-Bid-Da
 ========== Sync ITB page 3 descriptions ==========
 $ python scripts/sync-itb-page3-descriptions.py
 {
-  "jobs": 723,
-  "manifestEntries": 722,
-  "descriptionsAdded": 6,
+  "jobs": 724,
+  "manifestEntries": 723,
+  "descriptionsAdded": 7,
   "legacyDescriptionReplaced": 0,
   "missingManifestEntry": 717,
   "extractFailed": 0
@@ -131,7 +134,7 @@ Loaded Gmail token.json with OAuth client fields.
 UPCOMING BIDS QUERY: from:OMOBid@hpd.nyc.gov "INVITATION TO BID" has:attachment filename:pdf after:2026/11/19
 UPCOMING BIDS QUERY: from:hpd.nyc.gov -from:OMOBid@hpd.nyc.gov has:attachment filename:pdf ("invitation to bid" OR "scope of work") after:2026/11/19
 Past bids kept for revising: 301
-Upcoming bids: 25 not awarded yet (25 on the map), 11 received today, from 93 emails
+Upcoming bids: 24 not awarded yet (24 on the map), 11 received today, from 93 emails
 
 /home/runner/.local/lib/python3.12/site-packages/fitz/__init__.py:17: FutureWarning: The `fitz` API is deprecated and will be removed in future. Use `import pymupdf` instead.
   warnings.warn(
@@ -178,7 +181,7 @@ HPD requests: 27 OMOs HPD asked about (paperwork / status) from 34 staff emails 
 
 ========== Update HPD job status from NYC Open Data ==========
 $ node scripts/update-hpd-job-status.mjs
-HPD job status: 950 of 1032 jobs found, 182 still open at HPD, 768 closed
+HPD job status: 951 of 1033 jobs found, 183 still open at HPD, 768 closed
 
 
 ========== Update market awards from NYC Open Data ==========
@@ -189,10 +192,10 @@ Market awards: 3929 awarded jobs with full descriptions (994 yours, 2935 other c
 
 ========== Verify mapping ==========
 $ node check-local-mapping.js
-Raw JSON rows: 723
-2026 rows: 672
-2026 rows with any Latitude/Longitude: 672
-2026 rows with valid NYC coordinates: 672
+Raw JSON rows: 724
+2026 rows: 673
+2026 rows with any Latitude/Longitude: 673
+2026 rows with valid NYC coordinates: 673
 2026 rows NOT valid mapped: 0
 
 Not mapped sample:
@@ -229,7 +232,7 @@ Missing sample:
 
 ========== Verify missing ITB ==========
 $ node export-missing-itb.js
-Total jobs: 723
+Total jobs: 724
 Missing ITB jobs: 0
 Exported: ./data/missing_itb_jobs_2026.csv
 ┌─────────┐
@@ -241,7 +244,7 @@ Exported: ./data/missing_itb_jobs_2026.csv
 ========== Verify paperwork required data ==========
 $ node scripts/verify-paperwork-data.js --write-report
 PAPERWORK DATA QUALITY
-Total jobs: 723
+Total jobs: 724
 Missing addresses: 0
 Missing descriptions: 0
 Missing ITB page 3 descriptions: 0
@@ -272,16 +275,16 @@ Junk-only description sample:
 PAPERWORK DATA QUALITY CHECKED
 
 
-Fetcher run finished: 2026-12-03T21:19:39.959Z
+Fetcher run finished: 2026-12-03T21:28:46.314Z
 {
-  "fetchedCoaItems": 8,
-  "fetchedItbItems": 8,
-  "fetchedFinalJobRows": 8,
-  "addedNewOmos": 0,
+  "fetchedCoaItems": 9,
+  "fetchedItbItems": 9,
+  "fetchedFinalJobRows": 9,
+  "addedNewOmos": 1,
   "skippedExistingOmos": 8,
-  "rawRows": 723,
-  "rows2026": 672,
-  "mapped2026": 672,
+  "rawRows": 724,
+  "rows2026": 673,
+  "mapped2026": 673,
   "notMapped2026": 0,
   "missingAddresses": 0,
   "badDescriptions": 0,
