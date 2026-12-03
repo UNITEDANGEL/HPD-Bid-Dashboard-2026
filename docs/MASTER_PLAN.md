@@ -12,6 +12,10 @@ the owner's tap. Dragon / ForexAgent is a separate program: never mixed in here.
 **Owner rule (12 Nov):** do not build ideas on your own. Build only plan items, or an idea after the owner taps Build. Auto-upgrade stays within the plan.
 ---
 
+## ✍️ 3 Dec: the signatures really differ on every affidavit (app request 20261203150842, owner: "my signature the notary signature. They look same on every affidavit ... look unique every time ... there's such a big area to do the signature")
+- DONE: lib/sign-jitter.ts: the per-job numbers came from a hash that gave look-alike jobs almost the same shift; a final mix step fixes that. The signature now moves along the signing line (6 pt left to 20 pt right), size 86-110%, tilt ±4.5°, and the ink is a little lighter or darker (84-100%), for the owner's and the notary's signature separately. A re-made copy of the same job still matches the one sent.
+- Test: scripts/test-sign-jitter.mjs (checks the spread across jobs).
+
 ## 📷 3 Dec: no "8 photos/videos still needed" on every job card (app request 20261203142413, owner: "Why is this showing up on every Job card? This is not necessary. We could be taking multiple before and after pictures as up to us")
 - DONE: lib/photo-checklist.ts photosStillNeeded: no set number. No photo line on a job with no pictures yet; once pictures come in "📷 5 before, 2 after ✓", and "still to take: after pictures" only when one side has none. The checklist notes say "2 ✓" instead of "2 of 3".
 - Tests: scripts/test-browser-photo-checklist.mjs, scripts/test-no-photos-no-access.mjs.

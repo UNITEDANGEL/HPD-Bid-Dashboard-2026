@@ -2627,7 +2627,7 @@ export default function PaperworkPage() {
         // A little different on every job, like a real hand (owner, 10 Nov; lib/sign-jitter.ts).
         const jit = signJitter(form.jobId || selectedId || "", "affidavit");
         const scale = Math.min(box.width / signatureImage.width, box.height / signatureImage.height) * jit.scale;
-        affidavitDoc.getPages()[1]?.drawImage(signatureImage, { x: box.x + jit.dx, y: box.y + jit.dy, width: signatureImage.width * scale * jit.stretch, height: signatureImage.height * scale, rotate: degrees(jit.rotate), xSkew: degrees(jit.skew) });
+        affidavitDoc.getPages()[1]?.drawImage(signatureImage, { x: box.x + jit.dx, y: box.y + jit.dy, width: signatureImage.width * scale * jit.stretch, height: signatureImage.height * scale, rotate: degrees(jit.rotate), xSkew: degrees(jit.skew), opacity: jit.ink });
       }
 
       // Notary's own in-person signature above the "Notary Public" line (email/Drive copy
@@ -2645,7 +2645,7 @@ export default function PaperworkPage() {
           // The notary's hand is a little different on every job too (owner, 2 Dec: "look natural every time").
           const njit = signJitter(form.jobId || selectedId || "", "notary");
           const scale = Math.min(box.width / notaryImage.width, box.height / notaryImage.height) * njit.scale;
-          page2?.drawImage(notaryImage, { x: box.x + njit.dx, y: box.y + njit.dy, width: notaryImage.width * scale * njit.stretch, height: notaryImage.height * scale, rotate: degrees(njit.rotate), xSkew: degrees(njit.skew) });
+          page2?.drawImage(notaryImage, { x: box.x + njit.dx, y: box.y + njit.dy, width: notaryImage.width * scale * njit.stretch, height: notaryImage.height * scale, rotate: degrees(njit.rotate), xSkew: degrees(njit.skew), opacity: njit.ink });
         }
 
         const stampSize = 7;
