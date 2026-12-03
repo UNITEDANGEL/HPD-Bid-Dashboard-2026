@@ -294,6 +294,17 @@ try {
   await page.locator('[data-hpd-smoke="worker-noaccess"][data-gate="refused_access"]').waitFor({ timeout: 10000 });
   assert.ok(chatLog.some((m) => /HPD job EQ15240 · Refused access/.test(m.text)), "refused access goes to the boss");
   assert.match(await page.locator('[data-hpd-smoke="worker-side-before"] h3').innerText(), /Photo of the door \(refused access\)/);
+  assert.equal(await page.locator('[data-hpd-smoke="worker-second-try-day"]').count(), 0, "refused: no 2nd try");
+  // 🔁 3 Dec (plan): No access shows the day of the 2nd try, 3 days later.
+  await page.evaluate(() => { for (const k of Object.keys(localStorage)) if (/EQ15240/.test(k) && !/link/.test(k)) { const o = JSON.parse(localStorage.getItem(k) || "{}"); if (o && typeof o === "object" && "gate" in o) localStorage.setItem(k, JSON.stringify({ ...o, gate: "no_access", gateAt: new Date().toISOString() })); } });
+  await page.reload({ waitUntil: "load" });
+  const second = page.locator('[data-hpd-smoke="worker-second-try-day"]');
+  await second.waitFor({ timeout: 20000 });
+  const due = new Date(Date.now() + 3 * 86400000).toLocaleDateString("en-US", { timeZone: "America/New_York", weekday: "long", month: "short", day: "numeric" });
+  assert.match(await second.innerText(), new RegExp(`2nd try: ${due} \\(72 hours later\\)`));
+  await page.evaluate(() => { for (const k of Object.keys(localStorage)) if (/EQ15240/.test(k) && !/link/.test(k)) { const o = JSON.parse(localStorage.getItem(k) || "{}"); if (o && typeof o === "object" && "gate" in o) localStorage.setItem(k, JSON.stringify({ ...o, gate: "refused_access" })); } });
+  await page.reload({ waitUntil: "load" });
+  await page.locator('[data-hpd-smoke="worker-noaccess"][data-gate="refused_access"]').waitFor({ timeout: 20000 });
   // 📷 2 Dec (owner: "they should ask me to take the image ... and if I couldn't take it then ... I couldn't take the image"):
   // the camera button comes first, then From phone, then I could not take a photo.
   const doorOrder = await page.locator('[data-hpd-smoke="worker-noaccess"]').evaluate((s) => [...s.querySelectorAll("[data-hpd-smoke]")].map((e) => e.getAttribute("data-hpd-smoke")).filter((k) => /^worker-(noaccess-photo|noaccess-upload|nophoto)$/.test(k)));

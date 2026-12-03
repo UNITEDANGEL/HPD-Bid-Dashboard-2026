@@ -52,6 +52,7 @@ try {
 
   // 2) The alert's link opens Your requests.
   await page.goto(`${baseUrl}/map/?view=all&map=1&requests=1`, { waitUntil: "load", timeout: 180000 });
+  await page.locator('[data-hpd-smoke="fc-req-tab-open"]').click({ timeout: 60000 }); // 3 Dec: Your requests opens on 💬 Chat; the cards are under 🔧 Open
   const thread = page.locator('[data-hpd-smoke="fc-change-thread"]').first();
   await thread.waitFor({ timeout: 30000 });
   assert.match(await thread.innerText(), /Make the pins bigger/);

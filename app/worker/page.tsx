@@ -17,6 +17,7 @@ import { buyText, materialList } from "../../lib/material-list";
 import { WorkerBuilding } from "./WorkerBuilding";
 import { getLocation } from "../../lib/locate";
 import { dropMedia, dropMsg, keepMedia, keepMsg, signalProblem, waitingMedia, waitingMsgs } from "../../lib/worker-outbox";
+import { buyText, materialList } from "../../lib/material-list";
 
 const tel = (p: string) => `tel:${String(p).replace(/[^\d+]/g, "")}`;
 const key = (id: string) => `hpd-worker-${id}`;
@@ -52,6 +53,7 @@ export default function WorkerPage() {
   const [gate, setGate] = useState<Gate>("no_access");
   const [noPhoto, setNoPhoto] = useState(false);
   const [outcome, setOutcome] = useState<WorkerOutcomeKey | "">("");
+  const [gateAt, setGateAt] = useState("");
   const [outcomeNote, setOutcomeNote] = useState("");
   const [outcomeBusy, setOutcomeBusy] = useState(false);
   const [msg, setMsg] = useState("");
@@ -138,7 +140,7 @@ export default function WorkerPage() {
     setJob(j);
     setCut(workerHashCut(window.location.hash));
     setReady(true);
-    if (j) { try { const s = JSON.parse(localStorage.getItem(key(j.id)) || "{}"); setDone(s.done || {}); setFinished(!!s.finished); if (["noaccess", "work", "finish"].includes(s.stage)) setStage(s.stage); if (GATES.some((g) => g.key === s.gate)) setGate(s.gate); setNoPhoto(!!s.noPhoto); if (s.spot) setSpot(cleanSpot(s.spot)); if (s.sent) setSentCount({ before: Number(s.sent.before) || 0, after: Number(s.sent.after) || 0 }); if (Array.isArray(s.retook)) setRetook(s.retook.map(String)); } catch { /* private mode */ } }
+    if (j) { try { const s = JSON.parse(localStorage.getItem(key(j.id)) || "{}"); setDone(s.done || {}); setFinished(!!s.finished); if (["noaccess", "work", "finish"].includes(s.stage)) setStage(s.stage); if (GATES.some((g) => g.key === s.gate)) setGate(s.gate); if (typeof s.gateAt === "string") setGateAt(s.gateAt); setNoPhoto(!!s.noPhoto); if (s.spot) setSpot(cleanSpot(s.spot)); if (s.sent) setSentCount({ before: Number(s.sent.before) || 0, after: Number(s.sent.after) || 0 }); if (Array.isArray(s.retook)) setRetook(s.retook.map(String)); } catch { /* private mode */ } }
     // The short link has only the job number (+ apartment / tenant / super): the address, the work, where it is and HPD's
     // full description come from the site's public job list (no tenant data there).
     if (j && (!j.full || !j.address)) {
@@ -349,7 +351,9 @@ export default function WorkerPage() {
   // him to take a picture; when he starts the job, the before pictures; when he says finish, the after pictures").
   function goStage(s: Stage, note = "", g: Gate = gate) {
     setStage(s); setGate(g);
-    if (job) { try { const k = key(job.id); const o = JSON.parse(localStorage.getItem(k) || "{}"); localStorage.setItem(k, JSON.stringify({ ...o, stage: s, gate: g })); } catch { /* private mode */ } }
+    const at = s === "noaccess" ? new Date().toISOString() : "";
+    if (s === "noaccess") setGateAt(at);
+    if (job) { try { const k = key(job.id); const o = JSON.parse(localStorage.getItem(k) || "{}"); localStorage.setItem(k, JSON.stringify({ ...o, stage: s, gate: g, ...(at ? { gateAt: at } : {}) })); } catch { /* private mode */ } }
     if (note && job?.pass) void talk(note);
   }
 

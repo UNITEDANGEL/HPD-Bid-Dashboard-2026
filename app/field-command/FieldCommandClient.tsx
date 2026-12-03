@@ -1816,6 +1816,8 @@ export default function FieldCommandClient() {
   useEffect(() => { if (!whatsNewOpen) return; const t = window.setTimeout(() => { const body = document.querySelector('[data-hpd-smoke="fc-whatsnew"] .fc-summary-body'); if (body) body.scrollTop = 0; const box = document.querySelector<HTMLTextAreaElement>('[data-hpd-smoke="fc-ask-change-text"]'); if (box && !box.value) box.focus({ preventScroll: true }); }, 120); return () => window.clearTimeout(t); }, [whatsNewOpen, chatView]);
   const [whatsNew, setWhatsNew] = useState<WhatsNew | null | undefined>(undefined);
   const [justUpdated, setJustUpdated] = useState(false);
+  const [updateFlash, setUpdateFlash] = useState<string | null>(null);
+  const [autoUpdateIn, setAutoUpdateIn] = useState(0);
   // "🆕 New update includes…" (owner, 27 Oct: "prompt me on every upgrade"): the What's new lines this phone hasn't seen
   // yet, shown as a card until "Got it". Only on a phone that has opened the app before (not a fresh install).
   const [newItems, setNewItems] = useState<string[]>([]);
@@ -1962,6 +1964,24 @@ export default function FieldCommandClient() {
   // Answer Claude on a request (2 Nov: "Waiting for you" had no way to answer; a new request left the old one stuck):
   // saved as CHANGE-ANSWER-<same id> {answers}; the request opens again and the next run reads it with the question.
   const [answerFor, setAnswerFor] = useState("");
+  // 3 Dec (owner: "I need to see clearly what requests have been made ... what I said before and what's going on with that"):
+  // Open / Done / All tabs over the request chats.
+  const [reqTab, setReqTab] = useState<"chat" | "open" | "done" | "all">("chat");
+  // 💬 One chat with Claude (owner, 3 Dec: "make the whole chat better ... interactive chat like you are"): every request,
+  // answer and update in time order, newest at the bottom, a box to write; ↩ on a Claude message answers that request.
+  const [reqDraft, setReqDraft] = useState("");
+  const [chatReplyTo, setChatReplyTo] = useState("");
+  const [chatSending, setChatSending] = useState(false);
+  const chatEndRef = useRef<HTMLDivElement | null>(null);
+  // The chat opens at the newest message, and follows new ones (inside its own scroll box).
+  const chatSize = (changeThreads || []).reduce((n, th) => n + th.updates.length + th.answers.length + 1 + (th.workingAt ? 1 : 0), 0);
+  useEffect(() => {
+    if (reqTab !== "chat") return;
+    const box = chatEndRef.current?.parentElement;
+    if (box) box.scrollTop = chatView ? 0 : box.scrollHeight;
+  }, [reqTab, chatSize, whatsNewOpen, chatView]);
+  // A request you just checked (👍 Works) stays in Open until you switch tabs, so ↩ Not right? is still there.
+  const [keptOpen, setKeptOpen] = useState<string[]>([]);
   const [guideFor, setGuideFor] = useState("");
   const [answerText, setAnswerText] = useState("");
   const sendChangeAnswer = async (t: ChangeThread, raw: string) => {
@@ -1978,6 +1998,7 @@ export default function FieldCommandClient() {
   // 👍 Works (2 Nov): you checked a finished request; it leaves the map card and Claude sees it (no new run).
   const confirmWorks = async (t: ChangeThread) => {
     const ok = new Date().toISOString();
+    setKeptOpen((k) => [...k, t.id]);
     setChangeThreads((list) => (list || []).map((x) => (x.id === t.id ? { ...x, ok } : x)));
     try { await fetch(`${HPD_STATUS_WORKER_URL.replace(/\/$/, "")}/override`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: `CHANGE-ANSWER-${t.id}`, patch: { ok } }) }); } catch { /* offline: shown on this phone */ }
   };
@@ -2147,7 +2168,15 @@ export default function FieldCommandClient() {
     if (!id) return;
     let seen = "";
     try { seen = localStorage.getItem("hpd-version-seen") || ""; localStorage.setItem("hpd-version-seen", id); } catch { return; }
-    if (seen && seen !== id) { setJustUpdated(true); void loadWhatsNew(); window.setTimeout(() => setJustUpdated(false), 12000); }
+    if (seen && seen !== id) {
+      setJustUpdated(true); window.setTimeout(() => setJustUpdated(false), 12000);
+      // ✨ 3 Dec (owner: "flash the screen when everything is up to date ... a little chime"): one flash over the whole
+      // screen, a chime, and what's new in a small note at the top (nothing to close; it fades by itself).
+      setUpdateFlash("✨ Updated: you have the newest version");
+      void loadWhatsNew().then((v) => { const top = Array.isArray(v) ? (v[0] as { title?: string } | undefined)?.title : ""; if (top) setUpdateFlash(`✨ Updated · ${top}`); });
+      window.setTimeout(() => setUpdateFlash(null), 5000);
+      if (!playChime("fax-ok")) { const once = () => { playChime("fax-ok"); window.removeEventListener("pointerdown", once); }; window.addEventListener("pointerdown", once); window.setTimeout(() => window.removeEventListener("pointerdown", once), 15000); }
+    }
     if (!seen) return;
     void loadWhatsNew().then((versions: WhatsNew | null | undefined) => {
       const all = (versions || []).flatMap((v) => v.items).slice(0, 60);
@@ -4109,7 +4138,7 @@ export default function FieldCommandClient() {
   // whenever you come back to it (and every 10 minutes) check /version.json; if a newer version
   // was deployed, reload -- only when no job card is open and nothing is saving.
   const pendingReloadRef = useRef("");
-  safeToReloadRef.current = !selectedJob && !mediaBusy && !autoPackage && !packageSheet && !itbPage;
+  safeToReloadRef.current = !selectedJob && !mediaBusy && !autoPackage && !packageSheet && !itbPage && !agent && !bidsOpen && !whatsNewOpen;
   useEffect(() => {
     let stopped = false;
     async function check() {
@@ -4155,6 +4184,29 @@ export default function FieldCommandClient() {
     const timer = window.setInterval(check, 5 * 60 * 1000);
     return () => { stopped = true; document.removeEventListener("visibilitychange", onVisible); window.removeEventListener("focus", onVisible); window.removeEventListener("pageshow", onVisible); window.clearInterval(timer); };
   }, []);
+  // 🔁 Updates by itself (owner, 3 Dec: "App needs to auto upgrade"): a new version waiting and you on the plain map (no job
+  // card, nothing saving, not typing, no panel open) -> "Updating in 5…" at the top (tap = wait 10 minutes), then it reloads
+  // where you were; the flash and the chime say it's done. Leaving the app still updates out of sight, as before.
+  const autoWaitRef = useRef(0);
+  useEffect(() => {
+    if (!updateReady) { setAutoUpdateIn(0); return; }
+    const t = window.setInterval(() => {
+      const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || "");
+      const calm = safeToReloadRef.current && !typing && !document.hidden && Date.now() > autoWaitRef.current && Boolean(pendingReloadRef.current || latestCommitRef.current);
+      setAutoUpdateIn((n) => {
+        if (!calm) return 0;
+        if (n === 0) return 5;
+        if (n > 1) return n - 1;
+        const commit = pendingReloadRef.current || latestCommitRef.current;
+        pendingReloadRef.current = "";
+        try { sessionStorage.setItem("hpd-reloaded-for", commit); } catch { /* private mode */ }
+        try { sessionStorage.setItem("hpd-resume-v1", JSON.stringify(resumeRef.current)); } catch { /* private mode */ }
+        window.location.reload();
+        return 0;
+      });
+    }, 1000);
+    return () => window.clearInterval(t);
+  }, [updateReady]);
 
   // Open jobs in the current view (finished and test jobs are skipped) that need a data check.
   jobsOpenRef.current = jobsOpen;
@@ -5072,6 +5124,54 @@ export default function FieldCommandClient() {
   const askedArriveRef = useRef<Set<string>>(new Set());
   // "I'm just passing" on the heads up: that job stops pulsing (until the app is opened again).
   const passingRef = useRef<Set<string>>(new Set());
+  const trailRef = useRef<{ lat: number; lng: number; at: number }[]>([]);
+  const askedPassRef = useRef<Set<string>>(new Set());
+  const [passBy, setPassBy] = useState<{ id: string; address: string; feet: number } | null>(null);
+  // 🧭 The trip on the map (owner, 3 Dec: "I wanna see the navigation on the map ... a line that shows us that this location is
+  // gonna take this much time"): after Waze / Google / Start the visit, the road from you to the job (green), with the
+  // minutes and miles; it follows you (redrawn after 300 m or 3 minutes) and goes once you arrive. Free road service (OSRM).
+  const tripLayerRef = useRef<any>(null); // eslint-disable-line @typescript-eslint/no-explicit-any
+  const tripJob = useMemo(() => {
+    const today = nyToday();
+    let best: { j: JobRecord; t: string } | null = null;
+    for (const j of jobs) {
+      const t = String(value(j, ["TravelStartedAt"]) || "");
+      if (!t || newYorkDay(t) !== today || isTestJob(jobId(j))) continue;
+      const arrived = String(value(j, ["FieldArrivedAt"]) || "");
+      if ((arrived && Date.parse(arrived) >= Date.parse(t)) || workflowStamps[jobId(j)]?.arrived) continue;
+      if (!best || t > best.t) best = { j, t };
+    }
+    return best?.j || null;
+  }, [jobs, workflowStamps]);
+  const [trip, setTrip] = useState<{ id: string; minutes: number; miles: number } | null>(null);
+  useEffect(() => {
+    if (!routeMapReady || !tripJob) { tripLayerRef.current?.remove(); tripLayerRef.current = null; setTrip(null); return; }
+    const to = jobLatLng(tripJob);
+    if (!to) return;
+    const id = jobId(tripJob);
+    let cancelled = false;
+    let last: { lat: number; lng: number; at: number } | null = null;
+    const draw = async () => {
+      const fix = lastFixRef.current;
+      if (!fix || !mapRef.current) return;
+      if (last && distanceMiles(last, fix) * 1609.34 < 300 && Date.now() - last.at < 180000) return;
+      last = { lat: fix.lat, lng: fix.lng, at: Date.now() };
+      const road = await fetchRoadRoute([{ lat: fix.lat, lng: fix.lng }, to]).catch(() => null);
+      if (cancelled || !mapRef.current) return;
+      const mod = await import("leaflet");
+      const L = (mod as any).default || mod; // eslint-disable-line @typescript-eslint/no-explicit-any
+      tripLayerRef.current?.remove();
+      const path = road?.path?.length ? road.path : [[fix.lat, fix.lng], [to.lat, to.lng]];
+      tripLayerRef.current = L.layerGroup([
+        L.polyline(path, { color: "#ffffff", weight: 8, opacity: 0.9, interactive: false, className: "fc-trip-casing" }),
+        L.polyline(path, { color: "#16a34a", weight: 4, opacity: 1, dashArray: road ? undefined : "6 8", interactive: false, className: "fc-trip-line" }),
+      ]).addTo(mapRef.current);
+      setTrip({ id, minutes: road ? Math.max(1, Math.round(road.minutes)) : 0, miles: road ? road.miles : distanceMiles(fix, to) });
+    };
+    void draw();
+    const timer = window.setInterval(() => void draw(), 20000);
+    return () => { cancelled = true; window.clearInterval(timer); tripLayerRef.current?.remove(); tripLayerRef.current = null; };
+  }, [routeMapReady, tripJob ? jobId(tripJob) : ""]); // eslint-disable-line react-hooks/exhaustive-deps
   const nearJobRef = useRef<(lat: number, lng: number, accuracy: number) => void>(() => {});
   nearJobRef.current = (lat, lng, accuracy) => {
     if (accuracy <= 150) {
@@ -5087,6 +5187,21 @@ export default function FieldCommandClient() {
       near.sort((a, b) => a.feet - b.feet);
       const top = near.slice(0, 3);
       setNearPins((cur) => (cur.map((x) => `${x.omo}:${x.feet}`).join() === top.map((x) => `${x.omo}:${x.feet}`).join() ? cur : top));
+      // 🚗 Passing by (owner, 3 Dec: "when I'm passing by the job ... don't ask me to start the job, ask me to start the visit,
+      // and if I click start the visit, automatically open the navigation"): only while you're moving (the phone went
+      // 150 m+ in the last 10 minutes), once a day per job, for a job not on today's plan.
+      const now = Date.now();
+      if (accuracy <= 60) trailRef.current = [...trailRef.current.filter((p) => now - p.at < 600000), { lat, lng, at: now }].slice(-40); // a rough fix (wifi) isn't movement
+      const moving = trailRef.current.some((p) => distanceMiles(p, { lat, lng }) * 1609.34 > 150);
+      const cand = top.find((x) => !askedPassRef.current.has(x.omo) && !todayRouteIds().includes(x.omo));
+      if (moving && cand && !selectedJob && !arrivePrompt && !passBy) {
+        const job = jobs.find((j) => jobId(j) === cand.omo);
+        const key = `hpd-pass-asked:${nyToday()}:${cand.omo}`;
+        let seen = false;
+        try { seen = Boolean(localStorage.getItem(key)); localStorage.setItem(key, "1"); } catch { /* private mode */ }
+        askedPassRef.current.add(cand.omo);
+        if (job && !seen) setPassBy({ id: cand.omo, address: jobAddress(job).replace(/,\s*\d{5}$/, ""), feet: cand.feet });
+      }
     }
     if (selectedJob || arrivePrompt || accuracy > 150) return;
     const today = new Date().toDateString();
@@ -5782,6 +5897,21 @@ export default function FieldCommandClient() {
     const t = window.setTimeout(() => setShowJobDollars(false), 10000);
     return () => window.clearTimeout(t);
   }, [showJobDollars]);
+  // 🏆 Today button: jobs HPD awarded today (New York) and jobs closed today.
+  const [todayOpen, setTodayOpen] = useState(false);
+  const todayBox = useMemo(() => {
+    const today = nyToday();
+    const wins = jobs.filter((j) => !isTestJob(jobId(j)) && newYorkDay(String(value(j, ["AwardDate"]) || "")) === today)
+      .map((j) => ({ id: jobId(j), address: jobAddress(j).replace(/,\s*\d{5}$/, ""), amount: Number(String(value(j, ["AwardAmount"]) || "").replace(/[^0-9.]/g, "")) || 0 }));
+    return { wins, winMoney: wins.reduce((a, w) => a + w.amount, 0), done: moneyNow.todayJobs };
+  }, [jobs, moneyNow]);
+  // The confirmation you won: the list opens by itself once on a day with a new award.
+  useEffect(() => {
+    if (!todayBox.wins.length) return;
+    const key = `hpd-won-shown:${nyToday()}:${todayBox.wins.map((w) => w.id).join(",")}`;
+    try { if (localStorage.getItem(key)) return; localStorage.setItem(key, "1"); } catch { return; }
+    setTodayOpen(true);
+  }, [todayBox.wins.map((w) => w.id).join()]); // eslint-disable-line react-hooks/exhaustive-deps
   const routeJobs = useMemo<RouteJob[]>(() => jobs.flatMap(job => {
     const point = jobLatLng(job); if (!point || isTestJob(jobId(job))) return [];
     const learned = learnedMinutes({ building: buildingKey(jobAddress(job)), kind: kindOfWork(jobScope(job)) }, timedVisits);
@@ -9148,6 +9278,20 @@ ${link}`;
               ) : null}
             </div>
           ) : null}
+          {todayOpen && !selectedJob && !agent ? (
+            <div className={`fc-today-pop${todayBox.wins.length ? " is-won" : ""}`} data-hpd-smoke="fc-today-pop" role="dialog" aria-label="Today">
+              <button type="button" className="fc-today-x" data-hpd-smoke="fc-today-close" aria-label="Close" onClick={() => setTodayOpen(false)}>✕</button>
+              {todayBox.wins.length ? (
+                <>
+                  <b className="fc-today-big" data-hpd-smoke="fc-today-won">🎉 You won {todayBox.wins.length} job{todayBox.wins.length === 1 ? "" : "s"} today{todayBox.winMoney ? ` · ${dollars(todayBox.winMoney)}` : ""}</b>
+                  <ul>{todayBox.wins.map((w) => <li key={w.id}><button type="button" onClick={() => { setTodayOpen(false); const j = jobs.find((x) => jobId(x) === w.id); if (j) setSelectedJob(j); }}>🏆 {w.id} · {w.address}{w.amount ? ` · ${dollars(w.amount)}` : ""}</button></li>)}</ul>
+                </>
+              ) : <b className="fc-today-big">No new award today yet</b>}
+              <p data-hpd-smoke="fc-today-done">✅ Closed today: {todayBox.done.length ? todayBox.done.map((j) => j.id).join(", ") : "none yet"}{moneyNow.today ? ` · ${dollars(moneyNow.today)}` : ""}</p>
+              <p>📨 Bids sent today: {bidsDue.sentToday || 0}{bidsDue.unsentToday ? ` · ${bidsDue.unsentToday} still due` : ""}</p>
+              <p>💵 This week: {dollars(moneyNow.week)}</p>
+            </div>
+          ) : null}
           {/* 💻 On the computer (owner, 6 Nov: "I'm on my computer, I can't see my location"): a PC has no GPS, so instead
               of a warning it says where the phone has you working (the 🔨 job saved from the phone), one tap to open it. */}
           {locateStatus === "error" ? (() => {
@@ -9854,7 +9998,7 @@ ${link}`;
                       <div>
                         <b>Outcome</b>
                         {savedOutcome && !steps[5].done && !changing ? <button type="button" className="jc-step-more" data-hpd-smoke="jc-change-outcome" onClick={startChange}>✏️ Change outcome or date</button> : null}
-                        <small>{noWorkOutcomes.includes(savedOutcome) ? FIELD_OUTCOMES[savedOutcome] : workStarted ? `Work started${stamps.work ? ` ${formatSavedTime(stamps.work)}` : ""} · before: ${counts.before - (counts.beforeVideos || 0)} photo(s), ${counts.beforeVideos || 0} video(s)` : "Do the work (before photos/video), or record why not"}</small>
+                        <small>{noWorkOutcomes.includes(savedOutcome) ? FIELD_OUTCOMES[savedOutcome] : workStarted ? `Work started${stamps.work ? ` ${formatSavedTime(stamps.work)}` : ""} · before: ${counts.before - (counts.beforeVideos || 0)} photo(s), ${counts.beforeVideos || 0} video(s)` : "Yes: start with the before photos. No: tap No access, Refused or Done by others below (with a photo)."}</small>
                         {appointment && !savedOutcome && !workStarted ? (
                           <p className={`jc-step-appointment ${appointmentWhen?.soon ? "is-soon" : ""}`} data-hpd-smoke="jc-step-appointment">
                             📅 Appointment {appointmentLabel(appointment)}
@@ -10947,7 +11091,72 @@ ${link}`;
                 : claudeNow?.state === "idle" && Date.now() - Date.parse(claudeNow.at) < 6 * 3600000 ? <p className="fc-follow-note" data-hpd-smoke="fc-claude-now-idle">✅ Claude: {claudeNow.text} <SecondsAgo at={claudeNow.at} /></p> : null}
               {changeThreads === null ? <p className="fc-follow-note">Couldn&apos;t load them right now.</p>
                 : !changeThreads.length ? (myRequests.length ? <ul>{myRequests.slice(0, 5).map((r) => <li key={r.at}>{r.text}</li>)}</ul> : <p className="fc-follow-note">No requests yet.</p>)
-                : <>{(chatView ? changeThreads.slice(0, chatOlder ? changeThreads.length : 12) : changeThreads).map((t) => (
+                : <>
+                  <div className="fc-req-tabs" role="tablist" data-hpd-smoke="fc-req-tabs">
+                    {([["chat", "💬 Chat", changeThreads.length], ["open", "🔧 Open", changeThreads.filter((t) => t.status !== "Done" || !t.ok).length], ["done", "✅ Done", changeThreads.filter((t) => t.status === "Done" && t.ok).length], ["all", "All", changeThreads.length]] as const).map(([k, label, n]) => (
+                      <button key={k} type="button" role="tab" aria-selected={reqTab === k} className={reqTab === k ? "is-on" : ""} data-hpd-smoke={`fc-req-tab-${k}`} onClick={() => { setReqTab(k); setKeptOpen([]); }}>{label} <b>{n}</b></button>
+                    ))}
+                  </div>
+                  {reqTab === "chat" ? (() => {
+                    const fmt = (iso: string) => new Date(iso).toLocaleString("en-US", { month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" });
+                    const msgs = changeThreads.flatMap((th) => [
+                      { at: th.at, you: true, text: th.text, th, first: true },
+                      ...th.answers.map((a) => ({ at: a.at, you: true, text: a.text, th, first: false })),
+                      ...th.updates.map((u) => ({ at: u.at, you: false, text: u.text, th, first: false })),
+                    ]).filter((m) => m.at && m.text).sort((a, b) => a.at.localeCompare(b.at)).slice(-80);
+                    // The message box is on top in the chat screen (owner, 3 Dec: "This message box needs to be on top"): newest first there.
+                    if (chatView) msgs.reverse();
+                    const working = changeThreads.filter((th) => th.status !== "Done" && th.workingAt && Date.now() - Date.parse(th.workingAt) < 30 * 60000);
+                    const replyTh = changeThreads.find((th) => th.id === chatReplyTo) || null;
+                    const typingRows = (<>
+{working.map((th) => (
+                            <div key={`w-${th.id}`} className="fc-chat-msg is-claude is-typing" data-hpd-smoke="fc-chat-typing">
+                              <small>🤖 Claude · working now · <i>{th.text.slice(0, 38)}{th.text.length > 38 ? "…" : ""}</i></small>
+                              <p>{th.now?.text || th.steps.find((x) => !x.done)?.text || "Working on it"} <span className="fc-chat-dots" aria-hidden="true"><i /><i /><i /></span></p>
+                            </div>
+                          ))}</>);
+                    return (
+                      <div className="fc-chat" data-hpd-smoke="fc-chat">
+                        <div className="fc-chat-stream" data-hpd-smoke="fc-chat-stream">
+                          {chatView ? typingRows : null}
+                          {msgs.map((m, i) => (
+                            <div key={`${m.th.id}-${m.at}-${i}`} className={`fc-chat-msg ${m.you ? "is-you" : "is-claude"}${!m.you && /^💡/.test(m.text) ? " is-recommend" : ""}${!m.you && m.at > repliesSeen ? " is-new" : ""}`} data-hpd-smoke={m.you ? "fc-chat-you" : "fc-chat-claude"}>
+                              <small>{m.you ? "You" : /^💡/.test(m.text) ? "💡 Claude recommends" : "🤖 Claude"} · {fmt(m.at)}{!m.you || !m.first ? <> · <i>{m.th.text.slice(0, 38)}{m.th.text.length > 38 ? "…" : ""}</i></> : null}</small>
+                              <p>{m.you ? m.text : m.text.replace(/^💡\s*/, "")}</p>
+                              {m.you && m.first ? <span className="fc-chat-state">{m.th.status === "Done" ? "✅ Done" : m.th.status === "Working on it" ? "🔧 Working on it" : m.th.status === "Waiting for you" ? "❓ Needs your answer" : "✓ Seen"}</span> : null}
+                              {!m.you ? (
+                                <div className="fc-chat-acts">
+                                  <button type="button" data-hpd-smoke="fc-chat-reply" onClick={() => { setChatReplyTo(m.th.id); window.setTimeout(() => (document.querySelector('[data-hpd-smoke="fc-chat-input"]') as HTMLTextAreaElement | null)?.focus(), 50); }}>↩ Reply</button>
+                                  {/^💡/.test(m.text) && !m.th.answers.some((a) => a.at > m.at) ? <button type="button" data-hpd-smoke="fc-chat-yes" onClick={() => void sendChangeAnswer(m.th, `👍 Yes, do it: ${m.text.replace(/^💡\s*/, "").split(String.fromCharCode(10))[0].slice(0, 160)}`)}>👍 Yes, do it</button> : null}
+                                  {m.th.status === "Done" && m.th.tryAt && m === msgs.filter((x) => x.th.id === m.th.id && !x.you).slice(-1)[0] ? <a href={m.th.tryAt} data-hpd-smoke="fc-chat-try">▶ Try it</a> : null}
+                                </div>
+                              ) : null}
+                            </div>
+                          ))}
+                          {chatView ? null : typingRows}
+                          <div ref={chatEndRef} />
+                        </div>
+                        {chatView && !replyTh ? null : <form className="fc-chat-box" data-hpd-smoke="fc-chat-box" onSubmit={async (e) => {
+                          e.preventDefault();
+                          const v = reqDraft.trim();
+                          if (!v || chatSending) return;
+                          setChatSending(true);
+                          if (replyTh) { await sendChangeAnswer(replyTh, v); }
+                          else { changeTextRef.current = v; await askForChange(); changeTextRef.current = ""; }
+                          setReqDraft(""); setChatReplyTo(""); setChatSending(false);
+                          window.setTimeout(() => { const box = chatEndRef.current?.parentElement; if (box) box.scrollTop = box.scrollHeight; }, 300);
+                        }}>
+                          {replyTh ? <small className="fc-chat-replying" data-hpd-smoke="fc-chat-replying">↩ Answering: {replyTh.text.slice(0, 50)}{replyTh.text.length > 50 ? "…" : ""} <button type="button" aria-label="Cancel the reply" onClick={() => setChatReplyTo("")}>✕</button></small> : null}
+                          <div>
+                            <textarea rows={2} data-hpd-smoke="fc-chat-input" aria-label="Message to Claude" placeholder={replyTh ? "Your answer…" : "Write to Claude: a change, a question, an idea…"} value={reqDraft} onChange={(e) => setReqDraft(e.target.value)} />
+                            <button type="submit" data-hpd-smoke="fc-chat-send" disabled={!reqDraft.trim() || chatSending}>{chatSending ? "…" : "➤"}</button>
+                          </div>
+                        </form>}
+                      </div>
+                    );
+                  })() : null}
+                  {reqTab === "open" && !changeThreads.some((t) => t.status !== "Done" || !t.ok) ? <p className="fc-follow-note" data-hpd-smoke="fc-req-none-open">✅ Nothing open: every request is done and checked. Tap ✅ Done to see them.</p> : null}
+                  {reqTab === "chat" ? null : changeThreads.filter((t) => reqTab === "all" || (reqTab === "done" ? t.status === "Done" && Boolean(t.ok) : t.status !== "Done" || !t.ok || keptOpen.includes(t.id))).map((t) => (
                   <article key={t.id} className={`fc-change-thread is-${t.status.toLowerCase().replace(/[^a-z]+/g, "-")}`} data-hpd-smoke="fc-change-thread">
                     <p className="fc-change-ask"><small>You · {new Date(t.at).toLocaleString("en-US", { month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" })}</small>{t.text}</p>
                     <b className="fc-change-status" data-hpd-smoke="fc-change-status">{t.status === "Done" ? "✅" : t.status === "Working on it" ? "🔧" : t.status === "Waiting for you" ? "❓" : "📥"} {t.asked ? "Your answer went to Claude" : t.status === "Waiting for you" ? "Claude needs your answer" : t.status}{t.asked ? <small className="fc-change-pickup"> · {pickupLabel(claudeSeenAt)}</small> : null}{t.status === "Received" && !t.updates.length && !t.asked ? <small className="fc-change-pickup" data-hpd-smoke="fc-change-pickup"> · {pickupLabel(claudeSeenAt)}</small> : null}</b>
@@ -10970,9 +11179,17 @@ ${link}`;
                     {[...t.updates.map((u) => ({ ...u, you: false })), ...t.answers.map((a) => ({ ...a, you: true }))].sort((a, b) => a.at.localeCompare(b.at)).map((u) => u.you ? (
                       <p key={`a${u.at}`} className="fc-change-ask fc-change-yours" data-hpd-smoke="fc-change-yours"><small>You · {new Date(u.at).toLocaleString("en-US", { month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" })}</small>{u.text}</p>
                     ) : (
-                      <div key={u.at} className={`fc-change-update${u.at > repliesSeen ? " is-new" : ""}`} data-hpd-smoke="fc-change-update">
-                        <small>{chatView ? "🤖 Claude" : "Update"} · {new Date(u.at).toLocaleString("en-US", { month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" })}{u.at > repliesSeen ? " · new" : ""}</small>
-                        <p>{u.text}</p>
+                      <div key={u.at} className={`fc-change-update${u.at > repliesSeen ? " is-new" : ""}${/^💡/.test(u.text) ? " is-recommend" : ""}`} data-hpd-smoke={/^💡/.test(u.text) ? "fc-change-recommend" : "fc-change-update"}>
+                        <small>{/^💡/.test(u.text) ? "💡 Claude recommends" : "Claude"} · {new Date(u.at).toLocaleString("en-US", { month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" })}{u.at > repliesSeen ? " · new" : ""}</small>
+                        <p>{u.text.replace(/^💡\s*/, "")}</p>
+                        {/* 💡 A recommendation (owner, 3 Dec: "give me a recommendation solution box ... so I know what you're thinking"):
+                            one tap says yes, or tell Claude what to change. */}
+                        {/^💡/.test(u.text) && !t.answers.some((a) => a.at > u.at) ? (
+                          <div className="fc-change-check">
+                            <button type="button" className="fc-change-works" data-hpd-smoke="fc-recommend-yes" onClick={() => void sendChangeAnswer(t, `👍 Yes, do it: ${u.text.replace(/^💡\s*/, "").split(String.fromCharCode(10))[0].slice(0, 160)}`)}>👍 Yes, do it</button>
+                            <button type="button" className="fc-change-again" data-hpd-smoke="fc-recommend-change" onClick={() => { setAnswerFor(t.id); setAnswerText(""); }}>✏️ Change it</button>
+                          </div>
+                        ) : null}
                       </div>
                     ))}
                     {t.status === "Waiting for you" || answerFor === t.id ? (
@@ -10994,9 +11211,13 @@ ${link}`;
                           : <button type="button" className="fc-change-works" data-hpd-smoke="fc-change-works" onClick={() => void confirmWorks(t)}>👍 Works</button>}
                         <button type="button" className="fc-change-again" data-hpd-smoke="fc-change-again" onClick={() => { setAnswerFor(t.id); setAnswerText(""); }}>↩ Not right?</button>
                       </div>
-                    ) : null}
+                    ) : (
+                      // Back and forth on any request (owner, 3 Dec: "a box that we can talk back-and-forth").
+                      <button type="button" className="fc-change-again" data-hpd-smoke="fc-change-reply" onClick={() => { setAnswerFor(t.id); setAnswerText(""); }}>💬 Reply</button>
+                    )}
                   </article>
-                ))}{chatView && !chatOlder && changeThreads.length > 12 ? <button type="button" className="fc-chat-older" data-hpd-smoke="fc-chat-older" onClick={() => setChatOlder(true)}>⬇ Show older requests ({changeThreads.length - 12})</button> : null}</>}
+                ))}
+                </>}
               {recommends.filter((x) => !recommendsPicked[x.id] || recommendsPicked[x.id] === "do").length ? (
                 <div className="fc-recommends" data-hpd-smoke="fc-recommends">
                   <b>💡 Claude recommends</b>
@@ -12303,6 +12524,21 @@ ${link}`;
           </div>
         </div>
       ) : null}
+      {passBy && !arrivePrompt && !selectedJob ? (() => {
+        const job = jobs.find((j) => jobId(j) === passBy.id);
+        if (!job) return null;
+        const far = passBy.feet < 1000 ? `${passBy.feet} ft` : `${(passBy.feet / 5280).toFixed(1)} mi`;
+        return (
+          <div className="fc-arrive fc-pass-by" role="dialog" aria-label="Passing a job" data-hpd-smoke="fc-pass-by">
+            <b>🚗 You&apos;re passing {passBy.id}</b>
+            <span>{passBy.address} · {far} away. Start the visit? Navigation opens and brings you there.</span>
+            <div>
+              <a className="is-yes" data-hpd-smoke="fc-pass-go" href={wazeHref(job)} target="_blank" rel="noreferrer" onClick={() => { setPassBy(null); recordTravel(job, "Waze"); openIssueJob(job); }}>🧭 Start the visit</a>
+              <button type="button" data-hpd-smoke="fc-pass-no" onClick={() => { passingRef.current.add(passBy.id); setPassBy(null); }}>Not now</button>
+            </div>
+          </div>
+        );
+      })() : null}
       {sideOpen && missed.length && !voiceOff() ? (
         <div className="fc-missed" role="status" data-hpd-smoke="fc-missed">
           <button type="button" className="fc-missed-play" data-hpd-smoke="fc-missed-play" onClick={playMissed}>🔊 Play {missed.length} new alert{missed.length === 1 ? "" : "s"}</button>
@@ -12360,6 +12596,13 @@ ${link}`;
           <button type="button" className="fc-hpd-ping-x" aria-label="Close" data-hpd-smoke="fc-hpd-ping-ok" onClick={() => setPing(null)}>✕</button>
           <i className="fc-hpd-ping-life" aria-hidden="true" />
         </div>
+      ) : null}
+      {updateFlash ? <div className="fc-update-flash" aria-hidden="true" data-hpd-smoke="fc-update-flash" /> : null}
+      {updateFlash ? <div className="fc-update-toast" role="status" data-hpd-smoke="fc-update-toast">{updateFlash}</div> : null}
+      {autoUpdateIn > 0 ? (
+        <button type="button" className="fc-update-toast is-countdown" data-hpd-smoke="fc-auto-update" onClick={() => { autoWaitRef.current = Date.now() + 10 * 60000; setAutoUpdateIn(0); }}>
+          ✨ New version · updating in {autoUpdateIn}… <small>tap to wait</small>
+        </button>
       ) : null}
       {updatedPop && !ping && false ? (
         <div className="fc-updated-pop" role="status" data-hpd-smoke="fc-updated-pop" onClick={() => setUpdatedPop(null)}>

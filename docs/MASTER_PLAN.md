@@ -79,6 +79,27 @@ the owner's tap. Dragon / ForexAgent is a separate program: never mixed in here.
 - Checked on the real emails: 11 jobs came back (EO07047, EO18305, EP07952, EP13707, EP17575, EP18784, EP22713, EP27310, EP27382, EP27450, EP27489); nothing else changed.
 - Test: scripts/test-vt-asks.mjs (now in the deploy workflow).
 
+## 💬 3 Dec (owner in the Claude chat: "Turn on auto ... make the whole chat better ... interactive chat like you are ... auto upgrade, flash the screen when everything is up to date, a little chime")
+- DONE: AUTO-UPGRADE turned on (status server).
+- DONE: Your requests open on 💬 Chat: one stream (your requests + answers + Claude's updates, time order, newest at the bottom, own scroll box), typing dots on what Claude works on, a box to write (new request), ↩ Reply (answers that request), 👍 Yes, do it on 💡, ▶ Try it. Test: test-browser-req-chat.mjs.
+- DONE: updates by itself: a new version + the plain map (no card, nothing saving, not typing, no panel) -> "✨ Updating in 5…" (tap = wait 10 min) -> reload where you were; after any update: one soft green flash, a chime, "✨ Updated · <newest change>" (fades, never blocks).
+- DONE (154151): 🧭 trip line: the road from you to the job after Waze / Google / Start the visit (OSRM, free), redrawn after 300 m / 3 min, 🧭 ~N min chip; gone on arrival.
+- ☐ Next for the chat: Claude answers questions in the chat faster (the PC loop checks every 20 s; answers depend on this computer being on).
+
+## 🏆 3 Dec (Claude chat session): app requests 185522, 194127, 173835, 174017, 185259, 185746, 154151
+- DONE 185522 "confirmation that I won for that day ... today's award, jobs done today, on a little button": 🏆 Today chip (wins today + $, closed today, bids sent, week $), gold glow on a win day, opens by itself once. Test: test-browser-today-chip.mjs.
+- DONE 194127 "the dollar figure next to the award amount, hidden, push a button to see it, hides by itself, just for me": 👁 $ •••• next to Awarded on the job card, 8 s. (in test-browser-today-chip.mjs)
+- DONE 173835 "see clearly what requests have been made ... what I said and what's going on": Open / Done / All tabs (Open = Claude on it or not checked by you), chat bubbles, 💬 Reply on every request. Test: test-browser-req-chat.mjs.
+- DONE 174017 "a recommendation solution box ... back and forth": an update starting with 💡 shows as "💡 Claude recommends" with 👍 Yes, do it / ✏️ Change it. (test-browser-req-chat.mjs)
+- DONE 185259 "I still don't see the picture of the building" (worker card): Street View picture inside the free allowance, tap for 360°. app/worker/WorkerBuilding.tsx.
+- DONE 185746 worker flow: steps bar Clock in · Before · Start job · After; before photos + rooms first at the door, then "did you get in?" (Start job / No access / Refused / Done by others); Clock in first when not clocked in. Test: test-browser-worker.mjs.
+- DONE 154151 (part) passing a job while moving: "🚗 You're passing … Start the visit" opens Waze (On the way saved, back to the map after); the arrive card says "Yes, start the visit".
+- DONE 155108 plan (all 3): 🛒 What to buy on the worker's job page (lib/material-list from HPD's description); the owner's card asks "🚪 Did you get in?" (▶ Yes, I'm in: start (before photos) / No access / Refused / Done by others); the worker's No access shows "🔁 2nd try: <day> (72 hours later)". Tests: test-browser-worker.mjs.
+- ☐ 154151 rest: the route line with time on the map for every trip; door photo asked right after arriving.
+
+## 🔁 3 Dec: the 2nd try when the 1st was never saved (app request 20261203190709, owner at EQ30674: "This is the second try. It should've been a button over there asked me to do the second try ... we got access today")
+- DONE: job card, after Start visit, when no 1st try is saved: "🔁 This is the 2nd try (1st try was no access before)" + the day of the 1st try. Saves the 1st no access on that day (today's arrival kept), and the 2nd-try step opens: 🔒 Still no access: save 2nd try / 🚪 Got in: start work. A 1st try under 3 days ago says from when the 2nd try counts. Test: scripts/test-browser-job-second-try-mark.mjs.
+
 ## 📍 3 Dec: "could not get my location on iphone"
 - DONE: lib/locate.ts: precise (GPS) first; when the iPhone times out (indoors, just opened) the normal Wi-Fi / cell location is asked so you're on the map anyway; a "no" from the phone isn't asked twice.
 - DONE: used by the map's follow-me watch, 📍 Locate, I have arrived, Move the test job here, Plan my day (start from my location) and the worker's clock in / out.

@@ -3,6 +3,38 @@
   "versions": [
     {
       "date": "Dec 3, 2026",
+      "title": "💬 Chat with Claude · ✨ updates by itself · 🧭 trip line",
+      "items": [
+        "💬 Your requests open on a 💬 Chat: everything you said and every Claude reply in one conversation, newest at the bottom, \"Claude is working…\" with moving dots, and a box to write. ↩ Reply on a Claude message answers that request; 👍 Yes, do it on a 💡 recommendation.",
+        "✨ The app updates by itself: on the map with nothing open it says \"Updating in 5…\" (tap to wait), then the screen flashes with a chime and says what's new.",
+        "🧭 After Waze / Google / Start the visit, the map shows the road to the job in green, with the minutes and miles in a 🧭 chip at the top. It goes when you arrive.",
+        "🔁 Keep upgrading is ON again."
+      ]
+    },
+    {
+      "date": "Dec 3, 2026",
+      "title": "🏆 Today button · 💬 requests as a chat · worker card in order",
+      "items": [
+        "🏆 A Today button at the top of the map: jobs HPD awarded today (with the money), jobs closed today, bids sent and this week's money. It glows gold on a day you win, and the list opens by itself once that day.",
+        "💵 On the job card the amount sits next to Awarded, hidden: tap 👁 to see it; it hides again after 8 seconds.",
+        "💬 Your requests: 🔧 Open / ✅ Done / All tabs, your words and Claude's as a chat, 💬 Reply on every request, and 💡 recommendations with 👍 Yes, do it or ✏️ Change it.",
+        "👷 Worker card: the steps in order (🟢 Clock in, 📸 Before, ▶ Start job, 🏁 After). Before photos come first at the door, then: got in = Start job, or No access / Refused / Done by others. The building picture is on his card too.",
+        "🛒 The worker's job page shows What to buy (from HPD's description), so the crew brings the right material.",
+        "🔁 After No access the worker sees the day of the 2nd try (3 days later).",
+        "🚪 Your job card asks \"Did you get in?\": ▶ Yes, I'm in: start (before photos), or No access / Refused / Done by others.",
+        "🚗 Passing a job while you drive: \"Start the visit?\" opens Waze and brings you there. At the address the card now says \"Yes, start the visit\"."
+      ]
+    },
+    {
+      "date": "Dec 3, 2026",
+      "title": "🔁 This is the 2nd try",
+      "items": [
+        "🔁 On the job card, after Start visit: when the 1st no access was never saved in the app, tap \"This is the 2nd try\" and pick the day of the 1st try. The card then asks: 🔒 Still no access (save the 2nd try) or 🚪 Got in: start work.",
+        "📨 A new email from Gafur / Lewis opens its job only when it's from the last 3 hours (older ones no longer pop up over your buttons)."
+      ]
+    },
+    {
+      "date": "Dec 3, 2026",
       "title": "📍 Location works on the iPhone",
       "items": [
         "🏆 A Today button at the top of the map: the jobs you won today with their amounts, the jobs closed today, bids sent today and this week's money. It glows gold on a day you win, and the list opens by itself once that day.",

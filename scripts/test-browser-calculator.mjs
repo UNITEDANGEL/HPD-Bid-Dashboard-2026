@@ -84,6 +84,7 @@ try {
   await wn.waitFor({ timeout: 5000 });
   await wn.locator('[data-hpd-smoke="fc-whatsnew-day"]').first().waitFor({ timeout: 10000 });
   assert.ok((await wn.locator('[data-hpd-smoke="fc-whatsnew-day"]').allInnerTexts()).some((t) => t.includes("Bid calculator")), "the change list includes the calculator");
+  await page.locator('[data-hpd-smoke="fc-req-tab-open"]').click({ timeout: 60000 }); // 3 Dec: Your requests opens on 💬 Chat; the cards are under 🔧 Open
   const th = wn.locator('[data-hpd-smoke="fc-change-thread"]').first();
   await th.waitFor({ timeout: 5000 });
   { const t = await th.innerText(); assert.ok(t.includes("Look at the email from HPD") && t.includes("Working on it") && t.includes("Checked the 14 OMOs"), t); }

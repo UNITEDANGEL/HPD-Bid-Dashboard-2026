@@ -41,6 +41,7 @@ try {
 
   // 1) Answer the question.
   await page.goto(`${baseUrl}/map/?view=all&map=1&requests=1`, { waitUntil: "load", timeout: 180000 });
+  await page.locator('[data-hpd-smoke="fc-req-tab-open"]').click({ timeout: 60000 }); // 3 Dec: Your requests opens on 💬 Chat; the cards are under 🔧 Open
   const waiting = page.locator('[data-hpd-smoke="fc-change-thread"]', { hasText: "different color" });
   await waiting.waitFor({ timeout: 60000 });
   assert.match(await waiting.locator('[data-hpd-smoke="fc-change-status"]').innerText(), /❓ Claude needs your answer/);

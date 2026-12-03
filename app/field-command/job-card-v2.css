@@ -825,6 +825,10 @@
 #fc-job-card .jc-did-you-get-in { display: block; margin-top: 8px; font-size: 1.15rem; }
 #fc-job-card .jc-first-try-date { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; font-size: 15px; color: #cbd5e1; }
 #fc-job-card .jc-first-try-date input { min-height: 44px; max-width: 220px; padding: 0 12px; border-radius: 12px; border: 1px solid rgba(251, 191, 36, 0.5); background: rgba(15, 23, 42, 0.6); color: #fde68a; font-size: 16px; }
+/* 3 Dec: 🔁 This is the 2nd try (the 1st no access was never saved in the app). */
+#fc-job-card .jc-second-try-mark summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; padding: 0 12px; border-radius: 12px; border: 1px dashed rgba(251, 191, 36, 0.6); color: #fde68a; font-weight: 800; list-style: none; }
+#fc-job-card .jc-second-try-mark summary::-webkit-details-marker { display: none; }
+#fc-job-card .jc-second-try-mark label { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
 
 #fc-job-card .jc-step-form { display: grid; gap: 8px; margin-top: 8px; }
 #fc-job-card .jc-step-form label { display: grid; gap: 4px; color: var(--jc-muted); font-size: 13px; font-weight: 700; }
