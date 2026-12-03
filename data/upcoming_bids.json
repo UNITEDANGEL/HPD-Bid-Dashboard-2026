@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-03T17:19:48.135380+00:00",
+  "generatedAt": "2026-12-03T17:27:34.996702+00:00",
   "days": 14,
   "bids": [
     {
@@ -1837,6 +1837,137 @@
       "emailedBy": "Department of Housing Preservation and Development",
       "lat": 40.815906,
       "lng": -73.941585
+    },
+    {
+      "omo": "ER11218",
+      "bidDue": "2026-12-04",
+      "bidDueTime": "11:00 AM",
+      "workStart": "2026-12-07",
+      "workCompletion": "2026-12-21",
+      "address": "150 EAST 55 STREET",
+      "borough": "BK",
+      "itbFile": "ER11218_120326121823.pdf",
+      "description": "COMPLETE WINDOW REPLACEMENT IN 4TH ROOM FROM NORTH: NYC HPD EMERGENCY OPERATIONS DIVISION – “ESSENTIAL SERVICE WORK “ AT APARTMENT 3F, 3RD STORY, 1ST APARTMENT FROM NORTH AT EAST. AT 4TH ROOM FROM NORTH REMOVE THE ENTIRE DEFECTIVE WINDOW. SUPPLY AND INSTALL A NEW COMPLETE ALUMINUM WINDOW UPPER AND LOWER SASH WITH A SAFETY DOUBLE GLASS PANE WINDOW BRICK TO BRICK ALUMINUM WINDOW, CAULKING, CASINGS, STOPS, STOOL AND APRON/WATERPROOF MOLD RESISTANT SHEETROCK IN THE 4TH ROOM FROM NORTH. RESTORE ALL AFFECTED AREAS AFTER INSTALLATION. ENSURE WINDOW IS PROPERLY SEALED AND IN PROPER WORKING ORDER TOTAL WINDOW SASH = (2) ALL WORK MUST BE DONE AS PER HPD SPECIFICATIONS. REMOVE ALL WORK-RELATED DEBRIS.",
+      "notes": "NOTE: CONTRACTOR MUST CONTACT HPD WITH START DATE: R. BUSHRA- 212 863 6046; B. CARR- 212 863 5518; S. CROSSLAND- 212 863 6132; S. HUGHES- 212 863 5754; S. KOFUMA- 212 863 6160; A. MARTINEZ- 212 863 6135; E. ORR- 212 863 6875; K. BRYANT 212863 8496; R. REED- 212 863 5481 __________________________________________________________________ IF NO WORK IS PERFORMED OR THE LANDLORD REFUSES ACCESS TO CONTRACTOR TO COMPLETED WORK, OR WORK WAS COMPLETED BY OTHERS, AN AFFIDAVIT COPY MUST BE FAXED TO OUR SITE OFFICE - 212 863 6008",
+      "descPages": [
+        3
+      ],
+      "receivedAt": 1796318308000,
+      "pages": 4,
+      "fields": {
+        "price": {
+          "page": 0,
+          "x": 95.9,
+          "y": 107.6,
+          "rotate": 0
+        },
+        "contractor": {
+          "page": 0,
+          "x": 88.3,
+          "y": 91.1,
+          "rotate": 0
+        },
+        "owner": {
+          "page": 0,
+          "x": 325,
+          "y": 91.1,
+          "rotate": 0
+        },
+        "address": {
+          "page": 0,
+          "x": 76.8,
+          "y": 73.1,
+          "rotate": 0
+        },
+        "signature": {
+          "page": 0,
+          "x": 339.7,
+          "y": 73.1,
+          "rotate": 0
+        },
+        "date": {
+          "page": 0,
+          "x": 315.4,
+          "y": 56.5,
+          "rotate": 0
+        },
+        "phone": {
+          "page": 0,
+          "x": 86.6,
+          "y": 40.1,
+          "rotate": 0
+        },
+        "fax": {
+          "page": 0,
+          "x": 351.4,
+          "y": 40.8,
+          "rotate": 0
+        },
+        "pageTotal": {
+          "page": 1,
+          "x": 489.8,
+          "y": 209.5,
+          "rotate": 0
+        },
+        "bidAmount": {
+          "page": 3,
+          "x": 628.8,
+          "y": 500.4,
+          "rotate": 0
+        },
+        "preparedBy": {
+          "page": 3,
+          "x": 102.7,
+          "y": 45,
+          "rotate": 0
+        },
+        "lastSignature": {
+          "page": 3,
+          "x": 284.5,
+          "y": 43.6,
+          "rotate": 0
+        },
+        "lastDate": {
+          "page": 3,
+          "x": 496,
+          "y": 45,
+          "rotate": 0
+        },
+        "lastContractor": {
+          "page": 3,
+          "x": 646.2,
+          "y": 44.3,
+          "rotate": 0
+        },
+        "permitNo": {
+          "page": 3,
+          "x": 233.2,
+          "y": 87.8,
+          "rotate": 0
+        },
+        "bridgeNo": {
+          "page": 3,
+          "x": 525.6,
+          "y": 87.8,
+          "rotate": 0
+        },
+        "description": {
+          "page": 3,
+          "x": 267.8,
+          "y": 467,
+          "rotate": 0,
+          "width": 494.2
+        },
+        "stamp3": {
+          "page": 2,
+          "x": 24,
+          "y": 774,
+          "rotate": 0
+        }
+      },
+      "emailedBy": "Department of Housing Preservation and Development",
+      "lat": 40.654534,
+      "lng": -73.926105
     },
     {
       "omo": "ER11560",
