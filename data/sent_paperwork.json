@@ -1,5 +1,5 @@
 {
-"generatedAt": "2026-12-03T21:10:15.093647+00:00",
+"generatedAt": "2026-12-03T21:19:23.430906+00:00",
 "since": "2026/11/19",
 "jobs": {
 "EN04541": [
@@ -21012,6 +21012,23 @@
 "via": "hpd-staff"
 }
 ],
+"EQ31678": [
+{
+"date": "2026-12-03",
+"to": "\"Lewis, Joy-Ann (HPD)\" <LewisJ@hpd.nyc.gov>",
+"file": "SIGNED - EQ31678 - No Access.pdf",
+"outcome": "no_access",
+"subject": "Fwd: SIGNED - EQ31678 - No Access - 2621 BRIGGS AVENUE, 10458",
+"via": "hpd-staff"
+},
+{
+"date": "2026-12-03",
+"to": "uac525@gmail.com",
+"file": "SIGNED - EQ31678 - No Access.pdf",
+"outcome": "no_access",
+"subject": "SIGNED - EQ31678 - No Access - 2621 BRIGGS AVENUE, 10458"
+}
+],
 "EQ31754": [
 {
 "date": "2026-11-20",
@@ -21379,6 +21396,23 @@
 "file": "SIGNED - ER00322 - Refused Access.pdf",
 "outcome": "refused_access",
 "subject": "SIGNED - ER00322 - Refused Access - 73 EASTERN PARKWAY, 11238"
+}
+],
+"ER00407": [
+{
+"date": "2026-12-03",
+"to": "\"Lewis, Joy-Ann (HPD)\" <LewisJ@hpd.nyc.gov>",
+"file": "SIGNED - ER00407 - Refused Access.pdf",
+"outcome": "refused_access",
+"subject": "Fwd: SIGNED - ER00407 - Refused Access - 2186 GRAND CONCOURSE, 10457",
+"via": "hpd-staff"
+},
+{
+"date": "2026-12-03",
+"to": "uac525@gmail.com",
+"file": "SIGNED - ER00407 - Refused Access.pdf",
+"outcome": "refused_access",
+"subject": "SIGNED - ER00407 - Refused Access - 2186 GRAND CONCOURSE, 10457"
 }
 ],
 "ER00414": [
