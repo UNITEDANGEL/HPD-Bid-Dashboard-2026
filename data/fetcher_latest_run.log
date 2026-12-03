@@ -1,4 +1,4 @@
-Fetcher run started: 2026-12-03T21:23:43.363Z
+Fetcher run started: 2026-12-03T21:32:16.664Z
 credentials.json validated as JSON.
 token.json validated as JSON.
 Credentials file exists. Starting 14-day fetcher pipeline.
@@ -25,13 +25,14 @@ JSON saved -> /home/runner/work/HPD-Bid-Dashboard-2026/HPD-Bid-Dashboard-2026/me
 
 === FETCHR MATCHER V5 DONE ===
 
-Downloading COA messages:   0%|          | 0/10 [00:00<?, ?it/s]Downloading COA messages:  10%|█         | 1/10 [00:00<00:00,  9.74it/s]Downloading COA messages:  30%|███       | 3/10 [00:00<00:00,  9.68it/s]Downloading COA messages:  40%|████      | 4/10 [00:00<00:00,  9.39it/s]Downloading COA messages:  50%|█████     | 5/10 [00:00<00:00,  9.44it/s]Downloading COA messages:  60%|██████    | 6/10 [00:00<00:00,  9.46it/s]Downloading COA messages:  70%|███████   | 7/10 [00:00<00:00,  9.49it/s]Downloading COA messages:  80%|████████  | 8/10 [00:00<00:00,  9.24it/s]Downloading COA messages:  90%|█████████ | 9/10 [00:00<00:00,  9.29it/s]Downloading COA messages: 100%|██████████| 10/10 [00:01<00:00,  9.63it/s]
-Geocoding COA addresses:   0%|          | 0/9 [00:00<?, ?it/s]Geocoding COA addresses: 100%|██████████| 9/9 [00:00<00:00, 253347.22it/s]
-Fetching ITBs for COA OMOs:   0%|          | 0/9 [00:00<?, ?it/s]Fetching ITBs for COA OMOs:  11%|█         | 1/9 [00:00<00:05,  1.45it/s]Fetching ITBs for COA OMOs:  22%|██▏       | 2/9 [00:01<00:04,  1.57it/s]Fetching ITBs for COA OMOs:  33%|███▎      | 3/9 [00:01<00:03,  1.93it/s]Fetching ITBs for COA OMOs:  44%|████▍     | 4/9 [00:02<00:02,  2.09it/s]Fetching ITBs for COA OMOs:  56%|█████▌    | 5/9 [00:02<00:01,  2.19it/s]Fetching ITBs for COA OMOs:  67%|██████▋   | 6/9 [00:02<00:01,  2.34it/s]Fetching ITBs for COA OMOs:  78%|███████▊  | 7/9 [00:03<00:00,  2.39it/s]Fetching ITBs for COA OMOs:  89%|████████▉ | 8/9 [00:03<00:00,  2.52it/s]Fetching ITBs for COA OMOs: 100%|██████████| 9/9 [00:04<00:00,  2.49it/s]Fetching ITBs for COA OMOs: 100%|██████████| 9/9 [00:04<00:00,  2.23it/s]
+Downloading COA messages:   0%|          | 0/10 [00:00<?, ?it/s]Downloading COA messages:  20%|██        | 2/10 [00:00<00:00, 10.21it/s]Downloading COA messages:  40%|████      | 4/10 [00:00<00:00, 10.04it/s]Downloading COA messages:  60%|██████    | 6/10 [00:00<00:00,  8.76it/s]Downloading COA messages:  80%|████████  | 8/10 [00:00<00:00,  9.31it/s]Downloading COA messages: 100%|██████████| 10/10 [00:01<00:00,  9.45it/s]Downloading COA messages: 100%|██████████| 10/10 [00:01<00:00,  9.43it/s]
+Geocoding COA addresses:   0%|          | 0/9 [00:00<?, ?it/s]Geocoding COA addresses: 100%|██████████| 9/9 [00:00<00:00, 238916.05it/s]
+Fetching ITBs for COA OMOs:   0%|          | 0/9 [00:00<?, ?it/s]Fetching ITBs for COA OMOs:  11%|█         | 1/9 [00:00<00:05,  1.51it/s]Fetching ITBs for COA OMOs:  22%|██▏       | 2/9 [00:01<00:04,  1.67it/s]Fetching ITBs for COA OMOs:  33%|███▎      | 3/9 [00:01<00:03,  1.98it/s]Fetching ITBs for COA OMOs:  44%|████▍     | 4/9 [00:02<00:02,  2.17it/s]Fetching ITBs for COA OMOs:  56%|█████▌    | 5/9 [00:02<00:01,  2.32it/s]Fetching ITBs for COA OMOs:  67%|██████▋   | 6/9 [00:02<00:01,  2.50it/s]Fetching ITBs for COA OMOs:  78%|███████▊  | 7/9 [00:03<00:00,  2.54it/s]Fetching ITBs for COA OMOs:  89%|████████▉ | 8/9 [00:03<00:00,  2.56it/s]Fetching ITBs for COA OMOs: 100%|██████████| 9/9 [00:03<00:00,  2.58it/s]Fetching ITBs for COA OMOs: 100%|██████████| 9/9 [00:03<00:00,  2.33it/s]
 
 
 ========== Safe merge fetcher output into dashboard data ==========
 $ node safe-merge-7day-fetch.js
+Award amount check ER11177: stored 640.00, COA 640.00
 Award amount check ER11127: stored 412.00, COA 412.00
 Award amount check ER11014: stored 390.00, COA 390.00
 Award amount check ER11402: stored 790.00, COA 790.00
@@ -41,14 +42,14 @@ Award amount check ER11183: stored 440.00, COA 440.00
 Award amount check ER10820: stored 440.00, COA 440.00
 Award amount check ER10017: stored 2180.00, COA 2180.00
 Safe merge complete
-Master before: 723
+Master before: 724
 Incoming rows: 9
-Added new OMOs: 1
-Skipped existing OMOs: 8
+Added new OMOs: 0
+Skipped existing OMOs: 9
 Updated existing OMOs: 0
-Need geocode: 1
+Need geocode: 0
 Missing ITB: 0
-Missing description: 1
+Missing description: 0
 Master after: 724
 Backup: ./data/COA_Fetcher_2026.before_safe_7day_merge.json
 Report: ./data/safe_7day_merge_report.json
@@ -56,9 +57,8 @@ Report: ./data/safe_7day_merge_report.json
 
 ========== Geocode new safe-merged jobs ==========
 $ node geocode-new-safe-fetch-jobs.js
-Need geocode: 1
-OK ER11177 1055 OCEAN AVENUE, 11226 40.63666 -73.958134 NYC_PLANNING_OK
-Geocoded: 1
+Need geocode: 0
+Geocoded: 0
 Failed: 0
 Backup: ./data/COA_Fetcher_2026.before_osm_geocode_30_new.json
 
@@ -83,23 +83,21 @@ Backup: ./data/COA_Fetcher_2026.before_recover_9_drive_itbs.json
 
 ========== Recover descriptions from matched ITBs ==========
 $ python recover-new-itb-descriptions.py
-Matched ITBs needing description: 13
-DESCRIPTION OK ER11177 ER11177_120226033750.pdf
-Descriptions patched: 1
+Matched ITBs needing description: 12
+Descriptions patched: 0
 Missing PDF: 12
 Failed: 0
 Backup: data/COA_Fetcher_2026.before_deep_description_recovery.json
 
 Samples:
-{'OMO': 'ER11177', 'Address': '1055 OCEAN AVENUE, 11226', 'RecoveredFrom': 'ER11177_120226033750.pdf', 'Preview': ': NYC HPD EMERGENCY OPERATIONS DIVISION – “ESSENTIAL SERVICE WORK “ AT BUILDING ENTRANCE DOOR, PUBLIC HALL 1ST STORY. REPAIR DOOR TO ADHERE TO LOCAL LAW 111 OF 2018 REPAIR BUILDING ENTRANCE DOOR AND LATCH: MAKE ALL NECES'}
 
 Synced 3 data file(s) to public/data.
 
 ========== Render ITB page 3 assets ==========
 $ node scripts/render-itb-page3-assets.js --copy-pdfs
 {
-  "rendered": 1,
-  "reused": 722,
+  "rendered": 0,
+  "reused": 723,
   "copiedPdfs": 0,
   "missingSource": 1,
   "failed": 0
@@ -275,13 +273,13 @@ Junk-only description sample:
 PAPERWORK DATA QUALITY CHECKED
 
 
-Fetcher run finished: 2026-12-03T21:28:46.314Z
+Fetcher run finished: 2026-12-03T21:37:33.576Z
 {
   "fetchedCoaItems": 9,
   "fetchedItbItems": 9,
   "fetchedFinalJobRows": 9,
-  "addedNewOmos": 1,
-  "skippedExistingOmos": 8,
+  "addedNewOmos": 0,
+  "skippedExistingOmos": 9,
   "rawRows": 724,
   "rows2026": 673,
   "mapped2026": 673,
