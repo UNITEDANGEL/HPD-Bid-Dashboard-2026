@@ -2189,6 +2189,11 @@ export default function PaperworkPage() {
     if (was === "SUPER" && relationship !== "SUPER") { update("deniedName", ""); update("deniedPhone", ""); }
   }
 
+  const fixDayKey = () => `hpd-fix-day:${String(selectedId || "").toUpperCase()}`;
+  useEffect(() => { try { setFixDayState(correction ? localStorage.getItem(fixDayKey()) || "" : ""); } catch { setFixDayState(""); } }, [correction, selectedId]); // eslint-disable-line react-hooks/exhaustive-deps
+  const setFixDay = (day: string) => { setFixDayState(day); try { if (day) localStorage.setItem(fixDayKey(), day); else localStorage.removeItem(fixDayKey()); } catch { /* private mode */ } };
+  // The notary / affidavit date: the job's last day, or on a correction the day it is redone.
+  const affidavitDay = (f: PackageForm, o: PaperworkOutcome) => (correction ? fixDay || todayIsoDate() : packageDay(f, o));
   async function markPackageGenerated(jobId: string, approved = false, delivery?: { driveLink: string; emailed: boolean; emailTo?: string[]; receipt?: { messageId: string; inInbox: boolean } }) {
     if (!jobId) return "Package generated.";
     if (approved) clearDraft(jobId); // done: nothing left to pick up
@@ -2228,11 +2233,6 @@ export default function PaperworkPage() {
     }
   }
 
-  const fixDayKey = () => `hpd-fix-day:${String(selectedId || "").toUpperCase()}`;
-  useEffect(() => { try { setFixDayState(correction ? localStorage.getItem(fixDayKey()) || "" : ""); } catch { setFixDayState(""); } }, [correction, selectedId]); // eslint-disable-line react-hooks/exhaustive-deps
-  const setFixDay = (day: string) => { setFixDayState(day); try { if (day) localStorage.setItem(fixDayKey(), day); else localStorage.removeItem(fixDayKey()); } catch { /* private mode */ } };
-  // The notary / affidavit date: the job's last day, or on a correction the day it is redone.
-  const affidavitDay = (f: PackageForm, o: PaperworkOutcome) => (correction ? fixDay || todayIsoDate() : packageDay(f, o));
   async function generateAffidavitPdf(options: GeneratePdfOptions = {}): Promise<GeneratedPdfResult | null> {
     const downloadPdf = options.downloadPdf !== false;
     const markGenerated = options.markGenerated !== false;
