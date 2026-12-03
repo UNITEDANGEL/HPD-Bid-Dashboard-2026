@@ -9678,6 +9678,25 @@ ${link}`;
                 ) : null;
                 return (
                   <ol className="jc-steps" data-hpd-smoke="jc-steps" aria-label="Job steps">
+                    {/* 🔒 3 Dec (owner: "when the job is done it needs to be closed on the Job card. It needs to be written closed
+                        ... whatever the outcome is. I just recorded and closed"): a saved outcome = CLOSED in big letters on top.
+                        A 1st no access closes that visit; the 2nd try is next. ✏️ Change outcome still opens it again. */}
+                    {savedOutcome && !changing ? (() => {
+                      const firstOnly = savedOutcome === "NO_ACCESS_1_WAITING_72H" && !secondTrySaved;
+                      const at = savedOutcome === "REFUSED_ACCESS" ? value(selectedJob, ["RefusalDate"]) : savedOutcome === "WORK_COMPLETED_BY_OTHERS" ? value(selectedJob, ["CompletedByOthersDate"])
+                        : savedOutcome === "NO_ACCESS_1_WAITING_72H" ? (secondTrySaved || value(selectedJob, ["NoAccessFirstAttemptAt"])) : value(selectedJob, ["ActualWorkCompletionDate"]);
+                      const day = newYorkDay(at);
+                      const dayText = day ? new Date(`${day}T12:00:00`).toLocaleDateString("en-US", { weekday: "short", month: "numeric", day: "numeric" }) : "";
+                      return (
+                        <li className={`jc-step jc-closed${firstOnly ? " is-first" : ""}`} data-hpd-smoke="jc-closed">
+                          <span className="jc-step-num" aria-hidden="true">🔒</span>
+                          <div>
+                            <b>{firstOnly ? "1st visit CLOSED" : "CLOSED"}</b>
+                            <small>{OUTCOME_ICONS[savedOutcome] || "✅"} {FIELD_OUTCOMES[savedOutcome]}{secondTrySaved && savedOutcome === "NO_ACCESS_1_WAITING_72H" ? " (2 tries)" : ""}{dayText ? ` · ${dayText}` : ""}{firstOnly ? " · the 2nd try is next" : steps[5].done ? " · paperwork approved" : " · paperwork is next"}</small>
+                          </div>
+                        </li>
+                      );
+                    })() : null}
                     {/* Step 0: go there. The tap on Waze / Google is recorded with the date. */}
                     {/* 📝 Just the affidavit (owner, 30 Oct: "when I arrive that's fine, I start the job, but sometimes I just want to
                         fill up the affidavit: the outcome, what happened, refused access, no access ..."): pick what happened, its
@@ -9708,25 +9727,6 @@ ${link}`;
                           <b>{secondTryTrip ? "Go there for the 2nd try" : value(selectedJob, ["TravelStartedAt"]) ? "On the way" : "Go there"}</b>
                           <small>{value(selectedJob, ["TravelStartedAt"]) ? `${value(selectedJob, ["TravelVia"]) || "Navigation"} · ${formatSavedTime(value(selectedJob, ["TravelStartedAt"]))}` : "Open directions; the trip is saved on this job"}</small>
                           {!stamps.arrived || secondTryTrip ? (
-                    {/* 🔒 3 Dec (owner: "when the job is done it needs to be closed on the Job card. It needs to be written closed
-                        ... whatever the outcome is. I just recorded and closed"): a saved outcome = CLOSED in big letters on top.
-                        A 1st no access closes that visit; the 2nd try is next. ✏️ Change outcome still opens it again. */}
-                    {savedOutcome && !changing ? (() => {
-                      const firstOnly = savedOutcome === "NO_ACCESS_1_WAITING_72H" && !secondTrySaved;
-                      const at = savedOutcome === "REFUSED_ACCESS" ? value(selectedJob, ["RefusalDate"]) : savedOutcome === "WORK_COMPLETED_BY_OTHERS" ? value(selectedJob, ["CompletedByOthersDate"])
-                        : savedOutcome === "NO_ACCESS_1_WAITING_72H" ? (secondTrySaved || value(selectedJob, ["NoAccessFirstAttemptAt"])) : value(selectedJob, ["ActualWorkCompletionDate"]);
-                      const day = newYorkDay(at);
-                      const dayText = day ? new Date(`${day}T12:00:00`).toLocaleDateString("en-US", { weekday: "short", month: "numeric", day: "numeric" }) : "";
-                      return (
-                        <li className={`jc-step jc-closed${firstOnly ? " is-first" : ""}`} data-hpd-smoke="jc-closed">
-                          <span className="jc-step-num" aria-hidden="true">🔒</span>
-                          <div>
-                            <b>{firstOnly ? "1st visit CLOSED" : "CLOSED"}</b>
-                            <small>{OUTCOME_ICONS[savedOutcome] || "✅"} {FIELD_OUTCOMES[savedOutcome]}{secondTrySaved && savedOutcome === "NO_ACCESS_1_WAITING_72H" ? " (2 tries)" : ""}{dayText ? ` · ${dayText}` : ""}{firstOnly ? " · the 2nd try is next" : steps[5].done ? " · paperwork approved" : " · paperwork is next"}</small>
-                          </div>
-                        </li>
-                      );
-                    })() : null}
                             <div className="jc-step-nav">
                               <a className="jc-btn jc-btn-waze" data-hpd-smoke="jc-step-waze" href={wazeHref(selectedJob)} onClick={()=>recordTravel(selectedJob, "Waze")} target="_blank" rel="noreferrer">Waze</a>
                               <a className="jc-btn jc-btn-google" href={directionsHref(selectedJob)} onClick={()=>recordTravel(selectedJob, "Google")} target="_blank" rel="noreferrer">Google</a>
