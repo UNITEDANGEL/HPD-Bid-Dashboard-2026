@@ -12,6 +12,10 @@ the owner's tap. Dragon / ForexAgent is a separate program: never mixed in here.
 **Owner rule (12 Nov):** do not build ideas on your own. Build only plan items, or an idea after the owner taps Build. Auto-upgrade stays within the plan.
 ---
 
+## 📶 3 Dec: the worker's photos and messages wait on the phone when there's no signal (app request 20261203165311, owner: "The worker tried to take the images. He was not able to. Maybe there was no signal ... as soon as he receives signal he should be able to forward it back to me")
+1. ✓ lib/worker-outbox.ts: every photo / video the worker takes is kept on the phone (IndexedDB) until it reaches the job card; No access, I could not take a photo, Job done and chat messages are kept too (localStorage) when there's no signal and count as done on the worker's page.
+2. ✓ They go by themselves: every 20 s, when the phone gets signal back (online) and when the page is opened again; a photo shows ⏳ Waiting for signal and an orange box says how many wait (↻ Try now). Sent ones leave the phone's list, so nothing goes twice. Test: test-browser-worker-offline.mjs.
+
 ## 💵 3 Dec: the money chip opens the numbers, no voice (app request 20261203155417, owner: "I wanna see the stats. I don't want that thing to talk to me ... should be like 3000 this week")
 - DONE: FieldCommandClient: the 💵 chip opens a money panel (today, this week, day by day, each closed job and amount, work done vs $100 access fees) instead of asking the chat.
 - Checked on the live data: week of 30 Nov = $2,979 from 16 closed jobs (4 work completed $1,779 + 12 no access / refused at $100); the count already matched.

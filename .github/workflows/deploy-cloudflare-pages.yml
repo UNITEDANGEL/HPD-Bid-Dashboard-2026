@@ -384,6 +384,7 @@ jobs:
             scripts/test-browser-week-ahead.mjs \
             scripts/test-browser-affidavit-flow.mjs \
             scripts/test-browser-worker.mjs \
+            scripts/test-browser-worker-offline.mjs \
             scripts/test-browser-day-money.mjs \
             scripts/test-browser-crew-share.mjs \
             scripts/test-browser-stats.mjs \

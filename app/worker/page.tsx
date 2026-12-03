@@ -15,6 +15,7 @@ import { dayOrder, metersBetween as apart, milesText, routeUrl, type Stop } from
 import { smsHref } from "../../lib/tenant-text";
 import { streetViewLink } from "../../lib/building-photo";
 import { getLocation } from "../../lib/locate";
+import { dropMedia, dropMsg, keepMedia, keepMsg, signalProblem, waitingMedia, waitingMsgs } from "../../lib/worker-outbox";
 
 const tel = (p: string) => `tel:${String(p).replace(/[^\d+]/g, "")}`;
 const key = (id: string) => `hpd-worker-${id}`;
@@ -28,6 +29,7 @@ const GATES: { key: Gate; smoke: string; color: string; label: string; sent: str
   { key: "refused_access", smoke: "refused", color: "#bf5af2", label: "🚫 Refused access: they won't let me work", sent: "🚫 Refused access sent to your boss. Now take a photo of the door or the building.", title: "🚫 Refused access. Take a photo of the door or the building for HPD (below).", photo: "🚫 Photo of the door (refused access)" },
   { key: "completed_by_others", smoke: "others", color: "#8e8e93", label: "👷 Already done by someone else", sent: "👷 Done by someone else sent to your boss. Now take a photo of the work that is already done.", title: "👷 Done by someone else. Take a photo of the work that is already done (below).", photo: "👷 Photo of the work already done" },
 ];
+const NO_SIGNAL = "📶 No signal: kept on this phone. It goes to your boss by itself when signal comes back.";
 type Item = { key: string; side: "before" | "after"; file: File; url: string; video: boolean; state: "local" | "sending" | "sent" | "failed"; pct: number; n: number; spot: string };
 // 📍 Where in the apartment / building the photo is taken (owner, 25 Nov: "are we able to label the location where the picture
 // is taken? Then you can do the numbering"): the worker taps one before taking photos; it is on the photo and in its name.
@@ -62,6 +64,12 @@ export default function WorkerPage() {
   const [cut, setCut] = useState(false);
   const [lookup, setLookup] = useState<"" | "ok" | "missing">("");
   const [items, setItems] = useState<Item[]>([]);
+  // 📶 3 Dec (owner: "no signal ... as soon as he receives signal he should be able to forward it back to me"): messages kept
+  // on this phone until there is signal (lib/worker-outbox); photos / videos too (their item shows ⏳ Waiting for signal).
+  const [waitMsgs, setWaitMsgs] = useState(0);
+  const itemsNow = useRef<Item[]>([]);
+  itemsNow.current = items;
+  const flushing = useRef(false);
   const announcedAfter = useRef(false); // 📸 the first After photo of this visit: one phone alert "After photos in" (plan item 60)
   const announced = useRef(false); // 📸 the first photo of this visit tells the boss's map "new from worker" (plan item 43)
   const [spot, setSpot] = useState("");
@@ -162,7 +170,7 @@ export default function WorkerPage() {
     try {
       const r = await fetch("/api/drive/worker-start", { method: "POST", headers: { ...head, "Content-Type": "application/json" }, body: JSON.stringify({ mediaId: x.key, size: x.file.size, mimeType: type, side: x.side, where: x.spot, n: x.n, takenAt: new Date(x.file.lastModified || Date.now()).toISOString(), labeled: !x.video && /\blabeled\b/i.test(x.file.name), ...(announced.current ? {} : { announce: true }), ...(x.side === "after" && !announcedAfter.current ? { afterIn: true } : {}) }) });
       const d = await r.json().catch(() => ({}));
-      if (!r.ok) { set({ state: "failed" }); setMsg(d.error || "Not sent. Tap ↻ Send again."); return; }
+      if (!r.ok) { set({ state: "failed" }); setMsg(signalProblem(r.status) ? t(NO_SIGNAL) : d.error || "Not sent. Tap ↻ Send again."); return; }
       announced.current = true;
       if (x.side === "after") announcedAfter.current = true;
       if (!d.done) {
@@ -173,16 +181,17 @@ export default function WorkerPage() {
           const p = await fetch("/api/drive/worker-piece", { method: "POST", headers: { ...head, "Content-Type": "application/octet-stream", "X-HPD-Session": encodeURIComponent(d.session), "X-HPD-Start": String(at), "X-HPD-Total": String(x.file.size) }, body: piece });
           const q = await p.json().catch(() => ({}));
           if (q.done) { at = x.file.size; break; }
-          if (!p.ok || typeof q.saved !== "number") { set({ state: "failed" }); setMsg(q.error || "Not sent. Tap ↻ Send again."); return; }
+          if (!p.ok || typeof q.saved !== "number") { set({ state: "failed" }); setMsg(signalProblem(p.status) ? t(NO_SIGNAL) : q.error || "Not sent. Tap ↻ Send again."); return; }
           at = q.saved;
           set({ pct: Math.round((at / x.file.size) * 100) });
         }
       }
       set({ state: "sent", pct: 100 });
+      void dropMedia(x.key);
       const fixed = openRetakes.current.filter((m) => m.retake!.side === x.side && m.retake!.video === x.video && (!m.retake!.where || m.retake!.where.toLowerCase() === x.spot.toLowerCase())).slice(0, 1).map((m) => m.at);
       if (fixed.length) setRetook((o) => { const next = [...o, ...fixed].slice(-100); try { const k = key(job.id); const s0 = JSON.parse(localStorage.getItem(k) || "{}"); localStorage.setItem(k, JSON.stringify({ ...s0, retook: next })); } catch { /* private mode */ } return next; });
       setSentCount((c) => { const next = { ...c, [x.side]: c[x.side] + 1 }; try { const k = key(job.id); const o = JSON.parse(localStorage.getItem(k) || "{}"); localStorage.setItem(k, JSON.stringify({ ...o, sent: next })); } catch { /* private mode */ } return next; });
-    } catch { set({ state: "failed" }); setMsg("No signal? Tap ↻ Send again."); }
+    } catch { set({ state: "failed" }); setMsg(t(NO_SIGNAL)); }
   }
   // 💬 Chat with the boss (owner, 26 Nov: "instead of WhatsApp can we communicate ... a chat or an app"): on this page, with
   // the link's pass; the boss answers from the job card. Looks for new messages every 15 seconds while the page is open.
@@ -191,13 +200,53 @@ export default function WorkerPage() {
     try {
       const r = await fetch("/api/drive/worker-chat", { method: "POST", headers: { "X-HPD-Job": job.id, "X-HPD-Pass": job.pass, "Content-Type": "application/json" }, body: JSON.stringify({ ...(text ? { text } : {}), ...(clock ? { clock } : {}), ...(done ? { done: true } : {}), files: true }) });
       const d = await r.json().catch(() => ({}));
-      if (!r.ok) { setChatErr(d.error || "No signal? Try again."); return false; }
+      if (!r.ok) { if ((text || clock || done) && signalProblem(r.status)) return queue(text, clock, done); setChatErr(d.error || "No signal? Try again."); return false; }
       setChat(Array.isArray(d.messages) ? d.messages : []);
       if (Array.isArray(d.files)) setRemote(d.files);
       setChatErr("");
       return true;
-    } catch { setChatErr("No signal? Try again."); return false; }
+    } catch { if (text || clock || done) return queue(text, clock, done); setChatErr("No signal? Try again."); return false; }
   }
+  function queue(text: string, clock?: Record<string, unknown>, done = false) {
+    if (!job) return false;
+    setWaitMsgs(keepMsg(job.id, { ...(text ? { text } : {}), ...(clock ? { clock } : {}), ...(done ? { done: true } : {}) }));
+    return true;
+  }
+  // Sends what waits on this phone: messages first (in order), then photos / videos. Every 20 s, when signal comes back
+  // (online) and when the page is opened again.
+  async function flush() {
+    if (!job?.pass || flushing.current) return;
+    flushing.current = true;
+    try {
+      for (const m of waitingMsgs(job.id)) {
+        try {
+          const r = await fetch("/api/drive/worker-chat", { method: "POST", headers: { "X-HPD-Job": job.id, "X-HPD-Pass": job.pass, "Content-Type": "application/json" }, body: JSON.stringify({ ...(m.text ? { text: m.text } : {}), ...(m.clock ? { clock: m.clock } : {}), ...(m.done ? { done: true } : {}), files: true }) });
+          const d = await r.json().catch(() => ({}));
+          if (!r.ok && signalProblem(r.status)) break;
+          dropMsg(job.id, m.id);
+          if (Array.isArray(d.messages)) setChat(d.messages);
+        } catch { break; }
+      }
+      setWaitMsgs(waitingMsgs(job.id).length);
+      for (const x of itemsNow.current.filter((y) => y.state === "failed")) await send(x);
+    } finally { flushing.current = false; }
+  }
+  useEffect(() => {
+    if (!job?.pass) return;
+    const id = job.id;
+    setWaitMsgs(waitingMsgs(id).length);
+    void waitingMedia(id).then((kept) => {
+      const back: Item[] = kept.map((m) => { const file = new File([m.blob], m.name, { type: m.type, lastModified: m.lastModified }); return { key: m.key, side: m.side, file, url: URL.createObjectURL(file), video: m.video, state: "failed", pct: 0, n: m.n, spot: m.spot }; });
+      if (back.length) setItems((o) => [...o, ...back.filter((b) => !o.some((y) => y.key === b.key))]);
+      window.setTimeout(() => void flush(), 500);
+    });
+    const tick = window.setInterval(() => void flush(), 20000);
+    const now = () => { if (document.visibilityState === "visible") void flush(); };
+    window.addEventListener("online", now);
+    document.addEventListener("visibilitychange", now);
+    return () => { window.clearInterval(tick); window.removeEventListener("online", now); document.removeEventListener("visibilitychange", now); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [job?.id, job?.pass]);
   useEffect(() => {
     if (!job?.pass) return;
     void talk();
@@ -275,7 +324,7 @@ export default function WorkerPage() {
       if (bad.length) setDoubt((o) => [...o, ...bad]);
       if (good.length) { setItems((o) => [...o, ...good]); save({ ...done, [side === "before" ? "Before photos" : "After photos"]: true }, finished); }
       setMsg(bad.length ? `📷 ${t(bad[0].reason.replace(/, then retake\.$/, "."))} ${t("Look at it below: 📷 Retake or Send anyway.")}` : good.length ? `✓ ${good.length} ${side.toUpperCase()}${spot ? ` (${spot})` : ""} ${t("added.")}` : "");
-      if (job?.pass) for (const x of good) await send(x);
+      if (job?.pass) { for (const x of good) await keepItem(x); for (const x of good) await send(x); }
     })();
   }
   async function makeItem(side: "before" | "after", f0: File, video: boolean, where: string, more: Item[] = []): Promise<Item> {
@@ -289,7 +338,10 @@ export default function WorkerPage() {
     const x = await makeItem(d.side, d.file, false, d.spot);
     setItems((o) => [...o, x]);
     setMsg(`${t("✓ Sent anyway:")} ${d.side.toUpperCase()}${d.spot ? ` (${d.spot})` : ""}.`);
-    if (job?.pass) await send(x);
+    if (job?.pass) { await keepItem(x); await send(x); }
+  }
+  async function keepItem(x: Item) {
+    if (job) await keepMedia({ key: x.key, jobId: job.id, side: x.side, spot: x.spot, n: x.n, video: x.video, name: x.file.name || `${x.key}.${x.video ? "mp4" : "jpg"}`, type: x.file.type || (x.video ? "video/mp4" : "image/jpeg"), lastModified: x.file.lastModified || Date.now(), blob: x.file });
   }
   function save(d: Record<string, boolean>, f: boolean) { setDone(d); setFinished(f); if (job) { try { localStorage.setItem(key(job.id), JSON.stringify({ done: d, finished: f, sent: sentCount, spot, stage, gate, noPhoto })); } catch { /* private mode */ } } }
   // ▶ The job's steps (owner, 2 Dec: "being at the location is visiting, not starting ... he might have no access, then ask
@@ -536,7 +588,7 @@ export default function WorkerPage() {
                     {remote?.some((f) => f.mediaId === x.key && f.ok) ? <b data-hpd-smoke="worker-item-ok" style={{ position: "absolute", right: 4, top: 4, padding: "2px 6px", borderRadius: 8, background: "#30a14e", color: "#fff", fontSize: 12 }}>{t("👍 Boss OK")}</b> : null}
                     <b style={{ position: "absolute", left: 4, bottom: 26, maxWidth: "calc(100% - 8px)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", padding: "1px 5px", borderRadius: 6, background: color, color: "#fff", fontSize: 11 }}>{side.toUpperCase()}{x.video ? " 🎥" : ""}{x.spot ? ` · ${x.spot}` : ""}</b>
                     <figcaption style={{ position: "absolute", left: 0, right: 0, bottom: 0, padding: "3px 4px", background: "rgba(0,0,0,.65)", color: "#fff", fontSize: 13, fontWeight: 700, textAlign: "center" }}>
-                      {x.state === "sent" ? t("✓ Sent") : x.state === "sending" ? `${t("Sending")} ${x.pct}%` : x.state === "failed" ? <button type="button" onClick={() => void send(x)} style={{ border: 0, background: "#dc2626", color: "#fff", borderRadius: 6, fontWeight: 800 }}>{t("↻ Send again")}</button> : t("On this phone")}
+                      {x.state === "sent" ? t("✓ Sent") : x.state === "sending" ? `${t("Sending")} ${x.pct}%` : x.state === "failed" ? <button type="button" data-hpd-smoke="worker-item-wait" onClick={() => void send(x)} style={{ border: 0, background: "#b45309", color: "#fff", borderRadius: 6, fontWeight: 800 }}>{t("⏳ Waiting for signal")}</button> : t("On this phone")}
                     </figcaption>
                   </figure>
                 ))}
@@ -545,6 +597,11 @@ export default function WorkerPage() {
           );
         })}
         {step === "work" ? <button type="button" data-hpd-smoke="worker-finish" style={{ ...big, background: "#30a14e" }} onClick={() => { goStage("finish", `🏁 HPD job ${job.id}: work finished, taking the after photos.`); setMsg(t("🏁 Now take the AFTER photos: same spots as before, lights on.")); window.setTimeout(() => document.querySelector("[data-hpd-smoke=worker-side-after]")?.scrollIntoView({ block: "center", behavior: "smooth" }), 100); }}>{t("🏁 I finished the work: take AFTER photos")}</button> : null}
+        {job.pass && (waitMsgs || items.some((x) => x.state === "failed")) ? (() => { const n = items.filter((x) => x.state === "failed").length; return (
+          <p data-hpd-smoke="worker-outbox" data-photos={n} data-msgs={waitMsgs} style={{ margin: "8px 0", padding: 12, borderRadius: 14, background: "rgba(180,83,9,.18)", border: "2px solid #b45309", fontSize: 18, fontWeight: 800 }}>
+            📶 {lang === "es" ? `Sin señal: ${n} foto(s) y ${waitMsgs} mensaje(s) guardados en este teléfono. Se mandan solos cuando vuelva la señal.` : `No signal: ${n ? `${n} photo${n === 1 ? "" : "s"}` : ""}${n && waitMsgs ? " and " : ""}${waitMsgs ? `${waitMsgs} message${waitMsgs === 1 ? "" : "s"}` : ""} kept on this phone. They go to your boss by themselves when signal comes back.`}
+            <button type="button" data-hpd-smoke="worker-outbox-now" onClick={() => void flush()} style={{ display: "block", marginTop: 8, padding: "8px 14px", borderRadius: 10, border: 0, background: "#b45309", color: "#fff", fontSize: 16, fontWeight: 800 }}>{t("↻ Try now")}</button>
+          </p>); })() : null}
         {job.pass && items.length ? <p data-hpd-smoke="worker-sent-line" style={{ fontSize: 17, fontWeight: 700 }}>{lang === "es" ? t(items.every((x) => x.state === "sent") ? "✓ All are on the job card for your boss." : "Sending to the job card… keep this page open.") : items.every((x) => x.state === "sent") ? `✓ All ${items.length} are on job ${job.id}'s card for your boss.` : `Sending to job ${job.id}'s card… keep this page open.`}</p> : null}
         {job.pass ? (
           <section data-hpd-smoke="worker-chat" style={{ margin: "16px 0", padding: 12, borderRadius: 16, border: "2px solid #0a84ff" }}>
