@@ -12,6 +12,11 @@ the owner's tap. Dragon / ForexAgent is a separate program: never mixed in here.
 **Owner rule (12 Nov):** do not build ideas on your own. Build only plan items, or an idea after the owner taps Build. Auto-upgrade stays within the plan.
 ---
 
+## 🔁 3 Dec: the 2nd try asks "Did you get in?"; What to buy on the worker's page (app requests 20261203190709, EQ30674: "This is the second try. It should've been a button over there asked me to do the second try ... he just assumed there was no access"; 20261203155108 plan item 1)
+1. ✓ Job card, Outcome step: a job with no saved 1st try offers 🔁 This is the 2nd try (1st try was no access); the picked day is saved as the 1st no-access try (saveEarlierFirstTry). The 2nd-try step asks 🚪 Did you get in?: 🚪 Got in: start the job is always offered (before the 72 hours too) and clears the no access, so the before photos are next; 🔒 Still no access waits for the 72 hours. Test: test-browser-second-try-ask.mjs.
+2. ✓ Worker page (app/worker/page.tsx): 🛒 What to buy from HPD's description (lib/material-list.ts, same list as the job card), Spanish too. Test: test-browser-worker.mjs.
+3. ✓ Deploy fix: the correction-day helpers (fixDay / affidavitDay) sit above markPackageGenerated in app/paperwork/page.tsx; the field-flow test slices that function and failed, so deploys from 3 Dec 16:51 to 17:37 did not go live.
+
 ## 📅 3 Dec: a correction's affidavit is dated the day you redo it (app request 20261203210455, EQ28775: "for the AFFIDAVIT, I need to put today's date that I created the AFFIDAVIT ... be able to update the date")
 1. ✓ Paperwork fix page (?fix=): the affidavit / notary jurat date on a correction is today (New York) instead of the job's last day; everything else (work dates, line 2 = award date) stays as sent. A 📅 Affidavit date box changes it, remembered per job on the phone (hpd-fix-day:<OMO>). Regular packages keep the job's last day. Test: test-browser-correction.mjs.
 

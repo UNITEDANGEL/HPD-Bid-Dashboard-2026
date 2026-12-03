@@ -821,6 +821,8 @@
   font-weight: 700;
 }
 #fc-job-card .jc-step-choices button.is-picked { background: #fbbf24; border-color: #fbbf24; color: #1f1300; }
+#fc-job-card .jc-step-choices .jc-second-ask { flex-basis: 100%; font-size: 1.1rem; }
+#fc-job-card .jc-did-you-get-in { display: block; margin-top: 8px; font-size: 1.15rem; }
 #fc-job-card .jc-first-try-date { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; font-size: 15px; color: #cbd5e1; }
 #fc-job-card .jc-first-try-date input { min-height: 44px; max-width: 220px; padding: 0 12px; border-radius: 12px; border: 1px solid rgba(251, 191, 36, 0.5); background: rgba(15, 23, 42, 0.6); color: #fde68a; font-size: 16px; }
 

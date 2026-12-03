@@ -13,6 +13,7 @@ import { labelWorkerPhoto } from "../../lib/field-photo-store";
 import { keepLang, makeT, startLang, type Lang } from "../../lib/worker-lang";
 import { dayOrder, metersBetween as apart, milesText, routeUrl, type Stop } from "../../lib/worker-route";
 import { smsHref } from "../../lib/tenant-text";
+import { buyText, materialList } from "../../lib/material-list";
 import { streetViewLink } from "../../lib/building-photo";
 import { getLocation } from "../../lib/locate";
 import { dropMedia, dropMsg, keepMedia, keepMsg, signalProblem, waitingMedia, waitingMsgs } from "../../lib/worker-outbox";
@@ -447,6 +448,8 @@ export default function WorkerPage() {
         {job.tenant?.phone ? <a style={{ ...big, background: "#30a14e" }} href={tel(job.tenant.phone)} data-hpd-smoke="worker-call-tenant">{t("📞 Call tenant")}{job.tenant.name ? ` ${job.tenant.name}` : ""}</a> : null}
         {job.work.length ? <><h2>{t("The work")}</h2><ul data-hpd-smoke="worker-work">{job.work.map((w, i) => <li key={i}>{w}</li>)}</ul></> : null}
         {job.full ? <details open data-hpd-smoke="worker-full"><summary style={{ fontWeight: 700 }}>{t("📄 HPD's full description")}</summary><p style={{ whiteSpace: "pre-wrap", fontSize: 17 }}>{job.full}</p></details> : null}
+        {/* 🛒 3 Dec (plan): the same store list as the boss's job card, so the worker brings the right material without calling. */}
+        {(() => { const buy = materialList(job.full || job.work.join(". ")); return buy.length ? <details open data-hpd-smoke="worker-buy"><summary style={{ fontWeight: 700 }}>{t("🛒 What to buy")}</summary><small>{t("From HPD's sizes (about), rounded up with 10% extra.")}</small><ul style={{ fontSize: 17 }}>{buy.map((b) => <li key={b.item + b.unit}>{buyText(b)}</li>)}</ul></details> : null; })()}
         {/* 📸 Before / After (owner, 25 Nov): a Before and an After part, each with Photo, Video and From phone, as many as
             needed; each one is labeled BEFORE or AFTER and, with the link's pass, goes straight to the boss's job card. */}
         <h2 style={{ marginBottom: 4 }}>{t("📸 Before and after")}</h2>

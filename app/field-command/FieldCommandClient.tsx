@@ -1200,6 +1200,7 @@ export default function FieldCommandClient() {
   const [outcomeDrafts, setOutcomeDrafts] = useState<Record<string, OutcomeDraft>>({});
   // ✏️ Change outcome or date: the job whose saved outcome is being changed on the card.
   const [changeOutcomeFor, setChangeOutcomeFor] = useState("");
+  const [earlierTryFor, setEarlierTryFor] = useState(""); // job id whose "This is the 2nd try" date box is open
   const [outcomeMessage, setOutcomeMessage] = useState("");
   const [appointmentOpen, setAppointmentOpen] = useState(false);
   const [agendaOpen, setAgendaOpen] = useState(false);
@@ -6052,6 +6053,27 @@ export default function FieldCommandClient() {
     setOutcomeMessage(state?.due ? `📅 ${id}: 1st try set to ${state.firstLabel}. The 2nd try is open now.` : `📅 ${id}: 1st try set to ${state?.firstLabel || day}. 2nd try from ${state?.dueLabel || "3 days later"}.`);
   }
 
+  // 3 Dec (owner, EQ30674): on the 2nd visit to a job whose 1st no-access try was never saved here, the owner picks
+  // the day of the 1st try; it is saved as that try, and the card asks 🚪 Did you get in? (Got in / Still no access).
+  function saveEarlierFirstTry(job: JobRecord, day: string) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return;
+    if (paperworkLock(job).locked && !isTestJob(jobId(job))) { setOutcomeMessage(lockedMessage(jobId(job), paperworkLock(job))); return; }
+    const id = jobId(job);
+    const iso = `${day}T16:00:00.000Z`; // midday in New York, so the day never shifts
+    try {
+      const latest = { ...job, ...(readSharedWorkflowOverrides()[id] || {}) };
+      const patch = { ...fieldOutcomePatch(latest, "NO_ACCESS_1_WAITING_72H", `1st try (no access) on ${day}, saved on the 2nd visit`, iso), PackageReviewStatus: "" };
+      writeSharedWorkflowPatch(id, patch);
+      mergeWorkflowPatchIntoScreen(id, patch);
+      setWorkflowStamps((prev) => ({ ...prev, [id]: { ...prev[id], status: FIELD_OUTCOMES.NO_ACCESS_1_WAITING_72H } }));
+      const state = secondTryState({ ...latest, ...patch });
+      setOutcomeMessage(`🔁 ${id}: 1st try saved for ${state?.firstLabel || day}. This is the 2nd try: did you get in? Tap 🚪 Got in to start the job${state?.due ? ", or 🔒 Still no access" : ""}.`);
+      window.setTimeout(() => document.querySelector('[data-hpd-smoke="jc-step-second-try"]')?.scrollIntoView({ behavior: "smooth", block: "center" }), 80);
+    } catch (error) {
+      setOutcomeMessage(error instanceof Error ? error.message : "Could not save the 1st try. Try again.");
+    }
+  }
+
   function secondTryMessage(id: string, dueLabel: string) {
     return `🔒 ${id}: no access saved as the 1st try. Come back from ${dueLabel} for the 2nd try; the affidavit needs both.`;
   }
@@ -9835,7 +9857,9 @@ ${link}`;
                         ) : null}
                         {current === 2 ? (
                           <>
-                            <button type="button" className="fc-next-action jc-glow" data-hpd-smoke="jc-step-start-work" disabled={Boolean(mediaBusy)} onClick={() => requestMediaUpload("before", true)}>🔨 Do the work: before photo / video<span aria-hidden="true">&rarr;</span></button>
+                            {/* 3 Dec (plan, "Start / No access on your own job card"): at the door the card asks the one question. */}
+                            <b className="jc-did-you-get-in" data-hpd-smoke="jc-did-you-get-in">🚪 Did you get in?</b>
+                            <button type="button" className="fc-next-action jc-glow" data-hpd-smoke="jc-step-start-work" disabled={Boolean(mediaBusy)} onClick={() => requestMediaUpload("before", true)}>▶ Yes, I&apos;m in: before photo / video<span aria-hidden="true">&rarr;</span></button>
                             {stepMedia("before")}
                             <div className="jc-step-choices">
                               {noWorkOutcomes.map((key) => (
@@ -9843,6 +9867,19 @@ ${link}`;
                               ))}
                               <button type="button" className={appointmentOpen ? "is-picked" : ""} data-hpd-smoke="jc-step-appointment-open" onClick={() => (appointmentOpen ? setAppointmentOpen(false) : openAppointment())}>📅 {appointment ? "Change appointment" : "Need appointment"}</button>
                             </div>
+                            {/* 3 Dec (owner, EQ30674: "This is the second try. It should've been a button over there asked me to do the
+                                second try"): the 1st no-access try was never saved in the app, so say so here; the card then asks
+                                Got in or Still no access instead of assuming no access. */}
+                            {!value(selectedJob, ["NoAccessFirstAttemptAt", "noAccessFirstAttemptAt"]) ? (
+                              earlierTryFor === id ? (
+                                <label className="jc-first-try-date" data-hpd-smoke="jc-earlier-try-date">
+                                  <span>🔁 2nd try: which day was the 1st try (no access)?</span>
+                                  <input type="date" max={newYorkDay(new Date().toISOString())} onChange={(event) => { saveEarlierFirstTry(selectedJob, event.target.value); setEarlierTryFor(""); }} />
+                                </label>
+                              ) : (
+                                <button type="button" className="jc-step-more" data-hpd-smoke="jc-earlier-try" onClick={() => setEarlierTryFor(id)}>🔁 This is the 2nd try (1st try was no access)</button>
+                              )
+                            ) : null}
                             {outcomeForm(noWorkOutcomes)}
                           </>
                         ) : !savedOutcome && !workStarted && current < 2 ? (
@@ -9874,10 +9911,13 @@ ${link}`;
                           <small>{secondTry
                             ? `1st try ${secondTry.firstLabel}: no access. ${secondTry.due ? "Knock again; if there's still no access, save the 2nd try." : "The affidavit needs a 2nd try at least 72 hours later."}`
                             : `No access on both tries (2nd ${formatSavedTime(secondTrySaved)}) · ready for the affidavit`}</small>
-                          {secondTry && secondTry.due ? (
+                          {/* 3 Dec (owner, EQ30674): the door can open on any visit, so 🚪 Got in is always there; only the 2nd
+                              no-access save waits for the 72 hours. */}
+                          {secondTry ? (
                             <div className="jc-step-choices">
-                              <button type="button" className="jc-glow" data-hpd-smoke="jc-step-second-no-access" onClick={() => setJobOutcome(selectedJob, "NO_ACCESS_1_WAITING_72H", "2nd try: no access")}>🔒 Still no access: save 2nd try</button>
-                              <button type="button" data-hpd-smoke="jc-step-second-got-in" disabled={Boolean(mediaBusy)} onClick={() => gotInOnSecondTry(selectedJob)}>🚪 Got in: start work</button>
+                              <b className="jc-second-ask" data-hpd-smoke="jc-step-second-ask">🚪 Did you get in?</b>
+                              <button type="button" className="jc-glow" data-hpd-smoke="jc-step-second-got-in" disabled={Boolean(mediaBusy)} onClick={() => gotInOnSecondTry(selectedJob)}>🚪 Got in: start the job</button>
+                              {secondTry.due ? <button type="button" data-hpd-smoke="jc-step-second-no-access" onClick={() => setJobOutcome(selectedJob, "NO_ACCESS_1_WAITING_72H", "2nd try: no access")}>🔒 Still no access: save 2nd try</button> : null}
                             </div>
                           ) : null}
                           {secondTry && !secondTry.due ? (

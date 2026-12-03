@@ -26,6 +26,8 @@ try {
   assert.match(await page.locator('[data-hpd-smoke="worker-where"]').innerText(), /Where: Inside the apartment \(apt 4B\): kitchen/);
   assert.match(await page.locator('[data-hpd-smoke="worker-full"]').innerText(), /REPLACE THE KITCHEN FAUCET\.\nPATCH THE CEILING\./);
   assert.equal(await page.locator('[data-hpd-smoke="worker-call-tenant"]').getAttribute("href"), "tel:7185550100");
+  // 🛒 3 Dec (plan): the worker sees the same store list as the job card.
+  assert.match(await page.locator('[data-hpd-smoke="worker-buy"]').innerText(), /What to buy[\s\S]*plumbing fittings[\s\S]*trash bags/);
   // 25 Nov (owner: "labels for the before and after pictures ... a video button ... multiple before photos, multiple before
   // videos, same as after"): a BEFORE part and an AFTER part, each with 📷 Photo, 🎥 Video and 🖼 From phone; every one is
   // labeled. This link has no upload pass (an older link): they wait for the WhatsApp button.
