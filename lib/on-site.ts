@@ -10,14 +10,19 @@ const nyDay = (ms: number) => new Intl.DateTimeFormat("en-CA", { timeZone: "Amer
 
 // 2 Dec (owner: "if I'm just at the location that means visiting; starting is exactly when I hit start"): being at the
 // address is a visit; the job is started only by Start / the first before photo (JobStartedAt) on this visit.
+// 3 Dec (owner, ER00186): the worker's own Start on the job link (or the first before photo it sends) counts too:
+// WorkerStartedAt, stamped by the server (server/worker-uploads.mjs).
 export function workStarted(job: Job, since = 0): boolean {
   if (/^(WORK_STARTED|WORK_COMPLETED|PARTIAL_WORK)$/.test(String(job.FieldOutcome || job.fieldOutcome || ""))) return true;
-  const s = t(job.JobStartedAt || job.jobStartedAt);
+  const s = Math.max(t(job.JobStartedAt || job.jobStartedAt), t(job.WorkerStartedAt));
   return !!s && s >= since - 20 * 60000;
 }
 
 export function onSite(job: Job, now = Date.now()): { since: number; minutes: number; started: boolean } | null {
-  const since = t(job.FieldArrivedAt || job.fieldArrivedAt);
+  // No arrival from the owner's phone (only the worker is there): the worker's Start is the arrival.
+  const arrived = t(job.FieldArrivedAt || job.fieldArrivedAt);
+  const workerStart = t(job.WorkerStartedAt);
+  const since = arrived && nyDay(arrived) === nyDay(now) ? arrived : workerStart || arrived;
   if (!since || nyDay(since) !== nyDay(now) || now - since > 14 * 3600000 || since > now + 60000) return null;
   // An outcome saved after the arrival (work completed, no access, ...) ends the visit.
   const outcome = String(job.FieldOutcome || job.fieldOutcome || "");

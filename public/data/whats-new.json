@@ -5,6 +5,8 @@
       "date": "Dec 3, 2026",
       "title": "📍 Location works on the iPhone",
       "items": [
+        "🔨 When your worker taps \"Yes, I'm in: start the job\" (or sends the first before photo), your map shows 🔨 Working at that job by itself, not Visiting. A fix behind it: small saves (like \"you saw the worker's photos\") no longer wipe the job's other info on the status server.",
+        "📸 Your worker's photos show on the job card under 📥 Photos from your worker, straight from your Google Drive: tap one, it opens full size with ⬇ Save and 📂 Open in Drive. Videos open in Drive.",
         "📶 No signal at the job? The worker's photos, videos and No access are kept on his phone and reach your job card by themselves as soon as there's signal again, even if he closed the page. He sees ⏳ Waiting for signal on each photo; nothing is lost and nothing goes twice.",
         "💵 Tap the money chip at the top: the numbers open on the screen (no talking): today, this week, each day, and every closed job with its amount. This week so far: $2,979 from 16 closed jobs.",
         "🚪 When your worker taps No access on the job link, your map records it by itself as the 1st no access and the 72-hour counter starts (refused and done-by-others are saved the same way). If the 2nd try would fall on a Sunday, it is due Monday.",

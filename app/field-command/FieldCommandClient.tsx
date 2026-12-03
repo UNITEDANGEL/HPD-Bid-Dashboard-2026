@@ -29,6 +29,7 @@ import { jobStages, nextStep } from "../../lib/job-stages";
 import { loadConversations, reloadConversations, loadNotices, loadPrivate, loadSearchIndex, noticePdfUrl, privateDocUrl, withPrivate, type HpdThread, type NoticeEmail } from "../../lib/private-data";
 import ItbPages, { pagePictures } from "./ItbPages";
 import MediaViewer from "./MediaViewer";
+import WorkerPhotos from "./WorkerPhotos";
 import EmailSheet, { type EmailJob } from "./EmailSheet";
 import { ERP_COPIES, VT_LEWIS, emailPeople, firstName, workOrderContacts } from "../../lib/email-people";
 import { vtAsks } from "../../lib/vt-asks";
@@ -6225,7 +6226,7 @@ export default function FieldCommandClient() {
   // 26 Nov (owner: "they automatically save for me" in Google): the job's folder in Drive where the worker's files are saved.
   const [workerFolder, setWorkerFolder] = useState<Record<string, string>>({});
   const [workerCount, setWorkerCount] = useState<Record<string, number>>({});
-  const [workerFiles, setWorkerFiles] = useState<Record<string, { id: string; side: "before" | "after"; taken?: string; where?: string; ok?: boolean }[]>>({});
+  const [workerFiles, setWorkerFiles] = useState<Record<string, { id: string; side: "before" | "after"; taken?: string; where?: string; ok?: boolean; mime?: string; name?: string }[]>>({});
   // 💬 Chat with the worker (owner, 26 Nov: "instead of WhatsApp can we communicate ... a chat or an app"): the same chat
   // the worker sees on the job link (Drive: HPD Worker Uploads / <job> / chat.json).
   type ChatMsg = { at: string; from: "boss" | "worker"; text: string; done?: boolean; clock?: { kind: "in" | "out"; lat?: number; lng?: number; dist?: number } };
@@ -6343,7 +6344,7 @@ ${link}`;
     workerSeenRef.current.set(id, stamp);
     const WorkerSeenAt = new Date().toISOString();
     setJobs((rows) => rows.map((r) => (jobId(r) === id ? { ...r, WorkerSeenAt } : r)));
-    void fetch(`${HPD_STATUS_WORKER_URL.replace(/\/$/, "")}/override`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: id, patch: { WorkerSeenAt } }) }).catch(() => {});
+    void fetch(`${HPD_STATUS_WORKER_URL.replace(/\/$/, "")}/override`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: id, merge: true, patch: { WorkerSeenAt } }) }).catch(() => {});
   }
   // 🚪 3 Dec (owner, ER11183: "the Worker clicked the no access button ... should automatically happen ... then you put the
   // counter. I should see it on the map right now"): the worker's tap (No access / Refused / Done by someone else) comes
@@ -6391,7 +6392,7 @@ ${link}`;
       if (typeof listed.folder === "string" && /^[A-Za-z0-9_-]{10,200}$/.test(listed.folder)) setWorkerFolder((o) => ({ ...o, [id]: listed.folder }));
       const list = (listed.files || []) as { id: string; name: string; mimeType: string; side: "before" | "after"; done: boolean; taken?: string; where?: string; ok?: boolean }[];
       setWorkerCount((o) => ({ ...o, [id]: list.length }));
-      setWorkerFiles((o) => ({ ...o, [id]: list.map((f) => ({ id: f.id, side: f.side, taken: f.taken, where: f.where, ok: Boolean(f.ok) })) }));
+      setWorkerFiles((o) => ({ ...o, [id]: list.map((f) => ({ id: f.id, side: f.side, taken: f.taken, where: f.where, ok: Boolean(f.ok), mime: f.mimeType, name: f.name })) }));
       syncGood(id, list);
       // 26 Nov (owner: "I should be able to see it from anywhere"): each phone / computer brings them in for itself (not only
       // the first one that opened the card): what this device already has is kept here and checked against its own photos.
@@ -10206,6 +10207,7 @@ ${link}`;
                       <b>📥 Photos from your worker</b>
                       <small>What your worker sends from the link comes here by itself, as Before / After (photos and videos), and goes in the affidavit package.</small>
                       {workerPulled[id] ? <small data-hpd-smoke="jc-crew-in-pulled">{workerPulled[id]}</small> : null}
+                      <WorkerPhotos jobId={id} files={workerFiles[id] || []} />
                       <button type="button" className="jc-email" data-hpd-smoke="jc-crew-in-check" onClick={() => { void pullFromWorker(selectedJob, true); }}>🔄 Check for your worker&apos;s photos &amp; videos</button>
                       <span>
                         <button type="button" className="jc-email" data-hpd-smoke="jc-crew-in-before" onClick={() => { workerKindRef.current = "before"; workerInputRef.current?.click(); }}>📥 Add Before</button>

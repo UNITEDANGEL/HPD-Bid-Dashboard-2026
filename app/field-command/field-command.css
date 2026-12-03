@@ -5224,6 +5224,18 @@ html[data-text-size="1.3"] #fc-job-card, html[data-text-size="1.3"] .fc-package-
 .jc-crew-in small { font-size: 14px; opacity: 0.8; }
 .jc-crew-in span { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .jc-crew-in span .jc-email { margin: 0; min-height: 44px; }
+/* 📸 3 Dec: the worker's photos straight from Drive, tap = full size with Save. */
+.jc-worker-photos { display: grid; gap: 6px; }
+.jc-worker-photos-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.jc-worker-photo { display: grid; gap: 2px; padding: 0; border: 1px solid rgba(37, 211, 102, 0.45); border-radius: 10px; background: rgba(0, 0, 0, 0.25); overflow: hidden; color: inherit; cursor: pointer; }
+.jc-worker-photo img { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; }
+.jc-worker-photo-icon { display: grid; place-items: center; aspect-ratio: 1; font-size: 30px; }
+.jc-worker-photo small { font-size: 12px !important; padding: 2px 4px 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.jc-worker-view { position: fixed; inset: 0; z-index: 10050; background: rgba(0, 0, 0, 0.88); display: grid; place-items: center; padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom)); }
+.jc-worker-view-box { display: grid; gap: 10px; width: min(100%, 720px); max-height: 100%; color: #fff; font-size: 17px; }
+.jc-worker-view-box img { width: 100%; max-height: 70vh; object-fit: contain; border-radius: 10px; background: #000; }
+.jc-worker-view-actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.jc-worker-view-actions .jc-email { margin: 0; min-height: 48px; display: grid; place-items: center; text-align: center; text-decoration: none; font-size: 16px; }
 /* 20 Nov: the United Angel mascot: a gold halo floats over the hard hat. */
 .fc-face-halo { filter: drop-shadow(0 0 1.2px #facc15); animation: fc-halo-float 3s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
 @keyframes fc-halo-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-1px); } }

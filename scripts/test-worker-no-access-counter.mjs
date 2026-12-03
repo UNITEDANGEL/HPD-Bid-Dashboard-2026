@@ -30,7 +30,7 @@ const sent = [];
 const ok = await stampWorkerOutcome({}, async (url, init) => { sent.push({ url, body: JSON.parse(init.body) }); return { ok: true }; }, "ER11183", "no_access", "2026-12-03T20:20:00.000Z");
 assert.equal(ok, true);
 assert.match(sent[0].url, /\/override$/);
-assert.deepEqual(sent[0].body, { key: "ER11183", patch: { WorkerOutcome: "no_access", WorkerOutcomeAt: "2026-12-03T20:20:00.000Z" } });
+assert.deepEqual(sent[0].body, { key: "ER11183", merge: true, patch: { WorkerOutcome: "no_access", WorkerOutcomeAt: "2026-12-03T20:20:00.000Z" } });
 assert.equal(await stampWorkerOutcome({}, async () => ({ ok: true }), "../x", "no_access"), false);
 
 // The owner's app: pending once, then applied.

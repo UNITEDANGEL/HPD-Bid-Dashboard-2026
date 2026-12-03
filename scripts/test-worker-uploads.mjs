@@ -1,7 +1,7 @@
 // 👷 Worker -> job card (25 Nov): the short pass, the worker's upload (only with a pass, only into that job's folder,
 // labeled BEFORE / AFTER) and the owner's list / download / mark. No network: Google is faked.
 import assert from "node:assert/strict";
-import { makePass, checkPass, handleWorkerPublic, handleWorkerOwner, clockEntry } from "../server/worker-uploads.mjs";
+import { makePass, checkPass, handleWorkerPublic, handleWorkerOwner, clockEntry, isWorkerStartText, stampWorkerStarted } from "../server/worker-uploads.mjs";
 
 const env = { HPD_DRIVE_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString("base64url") };
 const pass = await makePass(env, "ER08795");
@@ -121,7 +121,7 @@ r = await handleWorkerPublic(up({ "X-HPD-Job": "ER08795", "X-HPD-Pass": pass }, 
 assert.equal(r.status, 200);
 assert.equal(stamps.length, 1, "announce: one stamp");
 assert.equal(stamps[0].key, "ER08795");
-assert.deepEqual(Object.keys(stamps[0].patch), ["WorkerNewAt"], "only the time, nothing private");
+assert.deepEqual(Object.keys(stamps[0].patch), ["WorkerNewAt", "WorkerStartedAt"], "only the time, nothing private (a before photo = the work started, 3 Dec)");
 assert.ok(Date.parse(stamps[0].patch.WorkerNewAt) > Date.now() - 60000);
 // 📸 After photos in (plan item 60): the visit's first After photo also stamps WorkerAfterAt (one write); a Before one doesn't.
 r = await handleWorkerPublic(up({ "X-HPD-Job": "ER08795", "X-HPD-Pass": pass }, { ...photo, mediaId: "w-aft-b", afterIn: true, side: "before" }), "worker-start", env, fake, async () => "tok");
@@ -233,3 +233,17 @@ w = await r.json();
 assert.equal(w.texted, false); assert.equal(w.why, "not-set-up"); assert.match(w.text, /about 30 minutes/);
 assert.equal(sms.length, 1);
 console.log("worker upload tests passed");
+
+// 🔨 3 Dec (ER00186): the worker's Start line stamps WorkerStartedAt with merge (keeps the rest of the job entry).
+assert.ok(isWorkerStartText("▶ HPD job ER00186: I got in, starting the work."));
+assert.ok(isWorkerStartText("▶ HPD job ER00186: I got in after all, starting the work."));
+assert.ok(!isWorkerStartText("🚪 HPD job ER00186 · No access: nobody let me in."));
+{
+  const sent = [];
+  const ok = await stampWorkerStarted({}, async (u, o) => { sent.push({ u, b: JSON.parse(o.body) }); return { ok: true }; }, "ER00186", "2026-12-03T17:40:00.000Z");
+  assert.equal(ok, true);
+  assert.deepEqual(sent[0].b, { key: "ER00186", merge: true, patch: { WorkerStartedAt: "2026-12-03T17:40:00.000Z" } });
+  assert.match(sent[0].u, /\/override$/);
+  assert.equal(await stampWorkerStarted({}, async () => ({ ok: true }), "not a job"), false);
+}
+console.log("PASS worker Start stamps the job (merge)");

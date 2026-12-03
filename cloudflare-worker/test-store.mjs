@@ -40,6 +40,18 @@ assert.equal(kvPuts, 0, "no KV writes");
 r = await call("/overrides");
 assert.equal(r.overrides.ER00002.FieldOutcome, "WORK_COMPLETED");
 
+// 3 Dec (ER00186): a small save with merge keeps the rest of the job; without merge the entry is replaced as before.
+r = await call("/override", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: "ER00002", merge: true, patch: { WorkerSeenAt: "2026-12-03T17:34:29Z" } }) });
+assert.equal(r.override.FieldOutcome, "WORK_COMPLETED", "merge reply has the whole entry");
+r = await call("/overrides");
+assert.equal(r.overrides.ER00002.FieldOutcome, "WORK_COMPLETED", "merge keeps the outcome");
+assert.equal(r.overrides.ER00002.WorkerSeenAt, "2026-12-03T17:34:29Z");
+assert.equal(r.overrides.ER00002.merge, undefined, "the flag is not saved");
+r = await call("/override", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: "ER00003", merge: true, patch: { WorkerStartedAt: "2026-12-03T17:40:00Z" } }) });
+assert.equal((await call("/overrides")).overrides.ER00003.WorkerStartedAt, "2026-12-03T17:40:00Z", "merge on a new key");
+await call("/override", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: "ER00002", patch: { FieldOutcome: "WORK_COMPLETED" } }) });
+assert.equal((await call("/overrides")).overrides.ER00002.WorkerSeenAt, undefined, "a full save still replaces");
+
 // A restart (new instance, same storage): no second copy from KV, saves still there.
 instance = new OverrideStore({ storage }, env);
 storeWrites = 0;

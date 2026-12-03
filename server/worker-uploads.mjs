@@ -244,7 +244,7 @@ export async function announceWorkerNew(env, fetcher, job, now = new Date(), aft
   if (!JOB_ID.test(job)) return false;
   const worker = String(env?.HPD_STATUS_WORKER_URL || "https://hpd-status-worker.uac525.workers.dev").replace(/\/$/, "");
   try {
-    const r = await fetcher(`${worker}/override`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: job, patch: { WorkerNewAt: now.toISOString(), ...(after ? { WorkerAfterAt: now.toISOString() } : {}) } }) });
+    const r = await fetcher(`${worker}/override`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: job, merge: true, patch: { WorkerNewAt: now.toISOString(), ...(after ? { WorkerAfterAt: now.toISOString() } : { WorkerStartedAt: now.toISOString() }) } }) });
     return r.ok;
   } catch { return false; }
 }
@@ -257,7 +257,7 @@ export async function stampWorkerClock(env, fetcher, job, kind, dist, now = new 
   const worker = String(env?.HPD_STATUS_WORKER_URL || "https://hpd-status-worker.uac525.workers.dev").replace(/\/$/, "");
   const far = Number.isFinite(Number(dist)) && Number(dist) > 150 ? Math.round(Number(dist)) : 0;
   try {
-    const r = await fetcher(`${worker}/override`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: job, patch: { WorkerClockAt: now.toISOString(), WorkerClockKind: kind, WorkerClockFar: far } }) });
+    const r = await fetcher(`${worker}/override`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: job, merge: true, patch: { WorkerClockAt: now.toISOString(), WorkerClockKind: kind, WorkerClockFar: far } }) });
     return r.ok;
   } catch { return false; }
 }
@@ -275,7 +275,20 @@ export async function stampWorkerOutcome(env, fetcher, job, outcome, at = new Da
   if (!JOB_ID.test(job) || !WORKER_OUTCOME_KEYS.includes(outcome)) return false;
   const worker = String(env?.HPD_STATUS_WORKER_URL || "https://hpd-status-worker.uac525.workers.dev").replace(/\/$/, "");
   try {
-    const r = await fetcher(`${worker}/override`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: job, patch: { WorkerOutcome: outcome, WorkerOutcomeAt: at } }) });
+    const r = await fetcher(`${worker}/override`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: job, merge: true, patch: { WorkerOutcome: outcome, WorkerOutcomeAt: at } }) });
+    return r.ok;
+  } catch { return false; }
+}
+
+// 🔨 3 Dec (owner, ER00186: "It's still saying visiting ... the Worker has already started the job"): the worker's
+// "▶ Yes, I'm in: start the job" (the chat line "▶ HPD job ER00186: I got in, starting the work.") stamps the job's
+// shared entry, so the owner's map shows 🔨 Working (lib/on-site.ts). Job number and time only.
+export const isWorkerStartText = (text) => /^▶ HPD job \S+: I got in\b/.test(String(text || ""));
+export async function stampWorkerStarted(env, fetcher, job, at = new Date().toISOString()) {
+  if (!JOB_ID.test(job)) return false;
+  const worker = String(env?.HPD_STATUS_WORKER_URL || "https://hpd-status-worker.uac525.workers.dev").replace(/\/$/, "");
+  try {
+    const r = await fetcher(`${worker}/override`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: job, merge: true, patch: { WorkerStartedAt: at } }) });
     return r.ok;
   } catch { return false; }
 }
@@ -317,6 +330,7 @@ export async function handleWorkerPublic(request, action, env, fetcher, getAcces
       if (clock) await stampWorkerClock(env, fetcher, job, clock.clock.kind, clock.clock.dist);
       else if (text && b.done === true) await stampWorkerClock(env, fetcher, job, "done");
       else if (text && workerOutcomeKey(text)) await stampWorkerOutcome(env, fetcher, job, workerOutcomeKey(text), at);
+      else if (text && isWorkerStartText(text)) await stampWorkerStarted(env, fetcher, job, at);
       // ✅ The worker's own sent files (side, room, 👍) for the room checklist: no names, links or other jobs.
       return reply(b.files === true ? { messages, files: await sentFiles(drive, job) } : { messages });
     }

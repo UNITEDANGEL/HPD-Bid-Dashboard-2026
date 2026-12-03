@@ -9,6 +9,10 @@ assert.deepEqual(onSite({ FieldArrivedAt: arrived }, now), { since: Date.parse(a
 // 2 Dec (owner: "visiting is not starting"): only Start / before photos (JobStartedAt) or a work outcome make it Working.
 assert.equal(onSite({ FieldArrivedAt: arrived, FieldOutcome: "VISIT_STARTED", OutcomeLockedAt: arrived }, now)?.started, false, "at the address = visiting");
 assert.equal(onSite({ FieldArrivedAt: arrived, JobStartedAt: "2026-11-06T14:30:00-05:00" }, now)?.started, true, "Start / before photos = working");
+// 3 Dec (ER00186): the worker's own Start on the job link = working, even with no arrival from the owner's phone.
+assert.equal(onSite({ FieldArrivedAt: arrived, WorkerStartedAt: "2026-11-06T14:40:00-05:00" }, now)?.started, true, "worker's Start = working");
+assert.deepEqual(onSite({ WorkerStartedAt: "2026-11-06T14:40:00-05:00" }, now), { since: Date.parse("2026-11-06T14:40:00-05:00"), minutes: 50, started: true }, "worker alone on site");
+assert.equal(onSite({ FieldArrivedAt: "2026-11-05T10:00:00-05:00", WorkerStartedAt: "2026-11-06T14:40:00-05:00" }, now)?.started, true, "yesterday's arrival doesn't hide today's worker start");
 assert.equal(onSite({ FieldArrivedAt: arrived, FieldOutcome: "WORK_STARTED", OutcomeLockedAt: "2026-11-06T14:20:00-05:00" }, now)?.started, true, "work started = working");
 assert.deepEqual(onSite({ FieldArrivedAt: arrived, FieldOutcome: "WORK_STARTED", OutcomeLockedAt: "2026-11-06T14:20:00-05:00" }, now)?.minutes, 80, "work started: still there");
 assert.equal(onSite({ FieldArrivedAt: arrived, FieldOutcome: "WORK_COMPLETED", OutcomeLockedAt: "2026-11-06T15:00:00-05:00" }, now), null, "finished");

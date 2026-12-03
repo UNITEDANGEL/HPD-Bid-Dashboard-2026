@@ -147,7 +147,9 @@ export class OverrideStore {
     const body = await request.json().catch(() => ({}));
     const key = cleanKey(body.key);
     if (!key || key === SEEDED) return Response.json({ ok: false }, { status: 400 });
-    if (url.pathname === "/save") { await this.state.storage.put(key, body.value); all[key] = body.value; this.text = null; return Response.json({ ok: true }); }
+    // 3 Dec (ER00186): merge = keep what the entry already has (a small save such as "the boss saw the worker's photos"
+    // used to replace the whole job entry, wiping its arrival, start and the worker's taps).
+    if (url.pathname === "/save") { const value = body.merge === true && all[key] && typeof all[key] === "object" ? { ...all[key], ...body.value } : body.value; await this.state.storage.put(key, value); all[key] = value; this.text = null; return Response.json({ ok: true, value }); }
     if (url.pathname === "/delete") { await this.state.storage.delete(key); delete all[key]; this.text = null; return Response.json({ ok: true }); }
     return Response.json({ ok: false }, { status: 404 });
   }
@@ -261,13 +263,17 @@ async function handle(request, env) {
       if (!key) {
         return json({ ok: false, error: "Missing key/OMO." }, 400);
       }
-      const saved = {
+      // 3 Dec: { merge: true } adds the patch to what the entry has (small saves from the worker's link and the
+      // job card); without it the entry is replaced as before (the phone sends its full entry).
+      const merge = body?.merge === true && body?.patch && typeof body.patch === "object";
+      let saved = {
         ...patch,
         OMO: key,
         updatedAt: new Date().toISOString(),
       };
-      if (env.STORE) await store(env, "/save", { key, value: saved });
+      if (env.STORE) { const r = await store(env, "/save", { key, value: saved, merge }); if (merge && r && r.value) saved = r.value; }
       else {
+        if (merge) { const prev = await env.HPD_STATUS_OVERRIDES.get(key, "json").catch(() => null); if (prev && typeof prev === "object") saved = { ...prev, ...saved }; }
         await env.HPD_STATUS_OVERRIDES.put(key, JSON.stringify(saved));
         await updateAll(env, key, saved);
       }

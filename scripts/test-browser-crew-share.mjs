@@ -59,6 +59,20 @@ try {
   await page.waitForFunction(() => /From your worker: 1 before \+ 1 after added to job/.test(document.querySelector('[data-hpd-smoke="jc-crew-in-pulled"]')?.textContent || ""), null, { timeout: 30000 });
   assert.match(await page.locator('[data-hpd-smoke="jc-crew-in-pulled"]').innerText(), /ready for the affidavit package/);
   assert.deepEqual(pulled.done, ["f0000000001", "f0000000002"], "marked as on the card in Drive (not pulled twice)");
+  // 📸 3 Dec (app request 20261203173557): the worker's photos show on the card straight from Drive; tap = full size + Save.
+  const strip = page.locator('[data-hpd-smoke="jc-worker-photos"]');
+  await strip.waitFor({ timeout: 20000 });
+  assert.equal(await strip.getAttribute("data-count"), "2");
+  await page.waitForFunction(() => document.querySelectorAll('[data-hpd-smoke="jc-worker-photo"] img').length === 2, null, { timeout: 20000 });
+  assert.match(await strip.innerText(), /AFTER/);
+  assert.match(await strip.innerText(), /BEFORE · Kitchen/);
+  await page.locator('[data-hpd-smoke="jc-worker-photo"][data-file="f0000000001"]').click();
+  await page.locator('[data-hpd-smoke="jc-worker-view-img"]').waitFor({ timeout: 10000 });
+  assert.equal(await page.locator('[data-hpd-smoke="jc-worker-save"]').getAttribute("download"), `${JOB} BEFORE photo 1.jpg`);
+  assert.match(await page.locator('[data-hpd-smoke="jc-worker-save"]').getAttribute("href") || "", /^blob:/);
+  assert.match(await page.locator('[data-hpd-smoke="jc-worker-open-drive"]').getAttribute("href") || "", /drive\.google\.com\/file\/d\/f0000000001\/view/);
+  await page.locator('[data-hpd-smoke="jc-worker-view-close"]').click();
+  assert.equal(await page.locator('[data-hpd-smoke="jc-worker-view"]').count(), 0);
   // Stamped (owner, 25 Nov: "omo number, address and location printed on the photo and video as well as before and after; the
   // date in the file name"): saved as stamped evidence, dated the day the worker took it, the date in the file name.
   const rows = await page.evaluate((id) => new Promise((res) => { const q = indexedDB.open("hpd-field-photos-v1"); q.onsuccess = () => { const t = q.result.transaction("photos").objectStore("photos").getAll(); t.onsuccess = () => res(t.result.filter((x) => x.jobId === id).map((x) => [x.kind, x.stamped, x.capturedAt, x.name]).sort()); }; }), JOB);
