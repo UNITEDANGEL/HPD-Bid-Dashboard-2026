@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-03T20:22:46.729Z",
+  "generatedAt": "2026-12-03T20:32:41.042Z",
   "page": 3,
   "dpi": 150,
   "totalJobs": 723,
@@ -5064,8 +5064,8 @@
     }
   },
   "summary": {
-    "rendered": 1,
-    "reused": 721,
+    "rendered": 0,
+    "reused": 722,
     "copiedPdfs": 0,
     "missingSource": 1,
     "failed": 0

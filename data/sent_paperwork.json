@@ -1,5 +1,5 @@
 {
-"generatedAt": "2026-12-03T20:27:20.480059+00:00",
+"generatedAt": "2026-12-03T20:37:10.454860+00:00",
 "since": "2026/11/19",
 "jobs": {
 "EN04541": [
@@ -21859,6 +21859,23 @@
 "outcome": "",
 "subject": "Re: [EXTERNAL] Re: Request for Affidavits, Invoices, Photos, and Videos",
 "via": "hpd-staff"
+}
+],
+"ER02330": [
+{
+"date": "2026-12-03",
+"to": "\"Lewis, Joy-Ann (HPD)\" <LewisJ@hpd.nyc.gov>",
+"file": "SIGNED - ER02330 - No Access.pdf",
+"outcome": "no_access",
+"subject": "Fwd: SIGNED - ER02330 - No Access - 1020 BOYNTON AVENUE, 10472",
+"via": "hpd-staff"
+},
+{
+"date": "2026-12-03",
+"to": "uac525@gmail.com",
+"file": "SIGNED - ER02330 - No Access.pdf",
+"outcome": "no_access",
+"subject": "SIGNED - ER02330 - No Access - 1020 BOYNTON AVENUE, 10472"
 }
 ],
 "ER02390": [
