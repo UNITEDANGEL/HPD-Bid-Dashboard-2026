@@ -27,6 +27,7 @@ the owner's tap. Dragon / ForexAgent is a separate program: never mixed in here.
 - DONE: used by the map's follow-me watch, 📍 Locate, I have arrived, Move the test job here, Plan my day (start from my location) and the worker's clock in / out.
 - DONE: when location is blocked the map line says exactly where to switch it on (iPhone: Settings › Privacy & Security › Location Services › Safari Websites for the Home Screen icon, which runs on Safari even when added from Chrome; Chrome when opened in Chrome › While Using the App + Precise Location; Android: the lock › Permissions) and stays 30 s so you can follow it.
 - Tests: scripts/test-browser-iphone-locate.mjs (in the flow check), scripts/test-planner-location.cjs.
+- DONE (found by the flow check): "a new Gafur / Lewis email opens the job" fired for emails a day old when the email list loaded a 2nd time, taking over the screen. Now only emails from the last 3 hours alert and open the job.
 
 ## 📅 2 Dec: a locked 2nd try opens + a cleaner worker page (app requests 20261202190853, owner, ER04924: "start the visit for the second attempt ... it's saying it's locked"; 20261202193309 / 20261202195714: "the location of the building ... the image ... he doesn't need to know all those phone numbers on the bottom")
 

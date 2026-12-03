@@ -3279,7 +3279,10 @@ export default function FieldCommandClient() {
     try {
       const raw = localStorage.getItem("hpd-seen-vt-asks");
       const seen = new Set<string>(raw ? JSON.parse(raw) : []);
-      const fresh = vtNow.filter((a) => !seen.has(`${a.omo}|${a.at}`) && findAnyJob(a.omo));
+      // Only a really new email (last 3 hours) alerts and opens the job; an older one showing up on a later load
+      // (the email list loads more than once) is not news and must not take over the screen.
+      const recent = (at: string) => { const t = Date.parse(at); return Number.isFinite(t) && Date.now() - t < 3 * 3600_000; };
+      const fresh = vtNow.filter((a) => !seen.has(`${a.omo}|${a.at}`) && recent(a.at) && findAnyJob(a.omo));
       for (const a of vtNow) seen.add(`${a.omo}|${a.at}`);
       localStorage.setItem("hpd-seen-vt-asks", JSON.stringify([...seen].slice(-600)));
       if (!raw || !fresh.length) return; // the first time on this phone: what's already there is not "new"
