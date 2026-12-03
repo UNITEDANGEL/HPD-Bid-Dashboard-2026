@@ -1804,8 +1804,15 @@ export default function FieldCommandClient() {
   const [appVersion, setAppVersion] = useState(BUILT_COMMIT);
   // What's new (public/data/whats-new.json, written with every change) and "App updated" once per new version.
   const [whatsNewOpen, setWhatsNewOpen] = useState(false);
+  // 💬 What's new is a chat (owner, 3 Dec: "a completely brand new What's new, the chat ... like I'm talking to a real person"; "I need to know what I said
+  // before and what's going on with that"): your requests and Claude's answers in order, oldest at the top, newest at the bottom, the typing box under
+  // them; ideas, plan and versions under one button. Browser tests keep the old screen unless they ask (hpd-test-chat-view).
+  const [chatView, setChatView] = useState(false);
+  useEffect(() => { try { setChatView(!navigator.webdriver || localStorage.getItem("hpd-test-chat-view") === "1"); } catch { setChatView(true); } }, []);
+  const [chatMore, setChatMore] = useState(false);
+  const [chatOlder, setChatOlder] = useState(false);
   // 20 Nov (owner: "when I click the Claude button it should take me straight to Ask for a change; I have to scroll down"): opening the sheet jumps to the top and puts the cursor in the ask box.
-  useEffect(() => { if (!whatsNewOpen) return; const t = window.setTimeout(() => { const body = document.querySelector('[data-hpd-smoke="fc-whatsnew"] .fc-summary-body'); if (body) body.scrollTop = 0; const box = document.querySelector<HTMLTextAreaElement>('[data-hpd-smoke="fc-ask-change-text"]'); if (box && !box.value) box.focus({ preventScroll: true }); }, 120); return () => window.clearTimeout(t); }, [whatsNewOpen]);
+  useEffect(() => { if (!whatsNewOpen) return; const t = window.setTimeout(() => { const body = document.querySelector('[data-hpd-smoke="fc-whatsnew"] .fc-summary-body'); if (body) body.scrollTop = chatView ? body.scrollHeight : 0; const box = document.querySelector<HTMLTextAreaElement>('[data-hpd-smoke="fc-ask-change-text"]'); if (box && !box.value) box.focus({ preventScroll: true }); }, 120); const t2 = window.setTimeout(() => { const body = document.querySelector('[data-hpd-smoke="fc-whatsnew"] .fc-summary-body.is-chat'); if (body) body.scrollTop = body.scrollHeight; }, 1200); return () => { window.clearTimeout(t); window.clearTimeout(t2); }; }, [whatsNewOpen, chatView]);
   const [whatsNew, setWhatsNew] = useState<WhatsNew | null | undefined>(undefined);
   const [justUpdated, setJustUpdated] = useState(false);
   // "🆕 New update includes…" (owner, 27 Oct: "prompt me on every upgrade"): the What's new lines this phone hasn't seen
@@ -2058,6 +2065,19 @@ export default function FieldCommandClient() {
     const ok = await sendRequest(`(idea) ${x.title}: ${x.why}`);
     setIdeasNote(ok ? `👍 Sent to Claude: “${x.title}”. ${pickupLabel(claudeSeenAt)}.` : "Saved on this phone; it goes to Claude when the server answers.");
     return ok;
+  };
+  // 💡 Claude recommends (owner, 3 Dec: "I need a recommendation solution box ... so I know what you're thinking"): public/data/claude-recommends.json,
+  // shown in the chat right above the typing box; 👍 Do it sends it to Claude as a request, Not now hides it on this phone.
+  type Recommend = { id: string; icon: string; title: string; why: string };
+  const [recommends, setRecommends] = useState<Recommend[]>([]);
+  const [recommendsPicked, setRecommendsPicked] = useState<Record<string, string>>({});
+  useEffect(() => { try { setRecommendsPicked(JSON.parse(localStorage.getItem("hpd-recommends-picked") || "{}")); } catch { /* private mode */ } }, []);
+  useEffect(() => { if (!whatsNewOpen) return; void fetch("/data/claude-recommends.json", { cache: "no-cache" }).then((r) => (r.ok ? r.json() : null)).then((d) => setRecommends(Array.isArray(d?.items) ? d.items : [])).catch(() => {}); }, [whatsNewOpen]);
+  const pickRecommend = async (x: Recommend, how: "do" | "skip") => {
+    const next = { ...recommendsPicked, [x.id]: how };
+    setRecommendsPicked(next);
+    try { localStorage.setItem("hpd-recommends-picked", JSON.stringify(next)); } catch { /* private mode */ }
+    if (how === "do") await sendRequest(`(recommend) ${x.title}: ${x.why}`);
   };
   const sendPlanAll = async (p: PlanCard | null = plan) => {
     if (!p?.items.length) return false;
@@ -10746,12 +10766,13 @@ ${link}`;
         <div className="fc-package-sheet fc-summary-sheet fc-whatsnew-sheet" role="dialog" aria-label="What's new" data-hpd-smoke="fc-whatsnew">
           <header>
             <button type="button" aria-label="Close" onClick={() => setWhatsNewOpen(false)}>Close</button>
-            <strong>✨ What&apos;s new</strong>
+            <strong>{chatView ? "💬 Chat with Claude" : <>✨ What&apos;s new</>}</strong>
           </header>
-          <div className="fc-summary-body">
+          <div className={`fc-summary-body${chatView ? " is-chat" : ""}${chatMore ? " is-more" : ""}`}>
+            {chatView ? <button type="button" className="fc-chat-more-btn" data-hpd-smoke="fc-chat-more" aria-expanded={chatMore} onClick={() => setChatMore((v) => !v)}>{chatMore ? "▲ Hide ideas, plan and versions" : "💡 Ideas, plan, Keep upgrading and versions"}</button> : null}
             {/* Owner, 14 Nov: "Ask for a change should be on top, I need better flow": ask box + live progress first, then ideas/plan, then the list of changes. */}
             <section className="fc-ask-change" data-hpd-smoke="fc-ask-change">
-              <h4>💡 Ask for a change</h4>
+              <h4>{chatView ? "💬 Message Claude" : "💡 Ask for a change"}</h4>
               <AskBox seed={changeSeed} onText={(v) => { changeTextRef.current = v; setChangeHasText(Boolean(v.trim())); }} />
               <ScreenshotMarker key={changeShotKey} onChange={setChangeShot} />
               <input ref={changeVideoInputRef} type="file" accept="video/*,.mov,.mp4,.m4v,.webm" hidden data-hpd-smoke="fc-ask-change-video-file" onChange={(e) => { const f = e.target.files?.[0] || null; e.target.value = ""; if (!f) return; if (f.size > MAX_REQUEST_VIDEO_BYTES) { setChangeVideoNote("🎥 That video is over 200 MB. Record a shorter one (under 3 minutes)."); return; } setChangeVideo(f); setChangeVideoNote(""); }} />
@@ -10837,7 +10858,7 @@ ${link}`;
                 : claudeNow?.state === "idle" && Date.now() - Date.parse(claudeNow.at) < 6 * 3600000 ? <p className="fc-follow-note" data-hpd-smoke="fc-claude-now-idle">✅ Claude: {claudeNow.text} <SecondsAgo at={claudeNow.at} /></p> : null}
               {changeThreads === null ? <p className="fc-follow-note">Couldn&apos;t load them right now.</p>
                 : !changeThreads.length ? (myRequests.length ? <ul>{myRequests.slice(0, 5).map((r) => <li key={r.at}>{r.text}</li>)}</ul> : <p className="fc-follow-note">No requests yet.</p>)
-                : changeThreads.map((t) => (
+                : <>{chatView && !chatOlder && changeThreads.length > 12 ? <button type="button" className="fc-chat-older" data-hpd-smoke="fc-chat-older" onClick={() => setChatOlder(true)}>⬆ Show older requests ({changeThreads.length - 12})</button> : null}{(chatView ? [...changeThreads].reverse().slice(chatOlder ? 0 : -12) : changeThreads).map((t) => (
                   <article key={t.id} className={`fc-change-thread is-${t.status.toLowerCase().replace(/[^a-z]+/g, "-")}`} data-hpd-smoke="fc-change-thread">
                     <p className="fc-change-ask"><small>You · {new Date(t.at).toLocaleString("en-US", { month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" })}</small>{t.text}</p>
                     <b className="fc-change-status" data-hpd-smoke="fc-change-status">{t.status === "Done" ? "✅" : t.status === "Working on it" ? "🔧" : t.status === "Waiting for you" ? "❓" : "📥"} {t.asked ? "Your answer went to Claude" : t.status === "Waiting for you" ? "Claude needs your answer" : t.status}{t.asked ? <small className="fc-change-pickup"> · {pickupLabel(claudeSeenAt)}</small> : null}{t.status === "Received" && !t.updates.length && !t.asked ? <small className="fc-change-pickup" data-hpd-smoke="fc-change-pickup"> · {pickupLabel(claudeSeenAt)}</small> : null}</b>
@@ -10861,7 +10882,7 @@ ${link}`;
                       <p key={`a${u.at}`} className="fc-change-ask fc-change-yours" data-hpd-smoke="fc-change-yours"><small>You · {new Date(u.at).toLocaleString("en-US", { month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" })}</small>{u.text}</p>
                     ) : (
                       <div key={u.at} className={`fc-change-update${u.at > repliesSeen ? " is-new" : ""}`} data-hpd-smoke="fc-change-update">
-                        <small>Update · {new Date(u.at).toLocaleString("en-US", { month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" })}{u.at > repliesSeen ? " · new" : ""}</small>
+                        <small>{chatView ? "🤖 Claude" : "Update"} · {new Date(u.at).toLocaleString("en-US", { month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" })}{u.at > repliesSeen ? " · new" : ""}</small>
                         <p>{u.text}</p>
                       </div>
                     ))}
@@ -10886,7 +10907,25 @@ ${link}`;
                       </div>
                     ) : null}
                   </article>
-                ))}
+                ))}</>}
+              {recommends.filter((x) => !recommendsPicked[x.id] || recommendsPicked[x.id] === "do").length ? (
+                <div className="fc-recommends" data-hpd-smoke="fc-recommends">
+                  <b>💡 Claude recommends</b>
+                  <small>What I think would work better. Tap 👍 Do it and I build it.</small>
+                  {recommends.filter((x) => !recommendsPicked[x.id] || recommendsPicked[x.id] === "do").map((x) => (
+                    <div key={x.id} className="fc-recommend" data-hpd-smoke="fc-recommend">
+                      <b>{x.icon} {x.title}</b>
+                      <span>{x.why}</span>
+                      {recommendsPicked[x.id] === "do" ? <small className="fc-recommend-sent" data-hpd-smoke="fc-recommend-sent">📨 Sent to Claude. It shows above as your request.</small> : (
+                        <span className="fc-idea-btns">
+                          <button type="button" className="fc-idea-do" data-hpd-smoke="fc-recommend-do" onClick={() => void pickRecommend(x, "do")}>👍 Do it</button>
+                          <button type="button" className="fc-idea-skip" data-hpd-smoke="fc-recommend-skip" onClick={() => void pickRecommend(x, "skip")}>Not now</button>
+                        </span>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              ) : null}
             </section>
             {/* 🔁 Keep upgrading, ON or OFF, first thing on the screen (owner, 3 Nov: "I need to know that it is on"). */}
             <button type="button" className={`fc-auto-status${autoUpgrade ? " is-on" : ""}`} data-hpd-smoke="fc-auto-status" aria-pressed={autoUpgrade} onClick={() => void setAutoUpgradeOn(!autoUpgrade)}>

@@ -5,6 +5,7 @@
       "date": "Dec 3, 2026",
       "title": "📍 Location works on the iPhone",
       "items": [
+        "💬 What's new is now a chat with Claude: every request you made, oldest at the top and newest at the bottom, Claude's answers under each one marked 🤖 Claude, and the Message Claude box right under them. Ideas, plan and versions sit behind one button. New: a 💡 Claude recommends box with what I think would work better (first ones: the worker's own app icon instead of WhatsApp links, the worker's job card in clear steps, photos marked with their place); tap 👍 Do it and I build it.",
         "🔨 When your worker taps \"Yes, I'm in: start the job\" (or sends the first before photo), your map shows 🔨 Working at that job by itself, not Visiting. A fix behind it: small saves (like \"you saw the worker's photos\") no longer wipe the job's other info on the status server.",
         "📸 Your worker's photos show on the job card under 📥 Photos from your worker, straight from your Google Drive: tap one, it opens full size with ⬇ Save and 📂 Open in Drive. Videos open in Drive.",
         "📶 No signal at the job? The worker's photos, videos and No access are kept on his phone and reach your job card by themselves as soon as there's signal again, even if he closed the page. He sees ⏳ Waiting for signal on each photo; nothing is lost and nothing goes twice.",

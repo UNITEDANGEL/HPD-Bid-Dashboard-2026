@@ -1,0 +1,23 @@
+{
+  "updated": "2026-12-03",
+  "items": [
+    {
+      "id": "r-20261203-worker-app",
+      "icon": "👷",
+      "title": "The worker gets his own app icon: no more WhatsApp links",
+      "why": "Send the worker one link one time; he adds it to his Home Screen with his name. After that every job you give him shows up there by itself with a phone alert, his photos come straight to your job card, and your app never opens on top of his."
+    },
+    {
+      "id": "r-20261203-worker-card-order",
+      "icon": "🏢",
+      "title": "Worker's job card in clear steps, building photo on top",
+      "why": "When he opens a job: the building picture and address with Navigate first, then what to do and where (from the HPD description), then big buttons in order: I'm here, Before photos, then Start the job / No access / Refused, After photos, Done. You see each step on your card as he taps it."
+    },
+    {
+      "id": "r-20261203-photo-place",
+      "icon": "📸",
+      "title": "Photos marked with the place from the description",
+      "why": "If the work is in two places (for example the bulkhead and the 2nd floor), the camera asks 'Where are you now?' with those two buttons, so every before and after photo is marked with its place for the package."
+    }
+  ]
+}
