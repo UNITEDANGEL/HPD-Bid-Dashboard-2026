@@ -1805,14 +1805,14 @@ export default function FieldCommandClient() {
   // What's new (public/data/whats-new.json, written with every change) and "App updated" once per new version.
   const [whatsNewOpen, setWhatsNewOpen] = useState(false);
   // 💬 What's new is a chat (owner, 3 Dec: "a completely brand new What's new, the chat ... like I'm talking to a real person"; "I need to know what I said
-  // before and what's going on with that"): your requests and Claude's answers in order, oldest at the top, newest at the bottom, the typing box under
-  // them; ideas, plan and versions under one button. Browser tests keep the old screen unless they ask (hpd-test-chat-view).
+  // before and what's going on with that"): your requests and Claude's answers in order; 3 Dec (owner: "This message box needs to be on top"): the typing box
+  // first, your newest request right under it, older ones below; ideas, plan and versions under one button. Browser tests keep the old screen unless they ask (hpd-test-chat-view).
   const [chatView, setChatView] = useState(false);
   useEffect(() => { try { setChatView(!navigator.webdriver || localStorage.getItem("hpd-test-chat-view") === "1"); } catch { setChatView(true); } }, []);
   const [chatMore, setChatMore] = useState(false);
   const [chatOlder, setChatOlder] = useState(false);
   // 20 Nov (owner: "when I click the Claude button it should take me straight to Ask for a change; I have to scroll down"): opening the sheet jumps to the top and puts the cursor in the ask box.
-  useEffect(() => { if (!whatsNewOpen) return; const t = window.setTimeout(() => { const body = document.querySelector('[data-hpd-smoke="fc-whatsnew"] .fc-summary-body'); if (body) body.scrollTop = chatView ? body.scrollHeight : 0; const box = document.querySelector<HTMLTextAreaElement>('[data-hpd-smoke="fc-ask-change-text"]'); if (box && !box.value) box.focus({ preventScroll: true }); }, 120); const t2 = window.setTimeout(() => { const body = document.querySelector('[data-hpd-smoke="fc-whatsnew"] .fc-summary-body.is-chat'); if (body) body.scrollTop = body.scrollHeight; }, 1200); return () => { window.clearTimeout(t); window.clearTimeout(t2); }; }, [whatsNewOpen, chatView]);
+  useEffect(() => { if (!whatsNewOpen) return; const t = window.setTimeout(() => { const body = document.querySelector('[data-hpd-smoke="fc-whatsnew"] .fc-summary-body'); if (body) body.scrollTop = 0; const box = document.querySelector<HTMLTextAreaElement>('[data-hpd-smoke="fc-ask-change-text"]'); if (box && !box.value) box.focus({ preventScroll: true }); }, 120); return () => window.clearTimeout(t); }, [whatsNewOpen, chatView]);
   const [whatsNew, setWhatsNew] = useState<WhatsNew | null | undefined>(undefined);
   const [justUpdated, setJustUpdated] = useState(false);
   // "🆕 New update includes…" (owner, 27 Oct: "prompt me on every upgrade"): the What's new lines this phone hasn't seen
@@ -5759,6 +5759,14 @@ export default function FieldCommandClient() {
   // 💵 3 Dec (owner: "When I click the tally of the dollars ... I wanna see the stats. I don't want that thing to talk to me"):
   // the chip opens the numbers on screen.
   const [moneyOpen, setMoneyOpen] = useState(false);
+  // 3 Dec (owner: "the dollar figure on the work order ... hidden, push a button and see it and auto hide, just for me"):
+  // the job's $ stays hidden on the card; 👁 shows it for 10 seconds.
+  const [showJobDollars, setShowJobDollars] = useState(false);
+  useEffect(() => {
+    if (!showJobDollars) return;
+    const t = window.setTimeout(() => setShowJobDollars(false), 10000);
+    return () => window.clearTimeout(t);
+  }, [showJobDollars]);
   const routeJobs = useMemo<RouteJob[]>(() => jobs.flatMap(job => {
     const point = jobLatLng(job); if (!point || isTestJob(jobId(job))) return [];
     const learned = learnedMinutes({ building: buildingKey(jobAddress(job)), kind: kindOfWork(jobScope(job)) }, timedVisits);
@@ -10441,9 +10449,14 @@ ${link}`;
                       </div>
                     );
                   })()}
-                  <div className="jc-fact">
-                    <small>COA Amount</small>
-                    <strong>{jobAwardAmount(selectedJob) > 0 ? `${"$"}${jobAwardAmount(selectedJob).toLocaleString()}` : "Not listed"}</strong>
+                  <div className="jc-fact jc-dollars" data-hpd-smoke="jc-dollars" data-shown={showJobDollars ? "1" : "0"}>
+                    <small>Job $</small>
+                    {jobAwardAmount(selectedJob) > 0 ? (
+                      <button type="button" className="jc-dollars-btn" data-hpd-smoke="jc-dollars-btn" aria-label={showJobDollars ? "Hide the dollar amount" : "Show the dollar amount for 10 seconds"} onClick={() => setShowJobDollars((v) => !v)}>
+                        <strong data-hpd-smoke="jc-dollars-value">{showJobDollars ? `${"$"}${jobAwardAmount(selectedJob).toLocaleString()}` : "$ • • • •"}</strong>
+                        <span>{showJobDollars ? "Hides in 10 s" : "👁 Tap to see"}</span>
+                      </button>
+                    ) : <strong>Not listed</strong>}
                   </div>
                   <div className="jc-fact jc-fact-wide">
                     <small>Tenant</small>
@@ -10858,7 +10871,7 @@ ${link}`;
                 : claudeNow?.state === "idle" && Date.now() - Date.parse(claudeNow.at) < 6 * 3600000 ? <p className="fc-follow-note" data-hpd-smoke="fc-claude-now-idle">✅ Claude: {claudeNow.text} <SecondsAgo at={claudeNow.at} /></p> : null}
               {changeThreads === null ? <p className="fc-follow-note">Couldn&apos;t load them right now.</p>
                 : !changeThreads.length ? (myRequests.length ? <ul>{myRequests.slice(0, 5).map((r) => <li key={r.at}>{r.text}</li>)}</ul> : <p className="fc-follow-note">No requests yet.</p>)
-                : <>{chatView && !chatOlder && changeThreads.length > 12 ? <button type="button" className="fc-chat-older" data-hpd-smoke="fc-chat-older" onClick={() => setChatOlder(true)}>⬆ Show older requests ({changeThreads.length - 12})</button> : null}{(chatView ? [...changeThreads].reverse().slice(chatOlder ? 0 : -12) : changeThreads).map((t) => (
+                : <>{(chatView ? changeThreads.slice(0, chatOlder ? changeThreads.length : 12) : changeThreads).map((t) => (
                   <article key={t.id} className={`fc-change-thread is-${t.status.toLowerCase().replace(/[^a-z]+/g, "-")}`} data-hpd-smoke="fc-change-thread">
                     <p className="fc-change-ask"><small>You · {new Date(t.at).toLocaleString("en-US", { month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" })}</small>{t.text}</p>
                     <b className="fc-change-status" data-hpd-smoke="fc-change-status">{t.status === "Done" ? "✅" : t.status === "Working on it" ? "🔧" : t.status === "Waiting for you" ? "❓" : "📥"} {t.asked ? "Your answer went to Claude" : t.status === "Waiting for you" ? "Claude needs your answer" : t.status}{t.asked ? <small className="fc-change-pickup"> · {pickupLabel(claudeSeenAt)}</small> : null}{t.status === "Received" && !t.updates.length && !t.asked ? <small className="fc-change-pickup" data-hpd-smoke="fc-change-pickup"> · {pickupLabel(claudeSeenAt)}</small> : null}</b>
@@ -10907,7 +10920,7 @@ ${link}`;
                       </div>
                     ) : null}
                   </article>
-                ))}</>}
+                ))}{chatView && !chatOlder && changeThreads.length > 12 ? <button type="button" className="fc-chat-older" data-hpd-smoke="fc-chat-older" onClick={() => setChatOlder(true)}>⬇ Show older requests ({changeThreads.length - 12})</button> : null}</>}
               {recommends.filter((x) => !recommendsPicked[x.id] || recommendsPicked[x.id] === "do").length ? (
                 <div className="fc-recommends" data-hpd-smoke="fc-recommends">
                   <b>💡 Claude recommends</b>

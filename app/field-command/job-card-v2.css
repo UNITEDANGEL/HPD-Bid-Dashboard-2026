@@ -1210,3 +1210,20 @@
   font-size: 12px;
   color: var(--jc-muted);
 }
+
+/* 3 Dec: the job $ is hidden until 👁 is tapped (10 s). */
+#fc-job-card .jc-dollars-btn {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+#fc-job-card .jc-dollars[data-shown="0"] strong { letter-spacing: 0.08em; color: var(--jc-muted); }
+#fc-job-card .jc-dollars-btn span { font-size: 15px; font-weight: 700; }

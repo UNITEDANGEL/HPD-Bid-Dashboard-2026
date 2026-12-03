@@ -40,13 +40,13 @@ try {
   await wn.waitFor({ timeout: 10000 });
   assert.match(await wn.locator("header strong").innerText(), /Chat with Claude/);
   await wn.locator('[data-hpd-smoke="fc-change-thread"]').nth(1).waitFor({ timeout: 15000 });
-  // Oldest at the top, newest at the bottom; the typing box is under the requests.
+  // The typing box on top, newest request right under it, oldest at the bottom.
   const order = await page.evaluate(() => {
     const ts = [...document.querySelectorAll('[data-hpd-smoke="fc-whatsnew"] [data-hpd-smoke="fc-change-thread"]')];
     const y = (sel) => document.querySelector(`[data-hpd-smoke="fc-whatsnew"] ${sel}`)?.getBoundingClientRect().top ?? -1;
-    return { first: ts[0]?.textContent?.includes("Older request") || false, last: ts[ts.length - 1]?.textContent?.includes("Newer request") || false, askBelow: y('[data-hpd-smoke="fc-ask-change"]') > y('[data-hpd-smoke="fc-change-threads"]'), ideasHidden: getComputedStyle(document.querySelector('[data-hpd-smoke="fc-ideas"]')).display === "none" };
+    return { first: ts[0]?.textContent?.includes("Newer request") || false, last: ts[ts.length - 1]?.textContent?.includes("Older request") || false, askAbove: y('[data-hpd-smoke="fc-ask-change"]') < y('[data-hpd-smoke="fc-change-threads"]'), ideasHidden: getComputedStyle(document.querySelector('[data-hpd-smoke="fc-ideas"]')).display === "none" };
   });
-  assert.deepEqual(order, { first: true, last: true, askBelow: true, ideasHidden: true }, JSON.stringify(order));
+  assert.deepEqual(order, { first: true, last: true, askAbove: true, ideasHidden: true }, JSON.stringify(order));
   assert.match(await wn.locator('[data-hpd-smoke="fc-change-update"]').first().innerText(), /🤖 Claude/);
   assert.match(await wn.locator('[data-hpd-smoke="fc-ask-change"] h4').innerText(), /Message Claude/);
   // Ideas and plan come back with one tap.
@@ -61,7 +61,7 @@ try {
   const sent = posts.find((p) => /^CHANGE-REQUEST-/.test(p.key) && /^\(recommend\) /.test(p.patch?.text || ""));
   assert.ok(sent, "the recommendation went to Claude as a request");
   assert.deepEqual(errors, []);
-  console.log("PASS What's new is a chat: oldest request at the top, newest at the bottom, 🤖 Claude notes, Message Claude box under them, ideas behind one button, and 💡 Claude recommends sends 👍 Do it to Claude");
+  console.log("PASS What's new is a chat: Message Claude box on top, newest request right under it, oldest at the bottom, 🤖 Claude notes, ideas behind one button, and 💡 Claude recommends sends 👍 Do it to Claude");
 } finally {
   await browser.close();
 }

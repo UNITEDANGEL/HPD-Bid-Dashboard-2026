@@ -30,6 +30,16 @@ try {
     await page.locator("#fc-job-card").waitFor({ timeout: 20000 });
     const has = await page.locator('[data-hpd-smoke="jc-awarded"]').count();
     if (has) { HERE = id; assert.match(await page.locator('[data-hpd-smoke="jc-awarded"]').innerText(), /awarded[\s\S]*\d{4}[\s\S]*(ago|today|yesterday)/i); }
+    // 3 Dec (owner): the job $ next to the award is hidden until 👁 is tapped.
+    const dollarsBtn = page.locator('[data-hpd-smoke="jc-dollars-btn"]');
+    if (has && (await dollarsBtn.count())) {
+      const shown = () => page.locator('[data-hpd-smoke="jc-dollars-value"]').innerText();
+      assert.doesNotMatch(await shown(), /\d/, "the $ is hidden at first");
+      await dollarsBtn.click();
+      assert.match(await shown(), /\$[\d,]+/, "👁 shows the $");
+      await dollarsBtn.click();
+      assert.doesNotMatch(await shown(), /\d/, "a 2nd tap hides it");
+    }
     await page.locator(".fc-job-sheet-close").click();
     if (has) break;
   }

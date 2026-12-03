@@ -28,7 +28,8 @@ import { bestPhotos, readGood, readOnlyGood } from "../../lib/best-photos";
 import { beforeAfterPairs, beforeAfterPdf } from "../../lib/before-after-pdf";
 import { readOrder } from "../../lib/photo-order";
 import { bytesToDataUrl, saveFieldPacket } from "../../lib/field-packet-store";
-import { type FieldMedia, compactImageDataUrl, dataUrlToBytes, listFieldEvidence } from "../../lib/field-photo-store";
+import { type FieldMedia, compactImageDataUrl, dataUrlToBytes, listFieldEvidence, redatePhotoCopies } from "../../lib/field-photo-store";
+import { affidavitPhotoDays } from "../../lib/photo-date-match";
 import { visitRecordText } from "../../lib/visit-record";
 import { flushOverrideOutbox, queueOverrideSync } from "../../lib/override-sync";
 import { usePinchZoom } from "../../lib/use-pinch-zoom";
@@ -2861,6 +2862,15 @@ export default function PaperworkPage() {
       const packageEventDate = fieldEventDateForPackage(activeJob, activeOutcome, includedMedia);
       const packageForm = formWithFieldEventDate(activeForm, activeOutcome, packageEventDate, activeJob);
       setForm(packageForm);
+      // 3 Dec (owner, EQ30674): the photos print the same date as the affidavit (refused / no access tries /
+      // done by others / work start and finish), even when the photo was taken on another day.
+      includedMedia = await redatePhotoCopies(includedMedia, affidavitPhotoDays(includedMedia, {
+        outcome: activeOutcome,
+        firstAttempt: parseFormDate(packageForm.firstAttempt),
+        secondAttempt: parseFormDate(packageForm.secondAttempt),
+        workStart: parseFormDate(packageForm.workStart),
+        workComplete: parseFormDate(packageForm.workComplete || packageForm.fieldDate),
+      }));
 
       const pdf = await generateAffidavitPdf({
         downloadPdf: false,

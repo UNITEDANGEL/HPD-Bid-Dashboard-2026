@@ -5,6 +5,9 @@
       "date": "Dec 3, 2026",
       "title": "📍 Location works on the iPhone",
       "items": [
+        "💬 The Message Claude box is now at the TOP of the chat, with your newest request right under it and older ones below.",
+        "💲 On the job card the job's dollar amount sits next to Awarded, hidden as $ • • • •. Tap 👁 to see it; it hides again by itself after 10 seconds. Only on your map, never on the worker's link.",
+        "📅 The photos in a package now print the same date as the affidavit: the refused date, the no-access try dates, or the work start (before photos) and finish (after photos), even when the photo was taken another day. The photos saved on your phone keep their real date.",
         "💬 What's new is now a chat with Claude: every request you made, oldest at the top and newest at the bottom, Claude's answers under each one marked 🤖 Claude, and the Message Claude box right under them. Ideas, plan and versions sit behind one button. New: a 💡 Claude recommends box with what I think would work better (first ones: the worker's own app icon instead of WhatsApp links, the worker's job card in clear steps, photos marked with their place); tap 👍 Do it and I build it.",
         "🔨 When your worker taps \"Yes, I'm in: start the job\" (or sends the first before photo), your map shows 🔨 Working at that job by itself, not Visiting. A fix behind it: small saves (like \"you saw the worker's photos\") no longer wipe the job's other info on the status server.",
         "📸 Your worker's photos show on the job card under 📥 Photos from your worker, straight from your Google Drive: tap one, it opens full size with ⬇ Save and 📂 Open in Drive. Videos open in Drive.",

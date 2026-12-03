@@ -5652,8 +5652,9 @@ body:has(.fc-notice-chooser.is-mini .fc-notice-tray) .fc-chat-nudge { visibility
 /* 💬 What's new as a chat (owner, 3 Dec): requests and Claude's answers in order, typing box under them, the rest under one button. */
 .fc-whatsnew-sheet .fc-summary-body.is-chat { display: flex; flex-direction: column; gap: 12px; }
 .fc-summary-body.is-chat > * { order: 4; flex-shrink: 0; }
-.fc-summary-body.is-chat > .fc-change-threads { order: 1; }
-.fc-summary-body.is-chat > .fc-ask-change { order: 2; }
+.fc-summary-body.is-chat > .fc-change-threads { order: 2; }
+/* 3 Dec (owner): "This message box needs to be on top". */
+.fc-summary-body.is-chat > .fc-ask-change { order: 1; }
 .fc-summary-body.is-chat > .fc-chat-more-btn { order: 3; }
 .fc-summary-body.is-chat:not(.is-more) > :not(.fc-change-threads):not(.fc-ask-change):not(.fc-chat-more-btn) { display: none !important; }
 .fc-summary-body.is-chat .fc-change-threads { display: grid; gap: 10px; }

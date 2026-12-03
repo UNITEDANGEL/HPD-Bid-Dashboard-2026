@@ -808,6 +808,27 @@ async function restampDataUrl(dataUrl: string, meta: EvidenceStampMeta, quality:
   return canvas.toDataURL("image/jpeg", quality);
 }
 
+// 3 Dec (owner, EQ30674): copies of photos for a package with their DATE line re-printed to the
+// affidavit's day (id -> day). The saved photos on the phone are not changed.
+export async function redatePhotoCopies(rows: FieldMedia[], days: Map<string, Date>) {
+  const out: FieldMedia[] = [];
+  for (const media of rows) {
+    const day = days.get(media.id);
+    if (!day || media.mediaType !== "image" || media.stamped === false || !media.dataUrl) { out.push(media); continue; }
+    const capturedAt = day.toISOString();
+    try {
+      const dataUrl = await restampDataUrl(media.dataUrl, {
+        jobId: media.jobId, kind: media.kind, label: media.evidenceLabel, address: media.address,
+        location: media.location, borough: media.borough, capturedAt,
+      }, 0.82);
+      out.push({ ...media, dataUrl, size: Math.round((dataUrl.length * 3) / 4), type: "image/jpeg", capturedAt, originalCapturedAt: media.originalCapturedAt || media.capturedAt });
+    } catch {
+      out.push(media);
+    }
+  }
+  return out;
+}
+
 // Change the date of every before (or after) photo/video of a job. Photos get their printed
 // DATE line re-printed; videos keep the label burned into the recording, and their saved date
 // and thumbnail change. The affidavit's work dates follow these dates. day: "YYYY-MM-DD".
