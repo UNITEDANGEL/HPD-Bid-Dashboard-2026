@@ -124,7 +124,7 @@ import NotificationsPanel from "./NotificationsPanel";
 import JobsList, { type JobRow, tenantsToCall } from "./JobsList";
 import FindJob from "./FindJob";
 import { jobSummary, lineText } from "../../lib/job-summary";
-import { workerOutcomeOf } from "../../lib/worker-outcome";
+import { workerOutcomeOf, pendingWorkerOutcome } from "../../lib/worker-outcome";
 import { readScope } from "../../lib/bid-price";
 import { markNudgeSeen, nudgesSeen, omosIn, type ChatCard } from "../../lib/chat-cards";
 import { firstSentence, readAnswerStream, restAfter } from "../../lib/stream-talk";
@@ -5735,6 +5735,9 @@ export default function FieldCommandClient() {
     return String(saved?.recordedAt || value(j, ["ActualWorkCompletionDate", "LastFieldVisitAt", "lastFieldVisitAt"]) || "");
   };
   const moneyNow = useMemo(() => dayMoney(jobs.filter((j) => !isTestJob(jobId(j))).map((j) => ({ id: jobId(j), address: jobAddress(j), amount: Number(String(value(j, ["AwardAmount"]) || "").replace(/[^0-9.]/g, "")) || 0, outcome: String(value(j, ["FieldOutcome", "fieldOutcome"]) || ""), doneAt: closedAt(j), sentAt: String(value(j, ["PackageEmailedAt", "packageEmailedAt"]) || ""), secondTryAt: String(value(j, ["NoAccessSecondAttemptAt", "noAccessSecondAttemptAt"]) || ""), charge: Number(String(value(j, ["PackageChargeAmount", "packageChargeAmount"]) || "").replace(/[^0-9.]/g, "")) || 0 }))), [jobs, calendarDate]); // eslint-disable-line react-hooks/exhaustive-deps
+  // 💵 3 Dec (owner: "When I click the tally of the dollars ... I wanna see the stats. I don't want that thing to talk to me"):
+  // the chip opens the numbers on screen.
+  const [moneyOpen, setMoneyOpen] = useState(false);
   const routeJobs = useMemo<RouteJob[]>(() => jobs.flatMap(job => {
     const point = jobLatLng(job); if (!point || isTestJob(jobId(job))) return [];
     const learned = learnedMinutes({ building: buildingKey(jobAddress(job)), kind: kindOfWork(jobScope(job)) }, timedVisits);
@@ -6342,6 +6345,33 @@ ${link}`;
     setJobs((rows) => rows.map((r) => (jobId(r) === id ? { ...r, WorkerSeenAt } : r)));
     void fetch(`${HPD_STATUS_WORKER_URL.replace(/\/$/, "")}/override`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: id, patch: { WorkerSeenAt } }) }).catch(() => {});
   }
+  // 🚪 3 Dec (owner, ER11183: "the Worker clicked the no access button ... should automatically happen ... then you put the
+  // counter. I should see it on the map right now"): the worker's tap (No access / Refused / Done by someone else) comes
+  // in as WorkerOutcome on the job; it is saved here as the same outcome as the job card button, once, so the pin, the
+  // 72-hour counter and the job card show it without opening the chat.
+  const workerOutcomeDoneRef = useRef(new Set<string>());
+  useEffect(() => {
+    for (const job of jobs) {
+      const row = job as Record<string, unknown>;
+      const p = pendingWorkerOutcome(row);
+      const id = jobId(job);
+      if (!p || !id || workerOutcomeDoneRef.current.has(`${id}|${p.at}`)) continue;
+      workerOutcomeDoneRef.current.add(`${id}|${p.at}`);
+      if (paperworkLock(job).locked && !isTestJob(id)) continue;
+      let patch: Record<string, unknown> = { WorkerOutcomeApplied: p.at };
+      const already = String(row.FieldOutcome || row.fieldOutcome || "");
+      try {
+        if (already !== p.outcome || p.outcome === "NO_ACCESS_1_WAITING_72H") patch = { ...fieldOutcomePatch(row, p.outcome, "Your worker tapped this on the job link", p.at), ...patch };
+      } catch { /* a 2nd no-access try sooner than 72 hours after the 1st: only marked as seen */ }
+      writeSharedWorkflowPatch(id, patch);
+      mergeWorkflowPatchIntoScreen(id, patch);
+      if (patch.FieldOutcome && Date.now() - Date.parse(p.at) < 12 * 3600000) {
+        const waiting = secondTryState({ ...row, ...patch });
+        setOutcomeMessage(waiting ? `🚪 ${id}: your worker got no access. Saved as the 1st try: the 72-hour counter is on, 2nd try from ${waiting.dueLabel}.` : `✅ ${id}: your worker says ${FIELD_OUTCOMES[p.outcome]}. Saved on the job card.`);
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [jobs]);
   async function pullFromWorker(job: JobRecord, loud = false) {
     const id = jobId(job);
     if (workerPullRef.current.has(id)) return;
@@ -9034,7 +9064,7 @@ ${link}`;
                 </button>
               ) : null}
               {moneyNow.week > 0 ? (
-                <button type="button" className="fc-money-chip" data-hpd-smoke="fc-money-chip" aria-label={`Earned ${dollars(moneyNow.today)} today, ${dollars(moneyNow.week)} this week. Tap for the jobs`} onClick={() => { unlockChime(); agentRef.current("how much did I make today"); }}>
+                <button type="button" className="fc-money-chip" data-hpd-smoke="fc-money-chip" aria-label={`Earned ${dollars(moneyNow.today)} today, ${dollars(moneyNow.week)} this week. Tap for the numbers`} aria-expanded={moneyOpen} onClick={() => setMoneyOpen((v) => !v)}>
                   <span aria-hidden="true">💵</span><b>{moneyNow.today ? <>$<CountUp value={moneyNow.today} format={(n) => Math.round(n).toLocaleString("en-US")} /></> : "$0"}</b><small>today{moneyNow.todayJobs.length ? ` (${moneyNow.todayJobs.length} closed)` : ""} · {dollars(moneyNow.week)} week</small>
                 </button>
               ) : null}
@@ -12086,6 +12116,32 @@ ${link}`;
       {/* 3 Dec (owner: "only time you start the job is if I hit the Job start button in the Job card"): near a job the
           app asks "Start the visit, or just passing by?". Start the visit only saves that you're there (time + GPS); the
           job itself starts with ▶ Start on the card, or an outcome (no access, refused, done by others). */}
+      {moneyOpen ? (() => {
+        // The week day by day (Monday to today) and every closed job with its invoice amount, newest first.
+        const nyD = (iso: string) => newYorkDay(iso);
+        const dayOf = (j: (typeof moneyNow.weekJobs)[number]) => nyD(j.sentAt || "") || nyD(j.secondTryAt || "") || nyD(j.doneAt);
+        const days = Array.from(new Set(moneyNow.weekJobs.map(dayOf))).sort();
+        const sum = (xs: typeof moneyNow.weekJobs) => xs.reduce((a, j) => a + Number(j.amount), 0);
+        const work = moneyNow.weekJobs.filter((j) => !/NO_ACCESS|REFUSED/.test(j.outcome) && Number(j.amount) > 100);
+        const label = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString("en-US", { weekday: "short", month: "numeric", day: "numeric" });
+        return (
+          <div className="fc-money-sheet" role="dialog" aria-label="Money this week" data-hpd-smoke="fc-money-sheet">
+            <header><b>💵 Money</b><button type="button" aria-label="Close" data-hpd-smoke="fc-money-close" onClick={() => setMoneyOpen(false)}>✕</button></header>
+            <div className="fc-money-tiles">
+              <p data-hpd-smoke="fc-money-today"><small>Today</small><b>{dollars(moneyNow.today)}</b><span>{moneyNow.todayJobs.length} closed</span></p>
+              <p data-hpd-smoke="fc-money-week"><small>This week</small><b>{dollars(moneyNow.week)}</b><span>{moneyNow.weekJobs.length} closed</span></p>
+            </div>
+            <p className="fc-money-split" data-hpd-smoke="fc-money-split">Work done: {work.length} job{work.length === 1 ? "" : "s"} · {dollars(sum(work))}<br />No access / refused / other: {moneyNow.weekJobs.length - work.length} · {dollars(moneyNow.week - sum(work))}</p>
+            <ol className="fc-money-days" data-hpd-smoke="fc-money-days">
+              {days.map((d) => { const xs = moneyNow.weekJobs.filter((j) => dayOf(j) === d); return <li key={d}><b>{label(d)}</b><span>{xs.length} job{xs.length === 1 ? "" : "s"}</span><b>{dollars(sum(xs))}</b></li>; })}
+            </ol>
+            <ul className="fc-money-jobs" data-hpd-smoke="fc-money-jobs">
+              {[...moneyNow.weekJobs].sort((a, b) => dayOf(b).localeCompare(dayOf(a))).map((j) => <li key={j.id}><b>{j.id}</b><span>{FIELD_OUTCOMES[j.outcome] || "Paperwork sent"} · {label(dayOf(j))}</span><b>{dollars(Number(j.amount))}</b></li>)}
+            </ul>
+            <small>Counted when the closing paperwork is sent (or the job is closed): the invoice amount, $100 for a no access or refused access with no invoice amount. HPD pays later.</small>
+          </div>
+        );
+      })() : null}
       {arrivePrompt && (!selectedJob || jobId(selectedJob) === arrivePrompt.id) ? (
         <div className="fc-arrive" role="dialog" aria-label="Start the visit, or just passing by?" data-hpd-smoke="fc-arrive">
           <b>📍 You&apos;re near {arrivePrompt.address}</b>

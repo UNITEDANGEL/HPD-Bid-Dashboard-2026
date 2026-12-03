@@ -103,6 +103,7 @@ jobs:
           node scripts/test-drive-full-backup.mjs
           node scripts/test-drive-videos.mjs
           node scripts/test-worker-uploads.mjs
+          node scripts/test-worker-no-access-counter.mjs
           node scripts/test-worker-boss-tools.mjs
           node scripts/test-five-ideas-dec1.mjs
           node scripts/test-on-site.mjs
@@ -383,6 +384,7 @@ jobs:
             scripts/test-browser-week-ahead.mjs \
             scripts/test-browser-affidavit-flow.mjs \
             scripts/test-browser-worker.mjs \
+            scripts/test-browser-day-money.mjs \
             scripts/test-browser-crew-share.mjs \
             scripts/test-browser-stats.mjs \
             scripts/test-browser-route.mjs \

@@ -262,6 +262,24 @@ export async function stampWorkerClock(env, fetcher, job, kind, dist, now = new 
   } catch { return false; }
 }
 
+// 🚪 3 Dec (owner, ER11183): the worker tapped No access / Refused / Done by someone else: the job's shared entry gets the
+// key and the time (no words), so the owner's map records it and starts the 72-hour counter by itself.
+// The same chat lines as lib/worker-outcome.ts workerOutcomeText ("🚪 HPD job ER00108 · No access: nobody let me in. ...").
+const WORKER_OUTCOME_LINES = { no_access: ["🚪", "No access: nobody let me in"], refused_access: ["🚫", "Refused access: they would not let me do the work"], completed_by_others: ["👷", "Done by someone else: the work was already done"] };
+export const WORKER_OUTCOME_KEYS = Object.keys(WORKER_OUTCOME_LINES);
+export function workerOutcomeKey(text) {
+  const s = String(text || "");
+  return WORKER_OUTCOME_KEYS.find((k) => s.startsWith(`${WORKER_OUTCOME_LINES[k][0]} HPD job `) && s.includes(` · ${WORKER_OUTCOME_LINES[k][1]}.`)) || "";
+}
+export async function stampWorkerOutcome(env, fetcher, job, outcome, at = new Date().toISOString()) {
+  if (!JOB_ID.test(job) || !WORKER_OUTCOME_KEYS.includes(outcome)) return false;
+  const worker = String(env?.HPD_STATUS_WORKER_URL || "https://hpd-status-worker.uac525.workers.dev").replace(/\/$/, "");
+  try {
+    const r = await fetcher(`${worker}/override`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: job, patch: { WorkerOutcome: outcome, WorkerOutcomeAt: at } }) });
+    return r.ok;
+  } catch { return false; }
+}
+
 // The worker's phone (no sign-in): only with a valid pass for that job. getAccess() renews the owner's Google access
 // from the saved, encrypted sign-in.
 export async function handleWorkerPublic(request, action, env, fetcher, getAccess) {
@@ -298,6 +316,7 @@ export async function handleWorkerPublic(request, action, env, fetcher, getAcces
       const messages = await chat(drive, job, clock || (text ? { at, from: "worker", text, ...(b.done === true ? { done: true } : {}) } : null));
       if (clock) await stampWorkerClock(env, fetcher, job, clock.clock.kind, clock.clock.dist);
       else if (text && b.done === true) await stampWorkerClock(env, fetcher, job, "done");
+      else if (text && workerOutcomeKey(text)) await stampWorkerOutcome(env, fetcher, job, workerOutcomeKey(text), at);
       // ✅ The worker's own sent files (side, room, 👍) for the room checklist: no names, links or other jobs.
       return reply(b.files === true ? { messages, files: await sentFiles(drive, job) } : { messages });
     }

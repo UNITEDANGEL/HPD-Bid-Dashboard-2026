@@ -106,6 +106,9 @@ export function secondTryState(job: Record<string, unknown>, now = new Date()) {
   const firstDay = newYorkDay(job.NoAccessFirstAttemptAt || job.noAccessFirstAttemptAt);
   if (!firstDay) return null;
   const [year, month, date] = firstDay.split("-").map(Number);
-  const dueDay = new Date(Date.UTC(year, month - 1, date + 3)).toISOString().slice(0, 10);
+  // 3 Dec (owner, ER11183: "the counter ... for the 72 hours and don't include Sundays ... we'll just wait till Monday"):
+  // a 2nd try that would fall on a Sunday is due the Monday.
+  const plain = new Date(Date.UTC(year, month - 1, date + 3));
+  const dueDay = new Date(Date.UTC(year, month - 1, date + (plain.getUTCDay() === 0 ? 4 : 3))).toISOString().slice(0, 10);
   return { firstDay, dueDay, due: newYorkDay(now.toISOString()) >= dueDay, firstLabel: shortDayLabel(firstDay), dueLabel: shortDayLabel(dueDay) };
 }

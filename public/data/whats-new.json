@@ -5,6 +5,8 @@
       "date": "Dec 3, 2026",
       "title": "📍 Location works on the iPhone",
       "items": [
+        "💵 Tap the money chip at the top: the numbers open on the screen (no talking): today, this week, each day, and every closed job with its amount. This week so far: $2,979 from 16 closed jobs.",
+        "🚪 When your worker taps No access on the job link, your map records it by itself as the 1st no access and the 72-hour counter starts (refused and done-by-others are saved the same way). If the 2nd try would fall on a Sunday, it is due Monday.",
         "🗺 The notices box on the map is smaller: one line on top (Change, List, Board side by side), the filter strip, and a short list you scroll. It used to cover half the map.",
         "📍 Near a job the app no longer says \"start the job\". It asks \"Start the visit, or just passing by?\", also after you tapped Waze or Google (it used to save the arrival by itself). The job starts only with ▶ Start on the job card, or an outcome.",
         "🔒 Once you save what happened (no access, refused, done by others, work done), the job card says CLOSED in big letters on top. A 1st no access says \"1st visit CLOSED · the 2nd try is next\". ✏️ Change outcome still opens it again.",

@@ -22,3 +22,20 @@ export function workerOutcomeOf(text: string) {
   const t = String(text || "");
   return WORKER_OUTCOMES.find((o) => t.startsWith(`${o.icon} HPD job `) && t.includes(` · ${o.says}.`)) || null;
 }
+
+// 🚪 3 Dec (owner, ER11183: "We use a Job card to click no access. It should be automatically recorded on Job card on my end
+// saying that we got no access today and this is the counter that started on this job for the 72 hours"): the server
+// stamps the job with WorkerOutcome + WorkerOutcomeAt when the worker taps what happened; the owner's app turns it into
+// the same outcome as the job card button, once (WorkerOutcomeApplied = that time).
+export const WORKER_TO_FIELD_OUTCOME: Record<string, string> = {
+  no_access: "NO_ACCESS_1_WAITING_72H",
+  refused_access: "REFUSED_ACCESS",
+  completed_by_others: "WORK_COMPLETED_BY_OTHERS",
+};
+export function pendingWorkerOutcome(job: Record<string, unknown>) {
+  const key = String(job.WorkerOutcome || "");
+  const at = String(job.WorkerOutcomeAt || "");
+  const outcome = WORKER_TO_FIELD_OUTCOME[key];
+  if (!outcome || !Number.isFinite(Date.parse(at)) || String(job.WorkerOutcomeApplied || "") === at) return null;
+  return { key, at, outcome };
+}

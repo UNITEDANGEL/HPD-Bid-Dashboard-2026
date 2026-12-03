@@ -52,15 +52,21 @@ try {
   const money = (n) => `$${n.toLocaleString("en-US")}`;
   const today = amounts[a] + 100; // refused access counts its $100 invoice, not the full award (owner, 20 Nov)
   const label = await chip.getAttribute("aria-label");
-  assert.equal(label, `Earned ${money(today)} today, ${money(today + amounts[b])} this week. Tap for the jobs`);
+  assert.equal(label, `Earned ${money(today)} today, ${money(today + amounts[b])} this week. Tap for the numbers`);
   assert.match(await chip.textContent(), new RegExp(`^💵\\${money(today)}today \\(2 closed\\) · \\${money(today + amounts[b])} week$`));
   await chip.click();
-  await page.waitForFunction(() => /earned today/.test(document.querySelector('[data-hpd-smoke="fc-agent-reply"]')?.textContent || ""), null, { timeout: 10000 });
-  const reply = await page.locator('[data-hpd-smoke="fc-agent-reply"]').textContent();
-  assert.ok(reply.includes(`💵 ${money(today)} earned today (2 jobs closed); ${money(today + amounts[b])} this week (3 jobs).`), reply);
-  assert.ok(reply.includes(a) && reply.includes(c));
+  // 3 Dec (owner: "I wanna see the stats. I don't want that thing to talk to me"): the numbers open on screen, no chat.
+  const sheet = page.locator('[data-hpd-smoke="fc-money-sheet"]');
+  await sheet.waitFor({ timeout: 10000 });
+  assert.equal(await page.locator('[data-hpd-smoke="fc-agent-reply"]').count(), 0, "no talking");
+  assert.match(await page.locator('[data-hpd-smoke="fc-money-today"]').innerText(), new RegExp(`Today\\s*\\${money(today)}\\s*2 closed`));
+  assert.match(await page.locator('[data-hpd-smoke="fc-money-week"]').innerText(), new RegExp(`This week\\s*\\${money(today + amounts[b])}\\s*3 closed`));
+  const list = await page.locator('[data-hpd-smoke="fc-money-jobs"]').innerText();
+  assert.ok(list.includes(a) && list.includes(b) && list.includes(c) && list.includes("$100"), list);
+  await page.locator('[data-hpd-smoke="fc-money-close"]').click();
+  assert.equal(await sheet.count(), 0);
   assert.deepEqual(errors, []);
-  console.log("PASS day money: refused access closed today counts (2 closed on the chip); the chip shows today's and this week's money from finished jobs; tap lists today's job");
+  console.log("PASS day money: refused access closed today counts (2 closed on the chip); the chip shows today's and this week's money from finished jobs; tap opens the numbers (today, week, each job) with no talking");
 } finally {
   await browser.close();
 }
