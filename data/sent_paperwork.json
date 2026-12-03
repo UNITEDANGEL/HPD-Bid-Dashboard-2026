@@ -1,5 +1,5 @@
 {
-"generatedAt": "2026-12-03T21:00:20.359890+00:00",
+"generatedAt": "2026-12-03T21:10:15.093647+00:00",
 "since": "2026/11/19",
 "jobs": {
 "EN04541": [
@@ -22041,6 +22041,23 @@
 "outcome": "",
 "subject": "RE: 24 HR POOR PERFORMANCE NOTICE - OMO#ER04312",
 "via": "hpd-staff"
+}
+],
+"ER04314": [
+{
+"date": "2026-12-03",
+"to": "\"Lewis, Joy-Ann (HPD)\" <LewisJ@hpd.nyc.gov>",
+"file": "SIGNED - ER04314 - Refused Access.pdf",
+"outcome": "refused_access",
+"subject": "Fwd: SIGNED - ER04314 - Refused Access - 1064 CARROLL PLACE, 10456",
+"via": "hpd-staff"
+},
+{
+"date": "2026-12-03",
+"to": "uac525@gmail.com",
+"file": "SIGNED - ER04314 - Refused Access.pdf",
+"outcome": "refused_access",
+"subject": "SIGNED - ER04314 - Refused Access - 1064 CARROLL PLACE, 10456"
 }
 ],
 "ER04332": [
