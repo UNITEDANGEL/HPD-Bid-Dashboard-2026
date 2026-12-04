@@ -1,5 +1,5 @@
 {
-"generatedAt": "2026-12-04T18:12:44.336523+00:00",
+"generatedAt": "2026-12-04T18:21:33.012850+00:00",
 "since": "2026/11/20",
 "jobs": {
 "EN04541": [
@@ -22847,6 +22847,14 @@
 "file": "SIGNED - ER11402 - Work Completed.pdf",
 "outcome": "work_completed",
 "subject": "SIGNED - ER11402 - Work Completed - 2957 DECATUR AVENUE, 10458"
+},
+{
+"date": "2026-12-04",
+"to": "\"Lewis, Joy-Ann (HPD)\" <LewisJ@hpd.nyc.gov>",
+"file": "AFTER-02 - ER11402.jpg",
+"outcome": "work_completed",
+"subject": "Fwd: SIGNED - ER11402 - Work Completed - 2957 DECATUR AVENUE, 10458",
+"via": "hpd-staff"
 }
 ]
 }
