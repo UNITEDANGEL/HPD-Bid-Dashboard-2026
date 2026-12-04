@@ -3,8 +3,9 @@
   "versions": [
     {
       "date": "Dec 4, 2026",
-      "title": "📸 Photos in one place · 👷 Worker started shows on your map · 📅 One dates line · 📞 One tenant box · 🗓 calmer board · 💲 AEP priced high",
+      "title": "📍 Photo place picked by itself · 📸 Photos in one place · 👷 Worker started shows on your map · 📅 One dates line · 📞 One tenant box · 🗓 calmer board · 💲 AEP priced high",
       "items": [
+        "📍 Worker's photos: when the work description names only one place (or two spots in the same room, like bathroom ceiling and bathroom wall), the worker's page picks the place by itself, with no question. Only when there are two places, like the bathroom and the hallway, does it ask the worker which one. A small ✏️ Change place button is there if needed.",
         "📸 Photos in one place on the job card: one box says what is still needed (like \"Still to take: before video, after photos\") with one big Take photo button that opens the camera for the next thing. The Before / After pictures and the 4 ticks sit in the same box. The extra count line at the top and the counts in the status box are gone.",
         "👷 When your worker taps Start on their job link, your map shows it by itself: a pop-up \"your worker started ER… at 10:05\", the pin says 🔨 Working, and the 👷 Working bar stays on even when your phone is far from the job.",
         "📅 One dates line on the job card: Award · Start · Done by (plus the 2nd try day after a no access, and how many days are left) on one line at the top. Tap it to see every date. The same dates are no longer repeated in Job info and the status box.",

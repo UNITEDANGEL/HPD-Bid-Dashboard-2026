@@ -12,6 +12,9 @@ the owner's tap. Dragon / ForexAgent is a separate program: never mixed in here.
 **Owner rule (12 Nov):** do not build ideas on your own. Build only plan items, or an idea after the owner taps Build. Auto-upgrade stays within the plan.
 ---
 
+## 📍 4 Dec: the worker's photo place is picked by itself (app request 20261204182217, owner: "if there's only one location you automatically do that for him ... if there's two locations then you ask the worker")
+1. ✓ lib/crew-share.ts workPlaces / workOnePlace: the places HPD's description names, one per place ("Kitchen faucet" + "Kitchen" = one; "Bathroom ceiling" + "Bathroom wall" = the bathroom). One place = the worker page (app/worker/page.tsx) picks it before the first photo, says "From the work description: nothing to pick" and folds the place buttons behind ✏️ Change place. Two rooms (bathroom + hallway) = the worker taps which one, as before. Spanish words added. Test: test-browser-worker.mjs.
+
 ## 👷 4 Dec: the worker's Start shows on your map by itself (app request 20261204152621, owner: "when the worker clicks it I should be able to see it that the worker clicked and started to work ... on my map. Right now I have to do it from my side")
 1. ✓ The "Working at" bar on the map no longer hides when your phone is far from the job if only the worker is there (lib/on-site.ts workerOnly: the worker's Start / clock-in today, no arrival from your phone); it reads "👷 🔨 Working at <OMO>". The pin's 🔨 Working tag already came from WorkerStartedAt.
 2. ✓ A one-time pop-up on your phone: "👷 <OMO>: your worker started the job at <time>" (seen list hpd-worker-started-seen, only for starts in the last 3 hours). Test: test-on-site.mjs.

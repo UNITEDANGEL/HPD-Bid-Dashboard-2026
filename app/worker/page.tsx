@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import "../ios-app.css";
 import "./worker-glow.css";
 import { addToWorkerList, readWorkerHash, readWorkerList, workerHashCut, workerJobHash, type WorkerJob, type WorkerListJob } from "../../lib/worker-link";
-import { workFull, workRooms, workWhere } from "../../lib/crew-share";
+import { workFull, workOnePlace, workRooms, workWhere } from "../../lib/crew-share";
 import { jobSummary, lineText } from "../../lib/job-summary";
 import { judgePhoto } from "../../lib/worker-photo-quality";
 import { finishByText, nyDay } from "../../lib/award-countdown";
@@ -75,6 +75,10 @@ export default function WorkerPage() {
   const announcedAfter = useRef(false); // 📸 the first After photo of this visit: one phone alert "After photos in" (plan item 60)
   const announced = useRef(false); // 📸 the first photo of this visit tells the boss's map "new from worker" (plan item 43)
   const [spot, setSpot] = useState("");
+  // 📍 4 Dec (owner: "you keep asking him too many questions"): when HPD's description names only one place, the photo place
+  // is picked by itself and the place buttons stay folded away (✏️ Change place opens them).
+  const [spotAuto, setSpotAuto] = useState(false);
+  const [spotOpen, setSpotOpen] = useState(false);
   const [typing, setTyping] = useState(false);
   type Retake = { side: "before" | "after"; where: string; video: boolean };
   const [chat, setChat] = useState<{ at: string; from: "boss" | "worker"; text: string; retake?: Retake; clock?: { kind: "in" | "out" } }[]>([]);
@@ -161,6 +165,11 @@ export default function WorkerPage() {
       }).catch(() => { if (!j.address) setLookup("missing"); });
     }
   }, []);
+  const onePlace = (() => { if (!job) return ""; return workOnePlace(workRooms(job.full || job.work.join("\n"))); })();
+  useEffect(() => {
+    if (!onePlace) return;
+    setSpot((cur) => { if (cur) return cur; setSpotAuto(true); return onePlace; });
+  }, [onePlace]);
   // 📤 Each photo / video goes to the job card as soon as it's taken (with the link's pass), in 4 MB pieces, so a video
   // doesn't need a strong signal all at once. Without a pass (an older link) they wait for the WhatsApp button.
   async function send(x: Item) {
@@ -470,7 +479,7 @@ export default function WorkerPage() {
             {marks.map((x, i) => <li key={x.k} data-step={x.k} style={{ padding: "8px 4px", borderRadius: 12, textAlign: "center", fontSize: 15, fontWeight: 800, background: x.ok ? "#30a14e" : i === at ? "#0a84ff" : "rgba(120,120,128,.2)", color: x.ok || i === at ? "#fff" : "inherit" }}>{x.ok ? "✓" : ["①", "②", "③", "④"][i]}<br />{x.label}</li>)}
           </ol>;
         })()}
-        {step === "" ? <p data-hpd-smoke="worker-before-first" style={{ margin: "4px 0 10px", padding: "12px 14px", borderRadius: 14, background: "rgba(255,159,10,.15)", border: "2px solid #ff9f0a", fontSize: 18, fontWeight: 800 }}>{t(nB > 0 ? "✓ Before photos taken. Now tell your boss below: did you get in?" : "📷 At the door: take the BEFORE photos first. Tap where you are, then 📷.")}</p> : null}
+        {step === "" ? <p data-hpd-smoke="worker-before-first" style={{ margin: "4px 0 10px", padding: "12px 14px", borderRadius: 14, background: "rgba(255,159,10,.15)", border: "2px solid #ff9f0a", fontSize: 18, fontWeight: 800 }}>{t(nB > 0 ? "✓ Before photos taken. Now tell your boss below: did you get in?" : spot ? "📷 At the door: take the BEFORE photos first: tap 📷 Photo." : "📷 At the door: take the BEFORE photos first. Tap where you are, then 📷.")}</p> : null}
         {step === "noaccess" ? (
           <section data-hpd-smoke="worker-noaccess" data-gate={gate} style={{ margin: "8px 0 12px", padding: 14, borderRadius: 16, border: `3px solid ${(GATES.find((g) => g.key === gate) || GATES[0]).color}`, background: "rgba(255,69,58,.08)" }}>
             <b style={{ display: "block", fontSize: 20 }}>{t((GATES.find((g) => g.key === gate) || GATES[0]).title)}</b>
@@ -547,7 +556,8 @@ export default function WorkerPage() {
           );
         })()}
         {<div data-hpd-smoke="worker-spots" style={{ padding: 12, borderRadius: 16, background: "rgba(10,132,255,.10)", border: spot ? "2px solid transparent" : "2px dashed #0a84ff" }}>
-          <p style={{ margin: "0 0 8px", fontWeight: 800 }} data-hpd-smoke="worker-spot-now">📍 {spot ? <>{t("Taking photos in:")} <span style={{ color: "#0a84ff" }}>{spot}</span></> : t("First tap where you are (📄 = from HPD's description):")}</p>
+          <p style={{ margin: "0 0 8px", fontWeight: 800 }} data-hpd-smoke="worker-spot-now" data-auto={spotAuto && spot === onePlace ? "1" : undefined}>📍 {spot ? <>{t("Taking photos in:")} <span style={{ color: "#0a84ff" }}>{spot}</span>{spotAuto && spot === onePlace ? <span style={{ display: "block", fontSize: 15, fontWeight: 600, opacity: 0.8 }}>{t("📄 From the work description: nothing to pick.")}</span> : null}</> : t("First tap where you are (📄 = from HPD's description):")}</p>
+          {spotAuto && spot === onePlace && !spotOpen ? <button type="button" data-hpd-smoke="worker-spot-change" onClick={() => setSpotOpen(true)} style={{ padding: "10px 14px", borderRadius: 999, border: 0, fontSize: 17, fontWeight: 700, background: "rgba(120,120,128,.2)", color: "inherit" }}>{t("✏️ Change place")}</button> : <>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
             {/* HPD's description names the spots first (owner, 26 Nov: "the description tells you where you are ... the kitchen window"). */}
             {[...hpdRooms, ...SPOTS].filter((v, i, a) => v && a.findIndex((x) => x.toLowerCase() === v.toLowerCase()) === i).map((v) => (
@@ -560,6 +570,7 @@ export default function WorkerPage() {
             onBlur={(e) => { const v = cleanSpot(e.target.value); if (v) { setSpot(v); try { const k = key(job.id); const o = JSON.parse(localStorage.getItem(k) || "{}"); localStorage.setItem(k, JSON.stringify({ ...o, spot: v })); } catch { /* private mode */ } } setTyping(false); }}
             onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }} /> : null}
           <p style={{ margin: "8px 0 0", fontSize: 15, opacity: 0.75 }}>{t("Moving to another room? Tap it first. Use the same spot for its before and after.")}</p>
+          </>}
         </div>}
         {(["before", "after"] as const).filter((side) => (side === "before" ? true : step === "finish")).map((side) => {
           const mine = items.filter((x) => x.side === side);
@@ -616,7 +627,7 @@ export default function WorkerPage() {
           <section data-hpd-smoke="worker-gate" style={{ margin: "8px 0 12px", padding: 14, borderRadius: 16, border: "3px solid #0a84ff", background: "rgba(10,132,255,.08)" }}>
             <b style={{ display: "block", fontSize: 22 }}>{t(nB > 0 ? "🚪 Before photos done: did you get in?" : "🚪 At the door: did you get in?")}</b>
             <p style={{ margin: "6px 0 0", fontSize: 17, opacity: 0.85 }}>{t("Being here is only a visit. The job starts when you tap Start.")}</p>
-            <button type="button" data-hpd-smoke="worker-start" style={{ ...big, background: "#30a14e" }} onClick={() => { goStage("work", `▶ HPD job ${job.id}: I got in, starting the work.`); setMsg(t(nB > 0 ? "▶ Job started. Do the work, then tap 🏁 I finished." : "▶ Started. Take the BEFORE photos first: tap where you are, then 📷.")); }}>{t("▶ Yes, I'm in: start the job")}</button>
+            <button type="button" data-hpd-smoke="worker-start" style={{ ...big, background: "#30a14e" }} onClick={() => { goStage("work", `▶ HPD job ${job.id}: I got in, starting the work.`); setMsg(t(nB > 0 ? "▶ Job started. Do the work, then tap 🏁 I finished." : spot ? "▶ Started. Take the BEFORE photos first: tap 📷 Photo." : "▶ Started. Take the BEFORE photos first: tap where you are, then 📷.")); }}>{t("▶ Yes, I'm in: start the job")}</button>
             {GATES.map((g) => (
               <button key={g.key} type="button" data-hpd-smoke={`worker-gate-${g.smoke}`} disabled={outcomeBusy} style={{ ...big, background: g.color }} onClick={async () => {
                 goStage("noaccess", "", g.key); setSpot(g.key === "completed_by_others" ? "Work already done" : "Entrance door");

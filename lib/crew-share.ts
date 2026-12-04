@@ -79,3 +79,21 @@ export function workRooms(desc: string): string[] {
   for (const m of text.matchAll(new RegExp(`\\b(${ROOM})\\b`, "g"))) add(m[1]);
   return out.slice(0, 6);
 }
+
+// 📍 The different places HPD's description names, one per place: "Kitchen faucet" and "Kitchen" are the same place
+// (the shorter one is inside the longer one), so they count once. 4 Dec (owner: "if there's only one location you
+// automatically do that for him ... if there's two locations then you ask the worker"): one place = picked by itself.
+export function workPlaces(rooms: string[]): string[] {
+  const words = (v: string) => ` ${v.toLowerCase()} `;
+  return rooms.filter((r) => !rooms.some((o) => o.length > r.length && words(o).includes(words(r))));
+}
+
+// The one place to label the photos with, or "" when the worker must pick: one place, or several spots of the same room
+// ("Bathroom ceiling" + "Bathroom wall" = the bathroom). Two rooms (bathroom and hallway) = ask the worker.
+export function workOnePlace(rooms: string[]): string {
+  const places = workPlaces(rooms);
+  if (places.length === 1) return places[0];
+  if (!places.length) return "";
+  const words = (v: string) => ` ${v.toLowerCase()} `;
+  return rooms.find((r) => places.every((p) => words(p).includes(words(r)))) || "";
+}

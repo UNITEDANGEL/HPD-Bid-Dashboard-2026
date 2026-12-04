@@ -56,11 +56,13 @@ try {
     for (const k of ["photo", "video"]) { const r = await page.locator(`[data-hpd-smoke="worker-${k}-${side}"]`).boundingBox(); assert.ok(r && r.height >= 44 && r.x + r.width <= 390, `${side} ${k}: big enough and fits the phone`); }
   }
   // 📍 Spot first (owner, 25 Nov: "label the location where the picture is taken"): tapping Photo before a spot asks for it.
-  assert.match(await page.locator('[data-hpd-smoke="worker-spot-now"]').innerText(), /First tap where you are/);
+  // 📍 4 Dec (owner: "if there's only one location you automatically do that for him"): kitchen faucet = the kitchen, one place:
+  // picked by itself, the place buttons folded away behind ✏️ Change place.
+  assert.match(await page.locator('[data-hpd-smoke="worker-spot-now"]').innerText(), /Taking photos in: Kitchen faucet[\s\S]*From the work description/);
+  assert.equal(await page.locator('[data-hpd-smoke="worker-spot"]').count(), 0, "one place: nothing to pick");
+  await page.locator('[data-hpd-smoke="worker-spot-change"]').click();
   assert.deepEqual(await page.locator('[data-hpd-smoke="worker-spot"][data-from-hpd="1"]').evaluateAll((els) => els.map((e) => [e.dataset.spot, e.textContent])), [["Kitchen faucet", "📄 Kitchen faucet"], ["Kitchen", "📄 Kitchen"]], "the spots HPD's description names come first (26 Nov)");
   assert.equal(await page.locator('[data-hpd-smoke="worker-spot"]').first().getAttribute("data-spot"), "Kitchen faucet");
-  await page.locator('[data-hpd-smoke="worker-photo-before"]').click();
-  assert.match(await page.locator('[data-hpd-smoke="worker-msg"]').innerText(), /First tap where you are/);
   await page.locator('[data-hpd-smoke="worker-spot"][data-spot="Kitchen"]').click();
   assert.match(await page.locator('[data-hpd-smoke="worker-spot-now"]').innerText(), /Taking photos in: Kitchen/);
   await page.locator('[data-hpd-smoke="worker-photo-file-before"]').setInputFiles([{ name: "a.jpg", mimeType: "image/jpeg", buffer: Buffer.from("x") }, { name: "b.jpg", mimeType: "image/jpeg", buffer: Buffer.from("y") }]);
@@ -313,6 +315,22 @@ try {
   await page.locator('[data-hpd-smoke="worker-nophoto"]').click();
   await page.waitForFunction(() => /Told your boss: no photo/.test(document.querySelector('[data-hpd-smoke="worker-nophoto"]')?.textContent || ""), null, { timeout: 10000 });
   assert.ok(chatLog.some((m) => m.text === "📵 HPD job EQ15240: I could not take a picture."), "no photo goes to the boss");
+  // 📍 4 Dec: two places (bathroom and public hallway) = the worker is asked which one before the first photo; two spots of
+  // one room (bathroom ceiling + bathroom wall) = the bathroom, picked by itself.
+  for (const [id, full, auto] of [["EQ15291", "REPAIR THE CEILING AT THE BATHROOM.\nREPAIR THE FLOOR AT THE PUBLIC HALLWAY.", ""], ["EQ15292", "REPAIR THE CEILING AT THE BATHROOM. PATCH THE BATHROOM WALL.", "Bathroom"]]) {
+    await page.goto(`${baseUrl}/worker/#j=${b64(JSON.stringify({ ...job, id, work: ["Repair"], full, where: "" }))}`, { waitUntil: "load" });
+    await page.reload({ waitUntil: "load" });
+    await page.locator('[data-hpd-smoke="worker-side-before"]').waitFor({ timeout: 30000 });
+    if (auto) {
+      assert.match(await page.locator('[data-hpd-smoke="worker-spot-now"]').innerText(), new RegExp(`Taking photos in: ${auto}\\b`));
+      assert.equal(await page.locator('[data-hpd-smoke="worker-spot-now"]').getAttribute("data-auto"), "1");
+    } else {
+      assert.match(await page.locator('[data-hpd-smoke="worker-spot-now"]').innerText(), /First tap where you are/);
+      assert.deepEqual(await page.locator('[data-hpd-smoke="worker-spot"][data-from-hpd="1"]').evaluateAll((els) => els.map((e) => e.dataset.spot)).then((v) => v.slice(0, 2)), ["Bathroom", "Public hallway"]);
+      await page.locator('[data-hpd-smoke="worker-photo-before"]').click();
+      assert.match(await page.locator('[data-hpd-smoke="worker-msg"]').innerText(), /First tap where you are/);
+    }
+  }
   assert.deepEqual(errors, []);
   console.log("PASS worker view: job, navigate, call, BEFORE / AFTER photos and videos (labeled; straight to the job card with the pass, WhatsApp without), done; nothing about bids or money; job stays in the link");
 } finally { await browser.close(); }
