@@ -46,6 +46,16 @@ try {
   assert.match(await ask.locator('[data-hpd-smoke="fc-arrive-no"]').innerText(), /just passing/);
   if (shots) await page.screenshot({ path: `${shots}/arrive-ask.png` });
   await ask.locator('[data-hpd-smoke="fc-arrive-yes"]').click();
+  // 🚪 Door photo (owner, 3 Dec: "ask us to take the picture of the door so we can at least have that we are on location"):
+  // after Start the visit, one big button for the camera, on top of everything; Later closes it.
+  const door = page.locator('[data-hpd-smoke="fc-door"]');
+  await door.waitFor({ timeout: 20000 });
+  assert.match(await door.innerText(), /Take a photo of the door/);
+  const doorBtn = door.locator('[data-hpd-smoke="fc-door-yes"]');
+  assert.ok(await doorBtn.evaluate((b) => { const r = b.getBoundingClientRect(); const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return Boolean(top && b.contains(top)); }), "the door photo button is on top");
+  if (shots) await page.screenshot({ path: `${shots}/arrive-door.png` });
+  await door.locator('[data-hpd-smoke="fc-door-later"]').click();
+  await door.waitFor({ state: "detached", timeout: 5000 });
   // Yes opens the work order to read first (owner, 5 Nov: "mark that I arrived, then open the work order"); with a tenant
   // phone, 🚪 No answer at the door offers the "we're outside" text, ready for Messages.
   const wo = page.locator('[data-hpd-smoke="fc-work-order"]');

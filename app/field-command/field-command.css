@@ -5681,3 +5681,7 @@ body:has(.fc-notice-chooser.is-mini .fc-notice-tray) .fc-chat-nudge { visibility
 .jc-worker-steps li.is-ok { background: #15803d; color: #fff; }
 .jc-worker-steps li.is-warn { background: #b91c1c; color: #fff; }
 .jc-worker-steps li.is-now { outline: 3px solid #0a84ff; animation: fc-won-glow 1.6s ease-in-out infinite alternate; }
+/* 🚪 Door photo after Start the visit (3 Dec): at the top, over the work order. */
+.fc-app .fc-arrive.fc-door, .fc-arrive.fc-door { position: fixed; z-index: 3100; top: calc(env(safe-area-inset-top, 0px) + 10px); bottom: auto; border-color: #38bdf8; background: #082f49f5; }
+.fc-door span { color: #bae6fd; }
+.fc-door button { min-height: 56px; }

@@ -5127,6 +5127,10 @@ export default function FieldCommandClient() {
   const trailRef = useRef<{ lat: number; lng: number; at: number }[]>([]);
   const askedPassRef = useRef<Set<string>>(new Set());
   const [passBy, setPassBy] = useState<{ id: string; address: string; feet: number } | null>(null);
+  // 🚪 Door photo (owner, 3 Dec: "ask us to take the picture of the door so we can at least have that we are on
+  // location"): after Start the visit, one big button opens the camera; the photo is saved as a before photo with its
+  // time, so it can back a no access, a refusal or the start of the job.
+  const [doorAsk, setDoorAsk] = useState("");
   // 🧭 The trip on the map (owner, 3 Dec: "I wanna see the navigation on the map ... a line that shows us that this location is
   // gonna take this much time"): after Waze / Google / Start the visit, the road from you to the job (green), with the
   // minutes and miles; it follows you (redrawn after 300 m or 3 minutes) and goes once you arrive. Free road service (OSRM).
@@ -12496,7 +12500,7 @@ ${link}`;
           <b>📍 You&apos;re near {arrivePrompt.address}</b>
           <span>{arrivePrompt.id} · {arrivePrompt.feet} ft away. Start the visit, or just passing by?</span>
           <div>
-            <button type="button" className="is-yes" data-hpd-smoke="fc-arrive-yes" onClick={() => { const job = jobs.find((j) => jobId(j) === arrivePrompt.id); setArrivePrompt(null); if (job) { openIssueJob(job); markArrived(job); openWorkOrder(job, true); } }}>📍 Start the visit</button>
+            <button type="button" className="is-yes" data-hpd-smoke="fc-arrive-yes" onClick={() => { const job = jobs.find((j) => jobId(j) === arrivePrompt.id); setArrivePrompt(null); if (job) { openIssueJob(job); markArrived(job); openWorkOrder(job, true); setDoorAsk(jobId(job)); } }}>📍 Start the visit</button>
             <button type="button" data-hpd-smoke="fc-arrive-no" onClick={() => { passingRef.current.add(arrivePrompt.id); setNearPins((cur) => cur.filter((x) => x.omo !== arrivePrompt.id)); setArrivePrompt(null); }}>🚗 I&apos;m just passing by</button>
           </div>
         </div>
@@ -12516,6 +12520,16 @@ ${link}`;
           </div>
         );
       })() : null}
+      {doorAsk && selectedJob && jobId(selectedJob) === doorAsk ? (
+        <div className="fc-arrive fc-door" role="dialog" aria-label="Door photo" data-hpd-smoke="fc-door">
+          <b>🚪 Take a photo of the door</b>
+          <span>Your proof you were here (time and place saved). It backs a no access, a refusal, or the start of the job.</span>
+          <div>
+            <button type="button" className="is-yes" data-hpd-smoke="fc-door-yes" onClick={() => { pendingMediaKindRef.current = "before"; setDoorAsk(""); cameraInputRef.current?.click(); }}>📸 Door photo</button>
+            <button type="button" data-hpd-smoke="fc-door-later" onClick={() => setDoorAsk("")}>Later</button>
+          </div>
+        </div>
+      ) : null}
       {sideOpen && missed.length && !voiceOff() ? (
         <div className="fc-missed" role="status" data-hpd-smoke="fc-missed">
           <button type="button" className="fc-missed-play" data-hpd-smoke="fc-missed-play" onClick={playMissed}>🔊 Play {missed.length} new alert{missed.length === 1 ? "" : "s"}</button>

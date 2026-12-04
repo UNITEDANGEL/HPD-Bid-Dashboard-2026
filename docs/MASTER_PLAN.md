@@ -12,6 +12,9 @@ the owner's tap. Dragon / ForexAgent is a separate program: never mixed in here.
 **Owner rule (12 Nov):** do not build ideas on your own. Build only plan items, or an idea after the owner taps Build. Auto-upgrade stays within the plan.
 ---
 
+## 🚪 3 Dec: door photo after Start the visit (app request 20261203154151: "ask us to take the picture of the door so we can at least have that we are on location")
+1. ✓ Map: 📍 Start the visit then shows 🚪 Take a photo of the door (fc-door) at the top, over the work order: 📸 opens the camera as a before photo (time + place); Later closes it. Test: test-browser-arrive.mjs. (The route line with minutes was already live from the chat session: fc-trip.)
+
 ## 🏆 3 Dec: Today button; the worker's card in order with the building picture; the worker's steps on your card (app requests 20261203185522: "I should be able to see that confirmation that I won for that day on the screen ... today's award, how many jobs we've done today ... like a little button"; 20261203185746: "He needs to click that he is clocked in ... ask him to take the before pictures so then we'll do the outcome ... then click start the job"; 20261203185259: "I still don't see the picture of the building"; 20261203185423: "everything he is doing I'm able to see it. I need to see better movement on the job card")
 1. ✓ Map: 🏆 Today chip in the chip row (fc-won-chip): awards won today (AwardDate = today, New York) with amounts, jobs closed today and this week (dayMoney), bids sent today. Gold glow on a win day; the sheet opens by itself once per day (hpd-won-shown-v1). Test: test-browser-day-money.mjs.
 2. ✓ Worker page: steps bar ① Clock in ② Before ③ Start job / No access ④ After (worker-steps); the BEFORE photos and room buttons show at the door, and "did you get in?" sits below them; before photos no longer start the job by themselves. Test: test-browser-worker.mjs.
