@@ -1,5 +1,5 @@
 {
-"generatedAt": "2026-12-04T21:19:10.769758+00:00",
+"generatedAt": "2026-12-04T21:27:53.342545+00:00",
 "since": "2026/11/20",
 "jobs": {
 "EN04541": [
@@ -21153,6 +21153,15 @@
 "outcome": "",
 "subject": "Re: [EXTERNAL] Re: Request for Affidavits, Invoices, Photos, and Videos",
 "via": "hpd-staff"
+}
+],
+"EQ32057": [
+{
+"date": "2026-12-04",
+"to": "uac525@gmail.com",
+"file": "SIGNED - EQ32057 - Refused Access.pdf",
+"outcome": "refused_access",
+"subject": "SIGNED - EQ32057 - Refused Access - 63 EAST 236 STREET, 10470"
 }
 ],
 "EQ32089": [
