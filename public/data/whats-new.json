@@ -5,6 +5,10 @@
       "date": "Dec 3, 2026",
       "title": "📍 Location works on the iPhone",
       "items": [
+        "🏆 A Today button at the top of the map: the jobs you won today with their amounts, the jobs closed today, bids sent today and this week's money. It glows gold on a day you win, and the list opens by itself once that day.",
+        "👷 The worker's job card now goes in order: ① Clock in ② Before photos at the door (tap the room HPD's description names, then 📷) ③ Did you get in? Start the job, or No access / Refused / Done by others ④ After photos. A step bar at the top shows where he is.",
+        "🏢 The worker's job card shows the picture of the building (Google Street View, inside the free monthly count). Tap it for the 360° view.",
+        "👀 On your job card, the worker's steps show as one bar: Clocked in, Before photos, Job started (or No access), After photos, Done. It moves as his messages and photos come in.",
         "🔁 2nd try on your job card: if the 1st no-access visit was never saved in the app, tap 🔁 This is the 2nd try after Start visit and pick the day of the 1st try. The card then asks 🚪 Did you get in? Got in: start the job takes you to the before photos; 🔒 Still no access saves the 2nd try (after the 72 hours). Got in is always there, even before the 72 hours.",
         "🛒 The worker's job page now shows What to buy: the same store list as your job card, so he brings the right material without calling you.",
         "📅 Fixing a paperwork rejection (a correction): the affidavit and notary stamp are now dated today, the day you redo it. Everything else stays as you sent it. A 📅 Affidavit date box on the fix page lets you pick another day; it is remembered for that job.",

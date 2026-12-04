@@ -92,6 +92,9 @@ try {
   await page.locator('[data-hpd-smoke="jc-chat-msg"][data-from="boss"]').waitFor({ timeout: 10000 });
   await page.locator('[data-hpd-smoke="jc-worker-clock"]').waitFor({ timeout: 10000 });
   assert.match(await page.locator('[data-hpd-smoke="jc-worker-clock"]').innerText(), /🕘 Worker today: in \d{1,2}:\d\d [AP]M · still on site · 1 h (29|30|31) m$/);
+  // 👷 3 Dec (app request 20261203185423): the worker's steps as one bar on your card (clocked in, before, started, after).
+  assert.deepEqual(await page.locator('[data-hpd-smoke="jc-worker-steps"] li.is-ok').evaluateAll((els) => els.map((e) => e.dataset.step)), ["clock", "before", "start", "after"]);
+  assert.equal(await page.locator('[data-hpd-smoke="jc-worker-steps"]').getAttribute("data-now"), "done");
   assert.equal(await page.locator('[data-hpd-smoke="jc-chat-place"]').getAttribute("href"), "https://www.google.com/maps/search/?api=1&query=40.6501,-73.9496");
   assert.deepEqual(chatLog.map((m) => m.from), ["worker", "worker", "boss"]);
   // 26 Nov (owner: "it didn't save to the job card ... I should be able to see it from anywhere"): the status sits on the card;

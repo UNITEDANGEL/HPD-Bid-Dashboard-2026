@@ -2328,9 +2328,17 @@ export default function FieldCommandClient() {
   const [orbNight, setOrbNight] = useState(false);
   // 😊 Proud on a day you won a job (HPD's award date is today, New York), set after load like orbNight.
   const [wonToday, setWonToday] = useState(false);
+  // 🏆 3 Dec (owner: "I should be able to see that confirmation that I won for that day on the screen ... today's award, how
+  // many jobs we've done today, everything on like a little button"): today's awards, set after load like wonToday.
+  const [wonIds, setWonIds] = useState<string[]>([]);
+  const [wonOpen, setWonOpen] = useState(false);
   useEffect(() => {
     const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date());
-    setWonToday(jobs.some((j) => { const t = Date.parse(String(value(j, ["AwardDate"]) || "")); return Number.isFinite(t) && !isTestJob(jobId(j)) && new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date(t)) === today; }));
+    const won = jobs.filter((j) => { const t = Date.parse(String(value(j, ["AwardDate"]) || "")); return Number.isFinite(t) && !isTestJob(jobId(j)) && new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date(t)) === today; }).map(jobId);
+    setWonToday(won.length > 0);
+    setWonIds(won);
+    // A day you win: the 🏆 list opens by itself once that day (this phone remembers it was shown).
+    if (won.length && !navigator.webdriver) { try { if (localStorage.getItem("hpd-won-shown-v1") !== today) { localStorage.setItem("hpd-won-shown-v1", today); setWonOpen(true); } } catch { /* private mode */ } }
   }, [jobs]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const check = () => { const h = Number(new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "2-digit", hourCycle: "h23" }).format(new Date())); setOrbNight(h >= 21 || h < 7); };
@@ -9113,8 +9121,11 @@ ${link}`;
               window.setTimeout(() => setUnsentNote(""), 6000);
             }}>{unsentNote || `☁️ ${unsent} job change${unsent === 1 ? "" : "s"} not sent yet · Send now`}</button>
           ) : null}
-          {((wxChip && (wxChip.alert || wxAlways)) || aspOffToday || moneyNow.week > 0 || papersDue.length) && !selectedJob && !agent ? (
+          {!selectedJob && !agent ? (
             <div className="fc-wx-row">
+              <button type="button" className={`fc-won-chip${wonIds.length ? " is-won" : ""}`} data-hpd-smoke="fc-won-chip" data-won={wonIds.length} aria-label={`${wonIds.length ? `You won ${wonIds.length} job${wonIds.length === 1 ? "" : "s"} today` : "No award yet today"}. Tap for today`} aria-expanded={wonOpen} onClick={() => setWonOpen((v) => !v)}>
+                <span aria-hidden="true">🏆</span><b>{wonIds.length ? `Won ${wonIds.length}` : "Today"}</b><small>{moneyNow.todayJobs.length} closed</small>
+              </button>
               {wxChip && (wxChip.alert || wxAlways) ? (
                 <button type="button" className={`fc-wx-chip${wxChip.alert ? " is-alert" : ""}`} data-hpd-smoke="fc-wx-chip" aria-label={`Weather: ${wxChip.temp} degrees${wxChip.note ? `, ${wxChip.note}` : ""}. Tap for the forecast`} onClick={() => { unlockChime(); agentRef.current("what's the weather"); }}>
                   <span aria-hidden="true">{wxChip.icon}</span><b>{wxChip.temp}°</b>{wxChip.note ? <small>{wxChip.note}</small> : null}
@@ -10322,6 +10333,25 @@ ${link}`;
                 ) : null}
                 {chatUnread(id) ? <button type="button" className="jc-worker-status is-chat" data-hpd-smoke="jc-chat-new" onClick={() => { document.querySelector('[data-hpd-smoke="jc-chat"]')?.scrollIntoView({ block: "center", behavior: "smooth" }); chatSeenNow(id); }}>💬 {chatUnread(id)} new from your worker: “{(workerChat[id] || []).filter((m) => m.from === "worker").slice(-1)[0]?.text.slice(0, 80)}” · Open the chat</button> : null}
                 {workerPulled[id] && !/^Nothing from your worker/.test(workerPulled[id]) ? <p className={`jc-worker-status ${/^⚠️|Couldn't/.test(workerPulled[id]) ? "is-error" : ""}`} data-hpd-smoke="jc-worker-status">👷 {workerPulled[id]}</p> : null}
+                {(() => {
+                  // 👷 3 Dec (owner: "the Worker is also opening it on his phone ... everything he is doing I'm able to see it. I need
+                  // to see better movement on the job card flow"): his steps as one bar, updated with his messages and photos.
+                  const msgs = (workerChat[id] || []).filter((m) => m.from === "worker");
+                  const files = workerFiles[id] || [];
+                  if (!msgs.length && !files.length) return null;
+                  const before = files.filter((f) => f.side === "before").length, after = files.filter((f) => f.side === "after").length;
+                  const started = after > 0 || msgs.some((m) => /starting the work|work finished/i.test(m.text));
+                  const out = [...msgs].reverse().map((m) => workerOutcomeOf(m.text)).find(Boolean) || null;
+                  const steps = [
+                    { k: "clock", label: "Clocked in", ok: msgs.some((m) => m.clock?.kind === "in"), warn: false },
+                    { k: "before", label: before ? `Before ${before}` : "Before photos", ok: before > 0, warn: false },
+                    { k: "start", label: out && !started ? `${out.icon} ${out.label}` : "Job started", ok: started || Boolean(out), warn: Boolean(out && !started) },
+                    { k: "after", label: after ? `After ${after}` : "After photos", ok: after > 0, warn: false },
+                    { k: "done", label: "Done", ok: msgs.some((m) => m.done || /^HPD job \S+ is done\./.test(m.text)), warn: false },
+                  ];
+                  const at = steps.findIndex((x) => !x.ok);
+                  return <ol className="jc-worker-steps" data-hpd-smoke="jc-worker-steps" data-now={at < 0 ? "done" : steps[at].k}>{steps.map((x, i) => <li key={x.k} data-step={x.k} className={`${x.ok ? "is-ok" : ""}${i === at ? " is-now" : ""}${x.warn ? " is-warn" : ""}`}>{x.ok ? "✓" : i + 1} {x.label}</li>)}</ol>;
+                })()}
                 {(() => {
                   // 🕘 30 Nov idea list: the worker's clock in / out today (from the chat), with the hours on site.
                   const today = nyToday();
@@ -12216,6 +12246,27 @@ ${link}`;
       {/* 3 Dec (owner: "only time you start the job is if I hit the Job start button in the Job card"): near a job the
           app asks "Start the visit, or just passing by?". Start the visit only saves that you're there (time + GPS); the
           job itself starts with ▶ Start on the card, or an outcome (no access, refused, done by others). */}
+      {wonOpen ? (() => {
+        // 🏆 Today: the awards won today (with the amount), the jobs closed today, bids sent today and this week's money.
+        const day = nyToday();
+        let recs: Record<string, { sentAt?: string }> = {};
+        try { recs = JSON.parse(localStorage.getItem("hpd-bid-records-v1") || "{}"); } catch { /* private mode */ }
+        const bidsSent = Object.values(recs).filter((r) => { const t = Date.parse(String(r?.sentAt || "")); return Number.isFinite(t) && nyToday(new Date(t)) === day; }).length;
+        const won = jobs.filter((j) => wonIds.includes(jobId(j)));
+        const wonSum = won.reduce((a, j) => a + jobAwardAmount(j), 0);
+        return (
+          <div className="fc-money-sheet fc-won-sheet" role="dialog" aria-label="Today" data-hpd-smoke="fc-won-sheet">
+            <header><b>🏆 Today · {new Date().toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })}</b><button type="button" aria-label="Close" data-hpd-smoke="fc-won-close" onClick={() => setWonOpen(false)}>✕</button></header>
+            <p className={`fc-won-hero${won.length ? " is-won" : ""}`} data-hpd-smoke="fc-won-hero">{won.length ? <>🎉 You won {won.length} job{won.length === 1 ? "" : "s"} today{wonSum ? ` · ${dollars(wonSum)}` : ""}</> : "No award yet today"}</p>
+            {won.length ? <ul className="fc-money-jobs" data-hpd-smoke="fc-won-list">{won.map((j) => <li key={jobId(j)}><button type="button" data-hpd-smoke="fc-won-job" onClick={() => { setWonOpen(false); setSelectedJob(j); }}><b>🏆 {jobId(j)}</b><span>{jobAddress(j).replace(/,\s*\d{5}$/, "")}</span><b>{jobAwardAmount(j) ? dollars(jobAwardAmount(j)) : ""}</b></button></li>)}</ul> : null}
+            <div className="fc-money-tiles fc-won-tiles">
+              <p data-hpd-smoke="fc-won-closed"><small>Closed today</small><b>{moneyNow.todayJobs.length}</b><span>{dollars(moneyNow.today)}</span></p>
+              <p data-hpd-smoke="fc-won-bids"><small>Bids sent</small><b>{bidsSent}</b><span>today</span></p>
+              <p data-hpd-smoke="fc-won-week"><small>This week</small><b>{dollars(moneyNow.week)}</b><span>{moneyNow.weekJobs.length} closed</span></p>
+            </div>
+          </div>
+        );
+      })() : null}
       {moneyOpen ? (() => {
         // The week day by day (Monday to today) and every closed job with its invoice amount, newest first.
         const nyD = (iso: string) => newYorkDay(iso);

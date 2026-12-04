@@ -33,9 +33,17 @@ try {
   // labeled. This link has no upload pass (an older link): they wait for the WhatsApp button.
   // ▶ 2 Dec (owner: "being at the location is visiting, not starting ... when he starts the job, the before pictures;
   // when he says finish, the after pictures"): at the door the worker is asked "did you get in?" first; no photo parts yet.
+  // ①②③④ 3 Dec (owner: "ask him to take the before pictures so then we'll do the outcome ... then click start the job"):
+  // the steps bar, the BEFORE photos at the door first, and "did you get in?" below them.
   await page.locator('[data-hpd-smoke="worker-gate"]').waitFor({ timeout: 10000 });
-  assert.equal(await page.locator('[data-hpd-smoke="worker-side-before"]').count(), 0, "no before photos until Start");
+  assert.deepEqual(await page.locator('[data-hpd-smoke="worker-steps"] li').evaluateAll((els) => els.map((e) => e.dataset.step)), ["clock", "before", "start", "after"]);
+  assert.equal(await page.locator('[data-hpd-smoke="worker-steps"]').getAttribute("data-now"), "before", "no pass on this link: Before is the step to do");
+  assert.match(await page.locator('[data-hpd-smoke="worker-before-first"]').innerText(), /take the BEFORE photos first/);
+  await page.locator('[data-hpd-smoke="worker-side-before"]').waitFor({ timeout: 5000 });
+  const [beforeY, gateY] = [await page.locator('[data-hpd-smoke="worker-side-before"]').boundingBox(), await page.locator('[data-hpd-smoke="worker-gate"]').boundingBox()];
+  assert.ok(beforeY && gateY && beforeY.y < gateY.y, "the before photos come first, did you get in? below them");
   await page.locator('[data-hpd-smoke="worker-start"]').click();
+  assert.equal(await page.locator('[data-hpd-smoke="worker-steps"]').getAttribute("data-now"), "before", "started, before photos still to take");
   await page.locator('[data-hpd-smoke="worker-side-before"]').waitFor({ timeout: 5000 });
   assert.equal(await page.locator('[data-hpd-smoke="worker-side-after"]').count(), 0, "no after photos until Finish");
   await page.locator('[data-hpd-smoke="worker-finish"]').click();

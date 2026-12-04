@@ -14,7 +14,7 @@ import { keepLang, makeT, startLang, type Lang } from "../../lib/worker-lang";
 import { dayOrder, metersBetween as apart, milesText, routeUrl, type Stop } from "../../lib/worker-route";
 import { smsHref } from "../../lib/tenant-text";
 import { buyText, materialList } from "../../lib/material-list";
-import { streetViewLink } from "../../lib/building-photo";
+import { WorkerBuilding } from "./WorkerBuilding";
 import { getLocation } from "../../lib/locate";
 import { dropMedia, dropMsg, keepMedia, keepMsg, signalProblem, waitingMedia, waitingMsgs } from "../../lib/worker-outbox";
 
@@ -415,7 +415,7 @@ export default function WorkerPage() {
   const hpdRooms = workRooms(job.full || job.work.join("\n"));
   const extra = job.photos.filter((p) => !/before|after/i.test(p));
   const nB = Math.max(items.filter((x) => x.side === "before").length, sentCount.before), nA = Math.max(items.filter((x) => x.side === "after").length, sentCount.after);
-  const step: Stage = finished || nA > 0 || stage === "finish" ? "finish" : stage === "work" || (nB > 0 && stage !== "noaccess") ? "work" : stage;
+  const step: Stage = finished || nA > 0 || stage === "finish" ? "finish" : stage === "work" ? "work" : stage;
   const big: React.CSSProperties = { display: "block", padding: "16px", borderRadius: 14, fontSize: 20, fontWeight: 700, textAlign: "center", textDecoration: "none", background: "#0a84ff", color: "#fff", border: 0, width: "100%", marginTop: 10 };
   return (
     <main className="ios-app" data-hpd-smoke="worker-job">
@@ -429,7 +429,7 @@ export default function WorkerPage() {
         <a style={big} href={maps} data-hpd-smoke="worker-nav">{t("🧭 Navigate")}</a>
         {/* 🏢 The building (owner, 2 Dec: "the location of the building ... should be on the Job card, the image"): Google's free
             Street View of the spot, so the worker knows the front door before getting there. A link, no paid picture. */}
-        {streetViewLink(spotAt) ? <a style={{ ...big, background: "#3a3a3c", fontSize: 18 }} href={streetViewLink(spotAt) || ""} target="_blank" rel="noreferrer" data-hpd-smoke="worker-building">{t("🏢 See the building (Street View)")}</a> : null}
+        <WorkerBuilding at={spotAt} label={t("🏢 The building · tap for the 360° view")} seeLabel={t("🏢 See the building (Street View)")} />
         {job.pass && lastClock !== "in" ? (
           <div data-hpd-smoke="worker-onway" style={{ marginTop: 10, padding: 12, borderRadius: 14, border: "2px solid #ff9f0a", background: "rgba(255,159,10,.1)" }}>
             <b style={{ display: "block", fontSize: 18, marginBottom: 8 }}>{t("🚗 On my way? Tell the tenant:")}</b>
@@ -453,22 +453,22 @@ export default function WorkerPage() {
         {/* 📸 Before / After (owner, 25 Nov): a Before and an After part, each with Photo, Video and From phone, as many as
             needed; each one is labeled BEFORE or AFTER and, with the link's pass, goes straight to the boss's job card. */}
         <h2 style={{ marginBottom: 4 }}>{t("📸 Before and after")}</h2>
-        {step === "" ? (
-          <section data-hpd-smoke="worker-gate" style={{ margin: "8px 0 12px", padding: 14, borderRadius: 16, border: "3px solid #0a84ff", background: "rgba(10,132,255,.08)" }}>
-            <b style={{ display: "block", fontSize: 22 }}>{t("🚪 At the door: did you get in?")}</b>
-            <p style={{ margin: "6px 0 0", fontSize: 17, opacity: 0.85 }}>{t("Being here is only a visit. The job starts when you tap Start.")}</p>
-            <button type="button" data-hpd-smoke="worker-start" style={{ ...big, background: "#30a14e" }} onClick={() => { goStage("work", `▶ HPD job ${job.id}: I got in, starting the work.`); setMsg(t("▶ Started. Take the BEFORE photos first: tap where you are, then 📷.")); }}>{t("▶ Yes, I'm in: start the job")}</button>
-            {GATES.map((g) => (
-              <button key={g.key} type="button" data-hpd-smoke={`worker-gate-${g.smoke}`} disabled={outcomeBusy} style={{ ...big, background: g.color }} onClick={async () => {
-                goStage("noaccess", "", g.key); setSpot(g.key === "completed_by_others" ? "Work already done" : "Entrance door");
-                let ok = !job.pass;
-                if (job.pass) { setOutcomeBusy(true); ok = await talk(workerOutcomeText(job.id, g.key, 0, 0, "")); setOutcomeBusy(false); }
-                if (ok) setOutcome(g.key);
-                setMsg(t(ok ? g.sent : "Not sent: no signal? Tap again."));
-              }}>{t(g.label)}</button>
-            ))}
-          </section>
-        ) : step === "noaccess" ? (
+        {/* ①②③④ 3 Dec (owner: "He needs to click that he is clocked in ... you ask him to take the before pictures so then we'll
+            do the outcome ... then click start the job"): the steps in order, the one to do now in blue. */}
+        {(() => {
+          const marks = [
+            { k: "clock", label: t("Clock in"), ok: !job.pass || lastClock === "in" || step !== "" || nB > 0 },
+            { k: "before", label: t("Before"), ok: nB > 0 },
+            { k: "start", label: t(step === "noaccess" ? "No access" : "Start job"), ok: step === "work" || step === "finish" || step === "noaccess" },
+            { k: "after", label: t("After"), ok: nA > 0 },
+          ];
+          const at = marks.findIndex((x) => !x.ok);
+          return <ol data-hpd-smoke="worker-steps" data-now={at < 0 ? "done" : marks[at].k} style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 6, padding: 0, margin: "6px 0 10px", listStyle: "none" }}>
+            {marks.map((x, i) => <li key={x.k} data-step={x.k} style={{ padding: "8px 4px", borderRadius: 12, textAlign: "center", fontSize: 15, fontWeight: 800, background: x.ok ? "#30a14e" : i === at ? "#0a84ff" : "rgba(120,120,128,.2)", color: x.ok || i === at ? "#fff" : "inherit" }}>{x.ok ? "✓" : ["①", "②", "③", "④"][i]}<br />{x.label}</li>)}
+          </ol>;
+        })()}
+        {step === "" ? <p data-hpd-smoke="worker-before-first" style={{ margin: "4px 0 10px", padding: "12px 14px", borderRadius: 14, background: "rgba(255,159,10,.15)", border: "2px solid #ff9f0a", fontSize: 18, fontWeight: 800 }}>{t(nB > 0 ? "✓ Before photos taken. Now tell your boss below: did you get in?" : "📷 At the door: take the BEFORE photos first. Tap where you are, then 📷.")}</p> : null}
+        {step === "noaccess" ? (
           <section data-hpd-smoke="worker-noaccess" data-gate={gate} style={{ margin: "8px 0 12px", padding: 14, borderRadius: 16, border: `3px solid ${(GATES.find((g) => g.key === gate) || GATES[0]).color}`, background: "rgba(255,69,58,.08)" }}>
             <b style={{ display: "block", fontSize: 20 }}>{t((GATES.find((g) => g.key === gate) || GATES[0]).title)}</b>
             {/* 📷 2 Dec (owner: "they should ask me to take the image ... give me the option to take the image or upload the image,
@@ -535,7 +535,7 @@ export default function WorkerPage() {
             </div>
           );
         })()}
-        {step === "" ? null : <div data-hpd-smoke="worker-spots" style={{ padding: 12, borderRadius: 16, background: "rgba(10,132,255,.10)", border: spot ? "2px solid transparent" : "2px dashed #0a84ff" }}>
+        {<div data-hpd-smoke="worker-spots" style={{ padding: 12, borderRadius: 16, background: "rgba(10,132,255,.10)", border: spot ? "2px solid transparent" : "2px dashed #0a84ff" }}>
           <p style={{ margin: "0 0 8px", fontWeight: 800 }} data-hpd-smoke="worker-spot-now">📍 {spot ? <>{t("Taking photos in:")} <span style={{ color: "#0a84ff" }}>{spot}</span></> : t("First tap where you are (📄 = from HPD's description):")}</p>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
             {/* HPD's description names the spots first (owner, 26 Nov: "the description tells you where you are ... the kitchen window"). */}
@@ -550,7 +550,7 @@ export default function WorkerPage() {
             onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }} /> : null}
           <p style={{ margin: "8px 0 0", fontSize: 15, opacity: 0.75 }}>{t("Moving to another room? Tap it first. Use the same spot for its before and after.")}</p>
         </div>}
-        {(["before", "after"] as const).filter((side) => (side === "before" ? step !== "" : step === "finish")).map((side) => {
+        {(["before", "after"] as const).filter((side) => (side === "before" ? true : step === "finish")).map((side) => {
           const mine = items.filter((x) => x.side === side);
           const color = side === "before" ? "#ff9f0a" : "#30a14e";
           return (
@@ -599,6 +599,24 @@ export default function WorkerPage() {
             </section>
           );
         })}
+        {/* 🚪 3 Dec: did you get in? comes AFTER the before photos at the door (owner: "we have the before images, we can say we
+            got refused access or we got no access, or then click start the job"). */}
+        {step === "" ? (
+          <section data-hpd-smoke="worker-gate" style={{ margin: "8px 0 12px", padding: 14, borderRadius: 16, border: "3px solid #0a84ff", background: "rgba(10,132,255,.08)" }}>
+            <b style={{ display: "block", fontSize: 22 }}>{t(nB > 0 ? "🚪 Before photos done: did you get in?" : "🚪 At the door: did you get in?")}</b>
+            <p style={{ margin: "6px 0 0", fontSize: 17, opacity: 0.85 }}>{t("Being here is only a visit. The job starts when you tap Start.")}</p>
+            <button type="button" data-hpd-smoke="worker-start" style={{ ...big, background: "#30a14e" }} onClick={() => { goStage("work", `▶ HPD job ${job.id}: I got in, starting the work.`); setMsg(t(nB > 0 ? "▶ Job started. Do the work, then tap 🏁 I finished." : "▶ Started. Take the BEFORE photos first: tap where you are, then 📷.")); }}>{t("▶ Yes, I'm in: start the job")}</button>
+            {GATES.map((g) => (
+              <button key={g.key} type="button" data-hpd-smoke={`worker-gate-${g.smoke}`} disabled={outcomeBusy} style={{ ...big, background: g.color }} onClick={async () => {
+                goStage("noaccess", "", g.key); setSpot(g.key === "completed_by_others" ? "Work already done" : "Entrance door");
+                let ok = !job.pass;
+                if (job.pass) { setOutcomeBusy(true); ok = await talk(workerOutcomeText(job.id, g.key, 0, 0, "")); setOutcomeBusy(false); }
+                if (ok) setOutcome(g.key);
+                setMsg(t(ok ? g.sent : "Not sent: no signal? Tap again."));
+              }}>{t(g.label)}</button>
+            ))}
+          </section>
+        ) : null}
         {step === "work" ? <button type="button" data-hpd-smoke="worker-finish" style={{ ...big, background: "#30a14e" }} onClick={() => { goStage("finish", `🏁 HPD job ${job.id}: work finished, taking the after photos.`); setMsg(t("🏁 Now take the AFTER photos: same spots as before, lights on.")); window.setTimeout(() => document.querySelector("[data-hpd-smoke=worker-side-after]")?.scrollIntoView({ block: "center", behavior: "smooth" }), 100); }}>{t("🏁 I finished the work: take AFTER photos")}</button> : null}
         {job.pass && (waitMsgs || items.some((x) => x.state === "failed")) ? (() => { const n = items.filter((x) => x.state === "failed").length; return (
           <p data-hpd-smoke="worker-outbox" data-photos={n} data-msgs={waitMsgs} style={{ margin: "8px 0", padding: 12, borderRadius: 14, background: "rgba(180,83,9,.18)", border: "2px solid #b45309", fontSize: 18, fontWeight: 800 }}>

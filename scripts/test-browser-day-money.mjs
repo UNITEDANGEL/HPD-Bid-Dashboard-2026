@@ -65,6 +65,14 @@ try {
   assert.ok(list.includes(a) && list.includes(b) && list.includes(c) && list.includes("$100"), list);
   await page.locator('[data-hpd-smoke="fc-money-close"]').click();
   assert.equal(await sheet.count(), 0);
+  // 🏆 3 Dec (app request 20261203185522): the Today chip opens today's awards, jobs closed today, bids and the week's money.
+  await page.locator('[data-hpd-smoke="fc-won-chip"]').click();
+  await page.locator('[data-hpd-smoke="fc-won-sheet"]').waitFor({ timeout: 10000 });
+  assert.match(await page.locator('[data-hpd-smoke="fc-won-hero"]').innerText(), /No award yet today|You won \d+ job/);
+  assert.match(await page.locator('[data-hpd-smoke="fc-won-closed"]').innerText(), new RegExp(`Closed today\\s*2\\s*\\${money(today)}`));
+  assert.match(await page.locator('[data-hpd-smoke="fc-won-week"]').innerText(), new RegExp(`This week\\s*\\${money(today + amounts[b])}\\s*3 closed`));
+  await page.locator('[data-hpd-smoke="fc-won-close"]').click();
+  assert.equal(await page.locator('[data-hpd-smoke="fc-won-sheet"]').count(), 0);
   assert.deepEqual(errors, []);
   console.log("PASS day money: refused access closed today counts (2 closed on the chip); the chip shows today's and this week's money from finished jobs; tap opens the numbers (today, week, each job) with no talking");
 } finally {

@@ -5680,3 +5680,20 @@ body:has(.fc-notice-chooser.is-mini .fc-notice-tray) .fc-chat-nudge { visibility
 .fc-you-are-here-label { top: 34px; padding: 1px 8px; font-size: 12px; line-height: 16px; } /* under the dot: a pin and its words sit above and right of its tip */
 .fc-pin-head { background: radial-gradient(circle at 70% 30%, color-mix(in srgb, var(--pin) 55%, #fff) 0%, var(--pin) 45%, color-mix(in srgb, var(--pin) 78%, #000) 100%); }
 .fc-pin::after { content: ""; position: absolute; left: 50%; bottom: -3px; width: 18px; height: 6px; margin-left: -9px; border-radius: 50%; background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0) 70%); pointer-events: none; z-index: -1; }
+/* 🏆 Today chip + sheet (3 Dec): gold on a day you win. */
+.fc-won-chip { display: flex; align-items: center; gap: 5px; min-height: 36px; padding: 0 11px 0 9px; border-radius: 18px; border: 1px solid #a1a1aa; background: rgba(24, 24, 27, .88); color: #fafafa; font: 900 15px system-ui, sans-serif; }
+.fc-won-chip span { font-size: 17px; }
+.fc-won-chip small { color: #d4d4d8; font: 700 12px system-ui, sans-serif; }
+.fc-won-chip.is-won { border-color: #fbbf24; background: linear-gradient(135deg, rgba(120, 53, 15, .92), rgba(180, 83, 9, .92)); color: #fef3c7; box-shadow: 0 0 18px rgba(251, 191, 36, .65); animation: fc-won-glow 1.6s ease-in-out infinite alternate; }
+@keyframes fc-won-glow { from { box-shadow: 0 0 8px rgba(251, 191, 36, .45); } to { box-shadow: 0 0 22px rgba(251, 191, 36, .9); } }
+.fc-won-hero { margin: 4px 0 10px; padding: 12px 14px; border-radius: 14px; background: rgba(120, 120, 128, .18); font: 900 20px system-ui, sans-serif; }
+.fc-won-hero.is-won { background: linear-gradient(135deg, #b45309, #f59e0b); color: #fff; }
+.fc-won-sheet .fc-money-jobs button { display: flex; width: 100%; gap: 8px; align-items: center; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; padding: 0; }
+.fc-won-sheet .fc-money-jobs button span { flex: 1; }
+.fc-won-tiles { grid-template-columns: repeat(3, 1fr); }
+/* 👷 The worker's steps on your job card (3 Dec). */
+.jc-worker-steps { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; padding: 0; list-style: none; }
+.jc-worker-steps li { padding: 6px 10px; border-radius: 999px; background: rgba(120, 120, 128, .2); font: 800 15px system-ui, sans-serif; }
+.jc-worker-steps li.is-ok { background: #15803d; color: #fff; }
+.jc-worker-steps li.is-warn { background: #b91c1c; color: #fff; }
+.jc-worker-steps li.is-now { outline: 3px solid #0a84ff; animation: fc-won-glow 1.6s ease-in-out infinite alternate; }
