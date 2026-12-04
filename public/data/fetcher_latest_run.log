@@ -1,4 +1,4 @@
-Fetcher run started: 2026-12-04T22:16:37.912Z
+Fetcher run started: 2026-12-04T22:26:18.116Z
 credentials.json validated as JSON.
 token.json validated as JSON.
 Credentials file exists. Starting 14-day fetcher pipeline.
@@ -25,9 +25,9 @@ JSON saved -> /home/runner/work/HPD-Bid-Dashboard-2026/HPD-Bid-Dashboard-2026/me
 
 === FETCHR MATCHER V5 DONE ===
 
-Downloading COA messages:   0%|          | 0/13 [00:00<?, ?it/s]Downloading COA messages:   8%|▊         | 1/13 [00:00<00:01,  9.30it/s]Downloading COA messages:  15%|█▌        | 2/13 [00:00<00:01,  9.53it/s]Downloading COA messages:  31%|███       | 4/13 [00:00<00:00,  9.83it/s]Downloading COA messages:  46%|████▌     | 6/13 [00:00<00:00,  9.91it/s]Downloading COA messages:  54%|█████▍    | 7/13 [00:00<00:00,  9.71it/s]Downloading COA messages:  62%|██████▏   | 8/13 [00:00<00:00,  9.62it/s]Downloading COA messages:  77%|███████▋  | 10/13 [00:01<00:00,  9.71it/s]Downloading COA messages:  85%|████████▍ | 11/13 [00:01<00:00,  8.07it/s]Downloading COA messages: 100%|██████████| 13/13 [00:01<00:00,  8.75it/s]Downloading COA messages: 100%|██████████| 13/13 [00:01<00:00,  9.15it/s]
-Geocoding COA addresses:   0%|          | 0/12 [00:00<?, ?it/s]Geocoding COA addresses: 100%|██████████| 12/12 [00:00<00:00, 402653.18it/s]
-Fetching ITBs for COA OMOs:   0%|          | 0/12 [00:00<?, ?it/s]Fetching ITBs for COA OMOs:   8%|▊         | 1/12 [00:00<00:07,  1.47it/s]Fetching ITBs for COA OMOs:  17%|█▋        | 2/12 [00:01<00:06,  1.61it/s]Fetching ITBs for COA OMOs:  25%|██▌       | 3/12 [00:01<00:05,  1.68it/s]Fetching ITBs for COA OMOs:  33%|███▎      | 4/12 [00:02<00:04,  1.94it/s]Fetching ITBs for COA OMOs:  42%|████▏     | 5/12 [00:02<00:03,  2.13it/s]Fetching ITBs for COA OMOs:  50%|█████     | 6/12 [00:03<00:02,  2.23it/s]Fetching ITBs for COA OMOs:  58%|█████▊    | 7/12 [00:03<00:02,  2.38it/s]Fetching ITBs for COA OMOs:  67%|██████▋   | 8/12 [00:03<00:01,  2.52it/s]Fetching ITBs for COA OMOs:  75%|███████▌  | 9/12 [00:04<00:01,  2.57it/s]Fetching ITBs for COA OMOs:  83%|████████▎ | 10/12 [00:04<00:00,  2.64it/s]Fetching ITBs for COA OMOs:  92%|█████████▏| 11/12 [00:04<00:00,  2.65it/s]Fetching ITBs for COA OMOs: 100%|██████████| 12/12 [00:05<00:00,  2.63it/s]Fetching ITBs for COA OMOs: 100%|██████████| 12/12 [00:05<00:00,  2.30it/s]
+Downloading COA messages:   0%|          | 0/13 [00:00<?, ?it/s]Downloading COA messages:   8%|▊         | 1/13 [00:00<00:01,  9.40it/s]Downloading COA messages:  15%|█▌        | 2/13 [00:00<00:01,  9.34it/s]Downloading COA messages:  23%|██▎       | 3/13 [00:00<00:01,  9.42it/s]Downloading COA messages:  38%|███▊      | 5/13 [00:00<00:00,  9.95it/s]Downloading COA messages:  46%|████▌     | 6/13 [00:00<00:00,  9.96it/s]Downloading COA messages:  54%|█████▍    | 7/13 [00:00<00:00,  9.82it/s]Downloading COA messages:  62%|██████▏   | 8/13 [00:00<00:00,  9.72it/s]Downloading COA messages:  69%|██████▉   | 9/13 [00:00<00:00,  9.53it/s]Downloading COA messages:  85%|████████▍ | 11/13 [00:01<00:00,  9.75it/s]Downloading COA messages:  92%|█████████▏| 12/13 [00:01<00:00,  9.79it/s]Downloading COA messages: 100%|██████████| 13/13 [00:01<00:00,  9.48it/s]Downloading COA messages: 100%|██████████| 13/13 [00:01<00:00,  9.65it/s]
+Geocoding COA addresses:   0%|          | 0/12 [00:00<?, ?it/s]Geocoding COA addresses: 100%|██████████| 12/12 [00:00<00:00, 305040.29it/s]
+Fetching ITBs for COA OMOs:   0%|          | 0/12 [00:00<?, ?it/s]Fetching ITBs for COA OMOs:   8%|▊         | 1/12 [00:00<00:07,  1.44it/s]Fetching ITBs for COA OMOs:  17%|█▋        | 2/12 [00:01<00:06,  1.55it/s]Fetching ITBs for COA OMOs:  25%|██▌       | 3/12 [00:01<00:05,  1.67it/s]Fetching ITBs for COA OMOs:  33%|███▎      | 4/12 [00:02<00:04,  1.93it/s]Fetching ITBs for COA OMOs:  42%|████▏     | 5/12 [00:02<00:03,  2.18it/s]Fetching ITBs for COA OMOs:  50%|█████     | 6/12 [00:02<00:02,  2.36it/s]Fetching ITBs for COA OMOs:  58%|█████▊    | 7/12 [00:03<00:02,  2.44it/s]Fetching ITBs for COA OMOs:  67%|██████▋   | 8/12 [00:03<00:01,  2.51it/s]Fetching ITBs for COA OMOs:  75%|███████▌  | 9/12 [00:04<00:01,  2.47it/s]Fetching ITBs for COA OMOs:  83%|████████▎ | 10/12 [00:04<00:00,  2.56it/s]Fetching ITBs for COA OMOs:  92%|█████████▏| 11/12 [00:04<00:00,  2.59it/s]Fetching ITBs for COA OMOs: 100%|██████████| 12/12 [00:05<00:00,  2.65it/s]Fetching ITBs for COA OMOs: 100%|██████████| 12/12 [00:05<00:00,  2.30it/s]
 
 
 ========== Safe merge fetcher output into dashboard data ==========
@@ -182,14 +182,17 @@ HPD requests: 27 OMOs HPD asked about (paperwork / status) from 31 staff emails 
 
 ========== Update HPD job status from NYC Open Data ==========
 $ node scripts/update-hpd-job-status.mjs
-HPD job status: 954 of 1036 jobs found, 185 still open at HPD, 769 closed
+HPD job status not updated: NYC Open Data answered 503
 
+WARNING: HPD job status was not refreshed: Update HPD job status from NYC Open Data failed with exit code 1
 
 ========== Update market awards from NYC Open Data ==========
 $ node scripts/update-market-awards.mjs
 Full descriptions not re-sealed (Invalid key length); award prices still updated.
-Market awards: 3937 awarded jobs with full descriptions (997 yours, 2940 other contractors) from 4376 invitations; 0 new descriptions kept tonight; 42679 awards in Open Data since 2025-01-01
 
+Market awards not updated: NYC Open Data answered 503
+
+WARNING: Market awards were not refreshed: Update market awards from NYC Open Data failed with exit code 1
 
 ========== Verify mapping ==========
 $ node check-local-mapping.js
@@ -276,7 +279,7 @@ Junk-only description sample:
 PAPERWORK DATA QUALITY CHECKED
 
 
-Fetcher run finished: 2026-12-04T22:22:34.626Z
+Fetcher run finished: 2026-12-04T22:31:33.213Z
 {
   "fetchedCoaItems": 12,
   "fetchedItbItems": 12,
