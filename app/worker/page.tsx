@@ -474,6 +474,14 @@ export default function WorkerPage() {
         {step === "noaccess" ? (
           <section data-hpd-smoke="worker-noaccess" data-gate={gate} style={{ margin: "8px 0 12px", padding: 14, borderRadius: 16, border: `3px solid ${(GATES.find((g) => g.key === gate) || GATES[0]).color}`, background: "rgba(255,69,58,.08)" }}>
             <b style={{ display: "block", fontSize: 20 }}>{t((GATES.find((g) => g.key === gate) || GATES[0]).title)}</b>
+            {/* 🔁 3 Dec (plan): after No access the worker sees the day of the 2nd try (3 days later, like the affidavit). */}
+            {gate === "no_access" ? (() => {
+              const d0 = gateAt && Number.isFinite(Date.parse(gateAt)) ? new Date(gateAt) : new Date();
+              const ny = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(d0).split("-").map(Number);
+              const due = new Date(Date.UTC(ny[0], ny[1] - 1, ny[2] + 3, 12));
+              const label = due.toLocaleDateString(lang === "es" ? "es-US" : "en-US", { timeZone: "UTC", weekday: "long", month: "short", day: "numeric" });
+              return <p data-hpd-smoke="worker-second-try-day" style={{ margin: "8px 0 0", padding: "10px 12px", borderRadius: 12, background: "rgba(255,159,10,.15)", fontSize: 18, fontWeight: 800 }}>{t("🔁 2nd try:")} {label} {t("(72 hours later). Come back that day.")}</p>;
+            })() : null}
             {/* 📷 2 Dec (owner: "they should ask me to take the image ... give me the option to take the image or upload the image,
                 better to take the image, and if I couldn't take it then ... I couldn't take the image. You did the opposite"):
                 the camera comes first, then From phone, and only last "I could not take a photo". */}

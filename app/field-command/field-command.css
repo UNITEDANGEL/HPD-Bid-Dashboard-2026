@@ -1894,7 +1894,6 @@
 .fc-day-pin { box-sizing: border-box; position: relative; display: flex; align-items: center; justify-content: center; gap: 2px; width: 44px; height: 30px; padding: 0 2px; background: var(--pin-color); color: white; border: 2px solid white; border-radius: 7px; box-shadow: 0 2px 5px #172b2533; }
 .fc-day-pin svg { width: 11px; height: 11px; flex-shrink: 0; }
 .fc-job-dot { display: block; box-sizing: border-box; width: 14px; height: 14px; border-radius: 50%; border: 2px solid white; background: var(--pin-color); box-shadow: 0 1px 3px #172b2540; }
-.fc-today-route { position:absolute; z-index:1550; bottom:max(24px,env(safe-area-inset-bottom)); left:8px; right:8px; color:#eff7f1; background:#202426f5; border:1px solid #74867c; border-radius:8px; overflow:hidden; }
 .fc-route-toggle { display:flex; justify-content:space-between; align-items:center; width:100%; min-height:44px; border:0; padding:10px 14px; background:transparent; color:#c4ead4; font:600 14px system-ui; }
 .fc-route-body { max-height:38dvh; overflow-y:auto; overscroll-behavior:contain; padding:0 12px 12px; }
 .fc-route-settings { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
@@ -3115,19 +3114,7 @@ button.fc-version-tag { pointer-events: auto; min-height: 24px; padding: 3px 9px
 .fc-today { position: fixed; left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 3200; max-width: 560px; margin: 0 auto; display: grid; gap: 7px; padding: 12px; border-radius: 20px; background: #0b1220f5; border: 1px solid #334155; box-shadow: 0 14px 40px #0008; animation: fc-pop-in 0.18s ease-out; }
 .fc-today header { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: #fde68a; font: 900 17px system-ui; }
 .fc-today header button { min-height: 40px; padding: 0 14px; border-radius: 20px; border: 0; background: #f8fafc; color: #0f172a; font: 900 14px system-ui; }
-.fc-today-line { display: grid; grid-template-columns: 40px 1fr; align-items: center; gap: 0 10px; min-height: 58px; padding: 6px 12px; border-radius: 14px; border: 2px solid #334155; background: #111827; color: #f8fafc; text-align: left; transition: transform 0.15s ease; }
-.fc-today-line span { grid-row: span 2; font-size: 26px; text-align: center; }
-.fc-today-line b { font: 900 16px/1.2 system-ui; }
-.fc-today-line small { font: 700 13px/1.3 system-ui; color: #cbd5e1; }
-.fc-today-line.is-hot { border-color: #ef4444; background: #450a0a; animation: fc-board-pulse 1.6s ease-in-out infinite; }
-.fc-today-line.is-money { border-color: #22c55e; }
-.fc-today-line:active { transform: scale(0.97); }
 /* ☀️ Today in the corner (owner, 23 Nov): small button above the bottom bar, right side; a tap opens the full box. */
-.fc-today-mini { position: fixed; z-index: 1650; left: 10px; top: calc(env(safe-area-inset-top, 0px) + 136px); display: inline-flex; align-items: center; gap: 6px; min-height: 48px; padding: 0 16px; border-radius: 999px; border: 2px solid #fde68a; background: #0b1220f2; color: #fde68a; font: 900 16px system-ui; box-shadow: 0 6px 18px rgba(0, 0, 0, .35); }
-.fc-today-mini span { font-size: 22px; }
-.fc-today-mini b { min-width: 24px; height: 24px; padding: 0 6px; border-radius: 12px; background: #dc2626; color: #fff; font: 900 14px/24px system-ui; text-align: center; }
-.fc-today-mini.is-hot { border-color: #ef4444; }
-.fc-today-mini:active { transform: scale(0.96); }
 /* The round Working button sticks out above the bottom bar (owner, 23 Nov: "fix the overlapping button"): the Talk to Claude
    bar, the alert above it and what sits on them move up by --fc-chat-lift so nothing covers the bar; the bar is solid. */
 .fc-app { --fc-chat-lift: 18px; }
@@ -3429,7 +3416,6 @@ button.fc-version-tag { pointer-events: auto; min-height: 24px; padding: 3px 9px
 
 /* No duplicate buttons (owner, 22 Oct): the round Route button opens Today's route; the bar at the bottom is gone
    (the panel still shows when opened, with its header to close it). */
-.fc-today-route:not(.is-open) { display: none !important; }
 
 /* The job first on the job card (22 Oct). */
 .jc-job-sum { margin: 0 0 10px; padding: 12px 14px; border-radius: 14px; background: #0c4a6e; border: 1px solid #38bdf8; color: #f0f9ff; }
@@ -4573,8 +4559,6 @@ html.hpd-saver *, html.hpd-saver *::before, html.hpd-saver *::after { animation:
 .fc-notice-check li.is-sent, .fc-notice-check li.is-done { border-left-color: #16a34a; }
 .fc-notice-check small { color: #475569; font-size: 13px; }
 .fc-notice-check button { justify-self: start; margin-top: 2px; padding: 4px 10px; min-height: 32px; border-radius: 8px; border: 1px solid #cbd5e1; background: #fff; font-size: 14px; }
-.fc-today-recap { margin: 4px 0 8px; }
-.fc-today-recap .fc-recap { margin: 0; }
 .fc-recap-talk { grid-column: 1 / -1; margin: 2px 0 0; font-size: 14px; color: #c4b5fd; }
 
 /* 🙂 A more real face (3 previews) and 🎙 3 voice samples (plan items 16-17). */

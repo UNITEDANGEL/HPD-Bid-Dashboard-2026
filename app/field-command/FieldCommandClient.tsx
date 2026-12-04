@@ -5897,21 +5897,6 @@ export default function FieldCommandClient() {
     const t = window.setTimeout(() => setShowJobDollars(false), 10000);
     return () => window.clearTimeout(t);
   }, [showJobDollars]);
-  // 🏆 Today button: jobs HPD awarded today (New York) and jobs closed today.
-  const [todayOpen, setTodayOpen] = useState(false);
-  const todayBox = useMemo(() => {
-    const today = nyToday();
-    const wins = jobs.filter((j) => !isTestJob(jobId(j)) && newYorkDay(String(value(j, ["AwardDate"]) || "")) === today)
-      .map((j) => ({ id: jobId(j), address: jobAddress(j).replace(/,\s*\d{5}$/, ""), amount: Number(String(value(j, ["AwardAmount"]) || "").replace(/[^0-9.]/g, "")) || 0 }));
-    return { wins, winMoney: wins.reduce((a, w) => a + w.amount, 0), done: moneyNow.todayJobs };
-  }, [jobs, moneyNow]);
-  // The confirmation you won: the list opens by itself once on a day with a new award.
-  useEffect(() => {
-    if (!todayBox.wins.length) return;
-    const key = `hpd-won-shown:${nyToday()}:${todayBox.wins.map((w) => w.id).join(",")}`;
-    try { if (localStorage.getItem(key)) return; localStorage.setItem(key, "1"); } catch { return; }
-    setTodayOpen(true);
-  }, [todayBox.wins.map((w) => w.id).join()]); // eslint-disable-line react-hooks/exhaustive-deps
   const routeJobs = useMemo<RouteJob[]>(() => jobs.flatMap(job => {
     const point = jobLatLng(job); if (!point || isTestJob(jobId(job))) return [];
     const learned = learnedMinutes({ building: buildingKey(jobAddress(job)), kind: kindOfWork(jobScope(job)) }, timedVisits);
@@ -9256,6 +9241,12 @@ ${link}`;
               <button type="button" className={`fc-won-chip${wonIds.length ? " is-won" : ""}`} data-hpd-smoke="fc-won-chip" data-won={wonIds.length} aria-label={`${wonIds.length ? `You won ${wonIds.length} job${wonIds.length === 1 ? "" : "s"} today` : "No award yet today"}. Tap for today`} aria-expanded={wonOpen} onClick={() => setWonOpen((v) => !v)}>
                 <span aria-hidden="true">🏆</span><b>{wonIds.length ? `Won ${wonIds.length}` : "Today"}</b><small>{moneyNow.todayJobs.length} closed</small>
               </button>
+              {trip ? (
+                <button type="button" className="fc-won-chip fc-trip-chip" data-hpd-smoke="fc-trip" aria-label={`On the way to ${trip.id}: about ${trip.minutes} minutes. Tap to open the job`}
+                  onClick={() => { const j = jobs.find((x) => jobId(x) === trip.id); if (j) openIssueJob(j); }}>
+                  <span aria-hidden="true">🧭</span><b>{trip.minutes ? `~${trip.minutes} min` : `${trip.miles.toFixed(1)} mi`}</b><small>{trip.id}{trip.minutes ? ` · ${trip.miles.toFixed(1)} mi` : ""}</small>
+                </button>
+              ) : null}
               {wxChip && (wxChip.alert || wxAlways) ? (
                 <button type="button" className={`fc-wx-chip${wxChip.alert ? " is-alert" : ""}`} data-hpd-smoke="fc-wx-chip" aria-label={`Weather: ${wxChip.temp} degrees${wxChip.note ? `, ${wxChip.note}` : ""}. Tap for the forecast`} onClick={() => { unlockChime(); agentRef.current("what's the weather"); }}>
                   <span aria-hidden="true">{wxChip.icon}</span><b>{wxChip.temp}°</b>{wxChip.note ? <small>{wxChip.note}</small> : null}
@@ -9276,20 +9267,6 @@ ${link}`;
                   <span aria-hidden="true">🅿️</span><b>No street cleaning</b><small>park free</small>
                 </button>
               ) : null}
-            </div>
-          ) : null}
-          {todayOpen && !selectedJob && !agent ? (
-            <div className={`fc-today-pop${todayBox.wins.length ? " is-won" : ""}`} data-hpd-smoke="fc-today-pop" role="dialog" aria-label="Today">
-              <button type="button" className="fc-today-x" data-hpd-smoke="fc-today-close" aria-label="Close" onClick={() => setTodayOpen(false)}>✕</button>
-              {todayBox.wins.length ? (
-                <>
-                  <b className="fc-today-big" data-hpd-smoke="fc-today-won">🎉 You won {todayBox.wins.length} job{todayBox.wins.length === 1 ? "" : "s"} today{todayBox.winMoney ? ` · ${dollars(todayBox.winMoney)}` : ""}</b>
-                  <ul>{todayBox.wins.map((w) => <li key={w.id}><button type="button" onClick={() => { setTodayOpen(false); const j = jobs.find((x) => jobId(x) === w.id); if (j) setSelectedJob(j); }}>🏆 {w.id} · {w.address}{w.amount ? ` · ${dollars(w.amount)}` : ""}</button></li>)}</ul>
-                </>
-              ) : <b className="fc-today-big">No new award today yet</b>}
-              <p data-hpd-smoke="fc-today-done">✅ Closed today: {todayBox.done.length ? todayBox.done.map((j) => j.id).join(", ") : "none yet"}{moneyNow.today ? ` · ${dollars(moneyNow.today)}` : ""}</p>
-              <p>📨 Bids sent today: {bidsDue.sentToday || 0}{bidsDue.unsentToday ? ` · ${bidsDue.unsentToday} still due` : ""}</p>
-              <p>💵 This week: {dollars(moneyNow.week)}</p>
             </div>
           ) : null}
           {/* 💻 On the computer (owner, 6 Nov: "I'm on my computer, I can't see my location"): a PC has no GPS, so instead
