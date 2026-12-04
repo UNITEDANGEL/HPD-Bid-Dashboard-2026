@@ -9557,7 +9557,6 @@ ${link}`;
                 const md = (iso: string) => { const t = Date.parse(iso); return Number.isFinite(t) ? new Date(t).toLocaleDateString("en-US", { timeZone: "America/New_York", month: "numeric", day: "numeric" }) : ""; };
                 return <p className={`jc-fin-banner is-${done ? "done" : "sent"}`} data-hpd-smoke="jc-fin-banner" data-mark={done ? "done" : "sent"}>{done ? `✅ DONE · ${fu.status}` : `📤 ${finOutcome(selectedJob) ? `${finOutcome(selectedJob).toUpperCase()} · ` : ""}SENT TO HPD`}{sentAt && md(sentAt) ? ` · paperwork sent ${md(sentAt)}` : ""}{done ? "" : " · waiting for HPD to close it"}</p>;
               })()}
-              {(() => { const need = photosStillNeeded(counts, value(selectedJob, ["FieldOutcome", "fieldOutcome"])); return need.line ? <p className={`jc-photo-count ${need.left ? "is-left" : "is-ok"}`} data-hpd-smoke="jc-photo-count">{need.line}</p> : null; })()}
               {(() => {
                 const omo = jobId(selectedJob);
                 const it = prioByOmo.get(omo);
@@ -10234,7 +10233,7 @@ ${link}`;
                   return (
                     <div className={`jc-status-line ${approved ? "is-approved" : "is-closeout"}`} data-hpd-smoke="jc-status-line">
                       <strong>{icon} {label}</strong>
-                      <span>{approved ? "Package approved and sent" : outcome === "APPOINTMENT_REQUESTED" ? "Waiting on the appointment" : `Not sent yet · ${counts.before} before, ${counts.after} after${counts.afterVideos || counts.beforeVideos ? ` (${(counts.beforeVideos || 0) + (counts.afterVideos || 0)} video${(counts.beforeVideos || 0) + (counts.afterVideos || 0) === 1 ? "" : "s"})` : ""}`}</span>
+                      <span>{approved ? "Package approved and sent" : outcome === "APPOINTMENT_REQUESTED" ? "Waiting on the appointment" : "Not sent yet · photos below"}</span>
                       {!approved && outcome !== "APPOINTMENT_REQUESTED" && !(autoPackage && autoPackage.id === id) ? <a className="jc-status-go" data-hpd-smoke="jc-status-package" href={paperworkGenerateHref(id, outcome)} onClick={packageLinkClick(id, paperworkGenerateHref(id, outcome))}>📦 I&apos;m done: review &amp; send →</a> : null}
                       {approved ? (() => {
                         const cutoff = [value(selectedJob, ["PackageEmailedAt"]), value(selectedJob, ["AddedMediaSentAt"])].sort().pop() || "";
@@ -10313,6 +10312,26 @@ ${link}`;
                     </div>
                   </div>
                 ) : null}
+                {/* 📸 Photos in one place (plan 2026-12-04-a): what is still needed, one big Take photo button, the Before / After
+                    thumbnails and the four ticks in one box (before: a count line at the top, counts in the status line, and a list). */}
+                {(() => {
+                  const outcomeNow = value(selectedJob, ["FieldOutcome", "fieldOutcome"]);
+                  const items = photoChecklist(counts, outcomeNow);
+                  const need = photosStillNeeded(counts, outcomeNow);
+                  const missing = items.find((it) => !it.done);
+                  const takeKind: FieldMediaKind = missing ? missing.kind : "after";
+                  const takeVideo = Boolean(missing && /video/.test(missing.key));
+                  const take = () => {
+                    if (takeKind === "before") { let checked = true; try { checked = Boolean(localStorage.getItem(`hpd-safety-${id}`)); } catch { /* private mode */ } if (!checked && safety !== id) setSafety(id); }
+                    setAutoPackage(null);
+                    pendingMediaKindRef.current = takeKind;
+                    if (takeVideo) videoCameraInputRef.current?.click(); else cameraInputRef.current?.click();
+                  };
+                  return (
+                    <div className={`jc-photo-list jc-photo-box${missing ? "" : " is-done"}`} data-hpd-smoke="jc-photo-list" role="group" aria-label="Photos HPD needs">
+                      <b data-hpd-smoke="jc-photo-head">📸 {checklistLine(items, outcomeNow)}</b>
+                      {need.line ? <p className={`jc-photo-count ${need.left ? "is-left" : "is-ok"}`} data-hpd-smoke="jc-photo-count">{need.line.replace(/ · still to take: .*$/, "").replace(/ ✓$/, "")}</p> : null}
+                      {items.length ? <button type="button" className={`jc-photo-take${missing ? " jc-glow" : ""}`} data-hpd-smoke="jc-photo-take" data-kind={takeKind} disabled={Boolean(mediaBusy)} onClick={take}>{missing ? `${takeVideo ? "🎥" : "📷"} Take ${missing.label.toLowerCase().replace(/ photos$/, " photo")}` : "📷 Add more photos"}</button> : null}
                 {shotGuide && shotGuide.id === id && !retake ? (
                       <div className="jc-shot-guide" role="status" data-hpd-smoke="jc-shot-guide">
                         <b>{shotGuide.kind === "before" ? "📷 Before" : "📷 After"}: {shotGuide.photos} photo{shotGuide.photos === 1 ? "" : "s"}{shotGuide.videos ? `, ${shotGuide.videos} video${shotGuide.videos === 1 ? "" : "s"}` : ""} saved ✓</b>
@@ -10337,22 +10356,17 @@ ${link}`;
                     );
                   })}
                 </div>
-                {/* 📋 What HPD needs, ticked as you take it (idea list); tap one still missing to add it. */}
-                {(() => {
-                  const outcomeNow = value(selectedJob, ["FieldOutcome", "fieldOutcome"]);
-                  const items = photoChecklist(counts, outcomeNow);
-                  return (
-                    <div className="jc-photo-list" data-hpd-smoke="jc-photo-list" aria-label="Photos HPD needs">
-                      <b>{checklistLine(items, outcomeNow)}</b>
-                      <ul>
-                        {items.map((it) => (
-                          <li key={it.key} className={it.done ? "is-done" : ""} data-hpd-smoke={`jc-photo-list-${it.key}`}>
-                            <button type="button" disabled={Boolean(mediaBusy)} onClick={() => requestMediaUpload(it.kind)}>
-                              <span aria-hidden="true">{it.done ? "✅" : "⬜"}</span>{it.label}<small>{it.note}</small>
-                            </button>
-                          </li>
-                        ))}
-                      </ul>
+                      {items.length ? (
+                        <ul>
+                          {items.map((it) => (
+                            <li key={it.key} className={it.done ? "is-done" : ""} data-hpd-smoke={`jc-photo-list-${it.key}`}>
+                              <button type="button" disabled={Boolean(mediaBusy)} onClick={() => requestMediaUpload(it.kind)}>
+                                <span aria-hidden="true">{it.done ? "✅" : "⬜"}</span>{it.label}<small>{it.note}</small>
+                              </button>
+                            </li>
+                          ))}
+                        </ul>
+                      ) : null}
                     </div>
                   );
                 })()}

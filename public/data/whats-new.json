@@ -3,8 +3,9 @@
   "versions": [
     {
       "date": "Dec 4, 2026",
-      "title": "👷 Worker started shows on your map · 📅 One dates line · 📞 One tenant box · 🗓 calmer board · 💲 AEP priced high",
+      "title": "📸 Photos in one place · 👷 Worker started shows on your map · 📅 One dates line · 📞 One tenant box · 🗓 calmer board · 💲 AEP priced high",
       "items": [
+        "📸 Photos in one place on the job card: one box says what is still needed (like \"Still to take: before video, after photos\") with one big Take photo button that opens the camera for the next thing. The Before / After pictures and the 4 ticks sit in the same box. The extra count line at the top and the counts in the status box are gone.",
         "👷 When your worker taps Start on their job link, your map shows it by itself: a pop-up \"your worker started ER… at 10:05\", the pin says 🔨 Working, and the 👷 Working bar stays on even when your phone is far from the job.",
         "📅 One dates line on the job card: Award · Start · Done by (plus the 2nd try day after a no access, and how many days are left) on one line at the top. Tap it to see every date. The same dates are no longer repeated in Job info and the status box.",
         "💲 AEP jobs (like ER11993) are marked \"💲 High price · AEP\" in the bids list. They follow lead-safe steps like lead abatement, so the bid summary says so and the suggested prices start at the middle of what past AEP jobs won for, not the low end.",

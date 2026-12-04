@@ -1,7 +1,21 @@
 {
   "note": "Claude's next upgrade ideas, shown in the app (🤖 Claude > 💡 Ideas, or ask the chat \"give me ideas\"). 👍 Do it turns one into a request. Claude keeps this list fresh: take out what was built, add new ones. Plain words, no tenant data. \"plan\" = the next items of docs/MASTER_PLAN.md: the app asks the owner \"✅ Do all\" and sends them as one request (\"(plan) Do all, in order ...\"); when they are live, put the next plan items here with a new id.",
-  "updated": "2026-12-02",
+  "updated": "2026-12-04",
   "ideas": [
+    {
+      "id": "photo-box-on-worker",
+      "icon": "📸",
+      "kind": "better",
+      "title": "Same photo box on the worker's page",
+      "why": "The worker's job link gets the same one box: what's still needed and one big Take photo button, so you both see the same thing."
+    },
+    {
+      "id": "photo-where-in-box",
+      "icon": "📍",
+      "kind": "better",
+      "title": "Which room the photo is for",
+      "why": "When HPD's job has 2 places (like bulkhead and 2nd floor), the Take photo button says which one is next, so no place is missed."
+    },
     {
       "id": "keep-measured-size",
       "icon": "📏",
@@ -681,14 +695,20 @@
     }
   ],
   "plan": {
-    "id": "2026-12-04-a",
-    "title": "Next on the plan: a shorter job card (tenant, dates, photos)",
+    "id": "2026-12-04-b",
+    "title": "Next on the plan: a shorter job card (description, crew)",
     "items": [
       {
-        "id": "plan-photos-one-place",
-        "icon": "📸",
-        "title": "Photos in one place on the job card",
-        "why": "One box says which photos are still needed with a big Take photo button, instead of 3 lines saying the same thing."
+        "id": "plan-description-once",
+        "icon": "📝",
+        "title": "Description once on the job card",
+        "why": "A short summary on top and Read all opens HPD's full text, instead of the summary, the description and the page link sitting apart."
+      },
+      {
+        "id": "plan-crew-box",
+        "icon": "👷",
+        "title": "Crew tools in one folded box",
+        "why": "Crew chat, clock in / out, the worker report and hours go under one 👷 Crew box that opens on tap."
       }
     ]
   }

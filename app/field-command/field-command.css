@@ -5693,3 +5693,12 @@ body:has(.fc-notice-chooser.is-mini .fc-notice-tray) .fc-chat-nudge { visibility
 .fc-app .fc-arrive.fc-door, .fc-arrive.fc-door { position: fixed; z-index: 3100; top: calc(env(safe-area-inset-top, 0px) + 10px); bottom: auto; border-color: #38bdf8; background: #082f49f5; }
 .fc-door span { color: #bae6fd; }
 .fc-door button { min-height: 56px; }
+/* 📸 Photos in one place (plan 2026-12-04-a): one box with what is still needed and a big Take photo button. */
+.jc-photo-box { gap: 8px; }
+.jc-photo-box.is-done { border-color: #16a34a; background: #f0fdf4; }
+.fc-job-sheet .jc-photo-box .jc-photo-count { margin: 0; margin-right: 0; padding: 4px 10px; font-size: 14px; }
+.jc-photo-box > .jc-photo-take { min-height: 56px; display: block; text-align: center; border-radius: 12px; border: 0; background: #1d4ed8; color: #fff; font: 900 18px/1.2 system-ui, sans-serif; }
+.jc-photo-box.is-done > .jc-photo-take { background: #fff; color: #1d4ed8; border: 2px solid #1d4ed8; }
+.jc-photo-box > .jc-photo-take:disabled { opacity: .6; }
+.jc-photo-box .jc-stages, .jc-photo-box .jc-shot-guide { margin: 0; }
+
