@@ -17,7 +17,6 @@ import { buyText, materialList } from "../../lib/material-list";
 import { WorkerBuilding } from "./WorkerBuilding";
 import { getLocation } from "../../lib/locate";
 import { dropMedia, dropMsg, keepMedia, keepMsg, signalProblem, waitingMedia, waitingMsgs } from "../../lib/worker-outbox";
-import { buyText, materialList } from "../../lib/material-list";
 
 const tel = (p: string) => `tel:${String(p).replace(/[^\d+]/g, "")}`;
 const key = (id: string) => `hpd-worker-${id}`;
