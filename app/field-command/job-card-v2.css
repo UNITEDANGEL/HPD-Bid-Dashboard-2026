@@ -1180,42 +1180,37 @@
    button (a global button colour won); dark blue again. */
 #fc-job-card .jc-email, .jc-email { color: #1e3a8a !important; font-weight: 800 !important; }
 
-/* 📅 Dates strip at the top of the job card (owner, 24 Nov: "I need to see all dates on job card award start complete"). */
-#fc-job-card .jc-date-strip {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
+/* 📅 One dates line at the top of the job card (plan 2026-12-04-a): award, start, finish, 2nd try and days left in one
+   tappable line instead of 3 boxes; tapping opens "All job dates". */
+#fc-job-card .jc-dates-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  width: 100%;
+  min-height: 48px;
   margin: 10px 0;
-}
-
-#fc-job-card .jc-date-strip > div {
-  display: grid;
-  gap: 2px;
-  padding: 10px 8px;
+  padding: 10px 12px;
   border-radius: 14px;
   background: var(--jc-card);
   border: 1px solid var(--jc-card-line);
-  text-align: center;
-  min-width: 0;
+  border-left: 4px solid #64748b;
+  color: inherit;
+  font: 600 15px/1.35 system-ui, sans-serif;
+  text-align: left;
+  cursor: pointer;
 }
 
-#fc-job-card .jc-date-strip span {
-  font-size: 14px;
-  color: var(--jc-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-#fc-job-card .jc-date-strip b {
-  font-size: 17px;
-  overflow-wrap: anywhere;
-}
-
-#fc-job-card .jc-date-strip small {
-  font-size: 12px;
-  color: var(--jc-muted);
-}
+#fc-job-card .jc-dates-line span { white-space: nowrap; color: var(--jc-muted); }
+#fc-job-card .jc-dates-line b { font-size: 16px; font-weight: 800; color: var(--jc-text, inherit); }
+#fc-job-card .jc-dates-line strong { white-space: nowrap; font-size: 15px; font-weight: 800; color: #fde68a; }
+#fc-job-card .jc-dates-line i { margin-left: auto; font-style: normal; font-size: 14px; font-weight: 700; color: #93c5fd; white-space: nowrap; }
+#fc-job-card .jc-dates-line.is-today, #fc-job-card .jc-dates-line.is-1-30, #fc-job-card .jc-dates-line.is-31-60,
+#fc-job-card .jc-dates-line.is-61-90, #fc-job-card .jc-dates-line.is-91-150, #fc-job-card .jc-dates-line.is-150\+ { border-left-color: #ef4444; }
+#fc-job-card .jc-dates-line.is-1-30 strong, #fc-job-card .jc-dates-line.is-31-60 strong, #fc-job-card .jc-dates-line.is-61-90 strong,
+#fc-job-card .jc-dates-line.is-91-150 strong, #fc-job-card .jc-dates-line.is-150\+ strong { color: #fca5a5; }
+#fc-job-card .jc-dates-line.is-upcoming { border-left-color: #f59e0b; }
+#fc-job-card .jc-dates-line.is-closed { border-left-color: #22c55e; }
 
 /* 3 Dec: the job $ is hidden until 👁 is tapped (10 s). */
 #fc-job-card .jc-dollars-btn {

@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { loadLib } from "./daily-report.mjs";
 
-const { onSite, duration, onSiteRecord } = await loadLib("on-site");
+const { onSite, duration, onSiteRecord, workerOnly } = await loadLib("on-site");
 const now = Date.parse("2026-11-06T15:30:00-05:00");
 const arrived = "2026-11-06T14:10:00-05:00";
 assert.deepEqual(onSite({ FieldArrivedAt: arrived }, now), { since: Date.parse(arrived), minutes: 80, started: false });
@@ -30,6 +30,12 @@ assert.equal(onSite({ FieldArrivedAt: t("14:10"), FieldOutcome: "APPOINTMENT_REQ
 assert.equal(onSite({ FieldArrivedAt: t("14:10"), WorkerClockKind: "done", WorkerClockAt: t("15:00") }, now), null, "the worker said done");
 assert.equal(onSite({ FieldArrivedAt: t("14:10"), PackageEmailedAt: t("15:10") }, now), null, "package emailed");
 assert.ok(onSite({ FieldArrivedAt: t("14:10"), FieldOutcome: "VISIT_STARTED", OutcomeLockedAt: t("14:05"), WorkerClockKind: "in", WorkerClockAt: t("14:06") }, now), "ER01737: worker clocked in, visit started: still working");
+// 4 Dec (app request 20261204152621): only the worker is there: the owner's map keeps showing it, wherever the owner is.
+assert.equal(workerOnly({ WorkerStartedAt: t("14:40") }, now), true, "the worker's Start alone = the worker is there");
+assert.ok(onSite({ WorkerStartedAt: t("14:40") }, now)?.started, "the worker's Start alone = working");
+assert.equal(workerOnly({ FieldArrivedAt: t("14:10"), WorkerStartedAt: t("14:40") }, now), false, "you arrived too: your own visit");
+assert.equal(workerOnly({ WorkerStartedAt: "2026-11-05T14:40:00-05:00" }, now), false, "yesterday's Start doesn't count");
+assert.equal(workerOnly({}, now), false);
 const { finLine, finOutcome } = await loadLib("fin-line");
 assert.equal(finLine({ FieldOutcome: "REFUSED_ACCESS", PackageEmailedAt: "2026-12-01T18:56:28Z" }, "sent"), "📤 Refused access · sent to HPD 12/1");
 assert.equal(finLine({ FieldOutcome: "NO_ACCESS_1_WAITING_72H", NoAccessSecondAttemptAt: "2026-12-01T18:55:19Z", PackageEmailedAt: "2026-12-01T18:56:28Z" }, "sent"), "📤 No access, 2 tries · sent to HPD 12/1");

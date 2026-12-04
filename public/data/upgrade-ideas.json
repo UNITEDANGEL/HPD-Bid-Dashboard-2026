@@ -685,12 +685,6 @@
     "title": "Next on the plan: a shorter job card (tenant, dates, photos)",
     "items": [
       {
-        "id": "plan-one-dates-line",
-        "icon": "📅",
-        "title": "One dates line on the job card",
-        "why": "Award, start, finish and notice due on one line instead of 3 boxes saying the same dates. Tap it for the rest."
-      },
-      {
         "id": "plan-photos-one-place",
         "icon": "📸",
         "title": "Photos in one place on the job card",

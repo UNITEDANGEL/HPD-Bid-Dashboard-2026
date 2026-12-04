@@ -36,9 +36,10 @@ async function cardFor(job, { withRoute }) {
   await page.waitForFunction(() => /HPD: /.test(document.querySelector('[data-hpd-smoke="jc-key-dates"]')?.textContent || ""), null, { timeout: 15000 }).catch(() => {});
   const next = page.locator('[data-hpd-smoke="jc-next-job"]');
   const keyDates = await page.locator('[data-hpd-smoke="jc-key-dates"]').innerText().catch(() => "");
+  const datesLine = await page.locator('[data-hpd-smoke="jc-dates-line"]').innerText().catch(() => "");
   const result = (await next.count())
-    ? { source: await next.getAttribute("data-next-source"), text: (await next.innerText()).replace(/\s+/g, " "), open: await next.locator('[data-hpd-smoke="jc-next-open"]').count(), waze: await next.locator('[data-hpd-smoke="jc-next-waze"]').count(), keyDates }
-    : { keyDates };
+    ? { source: await next.getAttribute("data-next-source"), text: (await next.innerText()).replace(/\s+/g, " "), open: await next.locator('[data-hpd-smoke="jc-next-open"]').count(), waze: await next.locator('[data-hpd-smoke="jc-next-waze"]').count(), keyDates, datesLine }
+    : { keyDates, datesLine };
   await context.close();
   assert.deepEqual(errors, [], `${job}: page errors`);
   return result;
@@ -56,15 +57,15 @@ try {
   assert.equal(onRoute.open, 1, "Open next job");
   assert.equal(onRoute.waze, 0, "no second Waze / Google on this card: they are on the next job's card (22 Oct)");
 
-  // The job card's key dates, always visible: award, start and complete-by from the job file.
-  const md = (v) => { const [m, d, y] = String(v).split("/"); return `${Number(m)}/${Number(d)}/${y.slice(-2)}`; };
+  // The job card's dates, always visible on one line at the top (plan 2026-12-04-a): award, start and done / done-by.
+  const md = (v) => { const s = String(v); const iso = /^(\d{4})-(\d{2})-(\d{2})/.exec(s); if (iso) return `${iso[2]}/${iso[3]}/${iso[1].slice(2)}`; const [m, d, y] = s.split("/"); return `${m.padStart(2, "0")}/${d.padStart(2, "0")}/${y.slice(-2)}`; };
   const keyJob = data.find((j) => j.OMO === route[1]);
   // A real job on the route (stop 2 of 3): its next stop is stop 3.
   const realJob = await cardFor(route[1], { withRoute: true });
   console.log(`${route[1]} with a route:`, JSON.stringify(realJob));
   assert.equal(realJob?.source, "route");
-  const flat = realJob.keyDates.replace(/\s+/g, " ").toUpperCase();
-  assert.ok(flat.includes(`AWARDED ${md(keyJob.AwardDate)}`) && flat.includes(`START ${md(keyJob.WorkStartDate)}`) && flat.includes(`COMPLETE BY ${md(keyJob.WorkCompletionDate)}`), `key dates: ${flat}`);
+  const flat = realJob.datesLine.replace(/\s+/g, " ");
+  assert.ok(flat.includes(`Award ${md(keyJob.AwardDate)}`) && /Start(ed)? \d\d\/\d\d\/\d\d/.test(flat) && /Done( by)? \d\d\/\d\d\/\d\d/.test(flat), `dates line: ${flat} (award ${keyJob.AwardDate})`);
   assert.match(realJob.keyDates, /work completed · HPD: still open/, "finished in the app (no overdue count), and HPD hasn't closed it yet");
   assert.match(realJob.text, new RegExp(`Next on your route · stop 3 of 3 · ${route[2]}`));
   assert.match(realJob.text, /2 stops left/, "stop 1 wasn't done here, so it still counts");

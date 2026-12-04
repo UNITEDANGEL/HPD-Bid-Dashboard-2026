@@ -12,6 +12,10 @@ the owner's tap. Dragon / ForexAgent is a separate program: never mixed in here.
 **Owner rule (12 Nov):** do not build ideas on your own. Build only plan items, or an idea after the owner taps Build. Auto-upgrade stays within the plan.
 ---
 
+## 👷 4 Dec: the worker's Start shows on your map by itself (app request 20261204152621, owner: "when the worker clicks it I should be able to see it that the worker clicked and started to work ... on my map. Right now I have to do it from my side")
+1. ✓ The "Working at" bar on the map no longer hides when your phone is far from the job if only the worker is there (lib/on-site.ts workerOnly: the worker's Start / clock-in today, no arrival from your phone); it reads "👷 🔨 Working at <OMO>". The pin's 🔨 Working tag already came from WorkerStartedAt.
+2. ✓ A one-time pop-up on your phone: "👷 <OMO>: your worker started the job at <time>" (seen list hpd-worker-started-seen, only for starts in the last 3 hours). Test: test-on-site.mjs.
+
 ## 🚪 3 Dec: door photo after Start the visit (app request 20261203154151: "ask us to take the picture of the door so we can at least have that we are on location")
 1. ✓ Map: 📍 Start the visit then shows 🚪 Take a photo of the door (fc-door) at the top, over the work order: 📸 opens the camera as a before photo (time + place); Later closes it. Test: test-browser-arrive.mjs. (The route line with minutes was already live from the chat session: fc-trip.)
 
@@ -134,7 +138,7 @@ the owner's tap. Dragon / ForexAgent is a separate program: never mixed in here.
 ## 🚗 2 Dec: directions again on the 2nd visit + a cleaner worker job card (app request 20261202191720, owner: "for the second visit you should ask me to give me the directions again from Waze or Google ... There’s too much repeating information on the Job card ... go through the whole job card again and let’s come up with a better plan")
 1. ✓ 🚗 Go there for the 2nd try: once the 1st no access is saved and the 2nd try is still to do, the job card shows "Go there for the 2nd try" with Waze and Google again (before, any saved outcome hid the trip step). FieldCommandClient secondTryTrip. Test: test-browser-affidavit-only.mjs.
 2. ✅ (plan 2026-12-04-a, 4 Dec, auto upgrade 20261204124146) One tenant box: Call, Text, the last text / answer (jc-tenant-step), "They replied", the text draft and the Google sign-in now live in the top tenant box (jc-contact); the Tenant fact lower down shows only name, number and the building contact. Tests: test-browser-tenant-text.mjs (+ selectors moved to jc-contact-call / jc-contact-text).
-3. ☐ (plan 2026-12-04-a) One dates line: the date strip, Key dates and the job journey repeat the same dates. Keep one line (award · start · finish · notice due), tap for the rest.
+3. ✅ (plan 2026-12-04-a, 4 Dec, auto upgrade 20261204144346) One dates line: the 3 date boxes at the top (jc-date-strip), the Maturity / Awarded boxes in Job info and the Awarded / Start / Complete by boxes in the status box are now one tappable line at the top (jc-dates-line): 🏆 Award · 🔨 Start · 🏁 Done by · 🔁 2nd try (after a no access) · days left (hidden once the work is done). Tapping it opens "All job dates" (now folded), which also has the award's "days ago · days given" and the maturity priority. Tests: test-browser-job-dates.mjs, test-browser-onsite-left.mjs.
 4. ☐ (plan 2026-12-04-a) Photos in one place: the photo count banner, the photo status line and the shot guide say the same thing. One box: what’s still needed + Take photo.
 5. ☐ Description once: short summary on top, "Read all" opens HPD’s full text (now the summary, the description and the ITB page link sit apart).
 6. ☐ Crew tools in one folded box: crew chat, clock in / out, the worker report and hours sit in separate boxes; put them under one "👷 Crew" box that opens on tap.

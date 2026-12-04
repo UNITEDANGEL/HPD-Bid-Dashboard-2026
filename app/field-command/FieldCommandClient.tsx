@@ -36,7 +36,7 @@ import { vtAsks } from "../../lib/vt-asks";
 import { line2Fixes, line2Href, usDay, type SentDates } from "../../lib/affidavit-line2";
 import { buildingHistory, buildingKey, historyLine } from "../../lib/building-history";
 import { costLine, parseCost, readCosts, receiptFromText, RECEIPT_QUESTION, usd } from "../../lib/job-costs";
-import { clockAt, duration, onSite, onSiteRecord } from "../../lib/on-site";
+import { clockAt, duration, onSite, onSiteRecord, workerOnly } from "../../lib/on-site";
 import { overnightLine } from "../../lib/overnight";
 import { lastHpdContact, prettyPhone } from "../../lib/hpd-contact";
 import { nextStop, nextStopLine, workInWords } from "../../lib/next-stop";
@@ -6556,6 +6556,23 @@ ${link}`;
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [jobs]);
+  // 👷 4 Dec (owner, app request 20261204152621: "when the worker clicks it I should be able to see it that the worker clicked
+  // and started to work ... on my map"): the worker's Start on the job link (WorkerStartedAt, stamped by the server) shows
+  // once on this phone as "your worker started", and the map's Working bar stays on for it wherever you are.
+  useEffect(() => {
+    let seen: Record<string, string> = {};
+    try { seen = JSON.parse(localStorage.getItem("hpd-worker-started-seen") || "{}"); } catch { /* private mode */ }
+    let changed = false;
+    for (const job of jobs) {
+      const id = jobId(job);
+      const at = String((job as Record<string, unknown>).WorkerStartedAt || "");
+      const ms = Date.parse(at);
+      if (!id || !Number.isFinite(ms) || seen[id] === at) continue;
+      seen[id] = at; changed = true;
+      if (Date.now() - ms < 3 * 3600000 && !isTestJob(id)) setOutcomeMessage(`👷 ${id}: your worker started the job at ${clockAt(ms)}. The map shows 🔨 Working there.`);
+    }
+    if (changed) { try { localStorage.setItem("hpd-worker-started-seen", JSON.stringify(seen)); } catch { /* private mode */ } }
+  }, [jobs]);
   async function pullFromWorker(job: JobRecord, loud = false) {
     const id = jobId(job);
     if (workerPullRef.current.has(id)) return;
@@ -9611,22 +9628,35 @@ ${link}`;
                 <p className="jc-address">{jobAddress(selectedJob)}</p>
               </header>
               {(() => {
-                // 📅 All the dates up top (owner, 24 Nov: "I need to see all dates on job card award start complete"):
-                // award, start (actual, else contract) and complete (work done, else HPD complete-by), big and clear.
+                // 📅 One dates line (plan 2026-12-04-a, "award, start, finish and notice due on one line instead of 3 boxes"):
+                // award, start (actual, else contract), complete (work done, else HPD complete-by), the 2nd try day after a
+                // no access, and how many days are left. Tap it for every date (the "All job dates" list further down).
                 const award = value(selectedJob, ["AwardDate", "awardDate"]);
                 const workStart = value(selectedJob, ["ActualWorkStartDate", "actualWorkStartDate"]);
                 const workDone = value(selectedJob, ["ActualWorkCompletionDate", "actualWorkCompletionDate"]);
-                const rows: [string, string, string, string][] = [
-                  ["🏆", "Award", String(award || ""), ""],
-                  ["🔨", workStart ? "Work started" : "Start", String(workStart || jobDate(selectedJob, "start") || ""), workStart ? "" : "contract"],
-                  ["🏁", workDone ? "Work done" : "Complete by", String(workDone || maturityDate(selectedJob) || ""), workDone ? "" : "HPD"],
+                const md = (day: string) => (/^(\d{4})-(\d{2})-(\d{2})/.test(day) ? day.replace(/^(\d{4})-(\d{2})-(\d{2}).*$/, (_m, y, mo, d) => `${mo}/${d}/${y.slice(2)}`) : day || "—");
+                const second = secondTryState(selectedJob);
+                const prio = jobPriority(selectedJob);
+                const parts: [string, string, string][] = [
+                  ["award", "🏆 Award", md(String(award || ""))],
+                  ["start", workStart ? "🔨 Started" : "🔨 Start", md(String(workStart || jobDate(selectedJob, "start") || ""))],
+                  ["finish", workDone ? "🏁 Done" : "🏁 Done by", md(String(workDone || maturityDate(selectedJob) || ""))],
                 ];
+                if (second) parts.push(["second", "🔁 2nd try", second.dueLabel]);
+                const openAll = () => {
+                  const list = document.querySelector<HTMLDetailsElement>("#fc-job-card details.jc-dates");
+                  if (!list) return;
+                  list.open = true;
+                  list.scrollIntoView({ behavior: "smooth", block: "center" });
+                };
                 return (
-                  <div className="jc-date-strip" data-hpd-smoke="jc-date-strip" role="group" aria-label="Job dates">
-                    {rows.map(([icon, label, day, hint]) => (
-                      <div key={label}><span>{icon} {label}</span><b>{(/^(\d{4})-(\d{2})-(\d{2})/.exec(day) || []).length ? day.replace(/^(\d{4})-(\d{2})-(\d{2}).*$/, (_m, y, mo, d) => `${mo}/${d}/${y.slice(2)}`) : day || "—"}</b>{hint ? <small>{hint}</small> : null}</div>
+                  <button type="button" className={`jc-dates-line is-${workDone ? "closed" : prio.band}`} data-hpd-smoke="jc-dates-line" aria-label="Job dates. Tap to see all dates" onClick={openAll}>
+                    {parts.map(([key, label, day]) => (
+                      <span key={key} data-date={key}>{label} <b>{day}</b></span>
                     ))}
-                  </div>
+                    {!workDone && prio.pending && prio.days !== null ? <strong data-hpd-smoke="jc-dates-left">{prio.label}</strong> : null}
+                    <i aria-hidden="true">All dates ›</i>
+                  </button>
                 );
               })()}
               {(() => {
@@ -10667,28 +10697,6 @@ ${link}`;
               <div className="jc-info" data-hpd-smoke="jc-info" role="group" aria-label="Job info">
                 <div className="jc-section-head"><strong>Job info</strong></div>
                 <div className="jc-facts">
-                  <div className="jc-fact">
-                    <small>Maturity</small>
-                    <strong>{maturityDate(selectedJob) || "Not available"}</strong>
-                    <span className="jc-priority" data-priority={jobPriority(selectedJob).band}>{jobPriority(selectedJob).label}</span>
-                  </div>
-                  {(() => {
-                    // Award date (owner, 20 Nov: "I want to see when a job got awarded ... the other option too"): the day, how long ago,
-                    // and how many days HPD gave from the award to the maturity date.
-                    const aw = String(value(selectedJob, ["AwardDate"]) || "");
-                    const at = Date.parse(aw);
-                    if (!Number.isFinite(at)) return null;
-                    const ago = Math.floor((Date.now() - at) / 86400000);
-                    const mt = Date.parse(maturityDate(selectedJob) || "");
-                    const given = Number.isFinite(mt) ? Math.round((mt - at) / 86400000) : null;
-                    return (
-                      <div className="jc-fact" data-hpd-smoke="jc-awarded">
-                        <small>Awarded</small>
-                        <strong>{new Date(at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</strong>
-                        <span className="jc-priority" data-priority="ok">{ago <= 0 ? "today" : ago === 1 ? "yesterday" : `${ago} days ago`}{given !== null && given > 0 ? ` · ${given} days given` : ""}</span>
-                      </div>
-                    );
-                  })()}
                   <div className="jc-fact jc-dollars" data-hpd-smoke="jc-dollars" data-shown={showJobDollars ? "1" : "0"}>
                     <small>Job $</small>
                     {jobAwardAmount(selectedJob) > 0 ? (
@@ -10743,9 +10751,6 @@ ${link}`;
                         </div>
                       );
                     })()}
-                    <div><span>Awarded</span><b>{md(fu.awardDay)}</b></div>
-                    <div><span>Start</span><b>{md(fu.startDay)}</b></div>
-                    <div><span>Complete by</span><b>{md(fu.maturityDay)}</b></div>
                     <p>{left ? <strong>{left}</strong> : null}{left ? " · " : ""}{fu.status}{fu.sentAt ? ` · paperwork sent to HPD ${md(fu.sentAt)}` : ""}{fu.hpdReason ? ` · HPD: closed (${fu.hpdReason})` : selectedJob.HpdClosedReason === "" && followRef.current ? " · HPD: still open" : ""}</p>
                     {pipMap[fu.omo] ? (
                       <p className={`jc-pip is-${pipMap[fu.omo].status.replace(/ /g, "-")}`} data-hpd-smoke="jc-pip">
@@ -10802,11 +10807,21 @@ ${link}`;
                 }}>{armedTap === `revisit:${jobId(selectedJob)}` ? "✅ Tap again: approve return visit" : "Approve return visit"}</button>}
               </div>
                 {Array.isArray(selectedJob.FieldVisitHistory) && selectedJob.FieldVisitHistory.length > 0 ? <details className="fc-visit-history"><summary>Visit history ({selectedJob.FieldVisitHistory.length})</summary><ol>{selectedJob.FieldVisitHistory.map((entry: { recordedAt?: string; outcome?: string; note?: string }, index: number) => <li key={index}><time>{entry.recordedAt ? formatSavedTime(entry.recordedAt) : "Date not recorded"}</time><strong>{FIELD_OUTCOMES[entry.outcome || ""] || "Visit note"}</strong><p>{entry.note}</p></li>)}</ol></details> : null}
-              <details className="jc-dates" open>
+              <details className="jc-dates" data-hpd-smoke="jc-dates-all">
                 <summary>All job dates</summary>
                 <dl>
-                  <div><dt>Award date</dt><dd>{value(selectedJob, ["AwardDate", "awardDate"]) || "Not available"}</dd></div>
-                  <div><dt>Maturity date{!["MaturityDate", "maturityDate", "DueDate", "dueDate"].some(key => selectedJob[key] !== undefined && selectedJob[key] !== null) ? " (contract finish)" : ""}</dt><dd>{maturityDate(selectedJob) || "Not available"}</dd></div>
+                  {(() => {
+                    // Award date (owner, 20 Nov: "I want to see when a job got awarded ... the other option too"): the day, how long ago,
+                    // and how many days HPD gave from the award to the maturity date.
+                    const aw = String(value(selectedJob, ["AwardDate", "awardDate"]) || "");
+                    const at = Date.parse(aw);
+                    if (!Number.isFinite(at)) return <div><dt>Award date</dt><dd>{aw || "Not available"}</dd></div>;
+                    const ago = Math.floor((Date.now() - at) / 86400000);
+                    const mt = Date.parse(maturityDate(selectedJob) || "");
+                    const given = Number.isFinite(mt) ? Math.round((mt - at) / 86400000) : null;
+                    return <div data-hpd-smoke="jc-awarded"><dt>Awarded</dt><dd>{new Date(at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })} · {ago <= 0 ? "today" : ago === 1 ? "yesterday" : `${ago} days ago`}{given !== null && given > 0 ? ` · ${given} days given` : ""}</dd></div>;
+                  })()}
+                  <div><dt>Maturity date{!["MaturityDate", "maturityDate", "DueDate", "dueDate"].some(key => selectedJob[key] !== undefined && selectedJob[key] !== null) ? " (contract finish)" : ""}</dt><dd>{maturityDate(selectedJob) || "Not available"} · <span className="jc-priority" data-priority={jobPriority(selectedJob).band}>{jobPriority(selectedJob).label}</span></dd></div>
                   <div><dt>Contract start</dt><dd>{jobDate(selectedJob, "start") || "Not available"}</dd></div>
                   <div><dt>Contract finish</dt><dd>{jobDate(selectedJob, "finish") || "Not available"}</dd></div>
                   <div><dt>Actual work start</dt><dd>{value(selectedJob, ["ActualWorkStartDate", "actualWorkStartDate"]) || "Not recorded"}</dd></div>
@@ -12411,6 +12426,8 @@ ${link}`;
         const fix = lastFixRef.current;
         const here = jobs.map((j) => ({ j, h: onSite(j as Record<string, unknown>) })).filter((x) => x.h).filter((x) => {
           if (leftMap[jobId(x.j)] === x.h!.since) return false;
+          // 4 Dec (app request 20261204152621): only the worker is there: shown wherever your phone is.
+          if (workerOnly(x.j as Record<string, unknown>)) return true;
           const at = jobLatLng(x.j);
           return !(fix && at && Date.now() - fix.at < 10 * 60000 && (fix.accuracy || 0) < 250 && distanceMiles({ lat: fix.lat, lng: fix.lng }, at) * 1609.34 > 400);
         }).sort((a, b) => b.h!.since - a.h!.since)[0];
@@ -12418,7 +12435,7 @@ ${link}`;
         return (<>
           <div className="fc-onsite-wrap">
           <button type="button" className="fc-onsite" data-hpd-smoke="fc-onsite" onClick={() => { setSelectedJob(here.j); }}>
-            <b data-hpd-smoke="fc-onsite-state" data-started={here.h!.started ? "1" : "0"}>{here.h!.started ? "🔨 Working at" : "📍 Visiting"} {jobId(here.j)}</b>
+            <b data-hpd-smoke="fc-onsite-state" data-started={here.h!.started ? "1" : "0"}>{workerOnly(here.j as Record<string, unknown>) ? "👷 " : ""}{here.h!.started ? "🔨 Working at" : "📍 Visiting"} {jobId(here.j)}</b>
             {!here.h!.started ? <small data-hpd-smoke="fc-onsite-start">Not started · tap to open: ▶ Start = before photos, or 🚪 No access</small> : null}
             <span>{jobAddress(here.j).replace(/,\s*\d{5}$/, "")} · since {clockAt(here.h!.since)} · {duration(here.h!.minutes)}</span>
             {(() => { const at = jobLatLng(here.j); const ns = at ? nextStopFrom(at, jobId(here.j)) : null; return ns ? <small data-hpd-smoke="fc-onsite-next">Next: {ns.id} · {ns.address.replace(/,\s*\d{5}$/, "")} · {ns.miles} mi · ~{ns.minutes} min{ns.work ? ` · ${ns.work}` : ""}</small> : null; })()}

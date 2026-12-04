@@ -29,6 +29,8 @@ try {
     await page.locator(`[data-hpd-smoke="fc-jobs-row"][data-omo="${id}"] button`).first().click();
     await page.locator("#fc-job-card").waitFor({ timeout: 20000 });
     const has = await page.locator('[data-hpd-smoke="jc-awarded"]').count();
+    // The award day sits in "All job dates" (plan 2026-12-04-a): the dates line at the top opens it.
+    if (has) await page.locator('[data-hpd-smoke="jc-dates-line"]').click();
     if (has) { HERE = id; assert.match(await page.locator('[data-hpd-smoke="jc-awarded"]').innerText(), /awarded[\s\S]*\d{4}[\s\S]*(ago|today|yesterday)/i); }
     // 3 Dec (owner): the job $ next to the award is hidden until 👁 is tapped.
     const dollarsBtn = page.locator('[data-hpd-smoke="jc-dollars-btn"]');

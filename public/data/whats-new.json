@@ -3,8 +3,10 @@
   "versions": [
     {
       "date": "Dec 4, 2026",
-      "title": "📞 One tenant box · 🗓 calmer board · 💲 AEP priced high",
+      "title": "👷 Worker started shows on your map · 📅 One dates line · 📞 One tenant box · 🗓 calmer board · 💲 AEP priced high",
       "items": [
+        "👷 When your worker taps Start on their job link, your map shows it by itself: a pop-up \"your worker started ER… at 10:05\", the pin says 🔨 Working, and the 👷 Working bar stays on even when your phone is far from the job.",
+        "📅 One dates line on the job card: Award · Start · Done by (plus the 2nd try day after a no access, and how many days are left) on one line at the top. Tap it to see every date. The same dates are no longer repeated in Job info and the status box.",
         "💲 AEP jobs (like ER11993) are marked \"💲 High price · AEP\" in the bids list. They follow lead-safe steps like lead abatement, so the bid summary says so and the suggested prices start at the middle of what past AEP jobs won for, not the low end.",
         "🗓 The big red box in the middle of the Vendor tracking board (affidavits with the wrong date on line 2) is now a slim dark line with a small amber edge. Tap it to see the list.",
         "📞 One tenant box on the job card: Call, Text, the last text and the tenant's answer, \"They replied\" and the text itself are all in the box at the top. The Tenant box lower down now only shows the name, the number and the super, with no second Call or Text."

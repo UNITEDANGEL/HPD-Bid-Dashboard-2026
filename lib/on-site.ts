@@ -41,6 +41,16 @@ export function onSite(job: Job, now = Date.now()): { since: number; minutes: nu
   return { since, minutes: Math.max(0, Math.round((now - since) / 60000)), started: workStarted(job, since) };
 }
 
+// 4 Dec (owner, app request 20261204152621: "when the worker clicks it I should be able to see it that the worker clicked
+// and started to work ... on my map. Right now I have to do it from my side"): only the worker is at the job (no arrival
+// from your phone today, the worker's Start / clock-in is what put it on site). Your map keeps showing it wherever you are.
+export function workerOnly(job: Job, now = Date.now()): boolean {
+  const arrived = t(job.FieldArrivedAt || job.fieldArrivedAt);
+  if (arrived && nyDay(arrived) === nyDay(now)) return false;
+  const w = Math.max(t(job.WorkerStartedAt), /^(in|onway)$/i.test(String(job.WorkerClockKind || "")) ? t(job.WorkerClockAt) : 0);
+  return !!w && nyDay(w) === nyDay(now);
+}
+
 export const duration = (minutes: number) => (minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, "0")} min`);
 export const clockAt = (ms: number) => new Date(ms).toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" });
 

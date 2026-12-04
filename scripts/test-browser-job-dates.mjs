@@ -1,5 +1,5 @@
-// 📅 Job card dates (owner, 24 Nov: "I need to see all dates on job card award start complete"): a row of 3 dates at the
-// top of the card (Award, Start, Complete), big and fitting an iPhone; the full date list below is open.
+// 📅 Job card dates (owner, 24 Nov: "I need to see all dates on job card award start complete"; plan 2026-12-04-a: one
+// dates line instead of 3 boxes): the dates on one line at the top, big and fitting an iPhone; tap it for every date.
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 import { routePrivate } from "./private-route-for-tests.mjs";
@@ -21,24 +21,34 @@ try {
   await page.locator('[data-hpd-smoke="fc-jobs-search"]').fill(JOB);
   await page.locator(`[data-hpd-smoke="fc-jobs-row"][data-omo="${JOB}"] button`).first().click();
   await page.locator("#fc-job-card").waitFor({ timeout: 20000 });
-  const strip = page.locator('[data-hpd-smoke="jc-date-strip"]');
-  await strip.waitFor({ timeout: 20000 });
-  const info = await strip.evaluate((el) => ({
-    text: el.innerText,
-    cells: [...el.children].map((c) => { const r = c.getBoundingClientRect(); return { w: r.width, right: r.right, over: c.scrollWidth > c.clientWidth + 1 }; }),
-    vw: window.innerWidth,
-    dateSize: parseFloat(getComputedStyle(el.querySelector("b")).fontSize),
-  }));
-  assert.equal(info.cells.length, 3, "3 dates");
+  // 📅 One dates line (plan 2026-12-04-a): award, start, finish (and the 2nd try / days left) on one line, big
+  // enough to read and fitting an iPhone; the 3 date boxes are gone; tapping the line opens "All job dates".
+  assert.equal(await page.locator('[data-hpd-smoke="jc-date-strip"]').count(), 0, "the 3 date boxes are gone");
+  const line = page.locator('[data-hpd-smoke="jc-dates-line"]');
+  await line.waitFor({ timeout: 20000 });
+  const info = await line.evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    return { text: el.innerText, right: r.right, height: r.height, vw: window.innerWidth, over: el.scrollWidth > el.clientWidth + 1, dateSize: parseFloat(getComputedStyle(el.querySelector("b")).fontSize), parts: [...el.querySelectorAll("[data-date]")].map((x) => x.getAttribute("data-date")) };
+  });
+  assert.deepEqual(info.parts.slice(0, 3), ["award", "start", "finish"], "award, start, finish on the line");
   assert.match(info.text, /Award/);
-  assert.match(info.text, /Start|Work started/);
-  assert.match(info.text, /Complete by|Work done/);
-  assert.ok(info.cells.every((c) => c.right <= info.vw && !c.over), `dates fit the phone: ${JSON.stringify(info.cells)}`);
+  assert.match(info.text, /Start/);
+  assert.match(info.text, /Done/);
+  assert.ok(info.right <= info.vw && !info.over, `the line fits the phone: ${JSON.stringify(info)}`);
+  assert.ok(info.height < 140, `one short line, not boxes: ${info.height}px`);
   assert.ok(info.dateSize >= 16, "dates are big");
+  if (/Done \d/.test(info.text)) assert.doesNotMatch(info.text, /overdue/, `work done: no "days overdue" next to it: ${info.text}`);
   assert.ok(!/[0-9]{4}-[0-9]{2}-[0-9]{2}/.test(info.text), `one date style (mm/dd/yy): ${info.text}`);
-  assert.equal(await page.locator("#fc-job-card details.jc-dates").evaluate((d) => d.open), true, "full date list open");
+  // The same dates aren't repeated lower down: no Awarded / Start / Complete by boxes in the status box or Job info.
+  assert.doesNotMatch(await page.locator('[data-hpd-smoke="jc-key-dates"]').innerText().catch(() => ""), /Complete by/, "no repeated date boxes");
+  assert.equal(await page.locator('#fc-job-card .jc-facts [data-hpd-smoke="jc-awarded"]').count(), 0, "no Awarded box in Job info");
+  const all = page.locator("#fc-job-card details.jc-dates");
+  assert.equal(await all.evaluate((d) => d.open), false, "the full list waits until the line is tapped");
+  await line.click();
+  await page.waitForFunction(() => document.querySelector("#fc-job-card details.jc-dates")?.open === true, null, { timeout: 5000 });
+  assert.match(await all.innerText(), /Maturity date[\s\S]*Contract start[\s\S]*Contract finish/, "tap shows every date");
   assert.deepEqual(errors, []);
-  console.log(`PASS job card dates: ${info.text.replace(/\s+/g, " ")}`);
+  console.log(`PASS job card dates line: ${info.text.replace(/\s+/g, " ")}`);
 } finally {
   await browser.close();
 }
