@@ -39,7 +39,7 @@ try {
     await page.locator(`[data-hpd-smoke="fc-jobs-row"][data-omo="${id}"] button`).first().click();
     await page.locator("#fc-job-card").waitFor({ timeout: 20000 });
     await page.waitForTimeout(400);
-    const has = await page.locator('[data-hpd-smoke="jc-text-tenant"]').count();
+    const has = await page.locator('[data-hpd-smoke="jc-contact-text"]').count();
     await page.locator(".fc-job-sheet-close").click();
     if (has) { JOB = id; break; }
   }
@@ -68,9 +68,9 @@ try {
   assert.ok(await page.locator('[data-hpd-smoke="fc-agent-action"][href^="tel:"]').count() >= 1, "a Call button");
   // On the card: "Send it now" asks for a second tap.
   if (await page.locator('[data-hpd-smoke="fc-agent-close"]').count()) await page.locator('[data-hpd-smoke="fc-agent-close"]').click();
-  await page.locator('[data-hpd-smoke="jc-text-tenant"]').scrollIntoViewIfNeeded();
+  await page.locator('[data-hpd-smoke="jc-contact-text"]').scrollIntoViewIfNeeded();
   await clear();
-  await page.locator('[data-hpd-smoke="jc-text-tenant"]').click();
+  await page.locator('[data-hpd-smoke="jc-contact-text"]').click();
   const btn = page.locator('[data-hpd-smoke="jc-tenant-send-sms"]');
   await clear();
   await btn.click();

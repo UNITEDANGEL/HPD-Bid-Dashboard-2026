@@ -33,10 +33,10 @@ try {
     const text = (await tenant.innerText()).trim();
     if (signedIn) {
       assert.ok(text && !/Private|Not listed/.test(text), "signed in: tenant name shown");
-      assert.equal(await page.locator("#fc-job-card .fc-call-btn").count() > 0, true, "signed in: Call button");
+      assert.equal(await page.locator("#fc-job-card [data-hpd-smoke=\"jc-contact-call\"]").count() > 0, true, "signed in: Call button");
     } else {
       assert.match(text, /Private: sign in/);
-      assert.equal(await page.locator("#fc-job-card .fc-call-btn").count(), 0);
+      assert.equal(await page.locator("#fc-job-card [data-hpd-smoke=\"jc-contact-call\"]").count(), 0);
       // Invitation pages: ask to sign in.
       await page.goto(`${baseUrl}/map/?bids=1`, { waitUntil: "load" });
       await openBidList(page);

@@ -60,7 +60,7 @@ try {
   assert.ok(await textBtns.count() > 0, "📱 on the jobs to text");
   await textBtns.first().click();
   await page.locator("#fc-job-card").waitFor({ timeout: 15000 });
-  if (await page.locator('[data-hpd-smoke="jc-text-tenant"]').count()) await page.locator('[data-hpd-smoke="jc-tenant-draft"]').waitFor({ timeout: 10000 });
+  if (await page.locator('[data-hpd-smoke="jc-contact-text"]').count()) await page.locator('[data-hpd-smoke="jc-tenant-draft"]').waitFor({ timeout: 10000 });
   assert.deepEqual(errors, []);
   console.log(`PASS job tracker: "show my job tracker" -> ${total} jobs in 10 stages (${counts.join(" / ")}; ${recentTotal} awarded in the last 30 days), first stage with work open, ${omo} opens its card`);
   await c.close();

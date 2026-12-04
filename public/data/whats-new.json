@@ -2,6 +2,15 @@
   "note": "Plain-words list of changes, newest first. Add an entry with every change (shown in the app: tap the version at the bottom of the map).",
   "versions": [
     {
+      "date": "Dec 4, 2026",
+      "title": "📞 One tenant box · 🗓 calmer board · 💲 AEP priced high",
+      "items": [
+        "💲 AEP jobs (like ER11993) are marked \"💲 High price · AEP\" in the bids list. They follow lead-safe steps like lead abatement, so the bid summary says so and the suggested prices start at the middle of what past AEP jobs won for, not the low end.",
+        "🗓 The big red box in the middle of the Vendor tracking board (affidavits with the wrong date on line 2) is now a slim dark line with a small amber edge. Tap it to see the list.",
+        "📞 One tenant box on the job card: Call, Text, the last text and the tenant's answer, \"They replied\" and the text itself are all in the box at the top. The Tenant box lower down now only shows the name, the number and the super, with no second Call or Text."
+      ]
+    },
+    {
       "date": "Dec 3, 2026",
       "title": "💬 Chat with Claude · ✨ updates by itself · 🧭 trip line",
       "items": [

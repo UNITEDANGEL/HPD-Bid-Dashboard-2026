@@ -31,11 +31,11 @@ try {
     await page.locator(`[data-hpd-smoke="fc-jobs-row"][data-omo="${id}"] button`).first().click();
     await page.locator("#fc-job-card").waitFor({ timeout: 20000 });
     await page.waitForTimeout(400);
-    if (await page.locator('[data-hpd-smoke="jc-text-tenant"]').count()) { omo = id; break; }
+    if (await page.locator('[data-hpd-smoke="jc-contact-text"]').count()) { omo = id; break; }
     await page.locator(".fc-job-sheet-close").click();
   }
   assert.ok(omo, "a to-do job with a tenant phone");
-  await page.locator('[data-hpd-smoke="jc-text-tenant"]').click();
+  await page.locator('[data-hpd-smoke="jc-contact-text"]').click();
   const draft = page.locator('[data-hpd-smoke="jc-tenant-draft"]');
   await draft.waitFor();
   await page.waitForFunction(() => /United Angel/.test(document.querySelector('[data-hpd-smoke="jc-tenant-draft-text"]')?.value || ""), null, { timeout: 10000 });
@@ -61,8 +61,12 @@ try {
   assert.match(await step.innerText(), /Texted .* Waiting for their answer/);
   await page.locator('[data-hpd-smoke="jc-tenant-replied"]').click();
   await page.waitForFunction(() => /call them back/.test(document.querySelector('[data-hpd-smoke="jc-tenant-step"]')?.textContent || ""), null, { timeout: 5000 });
-  assert.match(await page.locator('[data-hpd-smoke="jc-tenant-call"]').getAttribute("class"), /is-due/, "the Call button lights up");
-  assert.equal(await page.locator('#fc-job-card a', { hasText: /^Call$/ }).count(), 1, "one Call button (no duplicate)");
+  assert.match(await page.locator('[data-hpd-smoke="jc-contact-call"]').getAttribute("class"), /is-due/, "the Call button lights up");
+  assert.equal(await page.locator('#fc-job-card a', { hasText: /^Call$/ }).count(), 0, "no second Call lower on the card (one tenant box, 4 Dec)");
+  assert.equal(await page.locator('[data-hpd-smoke="jc-contact-call"]').count(), 1, "one Call button");
+  // 📞 One tenant box (4 Dec): the last text / answer and the draft are in the top tenant box; no Text button lower down.
+  assert.equal(await page.locator('[data-hpd-smoke="jc-contact"] [data-hpd-smoke="jc-tenant-step"]').count(), 1, "the last answer is in the tenant box");
+  assert.equal(await page.locator('[data-hpd-smoke="jc-tenant-text"]').count(), 0, "no second Text box lower on the card");
   // By voice (typed here): "call the tenant" offers a Call button; "text the tenant" opens the text on the card.
   const box = page.locator('[data-hpd-smoke="fc-search"]');
   await page.evaluate(() => document.querySelector('[data-hpd-smoke="fc-search"]')?.scrollIntoView());

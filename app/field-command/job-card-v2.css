@@ -1233,3 +1233,9 @@
 }
 #fc-job-card .jc-dollars[data-shown="0"] strong { letter-spacing: 0.08em; color: var(--jc-muted); }
 #fc-job-card .jc-dollars-btn span { font-size: 15px; font-weight: 700; }
+/* 📞 One tenant box (4 Dec): the last text / answer and the text draft sit in the top tenant box. */
+#fc-job-card .jc-contact .jc-tenant-step { margin: 2px 0 0; font: 800 15px system-ui, sans-serif; }
+#fc-job-card .jc-contact-replied { min-height: 46px; border-radius: 14px; border: 1px solid #2563eb; background: #1e3a8a; color: #fff; font: 800 15px system-ui, sans-serif; cursor: pointer; }
+#fc-job-card .jc-contact-btns .jc-contact-call.is-due { box-shadow: 0 0 0 4px rgba(251, 191, 36, 0.6); }
+#fc-job-card .jc-contact .jc-tenant-draft { display: grid; gap: 8px; }
+#fc-job-card .jc-contact .jc-tenant-draft > div { display: flex; flex-wrap: wrap; gap: 6px; }

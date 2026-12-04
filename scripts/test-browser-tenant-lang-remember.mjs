@@ -41,7 +41,7 @@ try {
   let JOB = "", phone = "";
   for (const id of ids.slice(0, 40)) {
     await openJob(id);
-    if (await page.locator('[data-hpd-smoke="jc-text-tenant"]').count()) { JOB = id; phone = (await page.locator('[data-hpd-smoke="jc-tenant-call"]').getAttribute("href")).replace(/^tel:/, ""); }
+    if (await page.locator('[data-hpd-smoke="jc-contact-text"]').count()) { JOB = id; phone = (await page.locator('[data-hpd-smoke="jc-contact-call"]').getAttribute("href")).replace(/^tel:/, ""); }
     await page.locator(".fc-job-sheet-close").click();
     if (JOB) break;
   }
@@ -56,7 +56,7 @@ try {
 
   // 📱 Text tenant: written in Chinese, the English below, 中文 on.
   await openJob(JOB);
-  await page.locator('[data-hpd-smoke="jc-text-tenant"]').click();
+  await page.locator('[data-hpd-smoke="jc-contact-text"]').click();
   const draft = page.locator('[data-hpd-smoke="jc-tenant-draft"]');
   const box = page.locator('[data-hpd-smoke="jc-tenant-draft-text"]');
   await page.waitForFunction((zh) => document.querySelector('[data-hpd-smoke="jc-tenant-draft-text"]')?.value === zh, ZH, { timeout: 10000 });

@@ -33,7 +33,7 @@ try {
     await page.locator(`[data-hpd-smoke="fc-jobs-row"][data-omo="${id}"] button`).first().click();
     await page.locator("#fc-job-card").waitFor({ timeout: 20000 });
     await page.waitForTimeout(400);
-    if (await page.locator('[data-hpd-smoke="jc-text-tenant"]').count()) { JOB = id; phone = (await page.locator('[data-hpd-smoke="jc-tenant-call"]').getAttribute("href")).replace(/^tel:/, ""); }
+    if (await page.locator('[data-hpd-smoke="jc-contact-text"]').count()) { JOB = id; phone = (await page.locator('[data-hpd-smoke="jc-contact-call"]').getAttribute("href")).replace(/^tel:/, ""); }
     await page.locator(".fc-job-sheet-close").click();
     if (JOB) break;
   }

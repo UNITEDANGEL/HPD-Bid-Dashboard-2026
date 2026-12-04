@@ -117,6 +117,10 @@ the owner's tap. Dragon / ForexAgent is a separate program: never mixed in here.
 3. ☐ See the worker live on the map while clocked in (his phone sends its spot every minute or so; a moving 👷 dot on the map with the time it was seen). Needs a small store on the status worker; watch the daily write limit.
 4. ☐ Photo labels from the work order: the worker confirms the room HPD's description names ("Bathroom: before?") instead of picking from a list; one before/after pair per item.
 
+## 💲 4 Dec: AEP jobs priced high + a calmer board (app requests 20261204140128, 20261204140501, owner: "Er11993 this is a new type of bid. This is part of lead abatement ... categorize this as a high priced work order"; 20261204132328: "I don't like the big red and black message in the middle")
+1. ✅ AEP / lead bids = high-price work: lib/bid-price.ts highPriceKind; priceHelp starts "Win most" at the middle of past wins for these (why line says 💲 high-price work); bids list chip "💲 High price · AEP"; bid detail ⚠️ first line "AEP job: follow the lead-safe steps like lead abatement". Measured: lead jobs win at ~2.9x the same regular work; AEP leak jobs ~$2,000-3,100. Test: test-bid-detail.mjs.
+2. ✅ Board line-2 box: slim dark line with an amber edge, no red box, no red glow (field-command.css .fc-board-sheet .fc-line2). Test: test-browser-notice-line2.mjs.
+
 ## 🗑 2 Dec: delete door photos taken by mistake + a faster ask box (app requests 20261202194115, owner, ER04924: "I should have been able to delete the images I took. Those were took by mistake"; 20261202193338: "this box that I’m typing in is very slow, speech recognition is very slow")
 1. ✓ No access / Refused / Done by others photos show on the job card (👁 See the N door photos) and in a 🚪 Door tab of the viewer, each with 🗑; deleting removes it from the phone, so it stays out of the package. app/field-command/MediaViewer.tsx; test-browser-door-photos.mjs.
 2. ✓ The Ask-for-a-change box keeps its own text (AskBox), so typing or dictating redraws only the box, not the whole map screen. Tests: test-browser-ask-picture.mjs, test-browser-ask-video.mjs.
@@ -129,7 +133,7 @@ the owner's tap. Dragon / ForexAgent is a separate program: never mixed in here.
 
 ## 🚗 2 Dec: directions again on the 2nd visit + a cleaner worker job card (app request 20261202191720, owner: "for the second visit you should ask me to give me the directions again from Waze or Google ... There’s too much repeating information on the Job card ... go through the whole job card again and let’s come up with a better plan")
 1. ✓ 🚗 Go there for the 2nd try: once the 1st no access is saved and the 2nd try is still to do, the job card shows "Go there for the 2nd try" with Waze and Google again (before, any saved outcome hid the trip step). FieldCommandClient secondTryTrip. Test: test-browser-affidavit-only.mjs.
-2. ☐ (plan 2026-12-04-a) One tenant box: call / text the tenant shows in 3 places on the job card (top contact, "Text the tenant", tenant sign-in). Keep one box near the top with Call, Text and the last answer.
+2. ✅ (plan 2026-12-04-a, 4 Dec, auto upgrade 20261204124146) One tenant box: Call, Text, the last text / answer (jc-tenant-step), "They replied", the text draft and the Google sign-in now live in the top tenant box (jc-contact); the Tenant fact lower down shows only name, number and the building contact. Tests: test-browser-tenant-text.mjs (+ selectors moved to jc-contact-call / jc-contact-text).
 3. ☐ (plan 2026-12-04-a) One dates line: the date strip, Key dates and the job journey repeat the same dates. Keep one line (award · start · finish · notice due), tap for the rest.
 4. ☐ (plan 2026-12-04-a) Photos in one place: the photo count banner, the photo status line and the shot guide say the same thing. One box: what’s still needed + Take photo.
 5. ☐ Description once: short summary on top, "Read all" opens HPD’s full text (now the summary, the description and the ITB page link sit apart).

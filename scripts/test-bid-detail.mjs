@@ -74,3 +74,19 @@ console.log("PASS bid detail: steps room by room in plain words, sizes per room,
   assert.ok(site.includes("🎨 Take a close photo of the tile / paint to match"));
   console.log("PASS bid detail on site: measure HPD's sizes, before photos each room once, the apartment above, the color to match");
 }
+
+// 💲 High-price work (owner, 4 Dec, ER11993): AEP jobs follow lead-safe steps like lead abatement: flagged, and the price
+// starts at the middle of past wins (never the low end).
+{
+  const { highPriceKind, priceHelp } = await loadLib("bid-price");
+  const aep = "AEP APT E4 REPAIR BATHROM CEILING LEAK AND KITCHEN CEILING PLASTER 1) DEMO WATER LEAK DAMAGED CEILING AND WALL IN BATHROOM (APPROX. 14 SF); TRACE, LOCATE AND REPAIR SOURCE OF LEAK, INSTALL NEW 5/8\" MOLD RESISTANT SHEETROCK, PRIME AND TWO COAT PAINT. ALTERNATIVE ENFORCEMENT PROGRAM";
+  assert.equal(highPriceKind(aep), "aep");
+  assert.equal(highPriceKind("DELEAD THE WINDOW SILL, LEAD ABATEMENT"), "lead");
+  assert.equal(highPriceKind("REPLACE DOOR CLOSER AT APT 3B"), null);
+  assert.match(sec(bidDetail(aep, {}), "watch")[0], /^💲 AEP job: follow the lead-safe steps like lead abatement/);
+  const past = [1800, 2000, 2400, 2800, 3200].map((amount, i) => ({ id: `ER0${i}`, amount, date: "2026-11-01", description: "AEP APT 2G TRACE LOCATE AND REPAIR LEAK, INSTALL NEW SHEETROCK AT BATHROOM CEILING APPROX. 20 SF, PRIME AND PAINT. ALTERNATIVE ENFORCEMENT PROGRAM" }));
+  const h = priceHelp(aep, past, 12, new Date("2026-12-04T12:00:00Z"));
+  assert.ok(h && h.toWin === h.middle - 5 && h.toWin > h.low, `AEP starts at the middle: ${h && [h.low, h.middle, h.toWin]}`);
+  assert.match(h.why, /^💲 high-price work \(AEP, lead-safe steps\)/);
+  console.log("PASS high-price work: AEP / lead flagged, lead-safe watch-out line, price starts at the middle of past wins");
+}

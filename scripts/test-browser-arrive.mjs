@@ -65,7 +65,7 @@ try {
     await wo.locator('[data-hpd-smoke="fc-work-order-noaccess"]').click();
     const card = page.locator("#fc-job-card");
     await card.waitFor({ timeout: 20000 });
-    if (await page.locator('[data-hpd-smoke="jc-tenant-call"]').count()) {
+    if (await page.locator('[data-hpd-smoke="jc-contact-call"]').count()) {
       const offer = page.locator('[data-hpd-smoke="fc-agent-action"]', { hasText: "we're outside" });
       await offer.waitFor({ timeout: 10000 });
       assert.match(decodeURIComponent((await offer.getAttribute("href")).split("body=")[1]), /We are outside .* for the HPD repair\. Please let us in\./);

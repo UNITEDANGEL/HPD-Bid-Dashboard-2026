@@ -307,6 +307,14 @@ function sizeFactor(job: JobScope, past: JobScope) {
 // Each past job is read once (thousands of them), not on every lookup.
 const READ = new WeakMap<PricedJob, { terms: Set<string>; scope: JobScope }>();
 
+// 💲 High-price work (owner, 4 Dec, ER11993: "this is part of lead abatement because it requires all the safety precautions
+// as lead abatement would, so categorize this as a high priced work order"): AEP and lead jobs. Their safety steps are costly,
+// so the price starts at the middle of past wins, not the low end.
+export function highPriceKind(description: string): "lead" | "aep" | null {
+  const items = readScope(description || "").items;
+  return items.includes("lead") ? "lead" : items.includes("aep") ? "aep" : null;
+}
+
 export function priceHelp(description: string, history: PricedJob[], limit = 12, now = new Date()): PriceHelp | null {
   const docs = history.filter((job) => job.amount > 0 && job.description).map((job) => {
     let read = READ.get(job);
@@ -366,7 +374,8 @@ export function priceHelp(description: string, history: PricedJob[], limit = 12,
   const prices = scored.map((row) => ({ amount: row.job.amount * sizeFactor(scope, row.scope), weight: 0.5 ** (ageDays(row.job.date, now) / HALF_LIFE_DAYS) }));
   const low = weightedQuantile(prices, 0.25), middle = weightedQuantile(prices, 0.5), high = weightedQuantile(prices, 0.75);
   // Bid just under the lower winning prices to win most of these jobs.
-  const toWin = Math.max(low - 5, 1);
+  // High-price work (AEP / lead): never start under the middle of past wins.
+  const toWin = Math.max((qUnit !== "regular" ? middle : low) - 5, 1);
   // Price direction for this kind of work: last 90 days against the 9 months before, all matching jobs.
   const sameAll = ranked.filter((row) => row.items >= 0.99 && row.job.date);
   const med = (rows: typeof sameAll) => quantile(rows.map((r) => r.job.amount * sizeFactor(scope, r.scope)).sort((x, y) => x - y), 0.5);
@@ -381,6 +390,7 @@ export function priceHelp(description: string, history: PricedJob[], limit = 12,
   const bigger = scope.sqft >= 20 && scope.sqft > biggest * 1.5 ? `this job is ~${scope.sqft} sq ft, bigger than these jobs (up to ${biggest} sq ft): expect to price higher` : "";
   const confidence: PriceHelp["confidence"] = unmatched.length || sameWork < 2 || spread > 0.8 || bigger ? "low" : sameWork >= 4 && spread <= 0.4 ? "good" : "fair";
   const why = [
+    qUnit !== "regular" ? `💲 high-price work (${qUnit === "lead" ? "lead abatement" : "AEP, lead-safe steps"}): the price starts at the middle of past wins` : "",
     bigger,
     spread > 0.8 ? "these winning prices vary a lot" : "",
     qUnit !== "regular" && scored.some((row) => !row.sameUnit) ? `only ${scored.filter((row) => row.sameUnit).length} ${qUnit === "lead" ? "lead abatement" : "AEP"} job${scored.filter((row) => row.sameUnit).length === 1 ? "" : "s"} to compare with; regular jobs added (${qUnit === "lead" ? "lead" : "AEP"} usually pays more)` : "",

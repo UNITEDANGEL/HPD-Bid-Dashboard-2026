@@ -685,12 +685,6 @@
     "title": "Next on the plan: a shorter job card (tenant, dates, photos)",
     "items": [
       {
-        "id": "plan-one-tenant-box",
-        "icon": "📞",
-        "title": "One tenant box on the job card",
-        "why": "Call and text the tenant are in 3 places now. One box near the top with Call, Text and the tenant's last answer."
-      },
-      {
         "id": "plan-one-dates-line",
         "icon": "📅",
         "title": "One dates line on the job card",

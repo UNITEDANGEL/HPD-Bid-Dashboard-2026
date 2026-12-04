@@ -118,7 +118,7 @@ try {
   await page.waitForFunction(() => /From your worker: 1 before \+ 1 after/.test(document.querySelector('[data-hpd-smoke="jc-worker-status"]')?.textContent || ""), null, { timeout: 30000 });
   assert.equal(await idbRows(JOB), 2, "another phone: brought in there too");
   // (HPD's PDF is held back until the pages step below, so these first shares are the plain message to check word by word.)
-  const tenantPhone = ((await page.locator('[data-hpd-smoke="jc-tenant-call"]').getAttribute("href").catch(() => "")) || "").replace(/^tel:/, "").replace(/\D/g, "").slice(-10);
+  const tenantPhone = ((await page.locator('[data-hpd-smoke="jc-contact-call"]').getAttribute("href").catch(() => "")) || "").replace(/^tel:/, "").replace(/\D/g, "").slice(-10);
   await page.locator('[data-hpd-smoke="jc-crew-send"]').click();
   await page.waitForFunction(() => window.__shared, null, { timeout: 5000 });
   const t1 = await page.evaluate(() => window.__shared.text);

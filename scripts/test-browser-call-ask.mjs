@@ -31,13 +31,13 @@ try {
     await page.locator(`[data-hpd-smoke="fc-jobs-row"][data-omo="${id}"] button`).first().click();
     await page.locator("#fc-job-card").waitFor({ timeout: 20000 });
     await page.waitForTimeout(400);
-    if (await page.locator('[data-hpd-smoke="jc-tenant-call"]').count()) { JOB = id; break; }
+    if (await page.locator('[data-hpd-smoke="jc-contact-call"]').count()) { JOB = id; break; }
     await page.locator(".fc-job-sheet-close").click();
   }
   assert.ok(JOB, "a to-do job with a tenant phone");
   // The tel: link itself goes to the phone app; here it's stopped so the page stays.
   await page.evaluate(() => document.addEventListener("click", (e) => { const a = e.target.closest?.('a[href^="tel:"]'); if (a) e.preventDefault(); }, true));
-  await page.locator('[data-hpd-smoke="jc-tenant-call"]').click();
+  await page.locator('[data-hpd-smoke="jc-contact-call"]').click();
   // Away on the call, then back.
   await page.waitForTimeout(3500);
   await page.evaluate(() => { Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "visible" }); document.dispatchEvent(new Event("visibilitychange")); });

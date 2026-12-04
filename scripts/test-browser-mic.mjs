@@ -116,7 +116,7 @@ try {
   results.push([`open job ${todo[1]}`, await say(`open job ${todo[1].split("").join(" ")}`, /^Here's /)]);
   await page.locator("#fc-job-card").waitFor({ timeout: 20000 });
   assert.match(await page.locator("#fc-job-card").innerText(), new RegExp(todo[1]));
-  const hasPhone = (await page.locator('[data-hpd-smoke="jc-text-tenant"]').count()) > 0;
+  const hasPhone = (await page.locator('[data-hpd-smoke="jc-contact-text"]').count()) > 0;
   if (hasPhone) {
     results.push(["call the tenant", await say("call the tenant", / Tap Call\.$/)]);
     assert.match(await page.locator('[data-hpd-smoke="fc-agent-action"]').first().getAttribute("href"), /^tel:/);

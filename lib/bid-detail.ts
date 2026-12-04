@@ -195,6 +195,8 @@ export function bidDetail(description: string, dates: BidDates = {}, rates?: Rat
   const watch: string[] = [];
   const hard = story[2] && /^Watch out:/.test(story[2]) ? story[2].replace(/^Watch out:\s*/, "").replace(/\.\s*Sizes are.*$/, "").replace(/\.$/, "") : "";
   if (hard) watch.push(cap(hard) + ".");
+  // 💲 AEP / lead (owner, 4 Dec, ER11993): HPD's page 2 says to follow the lead-safe procedures in the description: costly.
+  if (/aep|alternative enforcement/.test(text) && !/delead|lead abatement/.test(text)) watch.unshift("💲 AEP job: follow the lead-safe steps like lead abatement (HPD's page 2: \"please see the description\"). They cost more: price it high.");
   if (/leak/.test(work)) watch.push(`Find and stop the leak first${/(?:above|upstairs) (?:apt|apartment)|apartment above|from above/.test(work) ? " (HPD thinks it comes from the apartment above: you may need in there too)" : ""}; the ceiling and walls get closed only after.`);
   if (/light fixture|fixture/.test(work)) watch.push("Take down the light fixture first and put it back after.");
   if (/entire apartment|whole apartment/.test(work)) watch.push("The whole apartment: furniture has to move.");

@@ -9657,6 +9657,8 @@ ${link}`;
                   on the job (the status server), newest first. */}
               {(() => {
                 const cs = tenantContactState(selectedJob as Record<string, unknown>, tenant.commonArea);
+                const step = tenantStep(selectedJob as Record<string, unknown>);
+                const stepAt = (iso: string) => new Date(iso).toLocaleString("en-US", { timeZone: "America/New_York", month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" });
                 const hist = cs.log;
                 const when = (iso?: string) => (iso ? new Date(iso).toLocaleString("en-US", { timeZone: "America/New_York", weekday: "short", month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" }) : "");
                 const label = (v: { outcome?: string | null; note?: string }) => /^APPOINTMENT_/.test(String(v.outcome || "")) ? `📅 Appointment ${String(v.outcome).replace("APPOINTMENT_", "").toLowerCase()}: ${String(v.note || "").split(" America/")[0]}` : `${/called|talked/i.test(String(v.note)) ? "📞" : /replied/i.test(String(v.note)) ? "💬" : "📱"} ${String(v.note || "").replace(/\.$/, "")}`;
@@ -9684,12 +9686,49 @@ ${link}`;
                       ))}
                       <button type="button" className="jc-hello-both" data-hpd-smoke="jc-translate" onClick={() => { unlockChime(); setTranslateLang("es"); }}>🔁 Talk both ways</button>
                     </div>
-                    {tenant.phone ? (
+                    {tenant.phone ? (<>
                       <div className={`jc-contact-btns${cs.tone === "none" && !tenant.commonArea ? " is-text-first" : ""}`}>
-                        <a className={`jc-contact-call${reachedAt ? "" : " is-first"}`} data-hpd-smoke="jc-contact-call" href={`tel:${tenant.phone}`} onClick={() => startTenantCall(selectedJob)}>📞 Call {first}</a>
-                        {!tenant.commonArea ? <button type="button" className="jc-contact-textbtn" data-hpd-smoke="jc-contact-text" onClick={() => { openTenantText(selectedJob); window.setTimeout(() => document.querySelector('[data-hpd-smoke="jc-tenant-draft"]')?.scrollIntoView({ block: "center", behavior: "smooth" }), 150); }}>{cs.tone === "none" ? "📱 First: text the job summary" : "📱 Text"}</button> : null}
+                        <a className={`jc-contact-call${reachedAt ? "" : " is-first"}${step.state === "call" ? " is-due" : ""}`} data-hpd-smoke="jc-contact-call" href={`tel:${tenant.phone}`} onClick={() => startTenantCall(selectedJob)}>📞 Call {first}</a>
+                        {!tenant.commonArea ? <button type="button" className="jc-contact-textbtn" data-hpd-smoke="jc-contact-text" onClick={() => { openTenantText(selectedJob); window.setTimeout(() => document.querySelector('[data-hpd-smoke="jc-tenant-draft"]')?.scrollIntoView({ block: "center", behavior: "smooth" }), 150); }}>{cs.tone === "none" ? "📱 First: text the job summary" : step.textedAt ? "📱 Text again" : "📱 Text"}</button> : null}
                       </div>
-                    ) : <p className="jc-contact-none" data-hpd-smoke="jc-contact-nophone">No tenant phone on this job yet{privateOk === false ? ": sign in under Tenant below to see it" : ""}.</p>}
+                      {/* 📞 One tenant box (plan 2026-12-04-a, 4 Dec): the last text / answer, "They replied" and the text itself live here, not lower in the card. */}
+                      {!tenant.commonArea && step.state !== "none" ? <p className={`jc-tenant-step is-${step.state}`} data-hpd-smoke="jc-tenant-step">📱 Texted {stepAt(step.textedAt)}{step.repliedAt ? ` · replied ${stepAt(step.repliedAt)}` : ""} · {step.why}</p> : null}
+                      {!tenant.commonArea && step.state === "waiting" ? <button type="button" className="jc-contact-replied" data-hpd-smoke="jc-tenant-replied" onClick={() => markTenantReplied(selectedJob)}>💬 They replied</button> : null}
+                      {tenantText?.id === jobId(selectedJob) ? (
+                        <div className="jc-tenant-draft" data-hpd-smoke="jc-tenant-draft">
+                          <small>{tenantText.ai || "Read it, change anything, then open it in Messages and press Send there."}</small>
+                          {/* One-tap messages (26 Oct): fill the text with the tenant's name and the address; you still read it and send it. */}
+                          {(() => {
+                            const raw = (tenant.name || "").split(/\s+/)[0];
+                            const hi = raw && raw.length > 1 ? `Hi ${raw[0].toUpperCase()}${raw.slice(1).toLowerCase()}` : "Hello";
+                            const where = jobAddress(selectedJob).replace(/,\s*\d{5}$/, "");
+                            const me = "this is Jot from United Angel Construction";
+                            const quick: [string, string][] = [
+                              ["🚚 On the way", `${hi}, ${me}. We are on the way to ${where} for the HPD repair. See you soon.`],
+                              ["⏱ 15 min late", `${hi}, ${me}. We are running about 15 minutes late to ${where}. Sorry for the wait.`],
+                              ["📅 Tomorrow?", `${hi}, ${me}. Can we come to ${where} tomorrow for the HPD repair? Please reply with a good time.`],
+                              ["✅ Please confirm", `${hi}, ${me}. Please confirm our appointment at ${where}. Reply YES to confirm or tell us a better time.`],
+                              ["🚪 We're outside", `${hi}, ${me}. We are outside ${where} for the HPD repair. Please let us in.`],
+                            ];
+                            return <div className="jc-tenant-quick" data-hpd-smoke="jc-tenant-quick">{quick.map(([label, text]) => <button key={label} type="button" data-hpd-smoke="jc-tenant-quick-btn" onClick={() => { setTenantText({ ...tenantText, text, english: undefined, ai: "Ready: read it, then send it." }); if (tenantLangOf(tenantText.id) !== "en") void draftInTheirLang(tenantText.id, text, "Ready: read it, then send it."); }}>{label}</button>)}</div>;
+                          })()}
+                          {/* 🌐 Their language (remembered when they text back in it): the text goes in it, the English below. */}
+                          <div className="jc-tenant-lang" data-hpd-smoke="jc-tenant-lang" role="group" aria-label="The tenant's language">
+                            <small>🌐 Their language:</small>
+                            {TENANT_LANGS.map((l) => <button key={l} type="button" data-lang={l} aria-pressed={tenantLangOf(tenantText.id) === l} onClick={() => { const en = tenantText.english || tenantText.text; rememberTenantLang(tenantText.id, l); setTenantLangTick((n) => n + 1); void draftInTheirLang(tenantText.id, en, "Ready: read it, then send it.", l); }}>{LANG_LABEL[l]}</button>)}
+                          </div>
+                          <textarea rows={6} data-hpd-smoke="jc-tenant-draft-text" value={tenantText.text} onChange={(e) => setTenantText({ ...tenantText, text: e.target.value })} />
+                          {tenantText.english ? <p className="jc-tenant-english" data-hpd-smoke="jc-tenant-english">In English: {tenantText.english}</p> : null}
+                          <div>
+                            {smsReady ? <button type="button" className={`is-send${smsSend?.id === jobId(selectedJob) && smsSend.armed ? " is-armed" : ""}`} data-hpd-smoke="jc-tenant-send-sms" disabled={smsSend?.id === jobId(selectedJob) && smsSend.status === "Sending…"} onClick={() => void sendTenantSms(selectedJob, tenantText.text)}>{smsSend?.id === jobId(selectedJob) && smsSend.armed ? "✅ Tap again: send the text" : "📤 Send it now"}</button> : null}
+                            <a className={smsReady ? undefined : "is-send"} data-hpd-smoke="jc-tenant-open-sms" href={smsHref(tenant.phone, tenantText.text)} onClick={() => markTenantTexted(selectedJob, tenantText.text)}>📱 {smsReady ? "From my phone" : "Open in Messages"}</a>
+                            <button type="button" onClick={() => setTenantText(null)}>Cancel</button>
+                          </div>
+                          {smsSend?.id === jobId(selectedJob) && smsSend.status ? <p className="jc-tenant-sms-status" role="status" data-hpd-smoke="jc-tenant-sms-status">{smsSend.status}</p> : null}
+                        </div>
+                      ) : null}
+                    </>) : <p className="jc-contact-none" data-hpd-smoke="jc-contact-nophone">No tenant phone on this job yet{privateOk === false ? ": sign in below to see it" : ""}.</p>}
+                    {!tenant.phone && privateOk === false ? <form className="fc-signin-form" method="post" action="/api/drive/start?back=%2Fmap%2F%3Fview%3Dall%26map%3D1" data-hpd-smoke="jc-tenant-signin"><button type="submit">🔑 Sign in with Google</button></form> : null}
                     {asking ? (
                       <div className="jc-contact-ask" data-hpd-smoke="jc-contact-ask">
                         <b>How did the call go?</b>
@@ -10661,56 +10700,8 @@ ${link}`;
                   </div>
                   <div className="jc-fact jc-fact-wide">
                     <small>Tenant</small>
-                    {/* Text the tenant: what was done, then the one button (owner, 22 Oct). */}
-                    {tenant.phone && !tenant.commonArea ? (() => {
-                      const step = tenantStep(selectedJob as Record<string, unknown>);
-                      const t = (iso: string) => new Date(iso).toLocaleString("en-US", { timeZone: "America/New_York", month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" });
-                      return (
-                        <div className="jc-tenant-text" data-hpd-smoke="jc-tenant-text">
-                          {step.state !== "none" ? <p className={`jc-tenant-step is-${step.state}`} data-hpd-smoke="jc-tenant-step">📱 Texted {t(step.textedAt)}{step.repliedAt ? ` · replied ${t(step.repliedAt)}` : ""} · {step.why}</p> : null}
-                          <div>
-                            <button type="button" data-hpd-smoke="jc-text-tenant" onClick={() => openTenantText(selectedJob)}>📱 {step.textedAt ? "Text again" : "Text tenant"}</button>
-                            {step.state === "waiting" ? <button type="button" data-hpd-smoke="jc-tenant-replied" onClick={() => markTenantReplied(selectedJob)}>They replied</button> : null}
-                          </div>
-                          {tenantText?.id === jobId(selectedJob) ? (
-                            <div className="jc-tenant-draft" data-hpd-smoke="jc-tenant-draft">
-                              <small>{tenantText.ai || "Read it, change anything, then open it in Messages and press Send there."}</small>
-                              {/* One-tap messages (26 Oct): fill the text with the tenant's name and the address; you still read it and send it. */}
-                              {(() => {
-                                const raw = (tenant.name || "").split(/\s+/)[0];
-                                const hi = raw && raw.length > 1 ? `Hi ${raw[0].toUpperCase()}${raw.slice(1).toLowerCase()}` : "Hello";
-                                const where = jobAddress(selectedJob).replace(/,\s*\d{5}$/, "");
-                                const me = "this is Jot from United Angel Construction";
-                                const quick: [string, string][] = [
-                                  ["🚚 On the way", `${hi}, ${me}. We are on the way to ${where} for the HPD repair. See you soon.`],
-                                  ["⏱ 15 min late", `${hi}, ${me}. We are running about 15 minutes late to ${where}. Sorry for the wait.`],
-                                  ["📅 Tomorrow?", `${hi}, ${me}. Can we come to ${where} tomorrow for the HPD repair? Please reply with a good time.`],
-                                  ["✅ Please confirm", `${hi}, ${me}. Please confirm our appointment at ${where}. Reply YES to confirm or tell us a better time.`],
-                                  ["🚪 We're outside", `${hi}, ${me}. We are outside ${where} for the HPD repair. Please let us in.`],
-                                ];
-                                return <div className="jc-tenant-quick" data-hpd-smoke="jc-tenant-quick">{quick.map(([label, text]) => <button key={label} type="button" data-hpd-smoke="jc-tenant-quick-btn" onClick={() => { setTenantText({ ...tenantText, text, english: undefined, ai: "Ready: read it, then send it." }); if (tenantLangOf(tenantText.id) !== "en") void draftInTheirLang(tenantText.id, text, "Ready: read it, then send it."); }}>{label}</button>)}</div>;
-                              })()}
-                              {/* 🌐 Their language (remembered when they text back in it): the text goes in it, the English below. */}
-                              <div className="jc-tenant-lang" data-hpd-smoke="jc-tenant-lang" role="group" aria-label="The tenant's language">
-                                <small>🌐 Their language:</small>
-                                {TENANT_LANGS.map((l) => <button key={l} type="button" data-lang={l} aria-pressed={tenantLangOf(tenantText.id) === l} onClick={() => { const en = tenantText.english || tenantText.text; rememberTenantLang(tenantText.id, l); setTenantLangTick((n) => n + 1); void draftInTheirLang(tenantText.id, en, "Ready: read it, then send it.", l); }}>{LANG_LABEL[l]}</button>)}
-                              </div>
-                              <textarea rows={6} data-hpd-smoke="jc-tenant-draft-text" value={tenantText.text} onChange={(e) => setTenantText({ ...tenantText, text: e.target.value })} />
-                              {tenantText.english ? <p className="jc-tenant-english" data-hpd-smoke="jc-tenant-english">In English: {tenantText.english}</p> : null}
-                              <div>
-                                {smsReady ? <button type="button" className={`is-send${smsSend?.id === jobId(selectedJob) && smsSend.armed ? " is-armed" : ""}`} data-hpd-smoke="jc-tenant-send-sms" disabled={smsSend?.id === jobId(selectedJob) && smsSend.status === "Sending…"} onClick={() => void sendTenantSms(selectedJob, tenantText.text)}>{smsSend?.id === jobId(selectedJob) && smsSend.armed ? "✅ Tap again: send the text" : "📤 Send it now"}</button> : null}
-                                <a className={smsReady ? undefined : "is-send"} data-hpd-smoke="jc-tenant-open-sms" href={smsHref(tenant.phone, tenantText.text)} onClick={() => markTenantTexted(selectedJob, tenantText.text)}>📱 {smsReady ? "From my phone" : "Open in Messages"}</a>
-                                <button type="button" onClick={() => setTenantText(null)}>Cancel</button>
-                              </div>
-                              {smsSend?.id === jobId(selectedJob) && smsSend.status ? <p className="jc-tenant-sms-status" role="status" data-hpd-smoke="jc-tenant-sms-status">{smsSend.status}</p> : null}
-                            </div>
-                          ) : null}
-                        </div>
-                      );
-                    })() : null}
                     <strong data-hpd-smoke="jc-tenant">{tenant.name || (tenant.phone ? "Name not listed" : privateOk === false ? "Private: sign in to see" : "Not listed")}</strong>
-                    {!tenant.phone && privateOk === false ? <form className="fc-signin-form" method="post" action="/api/drive/start?back=%2Fmap%2F%3Fview%3Dall%26map%3D1" data-hpd-smoke="jc-tenant-signin"><button type="submit">🔑 Sign in with Google</button></form> : null}
-                    {tenant.phone ? <span>{tenant.phone} <a className={`fc-call-btn${tenantStep(selectedJob as Record<string, unknown>).state === "call" ? " is-due" : ""}`} data-hpd-smoke="jc-tenant-call" onClick={() => startTenantCall(selectedJob)} href={`tel:${tenant.phone}`}>Call</a></span> : tenant.summary.replace(tenant.name, "").replace(/^\s*·\s*/, "").trim() ? <span>{tenant.summary.replace(tenant.name, "").replace(/^\s*·\s*/, "").trim()}</span> : null}
+                    {tenant.phone ? <span data-hpd-smoke="jc-tenant-phone">{tenant.phone} · Call / Text in the tenant box at the top</span> : tenant.summary.replace(tenant.name, "").replace(/^\s*·\s*/, "").trim() ? <span>{tenant.summary.replace(tenant.name, "").replace(/^\s*·\s*/, "").trim()}</span> : null}
                     {/* 📞 The building's super / contact, saved once for every job at this address (on this phone). */}
                     {!isTestJob(jobId(selectedJob)) ? <BuildingContact building={buildingKey(jobAddress(selectedJob))} address={jobAddress(selectedJob)} /> : null}
                   </div>

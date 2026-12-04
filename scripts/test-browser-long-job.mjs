@@ -29,7 +29,7 @@ try {
     await page.locator(`[data-hpd-smoke="fc-jobs-row"][data-omo="${id}"] button`).first().click();
     await page.locator("#fc-job-card").waitFor({ timeout: 20000 });
     await page.clock.runFor(400);
-    const has = await page.locator('[data-hpd-smoke="jc-text-tenant"]').count();
+    const has = await page.locator('[data-hpd-smoke="jc-contact-text"]').count();
     await page.locator(".fc-job-sheet-close").click();
     if (has) { NEXT = id; break; }
   }
