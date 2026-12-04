@@ -18,6 +18,8 @@ permissions:
 jobs:
   deploy:
     runs-on: ubuntu-24.04
+    # 4 Dec: a hung browser install held the deploy line for 4 hours; a stuck run now ends after 40 minutes.
+    timeout-minutes: 40
     # A running deploy finishes; newer pushes wait, and only the newest waiting runs. Only the deploy holds the
     # line (2 Nov): the long browser tests are their own job below, so the next push goes live without waiting for them.
     concurrency:
@@ -252,9 +254,9 @@ jobs:
         # When that server can't be reached (11 Nov: "Temporary failure resolving azure.archive.ubuntu.com" stopped every
         # deploy for an hour), install the browser alone instead of failing the deploy.
         run: |
-          npx playwright install --with-deps chromium || {
+          timeout 480 npx playwright install --with-deps chromium || {
             echo "::warning::Ubuntu packages unreachable, installing Chromium without --with-deps"
-            npx playwright install chromium
+            timeout 480 npx playwright install chromium
           }
 
       # Live sooner (2 Nov, "keep upgrading": the full browser tests took ~17 minutes before anything went live, so an
@@ -354,9 +356,9 @@ jobs:
         # When that server can't be reached (11 Nov: "Temporary failure resolving azure.archive.ubuntu.com" stopped every
         # deploy for an hour), install the browser alone instead of failing the deploy.
         run: |
-          npx playwright install --with-deps chromium || {
+          timeout 480 npx playwright install --with-deps chromium || {
             echo "::warning::Ubuntu packages unreachable, installing Chromium without --with-deps"
-            npx playwright install chromium
+            timeout 480 npx playwright install chromium
           }
 
       # Flow check on the live site (plan, recommended upgrade 8; 12 Nov): one bids, jobs, notices and paperwork test
