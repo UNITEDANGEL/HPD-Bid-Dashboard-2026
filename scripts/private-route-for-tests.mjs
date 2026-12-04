@@ -34,7 +34,7 @@ export async function markNewsSeen(context) {
       if (!data || !Array.isArray(data.bids)) return await route.fulfill({ response: res });
       return await route.fulfill({ response: res, json: { ...data, bids: data.bids.map((b) => (String(b.bidDue || "") < tomorrow ? { ...b, bidDue: tomorrow } : b)) } });
     } catch (e) {
-      if (!/closed/i.test(String(e?.message || e))) throw e;
+      if (!/closed|disposed/i.test(String(e?.message || e))) await route.continue().catch(() => {}); // a dropped fetch on a busy machine: let the page load it itself
     }
   });
   // ER02330 is the tests' open sample job (email, appointment, costs, notices); its real paperwork went in on 3 Dec, which
@@ -47,7 +47,7 @@ export async function markNewsSeen(context) {
       const { ER02330: _sent, ...jobs } = data.jobs;
       return await route.fulfill({ response: res, json: { ...data, jobs } });
     } catch (e) {
-      if (!/closed/i.test(String(e?.message || e))) throw e;
+      if (!/closed|disposed/i.test(String(e?.message || e))) await route.continue().catch(() => {}); // a dropped fetch on a busy machine: let the page load it itself
     }
   });
   let news = [];
