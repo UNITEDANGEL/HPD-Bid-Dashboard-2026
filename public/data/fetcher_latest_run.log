@@ -1,4 +1,4 @@
-Fetcher run started: 2026-12-05T11:31:59.253Z
+Fetcher run started: 2026-12-05T11:42:00.938Z
 credentials.json validated as JSON.
 token.json validated as JSON.
 Credentials file exists. Starting 14-day fetcher pipeline.
@@ -25,9 +25,9 @@ JSON saved -> /home/runner/work/HPD-Bid-Dashboard-2026/HPD-Bid-Dashboard-2026/me
 
 === FETCHR MATCHER V5 DONE ===
 
-Downloading COA messages:   0%|          | 0/10 [00:00<?, ?it/s]Downloading COA messages:  10%|█         | 1/10 [00:00<00:01,  7.86it/s]Downloading COA messages:  20%|██        | 2/10 [00:00<00:00,  8.21it/s]Downloading COA messages:  30%|███       | 3/10 [00:00<00:00,  8.31it/s]Downloading COA messages:  40%|████      | 4/10 [00:00<00:00,  7.82it/s]Downloading COA messages:  50%|█████     | 5/10 [00:00<00:00,  8.43it/s]Downloading COA messages:  60%|██████    | 6/10 [00:00<00:00,  8.84it/s]Downloading COA messages:  70%|███████   | 7/10 [00:00<00:00,  8.05it/s]Downloading COA messages:  80%|████████  | 8/10 [00:00<00:00,  7.81it/s]Downloading COA messages:  90%|█████████ | 9/10 [00:01<00:00,  7.78it/s]Downloading COA messages: 100%|██████████| 10/10 [00:01<00:00,  8.15it/s]Downloading COA messages: 100%|██████████| 10/10 [00:01<00:00,  8.13it/s]
-Geocoding COA addresses:   0%|          | 0/10 [00:00<?, ?it/s]Geocoding COA addresses: 100%|██████████| 10/10 [00:00<00:00, 267153.12it/s]
-Fetching ITBs for COA OMOs:   0%|          | 0/10 [00:00<?, ?it/s]Fetching ITBs for COA OMOs:  10%|█         | 1/10 [00:00<00:07,  1.18it/s]Fetching ITBs for COA OMOs:  20%|██        | 2/10 [00:01<00:05,  1.45it/s]Fetching ITBs for COA OMOs:  30%|███       | 3/10 [00:01<00:04,  1.64it/s]Fetching ITBs for COA OMOs:  40%|████      | 4/10 [00:02<00:03,  1.83it/s]Fetching ITBs for COA OMOs:  50%|█████     | 5/10 [00:02<00:02,  1.99it/s]Fetching ITBs for COA OMOs:  60%|██████    | 6/10 [00:03<00:02,  1.92it/s]Fetching ITBs for COA OMOs:  70%|███████   | 7/10 [00:03<00:01,  1.82it/s]Fetching ITBs for COA OMOs:  80%|████████  | 8/10 [00:04<00:01,  1.87it/s]Fetching ITBs for COA OMOs:  90%|█████████ | 9/10 [00:04<00:00,  2.02it/s]Fetching ITBs for COA OMOs: 100%|██████████| 10/10 [00:05<00:00,  2.14it/s]Fetching ITBs for COA OMOs: 100%|██████████| 10/10 [00:05<00:00,  1.89it/s]
+Downloading COA messages:   0%|          | 0/10 [00:00<?, ?it/s]Downloading COA messages:  10%|█         | 1/10 [00:00<00:00,  9.61it/s]Downloading COA messages:  20%|██        | 2/10 [00:00<00:00,  9.29it/s]Downloading COA messages:  30%|███       | 3/10 [00:00<00:00,  9.49it/s]Downloading COA messages:  40%|████      | 4/10 [00:00<00:00,  8.61it/s]Downloading COA messages:  60%|██████    | 6/10 [00:00<00:00,  9.15it/s]Downloading COA messages:  70%|███████   | 7/10 [00:00<00:00,  9.15it/s]Downloading COA messages:  80%|████████  | 8/10 [00:00<00:00,  9.28it/s]Downloading COA messages:  90%|█████████ | 9/10 [00:00<00:00,  9.21it/s]Downloading COA messages: 100%|██████████| 10/10 [00:01<00:00,  9.26it/s]
+Geocoding COA addresses:   0%|          | 0/10 [00:00<?, ?it/s]Geocoding COA addresses: 100%|██████████| 10/10 [00:00<00:00, 272357.40it/s]
+Fetching ITBs for COA OMOs:   0%|          | 0/10 [00:00<?, ?it/s]Fetching ITBs for COA OMOs:  10%|█         | 1/10 [00:00<00:06,  1.37it/s]Fetching ITBs for COA OMOs:  20%|██        | 2/10 [00:01<00:05,  1.35it/s]Fetching ITBs for COA OMOs:  30%|███       | 3/10 [00:01<00:04,  1.67it/s]Fetching ITBs for COA OMOs:  40%|████      | 4/10 [00:02<00:03,  1.86it/s]Fetching ITBs for COA OMOs:  50%|█████     | 5/10 [00:02<00:02,  2.04it/s]Fetching ITBs for COA OMOs:  60%|██████    | 6/10 [00:03<00:02,  1.92it/s]Fetching ITBs for COA OMOs:  70%|███████   | 7/10 [00:03<00:01,  2.10it/s]Fetching ITBs for COA OMOs:  80%|████████  | 8/10 [00:04<00:00,  2.28it/s]Fetching ITBs for COA OMOs:  90%|█████████ | 9/10 [00:04<00:00,  2.37it/s]Fetching ITBs for COA OMOs: 100%|██████████| 10/10 [00:04<00:00,  2.41it/s]Fetching ITBs for COA OMOs: 100%|██████████| 10/10 [00:04<00:00,  2.05it/s]
 
 
 ========== Safe merge fetcher output into dashboard data ==========
@@ -274,7 +274,7 @@ Junk-only description sample:
 PAPERWORK DATA QUALITY CHECKED
 
 
-Fetcher run finished: 2026-12-05T11:37:33.563Z
+Fetcher run finished: 2026-12-05T11:47:16.133Z
 {
   "fetchedCoaItems": 10,
   "fetchedItbItems": 10,
