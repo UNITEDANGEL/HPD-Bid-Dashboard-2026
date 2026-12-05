@@ -130,6 +130,8 @@ try {
     current = `${id} card`;
     const card = await page.locator("#fc-job-card").innerText();
     for (const want of [id, "full text"]) if (!card.includes(want)) problems.push(`${id} card: missing "${want}"`);
+    const readAll = page.locator('[data-hpd-smoke="jc-read-all"]').first();
+    if (await readAll.count()) await readAll.click();
     const itb = page.locator('[data-hpd-smoke="jc-itb-page"]').first();
     if (await itb.count()) { await tap(`${id}: ITB page`, itb, 1500); await scanText(`${id} ITB page`); await page.keyboard.press("Escape").catch(() => {}); }
     else problems.push(`${id} card: no ITB page button`);

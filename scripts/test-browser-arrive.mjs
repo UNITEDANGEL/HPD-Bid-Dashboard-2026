@@ -84,8 +84,15 @@ try {
   const sum = card.locator('[data-hpd-smoke="jc-job-sum"]');
   await sum.waitFor();
   assert.ok((await sum.locator("li").count()) >= 1, "at least one plain line");
-  const [sumTop, textTop] = await Promise.all([sum.boundingBox(), card.locator('[data-hpd-smoke="jc-description-text"]').boundingBox()]);
-  assert.ok(sumTop.y < textTop.y, "the summary is above HPD's text");
+  // Description once (4 Dec): HPD's full text is closed under "Read all", below the summary; one tap opens it.
+  const readAll = card.locator('[data-hpd-smoke="jc-read-all"]');
+  assert.equal(await card.locator('[data-hpd-smoke="jc-description-text"]').count(), 0, "HPD's text is folded until Read all");
+  const [sumTop, readTop] = await Promise.all([sum.boundingBox(), readAll.boundingBox()]);
+  assert.ok(sumTop.y < readTop.y, "the summary is above Read all");
+  await readAll.click();
+  await card.locator('[data-hpd-smoke="jc-read-all-box"] [data-hpd-smoke="jc-description-text"]').waitFor({ timeout: 5000 });
+  await readAll.click();
+  await card.locator('[data-hpd-smoke="jc-read-all-box"]').waitFor({ state: "detached", timeout: 5000 });
   if (shots) { await sum.scrollIntoViewIfNeeded(); await page.screenshot({ path: `${shots}/arrive-card.png` }); }
   const sumText = (await sum.innerText()).replace(/\s+/g, " ");
   // Closed: it doesn't ask again for this job.

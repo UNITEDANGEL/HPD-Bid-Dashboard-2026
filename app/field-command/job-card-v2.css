@@ -660,6 +660,29 @@
   -webkit-line-clamp: unset;
 }
 
+/* 📖 Read all: HPD's full text and the ITB page in one place, under the summary. */
+#fc-job-card .jc-read-all,
+#fc-job-card .jc-itb-link {
+  width: 100%;
+  min-height: 50px;
+  border-radius: 14px;
+  border: 1px solid rgba(251, 191, 36, 0.45);
+  background: rgba(0, 0, 0, 0.25);
+  color: var(--jc-amber);
+  font-size: 17px;
+  font-weight: 700;
+  text-align: left;
+  padding: 0 14px;
+}
+
+#fc-job-card .jc-read-all-box {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 14px;
+  background: rgba(0, 0, 0, 0.2);
+}
+
 #fc-job-card .jc-description-actions {
   display: grid;
   grid-template-columns: 2fr 1fr;

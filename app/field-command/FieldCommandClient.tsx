@@ -9859,20 +9859,32 @@ ${link}`;
                     </div>
                   );
                 })() : null}
-                <div className="jc-section-head">
-                  <strong>HPD&apos;s full text</strong>
-                  {hasScope && scope.length > 260 ? <button type="button" className="jc-description-more" onClick={() => setScopeOpen((open) => !open)}>{scopeOpen ? "Less" : "All"}</button> : null}
-                </div>
-                <p className={`jc-description-text ${scopeOpen ? "is-open" : ""} ${hasScope ? "" : "is-missing"}`} data-hpd-smoke="jc-description-text">{scope}</p>
-                {(hasScope && speechOk) || itbFileName(selectedJob) ? (
+                {/* 📖 Description once (plan, 4 Dec): the short summary above is the job; "Read all" opens HPD's full
+                    text with the ITB page link inside, instead of the summary, the text and the link sitting apart. */}
+                {hasScope ? (
+                  <>
+                    <button type="button" className="jc-read-all" data-hpd-smoke="jc-read-all" aria-expanded={scopeOpen} onClick={() => setScopeOpen((open) => !open)}>
+                      {scopeOpen ? "▲ Hide HPD's full text" : "📖 Read all · HPD's full text"}
+                    </button>
+                    {scopeOpen ? (
+                      <div className="jc-read-all-box" data-hpd-smoke="jc-read-all-box">
+                        <p className="jc-description-text is-open" data-hpd-smoke="jc-description-text">{scope}</p>
+                        {itbFileName(selectedJob) ? <button type="button" className="jc-itb-link" data-hpd-smoke="jc-itb-page" onClick={() => void openItbPage(selectedJob)}>📄 HPD&apos;s ITB page</button> : null}
+                      </div>
+                    ) : null}
+                  </>
+                ) : (
+                  <>
+                    <p className="jc-description-text is-missing" data-hpd-smoke="jc-description-text">{scope}</p>
+                    {itbFileName(selectedJob) ? <button type="button" className="jc-itb-link" data-hpd-smoke="jc-itb-page" onClick={() => void openItbPage(selectedJob)}>📄 HPD&apos;s ITB page</button> : null}
+                  </>
+                )}
+                {hasScope && speechOk ? (
                   <div className="jc-description-actions">
-                    {hasScope && speechOk ? <>
-                      <button type="button" className="jc-read" data-hpd-smoke="jc-description-read" onClick={() => { const sum = jobSummary(scope); const plain = [...sum.lines.map(lineText), ...(sum.where.length || sum.rooms.length ? [`Where: ${[...sum.where, ...sum.rooms].join(", ")}`] : [])].join(". "); setReading(readAloud(`${jobAddress(selectedJob)}. ${plain ? `The job: ${plain}. HPD says: ` : ""}${scope}`, () => setReading(false))); }}>
-                        {reading ? "🔊 Reading..." : "🔊 Read aloud"}
-                      </button>
-                      <button type="button" data-hpd-smoke="jc-description-stop" onClick={() => { stopReading(); setReading(false); }} disabled={!reading}>Stop</button>
-                    </> : null}
-                    {itbFileName(selectedJob) ? <button type="button" data-hpd-smoke="jc-itb-page" onClick={() => void openItbPage(selectedJob)}>📄 ITB page</button> : null}
+                    <button type="button" className="jc-read" data-hpd-smoke="jc-description-read" onClick={() => { const sum = jobSummary(scope); const plain = [...sum.lines.map(lineText), ...(sum.where.length || sum.rooms.length ? [`Where: ${[...sum.where, ...sum.rooms].join(", ")}`] : [])].join(". "); setReading(readAloud(`${jobAddress(selectedJob)}. ${plain ? `The job: ${plain}. HPD says: ` : ""}${scope}`, () => setReading(false))); }}>
+                      {reading ? "🔊 Reading..." : "🔊 Read aloud"}
+                    </button>
+                    <button type="button" data-hpd-smoke="jc-description-stop" onClick={() => { stopReading(); setReading(false); }} disabled={!reading}>Stop</button>
                   </div>
                 ) : null}
               </section>
