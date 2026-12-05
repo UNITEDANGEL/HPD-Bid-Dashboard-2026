@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-05T19:17:19.665936+00:00",
+  "generatedAt": "2026-12-05T19:25:59.805867+00:00",
   "days": 14,
   "bids": [
     {
@@ -1706,6 +1706,137 @@
       "emailedBy": "Department of Housing Preservation and Development",
       "lat": 40.676462,
       "lng": -73.96428
+    },
+    {
+      "omo": "KR00899",
+      "bidDue": "2026-12-07",
+      "bidDueTime": "11:00 AM",
+      "workStart": "2026-12-08",
+      "workCompletion": "2026-12-31",
+      "address": "1985 ADAM C POWELL BOULEVARD",
+      "borough": "MN",
+      "itbFile": "KR00899_120526021451.pdf",
+      "description": "LOCATION: 1985 ADAM CLAYTON POWELL JR BLVD, NEW YORK, NY 10026. APT 4B. - APARTMENT IS VACANT. PREPARE UNIT FOR MOVE-IN BY REMOVING ALL NAILS AND SCREWS LEFT BY THE PREVIOUS TENANT AND PATCHING MINOR WALL DEFECTS. - 1) PATCH AND SAND ALL DAMAGED AREAS ON CEILINGS, WALLS, BASEBOARDS, WINDOW SILLS, AND TRIM. PRIME ALL PATCHES AND APPLY A FULL COAT OF HIGH-HIDING PRIMER OVER EXISTING BLUE SURFACES AS NEEDED TO BLOCK COLOR BLEED-THROUGH. APPLY TWO FULL COATS OF WHITE PAINT TO ALL CEILINGS, WALLS (SATIN SHEEN), AND ALL BASEBOARDS, WINDOW SILLS, AND TRIM (SEMI-GLOSS SHEEN) CORNER-TO-CORNER FOR UNIFORM COVERAGE, LEAVING NO BLUE VISIBLE. LIVING ROOM (20’x13’x9’h) APPROXIMATELY 600 SQ FT, CEILING APPROXIMATELY 260 SQ FT. FOYER/ HALLWAY (22’x3’x9’h) APPROXIMATELY 200 SQ FT CEILING APPROXIMATELY 66 SQ FT. EIGHT CLOSETS APPROXIMATELY (2'X5'X8'H) APPROXIMATELY 720 SQ FT. BEDROOM #1 (9’x15’x9’h) APPROXIMATELY 430 SQ FT. CEILING APPROXIMATELY 135 SQ FT. BEDROOM#2 (14’x15’x9’h) APPROXIMATELY 520 SQ FT. FT CEILING APPROXIMATELY 210 SQ FT. BED ROOM#3 (14’x12’x9’h) APPROXIMATELY 470 SQ FT. CEILING APPROXIMATELY170 SQ FT. - 2) PATCH AND PAINT KITCHEN WITH SEMI-GLOSS CREAMY OFF-WHITE (8’X7’X8’H) APPROXIMATELY 200 SQ FT. PAINT KITCHEN CEILING (APPROX. 56 SQ. FT.) IN FLAT CEILING WHITE. - 3) INSTALL 4 NEW DOH-APPROVED WINDOW GUARDS ON NON-FIRE-ESCAPE WINDOWS USING ONE-WAY SCREWS PER NYC LOCAL LAW 57. - 4) REMOVE ALL JOB-RELATED DEBRIS FROM PREMISES AND DISPOSE OF SAFELY AND LEGALLY. LEAVE UNIT BROOM CLEAN, SWEPT, AND MOPPED. - *FOR ONLY ACCESS PROBLEMS, CONTACT SENIOR PROPERTY MANAGER MICHAEL BERNSTEIN (phone: sign in to see) *THIS OMO WILL BE MONITORED OSCAR GARCIA (phone: sign in to see), O'DANE PAULWELL (phone: sign in to see). *UPON COMPLETION SEND A COPY OF THE INVOICE AND AFFIDAVIT TO DEPUTY DIRECTOR ARCHER AT: ARCHERA@HPD.NYC.GOV , (phone: sign in to see) OR (212) 863-5247",
+      "notes": "",
+      "descPages": [
+        3
+      ],
+      "receivedAt": 1796498095000,
+      "pages": 5,
+      "fields": {
+        "price": {
+          "page": 0,
+          "x": 95.9,
+          "y": 107.6,
+          "rotate": 0
+        },
+        "contractor": {
+          "page": 0,
+          "x": 88.3,
+          "y": 91.1,
+          "rotate": 0
+        },
+        "owner": {
+          "page": 0,
+          "x": 325,
+          "y": 91.1,
+          "rotate": 0
+        },
+        "address": {
+          "page": 0,
+          "x": 76.8,
+          "y": 73.1,
+          "rotate": 0
+        },
+        "signature": {
+          "page": 0,
+          "x": 339.7,
+          "y": 73.1,
+          "rotate": 0
+        },
+        "date": {
+          "page": 0,
+          "x": 315.4,
+          "y": 56.5,
+          "rotate": 0
+        },
+        "phone": {
+          "page": 0,
+          "x": 86.6,
+          "y": 40.1,
+          "rotate": 0
+        },
+        "fax": {
+          "page": 0,
+          "x": 351.4,
+          "y": 40.8,
+          "rotate": 0
+        },
+        "pageTotal": {
+          "page": 1,
+          "x": 489.8,
+          "y": 209.5,
+          "rotate": 0
+        },
+        "bidAmount": {
+          "page": 4,
+          "x": 628.8,
+          "y": 500.4,
+          "rotate": 0
+        },
+        "preparedBy": {
+          "page": 4,
+          "x": 102.7,
+          "y": 45,
+          "rotate": 0
+        },
+        "lastSignature": {
+          "page": 4,
+          "x": 284.5,
+          "y": 43.6,
+          "rotate": 0
+        },
+        "lastDate": {
+          "page": 4,
+          "x": 496,
+          "y": 45,
+          "rotate": 0
+        },
+        "lastContractor": {
+          "page": 4,
+          "x": 646.2,
+          "y": 44.3,
+          "rotate": 0
+        },
+        "permitNo": {
+          "page": 4,
+          "x": 233.2,
+          "y": 87.8,
+          "rotate": 0
+        },
+        "bridgeNo": {
+          "page": 4,
+          "x": 525.6,
+          "y": 87.8,
+          "rotate": 0
+        },
+        "description": {
+          "page": 4,
+          "x": 267.8,
+          "y": 467,
+          "rotate": 0,
+          "width": 494.2
+        },
+        "stamp3": {
+          "page": 2,
+          "x": 24,
+          "y": 774,
+          "rotate": 0
+        }
+      },
+      "emailedBy": "Department of Housing Preservation and Development",
+      "lat": 40.805181,
+      "lng": -73.950632
     },
     {
       "omo": "ER11505",
