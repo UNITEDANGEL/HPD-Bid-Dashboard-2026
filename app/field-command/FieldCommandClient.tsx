@@ -1470,6 +1470,7 @@ export default function FieldCommandClient() {
   // 👷 Send a job to a worker: include the tenant (off unless ticked), the last message.
   // 20 Nov (owner: "I need to give the tenant's phone number" to the worker): ticked by default; untick to leave it out.
   const [crewTenant, setCrewTenant] = useState(true);
+  const [crewOpen, setCrewOpen] = useState(false); // 👷 6 Dec plan: crew tools in one folded box
   const [crewMsg, setCrewMsg] = useState("");
   // 🗺 Jobs opens on the map (owner, 8 Nov: "when I click Jobs it should show me the jobs, not the list first; I can
   // choose to see the list"): the list folded to its bar, ☰ List opens it. ("hpd-jobs-open" = "list" opens the list.)
@@ -10462,6 +10463,19 @@ ${link}`;
                 {!isTestJob(id) ? (
                   <button type="button" className="jc-email" data-hpd-smoke="jc-email" onClick={() => setEmailFor({ job: emailJobOf(selectedJob) })}>✉️ Email {UNIT_NAMES[unitOf(String(selectedJob.JobDescription || selectedJob.Job_Description || ""))]} about this job</button>
                 ) : null}
+                {chatUnread(id) ? <button type="button" className="jc-worker-status is-chat" data-hpd-smoke="jc-chat-new" onClick={() => { setCrewOpen(true); window.setTimeout(() => document.querySelector('[data-hpd-smoke="jc-chat"]')?.scrollIntoView({ block: "center", behavior: "smooth" }), 60); chatSeenNow(id); }}>💬 {chatUnread(id)} new from your worker: “{(workerChat[id] || []).filter((m) => m.from === "worker").slice(-1)[0]?.text.slice(0, 80)}” · Open the chat</button> : null}
+                {/* 👷 6 Dec plan (2026-12-04-b): crew chat, clock in / out, the worker report and hours sit in one 👷 Crew box that opens on tap. */}
+                {(() => {
+                  const msgs = workerChat[id] || [];
+                  const today = nyToday();
+                  const day = msgs.filter((m) => m.clock && new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date(m.at)) === today);
+                  const onSite = day.length > 0 && day[day.length - 1].clock?.kind === "in";
+                  const finished = msgs.some((m) => m.from === "worker" && (m.done || /^HPD job \S+ is done\./.test(m.text)));
+                  const unread = chatUnread(id);
+                  const bits = [unread ? `💬 ${unread} new` : msgs.length ? `💬 ${msgs.length}` : "", onSite ? "🕘 on site" : day.length ? "🕘 clocked out" : "", finished ? "🧾 finished" : ""].filter(Boolean);
+                  return <button type="button" className={`jc-crew-toggle${crewOpen ? " is-open" : ""}`} data-hpd-smoke="jc-crew-toggle" aria-expanded={crewOpen} onClick={() => setCrewOpen((v) => !v)}><b>👷 Crew</b><span data-hpd-smoke="jc-crew-toggle-sum">{bits.length ? bits.join(" · ") : "Send to your worker · chat · hours"}</span><i aria-hidden="true">{crewOpen ? "▴" : "▾"}</i></button>;
+                })()}
+                <div className="jc-crew-box" data-hpd-smoke="jc-crew-box" hidden={!crewOpen}>
                 {/* 👷 Send this job to a worker (idea list): the phone's share sheet with the address, the work, the photos
                     HPD needs and the super; the tenant only when ticked. Nothing is sent by the app itself. */}
                 {!isTestJob(id) ? (
@@ -10551,7 +10565,6 @@ ${link}`;
                     {crewMsg ? <small role="status" data-hpd-smoke="jc-crew-msg">{crewMsg}</small> : null}
                   </div>
                 ) : null}
-                {chatUnread(id) ? <button type="button" className="jc-worker-status is-chat" data-hpd-smoke="jc-chat-new" onClick={() => { document.querySelector('[data-hpd-smoke="jc-chat"]')?.scrollIntoView({ block: "center", behavior: "smooth" }); chatSeenNow(id); }}>💬 {chatUnread(id)} new from your worker: “{(workerChat[id] || []).filter((m) => m.from === "worker").slice(-1)[0]?.text.slice(0, 80)}” · Open the chat</button> : null}
                 {workerPulled[id] && !/^Nothing from your worker/.test(workerPulled[id]) ? <p className={`jc-worker-status ${/^⚠️|Couldn't/.test(workerPulled[id]) ? "is-error" : ""}`} data-hpd-smoke="jc-worker-status">👷 {workerPulled[id]}</p> : null}
                 {(() => {
                   // 👷 3 Dec (owner: "the Worker is also opening it on his phone ... everything he is doing I'm able to see it. I need
@@ -10634,6 +10647,7 @@ ${link}`;
                   </div>
                 ) : null}
                 {workerFolder[id] ? <a className="jc-worker-drive" data-hpd-smoke="jc-worker-drive" href={`https://drive.google.com/drive/folders/${workerFolder[id]}`} target="_blank" rel="noopener noreferrer">📂 Your worker's photos &amp; videos are saved in your Google Drive by themselves (HPD Worker Uploads › {id}) · Open</a> : null}
+                </div>
                 {counts.total > 0 ? (
                   <div className="jc-media-see" data-hpd-smoke="jc-media-see-row">
                     {(["before", "after"] as const).filter((k) => counts[k]).map((k) => (

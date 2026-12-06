@@ -60,6 +60,8 @@ try {
   assert.match(await page.locator('[data-hpd-smoke="jc-crew-in-pulled"]').innerText(), /ready for the affidavit package/);
   assert.deepEqual(pulled.done, ["f0000000001", "f0000000002"], "marked as on the card in Drive (not pulled twice)");
   // 📸 3 Dec (app request 20261203173557): the worker's photos show on the card straight from Drive; tap = full size + Save.
+  assert.equal(await page.locator('[data-hpd-smoke="jc-crew-box"]').isVisible(), false, "👷 Crew box starts folded");
+  await page.locator('[data-hpd-smoke="jc-crew-toggle"]').click(); // 👷 6 Dec: the worker's photos sit in the Crew box
   const strip = page.locator('[data-hpd-smoke="jc-worker-photos"]');
   await strip.waitFor({ timeout: 20000 });
   assert.equal(await strip.getAttribute("data-count"), "2");
@@ -85,6 +87,7 @@ try {
   assert.equal(await page.locator('[data-hpd-smoke="jc-crew-whatsapp"]').count(), 0, "chat instead of the WhatsApp button");
   await page.locator('[data-hpd-smoke="jc-chat-new"]').click();
   await page.locator('[data-hpd-smoke="jc-chat-new"]').waitFor({ state: "detached", timeout: 5000 });
+  assert.equal(await page.locator('[data-hpd-smoke="jc-crew-box"]').isVisible(), true, "Open the chat opens the 👷 Crew box");
   // 🕘 30 Nov: the worker clocked in (with the place): a line on the card with the time and hours, a 📍 link in the chat.
   chatLog.push({ at: new Date(Date.now() - 90 * 60000).toISOString(), from: "worker", text: "🟢 Clocked in at 9:02 AM · at the building (40 m away)", clock: { kind: "in", lat: 40.6501, lng: -73.9496, dist: 40 } });
   await page.locator('[data-hpd-smoke="jc-chat-input"]').fill("Jose has it, basement door");
@@ -119,6 +122,11 @@ try {
   assert.equal(await idbRows(JOB), 2, "another phone: brought in there too");
   // (HPD's PDF is held back until the pages step below, so these first shares are the plain message to check word by word.)
   const tenantPhone = ((await page.locator('[data-hpd-smoke="jc-contact-call"]').getAttribute("href").catch(() => "")) || "").replace(/^tel:/, "").replace(/\D/g, "").slice(-10);
+  // 👷 6 Dec plan: crew tools sit in one folded 👷 Crew box: closed at first, the summary says chat / on site / finished.
+  assert.equal(await page.locator('[data-hpd-smoke="jc-crew-box"]').isVisible(), false, "crew box starts folded");
+  assert.match(await page.locator('[data-hpd-smoke="jc-crew-toggle-sum"]').innerText(), /💬 \d+/);
+  await page.locator('[data-hpd-smoke="jc-crew-toggle"]').click();
+  await page.locator('[data-hpd-smoke="jc-crew-send"]').waitFor({ state: "visible", timeout: 5000 });
   await page.locator('[data-hpd-smoke="jc-crew-send"]').click();
   await page.waitForFunction(() => window.__shared, null, { timeout: 5000 });
   const t1 = await page.evaluate(() => window.__shared.text);

@@ -1,13 +1,20 @@
 {
   "note": "Claude's next upgrade ideas, shown in the app (🤖 Claude > 💡 Ideas, or ask the chat \"give me ideas\"). 👍 Do it turns one into a request. Claude keeps this list fresh: take out what was built, add new ones. Plain words, no tenant data. \"plan\" = the next items of docs/MASTER_PLAN.md: the app asks the owner \"✅ Do all\" and sends them as one request (\"(plan) Do all, in order ...\"); when they are live, put the next plan items here with a new id.",
-  "updated": "2026-12-04",
+  "updated": "2026-12-06",
   "ideas": [
     {
-      "id": "photo-box-on-worker",
-      "icon": "📸",
+      "id": "crew-box-open-when-on-site",
+      "icon": "👷",
       "kind": "better",
-      "title": "Same photo box on the worker's page",
-      "why": "The worker's job link gets the same one box: what's still needed and one big Take photo button, so you both see the same thing."
+      "title": "Crew box opens when your worker is on site",
+      "why": "While your worker is clocked in or just wrote to you, the 👷 Crew box opens by itself on that job, so you see his steps without a tap."
+    },
+    {
+      "id": "worker-photo-ok-all",
+      "icon": "👍",
+      "kind": "better",
+      "title": "OK all your worker's photos at once",
+      "why": "One 👍 All good button under your worker's photos instead of tapping each one."
     },
     {
       "id": "photo-where-in-box",
@@ -15,13 +22,6 @@
       "kind": "better",
       "title": "Which room the photo is for",
       "why": "When HPD's job has 2 places (like bulkhead and 2nd floor), the Take photo button says which one is next, so no place is missed."
-    },
-    {
-      "id": "keep-measured-size",
-      "icon": "📏",
-      "kind": "better",
-      "title": "Keep the size you measured with the job",
-      "why": "The size you typed on the bid is saved with the job, so the worker's page, the store list and the invoice all use the real size later."
     },
     {
       "id": "sent-date-on-list",
@@ -695,20 +695,26 @@
     }
   ],
   "plan": {
-    "id": "2026-12-04-b",
-    "title": "Next on the plan: a shorter job card (description, crew)",
+    "id": "2026-12-06-a",
+    "title": "Next on the plan: the worker's page uses the job card's photo box and sizes",
     "items": [
       {
-        "id": "plan-description-once",
-        "icon": "📝",
-        "title": "Description once on the job card",
-        "why": "A short summary on top and Read all opens HPD's full text, instead of the summary, the description and the page link sitting apart."
+        "id": "plan-photo-box-worker",
+        "icon": "📸",
+        "title": "Same photo box on the worker's page",
+        "why": "The worker's job link gets the same one box: what's still needed and one big Take photo button, so you both see the same thing."
       },
       {
-        "id": "plan-crew-box",
-        "icon": "👷",
-        "title": "Crew tools in one folded box",
-        "why": "Crew chat, clock in / out, the worker report and hours go under one 👷 Crew box that opens on tap."
+        "id": "plan-keep-measured-size",
+        "icon": "📏",
+        "title": "Keep the size you measured with the job",
+        "why": "The size you typed on the bid is saved with the job, so the worker's page, the store list and the invoice all use the real size later."
+      },
+      {
+        "id": "plan-worker-live-map",
+        "icon": "🗺",
+        "title": "See your worker on the map while clocked in",
+        "why": "A 👷 dot on the map with the time his phone was last seen, so you know where he is without calling."
       }
     ]
   }

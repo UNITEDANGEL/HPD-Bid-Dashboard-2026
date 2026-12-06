@@ -4907,6 +4907,14 @@ html[data-text-size="1.3"] #fc-job-card, html[data-text-size="1.3"] .fc-package-
 
 /* 👷 Send a job to a worker. */
 .jc-crew { display: grid; gap: 4px; margin: 6px 0; }
+/* 👷 6 Dec plan: crew tools in one folded box */
+.jc-crew-toggle { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 54px; margin: 8px 0 4px; padding: 10px 14px; border-radius: 14px; border: 1px solid rgba(37, 211, 102, 0.45); background: rgba(37, 211, 102, 0.12); color: inherit; font: 700 16px system-ui, sans-serif; text-align: left; cursor: pointer; }
+.jc-crew-toggle b { font-size: 18px; white-space: nowrap; }
+.jc-crew-toggle span { flex: 1; font-size: 14.5px; opacity: 0.85; }
+.jc-crew-toggle i { font-style: normal; font-size: 18px; }
+.jc-crew-toggle.is-open { border-bottom-left-radius: 4px; border-bottom-right-radius: 4px; }
+.jc-crew-box { padding: 4px 10px 10px; margin-bottom: 8px; border: 1px solid rgba(37, 211, 102, 0.3); border-top: 0; border-radius: 0 0 14px 14px; }
+.jc-crew-box[hidden] { display: none; }
 .jc-crew-tenant { display: flex; align-items: center; gap: 8px; font: 700 13.5px system-ui, sans-serif; }
 .jc-crew-tenant input { width: 22px; height: 22px; }
 .jc-crew small { font: 700 13px system-ui, sans-serif; color: #15803d; }
