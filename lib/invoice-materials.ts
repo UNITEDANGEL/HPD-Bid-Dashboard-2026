@@ -1,6 +1,8 @@
 // Invoice material list built from the job's scope of work.
 // The invoice has 12 material rows and says quantities must be filled in.
 
+import { materialList } from "./material-list";
+
 export type InvoiceMaterial = { name: string; qty: string };
 
 export const INVOICE_MATERIAL_ROWS = 12;
@@ -55,10 +57,22 @@ export function materialsFromScope(scope: string): InvoiceMaterial[] {
 }
 
 // Full invoice list for a work package: basics, then what the scope calls for.
-export function invoiceMaterials(scope: string): InvoiceMaterial[] {
+// measured: the square feet the owner measured on the bid (📏 kept with the job): sheetrock, paint, tile and
+// flooring get the real amounts from What to buy instead of 1.
+export function invoiceMaterials(scope: string, measured: Record<string, number> = {}): InvoiceMaterial[] {
   const specific = materialsFromScope(scope);
   const rows = [...BASIC_MATERIALS, ...specific];
   if (/\bDOOR/i.test(scope)) rows.push({ name: "ADJUST AND ALIGN DOOR", qty: "1" });
+  if (Object.keys(measured).length) {
+    const buy = materialList(scope, measured);
+    const amount = (test: (item: string, unit: string) => boolean) => buy.find((b) => b.qty != null && test(b.item, b.unit))?.qty || 0;
+    const set: Record<string, string> = {};
+    const sheets = amount((i, u) => u === "sheets" && /sheetrock/.test(i)); if (sheets) set.SHEETROCK = `${sheets} SHEETS`;
+    const paint = amount((i, u) => u === "gal" && /^paint/.test(i)); if (paint) set.PAINT = `${paint} GAL`;
+    const tile = amount((i, u) => u === "boxes" && /tile/.test(i)); if (tile) set["TILES / ADHESIVE"] = `${tile} BOX`;
+    const wood = amount((i, u) => u === "boxes" && /flooring/.test(i)); if (wood) set["WOOD FLOORING"] = `${wood} BOX`;
+    for (const r of rows) if (set[r.name]) r.qty = set[r.name];
+  }
   return rows.slice(0, INVOICE_MATERIAL_ROWS);
 }
 
@@ -74,7 +88,7 @@ export function materialsFromText(text: string): InvoiceMaterial[] {
     .filter(Boolean)
     .map((line) => {
       // Quantity first, optionally with a unit: "1 DOOR CLOSER", "1 SET SELF CLOSING HINGES".
-      const match = line.match(/^(\d+(?:\.\d+)?(?:\s*(?:SETS?|PCS?|BOX(?:ES)?|ROLLS?|GAL)\b)?)\s*[xX]?\s+(.+)$/i);
+      const match = line.match(/^(\d+(?:\.\d+)?(?:\s*(?:SETS?|SHEETS?|PCS?|BOX(?:ES)?|ROLLS?|GAL)\b)?)\s*[xX]?\s+(.+)$/i);
       return match ? { qty: match[1].toUpperCase(), name: match[2].trim().toUpperCase() } : { qty: "", name: line.toUpperCase() };
     })
     .slice(0, INVOICE_MATERIAL_ROWS);

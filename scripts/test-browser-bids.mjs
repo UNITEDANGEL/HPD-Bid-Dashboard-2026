@@ -180,8 +180,16 @@ try {
     await input.fill("12 by 20");
     assert.match(await measure.locator('[data-hpd-smoke="fc-measure-used"]').first().innerText(), /Using 240 sq ft/);
     if (buyBefore) await page.waitForFunction((t) => document.querySelector('[data-hpd-smoke="fc-buy-list"] ul')?.innerText !== t, buyBefore, { timeout: 5000 });
+    // 📏 Kept with the job (plan): the size is saved on the status server as MEASURED-<OMO> once typing stops.
+    await page.waitForSelector('[data-hpd-smoke="fc-measure-saved"][data-state="saved"]', { timeout: 8000 });
+    const mKey = Object.keys(saved).find((k) => k.startsWith("MEASURED-"));
+    assert.ok(mKey, "the measured size is saved with the job");
+    assert.ok(Object.values(saved[mKey].sizes).includes(240), "saved as 240 sq ft");
+    assert.match(await measure.locator('[data-hpd-smoke="fc-measure-saved"]').innerText(), /Saved with the job/);
     await input.fill("");
     assert.equal(await measure.locator('[data-hpd-smoke="fc-measure-used"]').count(), 0, "empty box = HPD's size again");
+    await page.waitForTimeout(1200);
+    assert.deepEqual(saved[mKey].sizes, {}, "an empty box clears the saved size");
   }
   // One card: the building's picture / 360° on top, jump buttons, the building section below the price.
   assert.equal(await sheet.locator('[data-hpd-smoke="fc-bid-jump"] button').count(), 4);

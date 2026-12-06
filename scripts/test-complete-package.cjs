@@ -41,7 +41,7 @@ async function run(outcome, awardDate, broken = false) {
   const saved = [], statuses = [], requested = [], forms = [];
   const media = ['before', 'after', 'general'].map((kind, i) => ({ id: `TEST-${i}`, jobId: 'TEST-PACKAGE', kind, mediaType: 'image', evidenceLabel: kind === 'general' ? 'Building exterior' : `${kind} TEST ONLY`, name: `TEST-ONLY-${kind}.png`, type: 'image/png', size: imageBytes.length, capturedAt: '2026-09-15T12:00:00Z', dataUrl: broken && i === 0 ? '' : `data:image/png;base64,${imageBytes.toString('base64')}`, stamped: false }));
   const context = { ...pdf, ...paperwork, ...noAccess, ...tenantContact, ...materials, ...descriptionQuality, drawInvoicePage, checkPaperwork, signatureBytes, visitRecordText, signatureRef: { current: `data:image/png;base64,${imageBytes.toString('base64')}` }, calendarDay, console, Uint8Array, ArrayBuffer, TextEncoder, Date, Buffer, Blob, File, URL,
-    ...oldJobDates, correction: null, datesOkKey: '',
+    ...oldJobDates, correction: null, datesOkKey: '', measuredAll: {}, // 📏 sizes kept with the job (none here)
     emailMediaCopies: async rows => rows,
     affidavitPhotoDays: photoDateLib.affidavitPhotoDays, redatePhotoCopies: async rows => rows, // no canvas here
     bestPhotos: bestPhotoLib.bestPhotos, readGood: () => new Set(), readOnlyGood: () => false, packageLeftOutRef: { current: 0 },

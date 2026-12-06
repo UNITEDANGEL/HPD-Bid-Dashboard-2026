@@ -699,12 +699,6 @@
     "title": "Next on the plan: the worker's page uses the job card's photo box and sizes",
     "items": [
       {
-        "id": "plan-keep-measured-size",
-        "icon": "📏",
-        "title": "Keep the size you measured with the job",
-        "why": "The size you typed on the bid is saved with the job, so the worker's page, the store list and the invoice all use the real size later."
-      },
-      {
         "id": "plan-worker-live-map",
         "icon": "🗺",
         "title": "See your worker on the map while clocked in",

@@ -43,6 +43,7 @@ const ES: Record<string, string> = {
   "The work": "El trabajo",
   "📄 HPD's full description": "📄 Descripción completa de HPD (en inglés)",
   "From HPD's sizes (about), rounded up with 10% extra.": "Según las medidas de HPD (aproximadas), con 10% extra.",
+  "From the size the boss measured, rounded up with 10% extra.": "Según la medida que tomó el jefe, con 10% extra.",
   "📸 Before and after": "📸 Antes y después",
   "🔁 Take it again": "🔁 Tómala otra vez",
   "Same spot before and after, lights on. Take as many photos and videos as you need.": "El mismo lugar antes y después, con la luz prendida. Toma todas las fotos y videos que necesites.",

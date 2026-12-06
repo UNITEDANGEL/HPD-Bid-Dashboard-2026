@@ -110,13 +110,15 @@ export function buyText(b: BuyItem) {
 
 // 🛒 One store list for the whole day (plan): What to buy for every open stop on Today's route, added up.
 // Same item + unit add together; a size HPD didn't give stays one line per job, with the job's work order.
-export function dayBuyList(jobs: { id: string; scope?: string }[]): { items: (BuyItem & { jobs: string[] })[]; count: number } {
+// measured: { OMO: { line key: sq ft } } the owner saved on the bid (📏 kept with the job): they replace HPD's sizes.
+export function dayBuyList(jobs: { id: string; scope?: string }[], measured: Record<string, Record<string, number>> = {}): { items: (BuyItem & { jobs: string[] })[]; count: number; measured: number } {
   const items: (BuyItem & { jobs: string[] })[] = [];
-  let count = 0;
+  let count = 0, usedMeasured = 0;
   for (const j of jobs) {
-    const list = materialList(j.scope || "").filter((b) => b.key !== "basic");
+    const list = materialList(j.scope || "", measured[j.id] || {}).filter((b) => b.key !== "basic");
     if (!list.length) continue;
     count++;
+    if (measured[j.id] && Object.keys(measured[j.id]).length) usedMeasured++;
     for (const b of list) {
       const item = b.qty == null ? `${b.item} (${j.id})` : b.item;
       const same = items.find((x) => x.item === item && x.unit === b.unit && (x.qty == null) === (b.qty == null));
@@ -125,5 +127,5 @@ export function dayBuyList(jobs: { id: string; scope?: string }[]): { items: (Bu
     }
   }
   if (count) items.push({ qty: 1, unit: "box", item: "contractor trash bags", key: "basic", jobs: [] });
-  return { items, count };
+  return { items, count, measured: usedMeasured };
 }

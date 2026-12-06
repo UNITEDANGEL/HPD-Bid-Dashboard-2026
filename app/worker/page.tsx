@@ -14,6 +14,8 @@ import { keepLang, makeT, startLang, type Lang } from "../../lib/worker-lang";
 import { dayOrder, metersBetween as apart, milesText, routeUrl, type Stop } from "../../lib/worker-route";
 import { smsHref } from "../../lib/tenant-text";
 import { buyText, materialList } from "../../lib/material-list";
+import { loadMeasured } from "../../lib/measured-size";
+import { HPD_STATUS_WORKER_URL } from "../../lib/paperwork";
 import { WorkerBuilding } from "./WorkerBuilding";
 import { photoChecklist } from "../../lib/photo-checklist";
 import { getLocation } from "../../lib/locate";
@@ -166,6 +168,9 @@ export default function WorkerPage() {
       }).catch(() => { if (!j.address) setLookup("missing"); });
     }
   }, []);
+  // 📏 The size the owner measured on the bid (kept with the job) replaces HPD's in What to buy.
+  const [measuredHere, setMeasuredHere] = useState<Record<string, number>>({});
+  useEffect(() => { const id = job?.id; if (!id) return; let live = true; void loadMeasured(HPD_STATUS_WORKER_URL).then((m) => { if (live) setMeasuredHere(m[id] || {}); }); return () => { live = false; }; }, [job?.id]);
   const onePlace = (() => { if (!job) return ""; return workOnePlace(workRooms(job.full || job.work.join("\n"))); })();
   useEffect(() => {
     if (!onePlace) return;
@@ -462,7 +467,7 @@ export default function WorkerPage() {
         {job.work.length ? <><h2>{t("The work")}</h2><ul data-hpd-smoke="worker-work">{job.work.map((w, i) => <li key={i}>{w}</li>)}</ul></> : null}
         {job.full ? <details open data-hpd-smoke="worker-full"><summary style={{ fontWeight: 700 }}>{t("📄 HPD's full description")}</summary><p style={{ whiteSpace: "pre-wrap", fontSize: 17 }}>{job.full}</p></details> : null}
         {/* 🛒 3 Dec (plan): the same store list as the boss's job card, so the worker brings the right material without calling. */}
-        {(() => { const buy = materialList(job.full || job.work.join(". ")); return buy.length ? <details open data-hpd-smoke="worker-buy"><summary style={{ fontWeight: 700 }}>{t("🛒 What to buy")}</summary><small>{t("From HPD's sizes (about), rounded up with 10% extra.")}</small><ul style={{ fontSize: 17 }}>{buy.map((b) => <li key={b.item + b.unit}>{buyText(b)}</li>)}</ul></details> : null; })()}
+        {(() => { const buy = materialList(job.full || job.work.join(". "), measuredHere); return buy.length ? <details open data-hpd-smoke="worker-buy"><summary style={{ fontWeight: 700 }}>{t("🛒 What to buy")}</summary><small data-hpd-smoke="worker-buy-from">{Object.keys(measuredHere).length ? t("From the size the boss measured, rounded up with 10% extra.") : t("From HPD's sizes (about), rounded up with 10% extra.")}</small><ul style={{ fontSize: 17 }}>{buy.map((b) => <li key={b.item + b.unit}>{buyText(b)}</li>)}</ul></details> : null; })()}
         {/* 📸 Before / After (owner, 25 Nov): a Before and an After part, each with Photo, Video and From phone, as many as
             needed; each one is labeled BEFORE or AFTER and, with the link's pass, goes straight to the boss's job card. */}
         <h2 style={{ marginBottom: 4 }}>{t("📸 Before and after")}</h2>

@@ -46,3 +46,55 @@ export function withMeasured(summary: JobSummary, sizes: Record<string, number>)
   if (!Object.keys(sizes).length) return summary;
   return { ...summary, lines: summary.lines.map((l) => (l.unit === "sqft" && sizes[l.key] > 0 ? { ...l, qty: sizes[l.key] } : l)) };
 }
+
+// 📏 Keep the size you measured with the job (plan): saved on the status server as MEASURED-<OMO> {sizes}, so the
+// worker's page, Today's store list and the invoice use it later (square feet by line key; numbers only, no tenant data).
+export const measuredKey = (omo: string) => `MEASURED-${omo}`;
+const LOCAL = "hpd-measured-v1";
+
+function cleanSizes(v: unknown): Record<string, number> {
+  const out: Record<string, number> = {};
+  if (v && typeof v === "object") for (const [k, n] of Object.entries(v as Record<string, unknown>)) { const x = Math.round(Number(n)); if (/^[a-z-]{2,30}$/.test(k) && x > 0 && x <= 20000) out[k] = x; }
+  return out;
+}
+
+// Every job's measured sizes from the status server's overrides: { OMO: { key: sq ft } }.
+export function measuredFromOverrides(overrides: Record<string, unknown> | null | undefined): Record<string, Record<string, number>> {
+  const out: Record<string, Record<string, number>> = {};
+  for (const [k, v] of Object.entries(overrides || {})) {
+    if (!k.startsWith("MEASURED-")) continue;
+    const sizes = cleanSizes((v as { sizes?: unknown } | null)?.sizes);
+    if (Object.keys(sizes).length) out[k.slice(9)] = sizes;
+  }
+  return out;
+}
+
+function readLocal(): Record<string, Record<string, number>> {
+  try { const o = JSON.parse(localStorage.getItem(LOCAL) || "{}"); const out: Record<string, Record<string, number>> = {}; for (const [omo, s] of Object.entries(o || {})) { const c = cleanSizes(s); if (Object.keys(c).length) out[omo] = c; } return out; } catch { return {}; }
+}
+function writeLocal(all: Record<string, Record<string, number>>) { try { localStorage.setItem(LOCAL, JSON.stringify(all)); } catch { /* full / private mode */ } }
+
+let cache: { at: number; all: Record<string, Record<string, number>> } | null = null;
+// All measured sizes: the status server (kept 2 min), falling back to this phone's copy when offline.
+export async function loadMeasured(workerUrl: string): Promise<Record<string, Record<string, number>>> {
+  if (cache && Date.now() - cache.at < 120000) return cache.all;
+  try {
+    const r = await fetch(`${workerUrl.replace(/\/$/, "")}/overrides`, { cache: "no-store" });
+    const data = r.ok ? await r.json() : null;
+    if (data?.overrides) { const all = { ...readLocal(), ...measuredFromOverrides(data.overrides) }; cache = { at: Date.now(), all }; writeLocal(all); return all; }
+  } catch { /* offline */ }
+  return readLocal();
+}
+
+// Save one job's sizes (an empty object clears them). The caller waits until typing stops (daily write limit).
+export async function saveMeasured(workerUrl: string, omo: string, sizes: Record<string, number>): Promise<boolean> {
+  const clean = cleanSizes(sizes);
+  const all = { ...readLocal() };
+  if (Object.keys(clean).length) all[omo] = clean; else delete all[omo];
+  writeLocal(all);
+  if (cache) cache = { at: cache.at, all };
+  try {
+    const r = await fetch(`${workerUrl.replace(/\/$/, "")}/override`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: measuredKey(omo), patch: { sizes: clean, at: new Date().toISOString() } }) });
+    return r.ok;
+  } catch { return false; }
+}

@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PDFDocument, PDFFont, PDFPage, StandardFonts, PDFName, PDFTextField, degrees, rgb } from "pdf-lib";
 import { dateInputValue, noAccessAttemptProblem, noTelephoneNote, parseFormDate } from "../../lib/no-access";
 import { tenantContactInfo } from "../../lib/tenantContact";
+import { loadMeasured } from "../../lib/measured-size";
 import { invoiceMaterials, materialsFromText, materialsToText, type InvoiceMaterial } from "../../lib/invoice-materials";
 import { drawInvoicePage } from "../../lib/invoice-pdf";
 import { invoiceCheck } from "../../lib/invoice-check";
@@ -820,10 +821,11 @@ function pdfLocationFontSize(value: string) {
 const NO_WORK_MATERIALS: InvoiceMaterial[] = [{ name: "TRASH BAG", qty: "1" }];
 
 // Partial work lists materials for the part that was done; full work reads the whole scope.
-function packageMaterials(form: PackageForm, outcome: PaperworkOutcome): InvoiceMaterial[] {
+// measured: the sizes the owner measured on the bid for this job (📏 kept with the job), full work only.
+function packageMaterials(form: PackageForm, outcome: PaperworkOutcome, measured: Record<string, number> = {}): InvoiceMaterial[] {
   if (outcome !== "work_completed" && outcome !== "partial_work_completed") return NO_WORK_MATERIALS;
   if (form.materialsText.trim()) return materialsFromText(form.materialsText);
-  return invoiceMaterials(outcome === "partial_work_completed" ? form.partialWorkDone : form.description);
+  return outcome === "partial_work_completed" ? invoiceMaterials(form.partialWorkDone) : invoiceMaterials(form.description, measured);
 }
 
 function partialInvoiceDescription(form: PackageForm) {
@@ -1288,6 +1290,9 @@ function saveLocalPackageOverride(jobId: string, patch: Record<string, unknown>)
 export default function PaperworkPage() {
   const [jobs, setJobs] = useState<JobRecord[]>([]);
   const [selectedId, setSelectedId] = useState("");
+  // 📏 Sizes measured on the bid (kept with the job): the invoice's sheetrock / paint / tile amounts use them.
+  const [measuredAll, setMeasuredAll] = useState<Record<string, Record<string, number>>>({});
+  useEffect(() => { let live = true; void loadMeasured(HPD_STATUS_WORKER_URL).then((m) => { if (live) setMeasuredAll(m); }); return () => { live = false; }; }, []);
   const [outcome, setOutcome] = useState<PaperworkOutcome>("pending");
   // Today's dates are filled in on the phone after the page loads: the page is pre-built (on a UTC clock, on
   // an earlier day), and a date baked in there didn't match the phone's ("React error 418" on load).
@@ -2446,7 +2451,7 @@ export default function PaperworkPage() {
       };
 
       clearMaterialRows();
-      packageMaterials(activeForm, activeOutcome).forEach((material, index) => {
+      packageMaterials(activeForm, activeOutcome, measuredAll[String(selectedId || "").toUpperCase()]).forEach((material, index) => {
         setInvoiceText(`M${index + 1}`, material.name);
         setInvoiceText(`Q${index + 1}`, material.qty);
       });
@@ -6022,7 +6027,7 @@ export default function PaperworkPage() {
                 <textarea
                   data-hpd-smoke="paperwork-materials"
                   rows={8}
-                  value={form.materialsText || materialsToText(packageMaterials(form, outcome))}
+                  value={form.materialsText || materialsToText(packageMaterials(form, outcome, measuredAll[String(selectedId || "").toUpperCase()]))}
                   onChange={(event) => update("materialsText", event.target.value)}
                 />
                 <small>Filled from the {outcome === "partial_work_completed" ? "work completed" : "job scope"}. Edit, add or remove lines; max 12.</small>

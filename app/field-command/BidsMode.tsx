@@ -22,7 +22,7 @@ import { getPages } from "../../lib/page-cache";
 import { bestWithFloor, floorKind, readFloors, saveFloor, type Floors } from "../../lib/cost-floor";
 import { jobSummary, lineText, unitOf } from "../../lib/job-summary";
 import { materialList, buyText } from "../../lib/material-list";
-import { parseMeasured, withMeasured } from "../../lib/measured-size";
+import { loadMeasured, parseMeasured, saveMeasured, withMeasured } from "../../lib/measured-size";
 import { termsIn } from "../../lib/construction-terms";
 import { jobStory } from "../../lib/job-story";
 import { bidDetail, detailSpeech } from "../../lib/bid-detail";
@@ -659,6 +659,14 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
   // 📏 Say the real size (plan 66): what the owner measured replaces HPD's approximate square feet, this job only.
   const [measured, setMeasured] = useState<Record<string, number>>({});
   const [measureText, setMeasureText] = useState<Record<string, string>>({});
+  // 📏 Kept with the job (plan): saved 2 s after typing stops, read back when the bid opens again.
+  const [measureSaved, setMeasureSaved] = useState<"" | "saving" | "saved" | "phone">("");
+  const measureTimer = useRef<number | undefined>(undefined);
+  const queueMeasureSave = (omo: string, sizes: Record<string, number>) => {
+    window.clearTimeout(measureTimer.current);
+    setMeasureSaved("saving");
+    measureTimer.current = window.setTimeout(() => { void saveMeasured(HPD_STATUS_WORKER_URL, omo, sizes).then((ok) => setMeasureSaved(ok ? "saved" : "phone")); }, navigator.webdriver ? 400 : 2000);
+  };
   const summary = useMemo(() => withMeasured(hpdSummary, measured), [hpdSummary, measured]);
   // 📝 The bid in detail (owner, 1 Dec: "go into more details"): step by step, sizes, materials, watch out, HPD wants, time.
   const detail = useMemo(() => (selected ? bidDetail(selected.description || "", selected, rates) : null), [selected, rates]);
@@ -693,6 +701,14 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
     return () => { live = false; };
   }, [selected?.omo, records]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { setRateEdit({}); setNoBidAsk(false); setCalcOverride({}); setCalcAdjust(0); setOverrideEdit(null); setMeasured({}); setMeasureText({}); }, [selected?.omo]);
+  useEffect(() => {
+    const omo = selected?.omo;
+    setMeasureSaved("");
+    if (!omo) return;
+    let live = true;
+    void loadMeasured(HPD_STATUS_WORKER_URL).then((all) => { const sz = all[omo]; if (!live || !sz) return; setMeasured(sz); setMeasureText(Object.fromEntries(Object.entries(sz).map(([k, n]) => [k, String(n)]))); setMeasureSaved("saved"); });
+    return () => { live = false; };
+  }, [selected?.omo]);
   // No bid -> the NO BID form is made right away and faxed to HPD with two taps (owner, 20 Oct).
   const [noBidDoc, setNoBidDoc] = useState<{ omo: string; url: string; name: string; bytes: Uint8Array } | null>(null);
   const [noBidBusy, setNoBidBusy] = useState("");
@@ -1811,11 +1827,12 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
                     return (
                       <label key={k} className="fc-measure-row" data-key={k}>
                         <span>{name} · HPD says {l.qty ? `${l.qty} sq ft` : "no size"}</span>
-                        <input type="text" enterKeyHint="done" aria-label={`What you measured for ${name}`} placeholder="sq ft or 12 by 10" data-hpd-smoke="fc-measure-input" value={typed} onChange={(e) => { const v = e.target.value; setMeasureText((x) => ({ ...x, [k]: v })); const n = parseMeasured(v); setMeasured((x) => { const o = { ...x }; if (n) o[k] = n; else delete o[k]; return o; }); }} />
+                        <input type="text" enterKeyHint="done" aria-label={`What you measured for ${name}`} placeholder="sq ft or 12 by 10" data-hpd-smoke="fc-measure-input" value={typed} onChange={(e) => { const v = e.target.value; setMeasureText((x) => ({ ...x, [k]: v })); const n = parseMeasured(v); const o = { ...measured }; if (n) o[k] = n; else delete o[k]; setMeasured(o); queueMeasureSave(selected.omo, o); }} />
                         {measured[k] ? <em data-hpd-smoke="fc-measure-used">✓ Using {measured[k]} sq ft{l.qty ? ` (${measured[k] > l.qty ? "+" : ""}${measured[k] - l.qty} vs HPD)` : ""}</em> : bad ? <em className="is-bad">Couldn&apos;t read a size: type a number like 150</em> : null}
                       </label>
                     );
                   })}
+                  {measureSaved ? <small className="fc-measure-saved" data-hpd-smoke="fc-measure-saved" data-state={measureSaved}>{measureSaved === "saving" ? "Saving with the job…" : measureSaved === "saved" ? "✓ Saved with the job: the worker's page, the store list and the invoice use it." : "Saved on this phone (no signal): it goes up when you type again."}</small> : null}
                 </div>
               ) : null}
               <div className="fc-my-price" data-hpd-smoke="fc-my-price">
