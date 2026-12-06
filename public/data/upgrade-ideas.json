@@ -699,12 +699,6 @@
     "title": "Next on the plan: the worker's page uses the job card's photo box and sizes",
     "items": [
       {
-        "id": "plan-photo-box-worker",
-        "icon": "📸",
-        "title": "Same photo box on the worker's page",
-        "why": "The worker's job link gets the same one box: what's still needed and one big Take photo button, so you both see the same thing."
-      },
-      {
         "id": "plan-keep-measured-size",
         "icon": "📏",
         "title": "Keep the size you measured with the job",

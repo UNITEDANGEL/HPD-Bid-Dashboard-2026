@@ -46,6 +46,13 @@ try {
   assert.equal(await page.locator('[data-hpd-smoke="worker-steps"]').getAttribute("data-now"), "before", "started, before photos still to take");
   await page.locator('[data-hpd-smoke="worker-side-before"]').waitFor({ timeout: 5000 });
   assert.equal(await page.locator('[data-hpd-smoke="worker-side-after"]').count(), 0, "no after photos until Finish");
+  // 📸 6 Dec (plan 2026-12-06-a): the same photo box as the job card: what is still needed and one big Take photo button.
+  const box = page.locator('[data-hpd-smoke="worker-photo-box"]');
+  assert.match(await box.locator('[data-hpd-smoke="worker-photo-head"]').innerText(), /Still to take: before photos, before video/);
+  assert.deepEqual(await box.locator('li').evaluateAll((els) => els.map((e) => e.dataset.hpdSmoke)), ["worker-photo-box-before-photos", "worker-photo-box-before-video"], "no after items until Finish");
+  assert.equal(await page.locator('[data-hpd-smoke="worker-photo-take"]').getAttribute("data-side"), "before");
+  assert.match(await page.locator('[data-hpd-smoke="worker-photo-take"]').innerText(), /📷 Take before photo/);
+  { const r = await page.locator('[data-hpd-smoke="worker-photo-take"]').boundingBox(); assert.ok(r && r.height >= 44 && r.x + r.width <= 390, "Take photo: big and fits"); }
   await page.locator('[data-hpd-smoke="worker-finish"]').click();
   await page.locator('[data-hpd-smoke="worker-side-after"]').waitFor({ timeout: 5000 });
   for (const side of ["before", "after"]) {
@@ -73,6 +80,11 @@ try {
   // The video can finish before the photos (28 Nov: CI saw it first), so the labels are compared in any order.
   assert.deepEqual((await page.locator('[data-hpd-smoke="worker-item"] b').allInnerTexts()).sort(), ["BEFORE · Kitchen", "BEFORE · Kitchen", "BEFORE 🎥 · Kitchen", "AFTER · Kitchen"].sort());
   assert.match(await page.locator('[data-hpd-smoke="worker-count-before"]').innerText(), /3 taken/);
+  assert.equal(await page.locator('[data-hpd-smoke="worker-photo-box"] li').count(), 4, "after Finish: before and after in the box");
+  assert.match(await page.locator('[data-hpd-smoke="worker-photo-head"]').innerText(), /Still to take: after video$/);
+  assert.equal(await page.locator('[data-hpd-smoke="worker-photo-take"]').getAttribute("data-video"), "1");
+  assert.match(await page.locator('[data-hpd-smoke="worker-photo-take"]').innerText(), /🎥 Take after video/);
+  assert.equal(await page.locator('[data-hpd-smoke="worker-photo-box-before-video"]').getAttribute("data-done"), "1");
   // 25 Nov (owner: "I don't need them to send me back on WhatsApp"): no WhatsApp button; an old link (no upload pass) says
   // to ask for the job again.
   assert.equal(await page.locator('[data-hpd-smoke="worker-send-photos"]').count(), 0, "no WhatsApp step");

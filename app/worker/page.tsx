@@ -15,6 +15,7 @@ import { dayOrder, metersBetween as apart, milesText, routeUrl, type Stop } from
 import { smsHref } from "../../lib/tenant-text";
 import { buyText, materialList } from "../../lib/material-list";
 import { WorkerBuilding } from "./WorkerBuilding";
+import { photoChecklist } from "../../lib/photo-checklist";
 import { getLocation } from "../../lib/locate";
 import { dropMedia, dropMsg, keepMedia, keepMsg, signalProblem, waitingMedia, waitingMsgs } from "../../lib/worker-outbox";
 
@@ -572,6 +573,30 @@ export default function WorkerPage() {
           <p style={{ margin: "8px 0 0", fontSize: 15, opacity: 0.75 }}>{t("Moving to another room? Tap it first. Use the same spot for its before and after.")}</p>
           </>}
         </div>}
+        {/* 📸 Same photo box as the job card (plan 2026-12-06-a): what is still needed and one big Take photo button, so the
+            boss and the worker see the same thing. After photos only once he taps 🏁 I finished. */}
+        {step !== "noaccess" ? (() => {
+          const vids = (side: "before" | "after") => items.filter((x) => x.side === side && x.video).length;
+          const all = photoChecklist({ before: Math.max(nB, vids("before")), after: Math.max(nA, vids("after")), beforeVideos: vids("before"), afterVideos: vids("after") });
+          const list = all.filter((it) => it.kind === "before" || step === "finish");
+          const missing = list.find((it) => !it.done);
+          const video = Boolean(missing && /video/.test(missing.key));
+          const side = missing ? missing.kind : step === "finish" ? "after" : "before";
+          const take = () => {
+            if (!spot) { setMsg(t("📍 First tap where you are (Kitchen, Bathroom…), then take the photo.")); document.querySelector("[data-hpd-smoke=worker-spots]")?.scrollIntoView({ block: "center", behavior: "smooth" }); return; }
+            (document.querySelector(`[data-hpd-smoke=worker-${video ? "video" : "photo"}-file-${side}]`) as HTMLInputElement | null)?.click();
+          };
+          const head = missing ? `${t("Still to take:")} ${list.filter((it) => !it.done).map((it) => t(it.label).toLowerCase()).join(", ")}` : step === "finish" ? t("All photos and videos HPD needs are taken ✓") : t("Before done ✓. Do the work, then tap 🏁 I finished.");
+          return (
+            <section data-hpd-smoke="worker-photo-box" data-left={list.filter((it) => !it.done).length} style={{ margin: "12px 0", padding: 12, borderRadius: 16, border: `3px solid ${missing ? "#0a84ff" : "#30a14e"}`, background: missing ? "rgba(10,132,255,.08)" : "rgba(48,161,78,.1)" }}>
+              <b data-hpd-smoke="worker-photo-head" style={{ display: "block", fontSize: 20 }}>📸 {head}</b>
+              {missing || step === "finish" ? <button type="button" data-hpd-smoke="worker-photo-take" data-side={side} data-video={video ? "1" : "0"} style={{ ...big, background: missing ? (side === "before" ? "#ff9f0a" : "#30a14e") : "#3a3a3c", fontSize: 22 }} onClick={take}>{missing ? `${video ? "🎥" : "📷"} ${t(`Take ${missing.label.toLowerCase().replace(/ photos$/, " photo")}`)}` : t("📷 Add more photos")}</button> : null}
+              <ul style={{ listStyle: "none", padding: 0, margin: "10px 0 0", display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6, fontSize: 17 }}>
+                {list.map((it) => <li key={it.key} data-hpd-smoke={`worker-photo-box-${it.key}`} data-done={it.done ? "1" : "0"} style={{ fontWeight: 700, opacity: it.done ? 0.75 : 1 }}>{it.done ? "✅" : "⬜"} {t(it.label)}</li>)}
+              </ul>
+            </section>
+          );
+        })() : null}
         {(["before", "after"] as const).filter((side) => (side === "before" ? true : step === "finish")).map((side) => {
           const mine = items.filter((x) => x.side === side);
           const color = side === "before" ? "#ff9f0a" : "#30a14e";

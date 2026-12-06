@@ -169,6 +169,18 @@ const ES: Record<string, string> = {
   "photos taken": "fotos tomadas",
   "✓ Told your boss: no photo": "✓ Tu jefe sabe: sin foto",
   "📵 OK. Your boss knows you could not take a photo.": "📵 Bien. Tu jefe sabe que no pudiste tomar foto.",
+  "Still to take:": "Falta tomar:",
+  "All photos and videos HPD needs are taken ✓": "Todas las fotos y videos que HPD necesita están tomados ✓",
+  "Before done ✓. Do the work, then tap 🏁 I finished.": "Antes listo ✓. Haz el trabajo y luego toca 🏁 Terminé.",
+  "📷 Add more photos": "📷 Agregar más fotos",
+  "Before photos": "Fotos de antes",
+  "Before video": "Video de antes",
+  "After photos": "Fotos de después",
+  "After video": "Video de después",
+  "Take before photo": "Tomar foto de antes",
+  "Take before video": "Tomar video de antes",
+  "Take after photo": "Tomar foto de después",
+  "Take after video": "Tomar video de después",
 };
 
 export function makeT(lang: Lang) {
