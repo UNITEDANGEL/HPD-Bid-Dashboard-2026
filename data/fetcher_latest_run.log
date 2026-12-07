@@ -1,4 +1,4 @@
-Fetcher run started: 2026-12-07T19:02:47.968Z
+Fetcher run started: 2026-12-07T19:11:59.242Z
 credentials.json validated as JSON.
 token.json validated as JSON.
 Credentials file exists. Starting 14-day fetcher pipeline.
@@ -25,9 +25,9 @@ JSON saved -> /home/runner/work/HPD-Bid-Dashboard-2026/HPD-Bid-Dashboard-2026/me
 
 === FETCHR MATCHER V5 DONE ===
 
-Downloading COA messages:   0%|          | 0/11 [00:00<?, ?it/s]Downloading COA messages:   9%|▉         | 1/11 [00:00<00:01,  8.61it/s]Downloading COA messages:  18%|█▊        | 2/11 [00:00<00:00,  9.12it/s]Downloading COA messages:  27%|██▋       | 3/11 [00:00<00:00,  9.16it/s]Downloading COA messages:  36%|███▋      | 4/11 [00:00<00:00,  9.46it/s]Downloading COA messages:  45%|████▌     | 5/11 [00:00<00:00,  9.54it/s]Downloading COA messages:  64%|██████▎   | 7/11 [00:00<00:00,  9.69it/s]Downloading COA messages:  73%|███████▎  | 8/11 [00:00<00:00,  9.74it/s]Downloading COA messages:  82%|████████▏ | 9/11 [00:00<00:00,  9.63it/s]Downloading COA messages: 100%|██████████| 11/11 [00:01<00:00,  9.68it/s]Downloading COA messages: 100%|██████████| 11/11 [00:01<00:00,  9.56it/s]
-Geocoding COA addresses:   0%|          | 0/11 [00:00<?, ?it/s]Geocoding COA addresses: 100%|██████████| 11/11 [00:00<00:00, 293868.43it/s]
-Fetching ITBs for COA OMOs:   0%|          | 0/11 [00:00<?, ?it/s]Fetching ITBs for COA OMOs:   9%|▉         | 1/11 [00:00<00:06,  1.63it/s]Fetching ITBs for COA OMOs:  18%|█▊        | 2/11 [00:01<00:05,  1.69it/s]Fetching ITBs for COA OMOs:  27%|██▋       | 3/11 [00:01<00:04,  1.94it/s]Fetching ITBs for COA OMOs:  36%|███▋      | 4/11 [00:02<00:03,  2.12it/s]Fetching ITBs for COA OMOs:  45%|████▌     | 5/11 [00:02<00:02,  2.31it/s]Fetching ITBs for COA OMOs:  55%|█████▍    | 6/11 [00:02<00:02,  2.44it/s]Fetching ITBs for COA OMOs:  64%|██████▎   | 7/11 [00:03<00:01,  2.19it/s]Fetching ITBs for COA OMOs:  73%|███████▎  | 8/11 [00:03<00:01,  2.33it/s]Fetching ITBs for COA OMOs:  82%|████████▏ | 9/11 [00:04<00:00,  2.41it/s]Fetching ITBs for COA OMOs:  91%|█████████ | 10/11 [00:04<00:00,  2.50it/s]Fetching ITBs for COA OMOs: 100%|██████████| 11/11 [00:04<00:00,  2.54it/s]Fetching ITBs for COA OMOs: 100%|██████████| 11/11 [00:04<00:00,  2.29it/s]
+Downloading COA messages:   0%|          | 0/11 [00:00<?, ?it/s]Downloading COA messages:  18%|█▊        | 2/11 [00:00<00:00, 10.56it/s]Downloading COA messages:  36%|███▋      | 4/11 [00:00<00:00, 10.16it/s]Downloading COA messages:  55%|█████▍    | 6/11 [00:00<00:00,  9.52it/s]Downloading COA messages:  64%|██████▎   | 7/11 [00:00<00:00,  9.61it/s]Downloading COA messages:  82%|████████▏ | 9/11 [00:00<00:00,  9.96it/s]Downloading COA messages: 100%|██████████| 11/11 [00:01<00:00, 10.78it/s]Downloading COA messages: 100%|██████████| 11/11 [00:01<00:00, 10.30it/s]
+Geocoding COA addresses:   0%|          | 0/11 [00:00<?, ?it/s]Geocoding COA addresses: 100%|██████████| 11/11 [00:00<00:00, 309646.60it/s]
+Fetching ITBs for COA OMOs:   0%|          | 0/11 [00:00<?, ?it/s]Fetching ITBs for COA OMOs:   9%|▉         | 1/11 [00:00<00:05,  1.70it/s]Fetching ITBs for COA OMOs:  18%|█▊        | 2/11 [00:01<00:04,  1.81it/s]Fetching ITBs for COA OMOs:  27%|██▋       | 3/11 [00:01<00:03,  2.13it/s]Fetching ITBs for COA OMOs:  36%|███▋      | 4/11 [00:01<00:02,  2.36it/s]Fetching ITBs for COA OMOs:  45%|████▌     | 5/11 [00:02<00:02,  2.52it/s]Fetching ITBs for COA OMOs:  55%|█████▍    | 6/11 [00:02<00:01,  2.57it/s]Fetching ITBs for COA OMOs:  64%|██████▎   | 7/11 [00:03<00:01,  2.22it/s]Fetching ITBs for COA OMOs:  73%|███████▎  | 8/11 [00:03<00:01,  2.42it/s]Fetching ITBs for COA OMOs:  82%|████████▏ | 9/11 [00:03<00:00,  2.54it/s]Fetching ITBs for COA OMOs:  91%|█████████ | 10/11 [00:04<00:00,  2.59it/s]Fetching ITBs for COA OMOs: 100%|██████████| 11/11 [00:04<00:00,  2.70it/s]Fetching ITBs for COA OMOs: 100%|██████████| 11/11 [00:04<00:00,  2.43it/s]
 
 
 ========== Safe merge fetcher output into dashboard data ==========
@@ -134,7 +134,7 @@ Loaded Gmail token.json with OAuth client fields.
 UPCOMING BIDS QUERY: from:OMOBid@hpd.nyc.gov "INVITATION TO BID" has:attachment filename:pdf after:2026/11/23
 UPCOMING BIDS QUERY: from:hpd.nyc.gov -from:OMOBid@hpd.nyc.gov has:attachment filename:pdf ("invitation to bid" OR "scope of work") after:2026/11/23
 Past bids kept for revising: 274
-Upcoming bids: 23 not awarded yet (23 on the map), 11 received today, from 101 emails
+Upcoming bids: 25 not awarded yet (25 on the map), 13 received today, from 103 emails
 
 /home/runner/.local/lib/python3.12/site-packages/fitz/__init__.py:17: FutureWarning: The `fitz` API is deprecated and will be removed in future. Use `import pymupdf` instead.
   warnings.warn(
@@ -278,7 +278,7 @@ Junk-only description sample:
 PAPERWORK DATA QUALITY CHECKED
 
 
-Fetcher run finished: 2026-12-07T19:07:57.813Z
+Fetcher run finished: 2026-12-07T19:17:15.825Z
 {
   "fetchedCoaItems": 11,
   "fetchedItbItems": 11,
