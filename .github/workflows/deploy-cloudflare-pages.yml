@@ -106,6 +106,7 @@ jobs:
           node scripts/test-drive-full-backup.mjs
           node scripts/test-drive-videos.mjs
           node scripts/test-worker-uploads.mjs
+          node scripts/test-worker-spot.mjs
           node scripts/test-worker-no-access-counter.mjs
           node scripts/test-worker-boss-tools.mjs
           node scripts/test-five-ideas-dec1.mjs
@@ -414,6 +415,7 @@ jobs:
             scripts/test-browser-worker-new.mjs \
             scripts/test-browser-map-needs-after.mjs \
             scripts/test-browser-map-stuck.mjs \
+            scripts/test-browser-worker-live.mjs \
             scripts/test-browser-map-done-not-sent.mjs \
             scripts/test-browser-work-completed-date.mjs \
             scripts/test-browser-map-overlap.mjs \

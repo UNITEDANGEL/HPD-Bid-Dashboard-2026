@@ -1,6 +1,7 @@
 "use client";
 
 import { syncGood } from "../../lib/best-photos";
+import { cleanSpots, workerSpotHtml, type WorkerSpot } from "../../lib/worker-spot";
 import { finishedReport, hoursSheet, hoursText, nyTime, weekOf, workerShifts, type Shift } from "../../lib/worker-hours";
 import Link from "next/link";
 import { Fragment, memo, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactElement, type MouseEvent as ReactMouseEvent } from "react";
@@ -4941,6 +4942,40 @@ export default function FieldCommandClient() {
     });
     return () => { live = false; };
   }, [mapStyle, routeMapReady]);
+  // 👷 Your worker live on the map (plan, 2 Dec item 3): today's spots from his phone (sent every 2 minutes while he is
+  // clocked in, kept in your Google Drive), read every minute while the map is open; grey after 15 minutes without news.
+  const [workerSpots, setWorkerSpots] = useState<WorkerSpot[]>([]);
+  const workerSpotLayerRef = useRef<any>(null); // eslint-disable-line @typescript-eslint/no-explicit-any
+  useEffect(() => {
+    let live = true, off = false;
+    const read = async () => {
+      if (off || document.visibilityState !== "visible") return;
+      try {
+        const r = await fetch("/api/drive/worker-spots", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: "{}" });
+        if (r.status === 401 || r.status === 404) { off = true; return; }
+        const d = await r.json().catch(() => ({}));
+        if (live && r.ok) setWorkerSpots(cleanSpots(d.spots));
+      } catch { /* no signal: next minute */ }
+    };
+    void read();
+    const t = window.setInterval(() => void read(), 60000);
+    return () => { live = false; window.clearInterval(t); };
+  }, []);
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    let live = true;
+    void import("leaflet").then((m) => {
+      const L = (m as any).default || m; // eslint-disable-line @typescript-eslint/no-explicit-any
+      if (!live || mapRef.current !== map) return;
+      workerSpotLayerRef.current?.remove();
+      workerSpotLayerRef.current = workerSpots.length ? L.layerGroup(workerSpots.map((s) => L.marker([s.lat, s.lng], {
+        icon: L.divIcon({ className: "fc-worker-live-marker", html: workerSpotHtml(s), iconSize: [40, 40], iconAnchor: [20, 20] }),
+        title: `Your worker at ${s.job}`, interactive: false, zIndexOffset: 2400,
+      }))).addTo(map) : null;
+    });
+    return () => { live = false; };
+  }, [workerSpots, routeMapReady]);
   // 🖐 One-hand mode (idea list): search, filters, boroughs and the map buttons move down by the thumb. Kept on the phone.
   const [oneHand, setOneHand] = useState(false);
   useEffect(() => { try { setOneHand(localStorage.getItem("hpd-one-hand") === "1"); } catch { /* private mode */ } }, []);

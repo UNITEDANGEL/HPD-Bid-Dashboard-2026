@@ -9,7 +9,7 @@
 import { handleDriveVideos } from "./drive-videos.mjs";
 import { onMyWayText, sendSms, smsReady, usPhone } from "./tenant-sms.mjs";
 
-export const WORKER_OWNER_ACTIONS = ["worker-ticket", "worker-list", "worker-file", "worker-done", "worker-chat-boss", "worker-retake", "worker-ok", "worker-hours"];
+export const WORKER_OWNER_ACTIONS = ["worker-ticket", "worker-list", "worker-file", "worker-done", "worker-chat-boss", "worker-retake", "worker-ok", "worker-hours", "worker-spots"];
 export const WORKER_PUBLIC_ACTIONS = ["worker-start", "worker-piece", "worker-chat"];
 
 const DRIVE = "https://www.googleapis.com/drive/v3";
@@ -116,6 +116,36 @@ export function clockEntry(c, at) {
   const where = !place ? "place not shared" : dist === null ? "place shared" : dist <= 150 ? `at the building (${Math.round(dist)} m away)` : dist < 1000 ? `${Math.round(dist)} m from the building` : `${(dist / 1609.34).toFixed(1)} miles from the building`;
   return { at, from: "worker", text: `${c.kind === "in" ? "🟢 Clocked in" : "🔴 Clocked out"} at ${time} · ${where}`, clock: { kind: c.kind, ...(place || {}), ...(dist !== null ? { dist: Math.round(dist) } : {}) } };
 }
+// 👷 Live spot (plan, 2 Dec item 3: "see the worker live on the map while clocked in"): while he is clocked in, his page
+// sends where the phone is every 2 minutes. Only the last spot is kept, on the job's chat file in the OWNER's Google
+// Drive (appProperties, no public store, no daily write limit); clock out clears it. The owner's map reads today's spots.
+export const nyDate = (d = new Date()) => d.toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+export function spotProps(spot, at) {
+  if (spot === null) return { hpdSpot: null, hpdSpotAt: null, hpdSpotDay: null };
+  const lat = num(spot?.lat, -90, 90), lng = num(spot?.lng, -180, 180);
+  if (lat === null || lng === null) return null;
+  return { hpdSpot: `${Math.round(lat * 1e5) / 1e5},${Math.round(lng * 1e5) / 1e5}`, hpdSpotAt: at, hpdSpotDay: nyDate(new Date(at)) };
+}
+export function spotsFrom(files, now = Date.now()) {
+  const out = [];
+  for (const f of files || []) {
+    const p = f?.appProperties || {};
+    const job = String(p.hpdJob || ""), m = /^(-?\d{1,2}(?:\.\d+)?),(-?\d{1,3}(?:\.\d+)?)$/.exec(String(p.hpdSpot || ""));
+    const at = String(p.hpdSpotAt || ""), t = Date.parse(at);
+    if (!JOB_ID.test(job) || !m || !Number.isFinite(t) || now - t > 12 * 3600000) continue;
+    out.push({ job, lat: Number(m[1]), lng: Number(m[2]), at });
+  }
+  return out.sort((a, b) => b.at.localeCompare(a.at));
+}
+async function setSpot({ call, findOne, jobFolder }, job, spot, at) {
+  const props = spotProps(spot, at);
+  if (!props) return false;
+  const dir = await jobFolder(job, false);
+  const id = dir ? await findOne(`'${dir}' in parents and appProperties has { key='hpdKind' and value='${CHAT_KIND}' }`) : "";
+  if (!validId(id)) return false;
+  const r = await call(`${DRIVE}/files/${id}?fields=id`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ appProperties: props }) });
+  return r.ok;
+}
 async function sentFiles({ call, jobFolder }, job) {
   const dir = await jobFolder(job, false);
   if (!dir) return [];
@@ -196,6 +226,12 @@ export async function handleWorkerOwner(request, action, authHeaders, fetcher, e
         if (clocks.length) jobs.push({ job: jid, clocks });
       }
       return reply({ jobs });
+    }
+    if (action === "worker-spots") {
+      const q = `trashed = false and appProperties has { key='hpdKind' and value='${CHAT_KIND}' } and appProperties has { key='hpdSpotDay' and value='${nyDate()}' }`;
+      const r = await call(`${DRIVE}/files?${new URLSearchParams({ q, fields: "files(appProperties)", pageSize: "50" })}`);
+      if (!r.ok) fail(`Could not read Google Drive (HTTP ${r.status}).`);
+      return reply({ spots: spotsFrom((await r.json()).files) });
     }
     if (action === "worker-ticket") {
       if (!JOB_ID.test(job)) fail("Invalid job.", 400);
@@ -324,10 +360,14 @@ export async function handleWorkerPublic(request, action, env, fetcher, getAcces
         if (!recent) await stampWorkerClock(env, fetcher, job, "onway");
         return reply({ messages, texted, why, text: words });
       }
+      if (b.spot && !b.clock && !b.text) return reply({ ok: await setSpot(drive, job, b.spot, at) });
       const clock = clockEntry(b.clock, at);
       const text = cleanText(b.text);
       const messages = await chat(drive, job, clock || (text ? { at, from: "worker", text, ...(b.done === true ? { done: true } : {}) } : null));
-      if (clock) await stampWorkerClock(env, fetcher, job, clock.clock.kind, clock.clock.dist);
+      if (clock) {
+        await stampWorkerClock(env, fetcher, job, clock.clock.kind, clock.clock.dist);
+        await setSpot(drive, job, clock.clock.kind === "out" ? null : Number.isFinite(clock.clock.lat) ? clock.clock : undefined, at).catch(() => false);
+      }
       else if (text && b.done === true) await stampWorkerClock(env, fetcher, job, "done");
       else if (text && workerOutcomeKey(text)) await stampWorkerOutcome(env, fetcher, job, workerOutcomeKey(text), at);
       else if (text && isWorkerStartText(text)) await stampWorkerStarted(env, fetcher, job, at);

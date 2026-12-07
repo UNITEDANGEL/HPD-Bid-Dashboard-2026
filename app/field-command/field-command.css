@@ -5710,3 +5710,9 @@ body:has(.fc-notice-chooser.is-mini .fc-notice-tray) .fc-chat-nudge { visibility
 .jc-photo-box > .jc-photo-take:disabled { opacity: .6; }
 .jc-photo-box .jc-stages, .jc-photo-box .jc-shot-guide { margin: 0; }
 
+/* 👷 Your worker live on the map (plan, 2 Dec item 3): orange dot + job and "seen N min ago"; grey when 15+ min old. */
+.fc-worker-live { position: relative; width: 40px; height: 40px; display: grid; place-items: center; }
+.fc-worker-live-dot { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-size: 22px; background: #ff9f0a; border: 3px solid #ffffff; box-shadow: 0 0 0 4px rgba(255, 159, 10, 0.35), 0 2px 8px rgba(0, 0, 0, 0.45); }
+.fc-worker-live-label { position: absolute; top: 40px; left: 50%; transform: translateX(-50%); padding: 2px 10px; border-radius: 999px; background: #ff9f0a; color: #111111; border: 2px solid #ffffff; font: 800 13px/18px system-ui, sans-serif; white-space: nowrap; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4); }
+.fc-worker-live.is-stale .fc-worker-live-dot { background: #8e8e93; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45); }
+.fc-worker-live.is-stale .fc-worker-live-label { background: #8e8e93; color: #ffffff; }

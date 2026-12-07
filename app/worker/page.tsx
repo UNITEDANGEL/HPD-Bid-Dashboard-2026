@@ -319,6 +319,23 @@ export default function WorkerPage() {
     return () => window.clearInterval(id);
   }, [clockInAt]);
   const clockedFor = Number.isFinite(clockInAt) ? (() => { const s = Math.max(0, Math.floor((nowMs - clockInAt) / 1000)); return `${Math.floor(s / 3600)}:${String(Math.floor(s / 60) % 60).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`; })() : "";
+  // 👷 Live spot (plan, 2 Dec item 3): while clocked in, the phone's place goes to the boss's map every 2 minutes (only while
+  // this page is open; kept in the boss's own Google Drive, cleared at clock out).
+  useEffect(() => {
+    if (!job?.pass || lastClock !== "in") return;
+    let last = 0;
+    const send = async () => {
+      if (document.visibilityState !== "visible" || Date.now() - last < 30000) return;
+      last = Date.now();
+      const pos = await getLocation({ preciseMs: 10000, maxAgeMs: 60000 }).catch(() => null);
+      if (!pos) return;
+      try { await fetch("/api/drive/worker-chat", { method: "POST", headers: { "X-HPD-Job": job.id, "X-HPD-Pass": job.pass, "Content-Type": "application/json" }, body: JSON.stringify({ spot: { lat: pos.lat, lng: pos.lng } }) }); } catch { /* no signal: next time */ }
+    };
+    const t = window.setInterval(() => void send(), 120000);
+    const back = () => { if (document.visibilityState === "visible") void send(); };
+    document.addEventListener("visibilitychange", back);
+    return () => { window.clearInterval(t); document.removeEventListener("visibilitychange", back); };
+  }, [job?.id, job?.pass, lastClock]);
   const retakes = chat.filter((m) => m.from === "boss" && m.retake && !retook.includes(m.at));
   const openRetakes = useRef(retakes);
   openRetakes.current = retakes;

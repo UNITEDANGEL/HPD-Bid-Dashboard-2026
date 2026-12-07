@@ -1,7 +1,7 @@
 // 👷 Worker -> job card (25 Nov): the short pass, the worker's upload (only with a pass, only into that job's folder,
 // labeled BEFORE / AFTER) and the owner's list / download / mark. No network: Google is faked.
 import assert from "node:assert/strict";
-import { makePass, checkPass, handleWorkerPublic, handleWorkerOwner, clockEntry, isWorkerStartText, stampWorkerStarted } from "../server/worker-uploads.mjs";
+import { makePass, checkPass, handleWorkerPublic, handleWorkerOwner, clockEntry, isWorkerStartText, stampWorkerStarted, spotProps, spotsFrom } from "../server/worker-uploads.mjs";
 
 const env = { HPD_DRIVE_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString("base64url") };
 const pass = await makePass(env, "ER08795");
@@ -212,6 +212,29 @@ assert.equal(hrs.length, 1);
 assert.equal(hrs[0].job, "ER08795");
 assert.deepEqual(hrs[0].clocks.map((c) => c.kind), ["in", "out"]);
 assert.deepEqual(Object.keys(hrs[0].clocks[1]).sort(), ["at", "dist", "kind"]);
+// 👷 Live spot (plan 2 Dec item 3): kept on the job's chat file in the owner's Drive, never on the public status server.
+assert.deepEqual(spotProps({ lat: 40.6612345, lng: -73.9512345 }, "2026-12-06T15:00:00.000Z"), { hpdSpot: "40.66123,-73.95123", hpdSpotAt: "2026-12-06T15:00:00.000Z", hpdSpotDay: "2026-12-06" });
+assert.equal(spotProps({ lat: 999, lng: 0 }, "2026-12-06T15:00:00.000Z"), null, "bad numbers: nothing saved");
+assert.equal(spotProps(null).hpdSpot, null, "clock out clears it");
+assert.equal(spotsFrom([{ appProperties: { hpdJob: "ER08795", hpdSpot: "40.66,-73.95", hpdSpotAt: "2026-12-06T03:00:00Z" } }], Date.parse("2026-12-06T16:00:00Z")).length, 0, "older than 12 hours: not shown");
+const chatFile = files.find((f) => f.appProperties.hpdKind === "hpd-worker-chat");
+assert.equal(chatFile.appProperties.hpdSpot, null, "clocked out above: no spot");
+const stampsBefore = stamps.length;
+r = await handleWorkerPublic(say({ "X-HPD-Job": "ER08795", "X-HPD-Pass": pass }, { spot: { lat: 40.661, lng: -73.951 } }), "worker-chat", env, fake, async () => "tok");
+assert.equal((await r.json()).ok, true);
+assert.equal(stamps.length, stampsBefore, "the spot is not written to the status server");
+assert.equal(chatFile.appProperties.hpdSpot, "40.661,-73.951");
+r = await handleWorkerOwner(own({}), "worker-spots", {}, fake, env, async () => {});
+let spots = (await r.json()).spots;
+assert.equal(spots.length, 1);
+assert.equal(spots[0].job, "ER08795");
+assert.equal(spots[0].lat, 40.661);
+assert.deepEqual(Object.keys(spots[0]).sort(), ["at", "job", "lat", "lng"], "job, place and time only");
+r = await handleWorkerPublic(say({ "X-HPD-Job": "ER08796", "X-HPD-Pass": pass }, { spot: { lat: 40.661, lng: -73.951 } }), "worker-chat", env, fake, async () => "tok");
+assert.equal(r.status, 403, "another job's pass: no spot");
+await handleWorkerPublic(say({ "X-HPD-Job": "ER08795", "X-HPD-Pass": pass }, { clock: { kind: "out", lat: 40.7, lng: -73.9, dist: 2400 } }), "worker-chat", env, fake, async () => "tok");
+r = await handleWorkerOwner(own({}), "worker-spots", {}, fake, env, async () => {});
+assert.equal((await r.json()).spots.length, 0, "clocked out: off the map");
 // 🚗 On my way (1 Dec idea 1): one fixed text to the tenant, once per job in 2 hours; a chat line + an alert stamp.
 const tw = { ...env, TWILIO_ACCOUNT_SID: "AC1", TWILIO_AUTH_TOKEN: "x", TWILIO_FROM: "+12125550100" };
 r = await handleWorkerPublic(say({ "X-HPD-Job": "ER08795", "X-HPD-Pass": pass }, { onway: true, minutes: 20, phone: "(718) 555-0101", address: "12 Main St, Bronx, 10451" }), "worker-chat", tw, fake, async () => "tok");

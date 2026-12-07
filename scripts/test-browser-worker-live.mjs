@@ -1,0 +1,37 @@
+// 👷 Your worker live on the map (plan, 2 Dec item 3): today's spot from the worker's phone (worker-spots, from your
+// Google Drive) shows as a 👷 dot with the job and "N min ago"; grey after 15 minutes without news. iPhone size.
+import assert from "node:assert/strict";
+import { chromium } from "playwright";
+
+const baseUrl = process.env.BASE_URL || "http://localhost:3000";
+const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
+try {
+  const c = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: "block" });
+  const all = await (await fetch(`${baseUrl}/data/COA_Fetcher_2026.json`)).json();
+  const [a, b] = all.filter((j) => Number(j.Latitude) && Number(j.Longitude) && /^E[A-Z]\d+$/.test(String(j.OMO || ""))).slice(0, 2);
+  const ago = (min) => new Date(Date.now() - min * 60000).toISOString();
+  const spots = [{ job: a.OMO, lat: Number(a.Latitude), lng: Number(a.Longitude), at: ago(3) }, { job: b.OMO, lat: Number(b.Latitude), lng: Number(b.Longitude), at: ago(40) }];
+  let calls = 0;
+  await c.route("**/data/sent_paperwork.json*", (r) => r.fulfill({ json: { jobs: {} } }));
+  await c.route("**/data/hpd_job_status.json*", (r) => r.fulfill({ json: { jobs: {} } }));
+  await c.route(/hpd-status-worker\.[^/]+\.workers\.dev/, (r) => r.fulfill({ json: { ok: true, overrides: {}, accepted: [] } }));
+  await c.route(/\/api\/drive\/worker-spots$/, (r) => { calls++; return r.fulfill({ json: { spots } }); });
+  const page = await c.newPage();
+  page.setDefaultTimeout(60000);
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto(`${baseUrl}/map/?view=all&map=1`, { waitUntil: "load", timeout: 180000 });
+  await page.waitForFunction(() => document.querySelectorAll('[data-hpd-smoke="fc-worker-live"]').length === 2, null, { timeout: 120000 });
+  const dots = await page.locator('[data-hpd-smoke="fc-worker-live"]').evaluateAll((els) => els.map((e) => ({ omo: e.getAttribute("data-omo"), text: e.textContent, stale: e.classList.contains("is-stale"), h: e.getBoundingClientRect().height })));
+  const fresh = dots.find((d) => d.omo === a.OMO), old = dots.find((d) => d.omo === b.OMO);
+  assert.equal(fresh.text, `👷${a.OMO} · 3 min ago`, JSON.stringify(dots));
+  assert.equal(fresh.stale, false);
+  assert.equal(old.text, `👷${b.OMO} · 40 min ago`);
+  assert.equal(old.stale, true, "40 minutes without news: grey");
+  assert.ok(fresh.h >= 36, "big enough to see on the phone");
+  assert.ok(calls >= 1);
+  assert.deepEqual(errors, []);
+  console.log(`worker live map browser test passed (${a.OMO} fresh, ${b.OMO} grey)`);
+} finally {
+  await browser.close();
+}
