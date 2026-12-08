@@ -5774,3 +5774,12 @@ body:not(:has(.fc-notice-chooser.is-on-board)) .fc-package-sheet.fc-board-sheet.
 .fc-chat-replying { color: #e2e8f0; font: 700 14px system-ui, sans-serif; }
 .fc-chat-replying button { margin-left: 6px; border: 0; border-radius: 8px; background: #475569; color: #fff; padding: 2px 8px; }
 .fc-summary-body .fc-seconds-ago { color: #ddd6fe; }
+
+/* ✅ 8 Dec: the stop work banner's Resolved button (two taps, Undo). */
+.jc-stop-banner-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.jc-stop-banner-row p { margin: 0; flex: 1 1 200px; }
+.jc-stop-resolve { min-height: 40px; padding: 6px 14px; border: 2px solid #fff; border-radius: 10px; background: #fff; color: #b91c1c; -webkit-text-fill-color: #b91c1c; font: 900 15px/1 system-ui; cursor: pointer; }
+.jc-stop-resolve.is-armed { background: #16a34a; border-color: #16a34a; color: #fff; -webkit-text-fill-color: #fff; }
+/* 8 Dec: the "📣 Update vendor tracking" words were white on its light blue (a sheet-wide button color won). */
+.fc-job-sheet .jc-vt { color: #1e3a8a; -webkit-text-fill-color: #1e3a8a; }
+.fc-job-sheet .jc-vt.is-hot { color: #7f1d1d; -webkit-text-fill-color: #7f1d1d; }

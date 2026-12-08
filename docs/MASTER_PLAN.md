@@ -12,6 +12,12 @@ the owner's tap. Dragon / ForexAgent is a separate program: never mixed in here.
 **Owner rule (12 Nov):** do not build ideas on your own. Build only plan items, or an idea after the owner taps Build. Auto-upgrade stays within the plan.
 ---
 
+## ✅ 8 Dec: ✅ Resolved on every notice; iPhone 🎤 fallback; the job card flow mock-up (owner in chat: "STOP WORK NOTICES ALREADY ANSWERED THEY SHOULD AUTO CLOSE ALL NOTICES NEED TO HAVE A CLOSE BUTTON OR RESOLVED"; "I need a better flow with the job card")
+1. ✓ ✅ Resolved on the stop work banner (two taps, Undo, every phone via HANDLED-<job>); the board's "Already sent / fixed" is now "✅ Resolved". Auto close by email is the (evening) item below. Test: test-browser-stop-work.mjs.
+2. ✓ 🎤 iPhone listening blocked ("not-allowed" again 8 Dec): after the iPhone blocks it once, the 🎤 opens the keyboard (its 🎙 works) for 12 hours; a heard answer clears it.
+3. ✓ "📣 Update vendor tracking" readable (white words on light blue).
+4. … Job card flow: a first mock-up (six dots + Next button) → owner "NO KEEP CURRENT". Then "keep everything intact, make better flow, just recommend": mock-up at localhost:3932/zz-flow/ (not built): Next line in the status bar, small picture, 👷 Send to your worker box near the top with his progress (sent / opened / on site / photos / finished), tenant box without wrong advice, order by the job's stage, finished parts one line (nothing removed), bottom bar Call · Go · 👷 Worker · Photo · Next. Owner: "do not build yet"; asked to check everything is in it and for a sample of today's new job.
+
 ## ✅ 8 Dec (evening): answered stop work notices stop blinking; easy-to-read chat; test link sends photos (app requests 20261208223308: "I already answered the stop work notice it's still blinking it should know that paperwork has been sent already and auto close"; 20261208223418: "some boxes here I cannot see they are too light on text color"; 20261208224206: "I'm not able to send the work in my test link")
 
 1. ✓ A stop work job stops blinking once answered: its "<OMO> AFF INVOICE" emailed after the notice (any thread), a reply in the stop work email with HPD not waiting, or the paperwork record (Gmail Sent) dated on/after the notice. Card: green "✅ Stop work notice answered: paperwork sent". Test: test-browser-stop-work.mjs part 5.

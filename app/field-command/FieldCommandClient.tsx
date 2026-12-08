@@ -1557,6 +1557,7 @@ export default function FieldCommandClient() {
   // phone at once). The notice drops to Done.
   const [handledMap, setHandledMap] = useState<Record<string, string>>({});
   useEffect(() => { try { setHandledMap((cur) => ({ ...JSON.parse(localStorage.getItem("hpd-handled-v1") || "{}"), ...cur })); } catch { /* private mode */ } }, []);
+  const [stopArmed, setStopArmed] = useState("");
   const markHandled = (omo: string, on = true) => {
     const at = on ? new Date().toISOString() : "";
     setHandledMap((cur) => { const next = { ...cur, [omo]: at }; try { localStorage.setItem("hpd-handled-v1", JSON.stringify(next)); } catch { /* private mode */ } return next; });
@@ -1763,6 +1764,9 @@ export default function FieldCommandClient() {
     const W = window as unknown as { SpeechRecognition?: new () => Rec; webkitSpeechRecognition?: new () => Rec };
     const Ctor = W.SpeechRecognition || W.webkitSpeechRecognition;
     // No speech recognition here (some iPhone Home Screen apps): the keyboard's own 🎙 works (owner, 23 Oct "mic not working").
+    // 🎤 8 Dec (owner's iPhone Home Screen app said "not-allowed" again): once the iPhone blocked the app's own listening,
+    // the 🎤 opens the keyboard straight away (its 🎙 works) for the next 12 hours, instead of failing every time.
+    try { const blockedAt = Number(localStorage.getItem("hpd-mic-blocked") || 0); if (Ctor && /iPhone|iPad/i.test(navigator.userAgent) && Date.now() - blockedAt < 12 * 3600e3) { reportVoice("keyboard mic (listening blocked)"); convoRef.current = false; setConvo(false); chatInputRef.current?.focus(); setAgent({ heard: "🎤", reply: "The iPhone blocks the app from listening by itself, so I opened the keyboard: tap its 🎙, say it, then tap Go. I answer the same way." }); return; } } catch { /* private mode */ }
     if (!Ctor) { reportVoice("no listening on this phone"); convoRef.current = false; setConvo(false); setAgent({ heard: "🎤", reply: "This phone doesn't let the app listen by itself. Tap the search box, tap the 🎙 on the keyboard, say it, then tap Go: I answer the same way." }); return; }
     let heardSomething = false;
     let lastSaid = ""; let handled = false;
@@ -1772,7 +1776,7 @@ export default function FieldCommandClient() {
     try {
       const rec = new Ctor();
       rec.lang = lastLangRef.current === "es" ? "es-US" : "en-US"; rec.interimResults = true; rec.maxAlternatives = 1;
-      rec.onresult = (e) => {
+      rec.onresult = (e) => { try { localStorage.removeItem("hpd-mic-blocked"); } catch { /* private mode */ }
         if (closedSince()) return;
         const said = Array.from(e.results).map((r) => r[0].transcript).join(" ");
         window.dispatchEvent(new CustomEvent("hpd-listening", { detail: { on: true, heard: said } }));
@@ -1829,7 +1833,7 @@ export default function FieldCommandClient() {
         micRetryRef.current = false;
         if (/not-allowed|service-not-allowed|audio-capture/.test(why)) convoMissRef.current = 99; // no mic: don't keep trying
         // Say what's wrong instead of nothing (owner, 23 Oct: "mic not working on my iPhone").
-        if (why === "not-allowed" || why === "service-not-allowed") { convoRef.current = false; setConvo(false); setAgent({ heard: "🎤", reply: !/iPhone|iPad/i.test(navigator.userAgent) ? (/Android/i.test(navigator.userAgent) ? "Chrome blocked the microphone for HPD Field. Tap the ⓘ or 🔒 next to the web address → Permissions → Microphone → Allow, then tap 🎤 again. Or type instead." : "This browser blocked the microphone. Click the 🔒 next to the web address → Microphone → Allow, then click 🎤 again. Or type your question instead.") : "The iPhone blocked listening for HPD Field. On the iPhone: Settings → Privacy & Security → Microphone and Speech Recognition: allow it; and Settings → General → Keyboard → Enable Dictation: on. Or tap the search box and use the keyboard's 🎙, then Go." }); }
+        if (why === "not-allowed" || why === "service-not-allowed") { try { localStorage.setItem("hpd-mic-blocked", String(Date.now())); } catch { /* private mode */ } convoRef.current = false; setConvo(false); setAgent({ heard: "🎤", reply: !/iPhone|iPad/i.test(navigator.userAgent) ? (/Android/i.test(navigator.userAgent) ? "Chrome blocked the microphone for HPD Field. Tap the ⓘ or 🔒 next to the web address → Permissions → Microphone → Allow, then tap 🎤 again. Or type instead." : "This browser blocked the microphone. Click the 🔒 next to the web address → Microphone → Allow, then click 🎤 again. Or type your question instead.") : "The iPhone blocked listening for HPD Field. On the iPhone: Settings → Privacy & Security → Microphone and Speech Recognition: allow it; and Settings → General → Keyboard → Enable Dictation: on. Or tap the search box and use the keyboard's 🎙, then Go." }); }
         else if (why === "network") setAgent({ heard: "🎤", reply: "Listening needs internet: check the signal and tap 🎤 again." });
         else if (why === "audio-capture") setAgent({ heard: "🎤", reply: "No microphone found (another app may be using it). Close it and tap 🎤 again." });
       };
@@ -3403,7 +3407,9 @@ export default function FieldCommandClient() {
   // Jobs HPD closed or PIP paid: nothing left to do on them.
   const closedJobs = new Set([...Object.entries(followRef.current?.hpd || {}).filter(([, h]) => (h as { closedReason?: string })?.closedReason).map(([o]) => o), ...Object.entries(pipMap).filter(([, p]) => p?.status === "paid").map(([o]) => o)]);
   // 🛑 Stop work jobs HPD hasn't closed yet (a closed one is settled: its card still says it, the map doesn't blink).
-  const stopOpen = new Set([...stopWork.keys()].filter((o) => !closedJobs.has(o) && !stopAnsweredAt(o)));
+  // ✅ Resolved by hand (owner, 8 Dec: "all notices need to have a close button or resolved"): after the notice, on any phone.
+  const stopHandledAt = (o: string) => (handledMap[o] && Date.parse(handledMap[o]) > Date.parse(stopWork.get(o) || "") ? handledMap[o] : "");
+  const stopOpen = new Set([...stopWork.keys()].filter((o) => !closedJobs.has(o) && !stopAnsweredAt(o) && !stopHandledAt(o)));
   // "Check my emails now" (19 Oct): your sent replies and HPD's answers read live from Gmail, added to the threads so the
   // board updates at once (the encrypted copy catches up on the next refresh).
   type ScanMsg = { threadId: string; at: string; subject: string; omos: string[]; files?: boolean };
@@ -9659,7 +9665,18 @@ ${link}`;
                   const amd = new Date(/^\d{4}-\d{2}-\d{2}$/.test(answered) ? `${answered}T12:00:00` : answered).toLocaleDateString("en-US", { timeZone: "America/New_York", weekday: "short", month: "numeric", day: "numeric" });
                   return <p className="jc-stop-banner is-answered" data-hpd-smoke="jc-stop-answered">✅ Stop work notice {md} answered: paperwork sent {amd}. Nothing more to do.</p>;
                 }
-                return <p className="jc-stop-banner" role="alert" data-hpd-smoke="jc-stop-banner">🛑 STOP WORK · HPD sent a stop work notice {md}. Don't work on this job.</p>;
+                const omo = jobId(selectedJob);
+                const byHand = stopHandledAt(omo);
+                if (byHand) {
+                  const hmd = new Date(byHand).toLocaleDateString("en-US", { timeZone: "America/New_York", weekday: "short", month: "numeric", day: "numeric" });
+                  return <p className="jc-stop-banner is-answered" data-hpd-smoke="jc-stop-resolved">✅ Stop work notice {md}: you marked it resolved {hmd}. <button type="button" className="fc-board-undo" data-hpd-smoke="jc-stop-undo" onClick={() => markHandled(omo, false)}>Undo</button></p>;
+                }
+                return (
+                  <div className="jc-stop-banner jc-stop-banner-row" role="alert" data-hpd-smoke="jc-stop-banner">
+                    <p>🛑 STOP WORK · HPD sent a stop work notice {md}. Don't work on this job.</p>
+                    <button type="button" className={`jc-stop-resolve${stopArmed === omo ? " is-armed" : ""}`} data-hpd-smoke="jc-stop-resolve" onClick={() => { if (stopArmed !== omo) { setStopArmed(omo); return; } setStopArmed(""); markHandled(omo, true); }}>{stopArmed === omo ? "✅ Tap again: resolved" : "✅ Resolved"}</button>
+                  </div>
+                );
               })()}
               {(() => {
                 // 📤 / ✅ Sent or done, said first on the card (owner, 1 Dec: "if a job has been sent or completed it needs to be clearly marked").

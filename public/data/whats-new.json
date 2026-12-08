@@ -3,8 +3,11 @@
   "versions": [
     {
       "date": "Dec 8, 2026",
-      "title": "✅ Answered stop work notices stop blinking · 💬 Easier-to-read chat · 🧪 Test link sends photos · 🧭 Your worker's day on the map · 🛑 Stop work notices blink on the map · ⏱ The new 24 / 72-hour notices · A cleaner Notices screen",
+      "title": "✅ Resolved button on every notice · ✅ Answered stop work notices stop blinking · 💬 Easier-to-read chat · 🧪 Test link sends photos · 🧭 Your worker's day on the map · 🛑 Stop work notices blink on the map · ⏱ The new 24 / 72-hour notices · A cleaner Notices screen",
       "items": [
+        "✅ Every notice has a ✅ Resolved button: on the red stop work banner of the job card, and on the 24 / 72-hour board (it was \"Already sent / fixed\"). Tap twice; Undo if you need it.",
+        "🎤 On the iPhone, when it blocks the app from listening, the 🎤 now opens the keyboard right away: tap its 🎙, speak, then Go.",
+        "📣 The \"Update vendor tracking\" button on the job card is readable again (its words were white on light blue).",
         "✅ A stop work notice you already answered stops blinking: once its paperwork was emailed after the notice (or you replied and HPD isn't waiting on you), the job card says \"✅ Stop work notice answered: paperwork sent\" in green.",
         "💬 Chat with Claude is easier to read: the Chat / Open / Done tabs, the Reply buttons and the messages were light grey with white text; now dark boxes with bright, bigger text (your messages in blue).",
         "🧪 The test job link sends its photos now: the TEST-0001 worker link was refused by the server, so nothing could be sent from it.",

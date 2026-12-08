@@ -412,7 +412,7 @@ export default function NoticeBoard({ withMap = false, onMapToggle, onRouteNextD
           return <p className="fc-board-due" data-hpd-smoke="fc-board-due">Due <b>{new Date(row.dueAt).toLocaleString("en-US", { timeZone: "America/New_York", weekday: "short", month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" })}</b>{hol.length ? <span className="fc-board-hol"> · 🗓 {hol.join(", ")} not counted</span> : null}</p>;
         })() : null}
         {row.kind === "docs" ? <p className="fc-board-want" data-hpd-smoke="fc-board-want">They want: <b>{row.want}</b></p> : null}
-        {row.handledAt && !row.next ? <p className="fc-board-heard" data-hpd-smoke="fc-board-handled-note">✅ You marked it sent / fixed {day(row.handledAt)}{onHandled ? <> · <button type="button" className="fc-board-undo" data-hpd-smoke="fc-board-handled-undo" onClick={() => onHandled(row.omo, false)}>Undo</button></> : null}</p> : null}
+        {row.handledAt && !row.next ? <p className="fc-board-heard" data-hpd-smoke="fc-board-handled-note">✅ You marked it resolved {day(row.handledAt)}{onHandled ? <> · <button type="button" className="fc-board-undo" data-hpd-smoke="fc-board-handled-undo" onClick={() => onHandled(row.omo, false)}>Undo</button></> : null}</p> : null}
         <details className="fc-board-more" data-hpd-smoke="fc-board-more">
         <summary>📋 Details · steps · emails</summary>
         {(() => {
@@ -475,7 +475,7 @@ export default function NoticeBoard({ withMap = false, onMapToggle, onRouteNextD
           </div>
         ) : row.next === "confirmed" ? <p className="fc-board-todo">Waiting for them to confirm. Tap ✅ when they do.</p> : null}
         <div className="fc-notice-actions">
-          {row.next && onHandled ? <button type="button" className={`fc-board-handled${handledArmed === row.key ? " is-armed" : ""}`} data-hpd-smoke="fc-board-handled" onClick={() => { if (handledArmed !== row.key) { setHandledArmed(row.key); return; } setHandledArmed(""); onHandled(row.omo, true); }}>{handledArmed === row.key ? "✅ Tap again: it's sent / fixed" : "✅ Already sent / fixed"}</button> : null}
+          {row.next && onHandled ? <button type="button" className={`fc-board-handled${handledArmed === row.key ? " is-armed" : ""}`} data-hpd-smoke="fc-board-handled" onClick={() => { if (handledArmed !== row.key) { setHandledArmed(row.key); return; } setHandledArmed(""); onHandled(row.omo, true); }}>{handledArmed === row.key ? "✅ Tap again: resolved, close it" : "✅ Resolved"}</button> : null}
           {row.next ? <button type="button" data-hpd-smoke="fc-board-reply" onClick={() => { const d = draftReply(row, address); setReply({ key: row.key, to: row.to, subject: d.subject, text: d.text, armed: false, status: "" }); void writeWithAi(row, ""); }}>✨ Reply (AI)</button> : null}
           <button type="button" onClick={() => onOpenThread(row.threadId, `${row.omo}: ${row.subject}`)}>💬 Their email</button>
           {row.next === "sent" ? <a className="fc-board-send" data-hpd-smoke="fc-board-send" href={paperHref(row, "")} onClick={() => rememberSend(row)}>📤 Send the paperwork</a> : null}

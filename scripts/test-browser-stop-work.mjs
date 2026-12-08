@@ -75,6 +75,18 @@ try {
   const banner = page.locator('[data-hpd-smoke="jc-stop-banner"]');
   await banner.waitFor({ timeout: 30000 });
   assert.match(await banner.innerText(), /STOP WORK · HPD sent a stop work notice .+ Don't work on this job\./);
+  // ✅ Resolved (owner, 8 Dec: "all notices need to have a close button"): two taps, then a green line with Undo, and the
+  // pin stops blinking.
+  const resolve = banner.locator('[data-hpd-smoke="jc-stop-resolve"]');
+  await resolve.click();
+  assert.match(await resolve.innerText(), /Tap again/);
+  await resolve.click();
+  const resolved = page.locator('[data-hpd-smoke="jc-stop-resolved"]');
+  await resolved.waitFor({ timeout: 10000 });
+  assert.match(await resolved.innerText(), /you marked it resolved/);
+  await page.waitForFunction(() => !document.querySelector(".leaflet-marker-icon.is-glow-stop"), null, { timeout: 15000 });
+  await resolved.locator('[data-hpd-smoke="jc-stop-undo"]').click();
+  await banner.waitFor({ timeout: 10000 });
   // 5. Answered (owner, 8 Dec: "I already answered the stop work notice it's still blinking ... auto close"): after the notice
   // you emailed its AFF INVOICE and HPD isn't waiting on you: no blinking, and the card says it's answered in green.
   const c2 = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: "block" });
@@ -96,7 +108,7 @@ try {
   assert.equal(await p2.locator(".leaflet-marker-icon.is-glow-stop").count(), 0, "an answered stop work job doesn't blink");
   await c2.close();
   assert.deepEqual(errors, []);
-  console.log(`PASS stop work: ${STOP} blinks red "🛑 STOP WORK" on the map (also with a notices filter on), its card says it first; the PDF notice gave ${H24} 24 h and ${H72} 72 h rows; no Hide button; answered one stops blinking`);
+  console.log(`PASS stop work: ${STOP} blinks red "🛑 STOP WORK" on the map (also with a notices filter on), its card says it first; the PDF notice gave ${H24} 24 h and ${H72} 72 h rows; no Hide button; ✅ Resolved (two taps, Undo) stops it; answered one stops blinking`);
 } finally {
   await browser.close();
 }
