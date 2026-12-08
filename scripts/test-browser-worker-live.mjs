@@ -30,6 +30,13 @@ try {
   assert.equal(old.stale, true, "40 minutes without news: grey");
   assert.ok(fresh.h >= 36, "big enough to see on the phone");
   assert.ok(calls >= 1);
+  // 👷 Tap your worker's dot (plan, 6 Dec): opens that job card with the 👷 Crew box open and the chat in view.
+  assert.equal(await page.locator('[data-hpd-smoke="jc-crew-box"]').isVisible().catch(() => false), false, "no job card open yet");
+  await page.locator(`[data-hpd-smoke="fc-worker-live"][data-omo="${a.OMO}"] .fc-worker-live-dot`).click();
+  await page.locator('[data-hpd-smoke="jc-crew-box"]').waitFor({ state: "visible", timeout: 30000 });
+  assert.equal(await page.locator('[data-hpd-smoke="jc-chat"]').isVisible(), true, "the chat with your worker is right there");
+  const onCard = await page.evaluate((o) => { const all = document.body.innerText.split(o).length - 1; const pins = [...document.querySelectorAll(".leaflet-pane")].reduce((n, e) => n + (e.innerText || "").split(o).length - 1, 0); return all - pins; }, a.OMO);
+  assert.ok(onCard >= 1, `${a.OMO}'s job card opened`);
   assert.deepEqual(errors, []);
   console.log(`worker live map browser test passed (${a.OMO} fresh, ${b.OMO} grey)`);
 } finally {

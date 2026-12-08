@@ -3,8 +3,9 @@
   "versions": [
     {
       "date": "Dec 8, 2026",
-      "title": "🏷 Your worker's photos follow the work order",
+      "title": "👷 Tap your worker's dot to open the job · 🏷 Your worker's photos follow the work order",
       "items": [
+        "👷 Tap your worker's orange 👷 dot on the map: that job card opens with the 👷 Crew box and the chat open, so you can write to him right there.",
         "🏷 Worker's job link: when HPD's description names more than one place (say the bathroom ceiling and the hallway floor), his page asks one item at a time: \"📍 Bathroom ceiling: before?\" and shows what's next. After he takes it, it moves to the next place. The after photos are asked the same way, so every place gets a before and after pair. He can still tap ✏️ Change place."
       ]
     },

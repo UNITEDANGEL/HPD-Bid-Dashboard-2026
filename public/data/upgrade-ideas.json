@@ -706,12 +706,6 @@
     "title": "Next on the plan: room labels from the work order, and your worker's dot",
     "items": [
       {
-        "id": "plan-worker-dot-opens-job",
-        "icon": "👷",
-        "title": "Tap your worker's dot to open the job",
-        "why": "Tapping the orange 👷 dot on the map opens that job card with the crew chat, so you can write to him right there."
-      },
-      {
         "id": "plan-worker-left-alert",
         "icon": "🚶",
         "title": "Alert when your worker leaves while clocked in",

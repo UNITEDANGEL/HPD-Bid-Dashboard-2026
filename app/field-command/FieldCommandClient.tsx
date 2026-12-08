@@ -4971,7 +4971,14 @@ export default function FieldCommandClient() {
       workerSpotLayerRef.current?.remove();
       workerSpotLayerRef.current = workerSpots.length ? L.layerGroup(workerSpots.map((s) => L.marker([s.lat, s.lng], {
         icon: L.divIcon({ className: "fc-worker-live-marker", html: workerSpotHtml(s), iconSize: [40, 40], iconAnchor: [20, 20] }),
-        title: `Your worker at ${s.job}`, interactive: false, zIndexOffset: 2400,
+        title: `Your worker at ${s.job}: tap to open the job and chat`, interactive: true, keyboard: true, zIndexOffset: 2400,
+      }).on("click", () => {
+        // 👷 Tap your worker's dot (plan, 6 Dec): opens that job card with the 👷 Crew box open and the chat in view.
+        const job = jobsRef.current.find((x) => jobId(x) === s.job);
+        if (!job) return;
+        setSelectedJob(job);
+        setCrewOpen(true);
+        window.setTimeout(() => document.querySelector('[data-hpd-smoke="jc-chat"]')?.scrollIntoView({ block: "center", behavior: "smooth" }), 350);
       }))).addTo(map) : null;
     });
     return () => { live = false; };
