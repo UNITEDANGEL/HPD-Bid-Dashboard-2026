@@ -92,6 +92,102 @@ def who(sender):
     return (name.replace("(HPD)", "").strip() or sender.split("<")[-1].rstrip(">"))[:40]
 
 
+# Notice PDFs (8 Dec, owner: "I received new 72 hour / 24 hour notices"): Lewis's 7 Dec email named its jobs only
+# inside the attached PDFs ("UNITED ANGEL-24 HR POOR PERFORMANCE NOTICES.pdf"), so the thread had no jobs and the
+# board and the map showed nothing. Each poor performance / stop work PDF from HPD is read and its jobs are added to the
+# message as one line per job ("EQ12345 - 24 HR", "ER00291 - STOP WORK"); the board reads its 24 or 72 hours there.
+NOTICE_PDF = re.compile(r"poor performance|performance notice|stop work|\b(24|72)\s*-?\s*h(ou)?rs?\b", re.I)
+
+
+def pdf_text(data):
+    try:
+        import io
+        try:
+            from pypdf import PdfReader
+        except ImportError:
+            from PyPDF2 import PdfReader
+        text = " ".join((pg.extract_text() or "") for pg in PdfReader(io.BytesIO(data)).pages)
+    except Exception as e:  # noqa: BLE001
+        print(f"  notice PDF not read: {type(e).__name__}: {e}", flush=True)
+        text = ""
+    return text if OMO.search(text) else (ocr_text(data) or text)
+
+
+# Lewis's notices are scans (7 Dec: 9 and 22 pages, no text): each page is read with Tesseract (free, on the PC and
+# installed in the GitHub run). No Tesseract or PyMuPDF: the jobs stay unknown, as before.
+def ocr_text(data):
+    import shutil
+    import subprocess
+    import tempfile
+    exe = shutil.which("tesseract") or next((x for x in [r"C:\Program Files\Tesseract-OCR\tesseract.exe"] if os.path.exists(x)), "")
+    if not exe:
+        print("  notice PDF is a scan and Tesseract isn't installed", flush=True)
+        return ""
+    try:
+        import fitz
+    except ImportError:
+        print("  notice PDF is a scan and PyMuPDF isn't installed", flush=True)
+        return ""
+    out = []
+    with tempfile.TemporaryDirectory() as tmp:
+        doc = fitz.open(stream=data, filetype="pdf")
+        for i, page in enumerate(doc):
+            # The job number sits under "OMO Contract #:" (top right); HPD often writes "24 HR / POOR PERFORMANCE
+            # NOTICE" over it by hand, so a page without a number is read again: sharper, then only that corner.
+            for dpi, clip, psm in ((200, None, "6"), (300, None, "6"), (300, "corner", "11"), (400, "corner", "6")):
+                png = os.path.join(tmp, f"p{i}.png")
+                r = page.rect
+                area = fitz.Rect(r.x0 + r.width * 0.5, r.y0 + r.height * 0.15, r.x1, r.y0 + r.height * 0.25) if clip else None
+                page.get_pixmap(dpi=dpi, clip=area).save(png)
+                text = subprocess.run([exe, png, "-", "--psm", psm], capture_output=True, text=True, timeout=120).stdout
+                found = ocr_omos(text)
+                if found:
+                    out.append(text + "\n" + " ".join(found))
+                    break
+    return "\n".join(out)
+
+
+# "ERO1159", "EQ3l134", "E R00255", "ROO255" (the E lost under the pen) -> ER01159, EQ31134, ER00255.
+def ocr_omos(text):
+    fix = str.maketrans({"O": "0", "o": "0", "Q": "0", "D": "0", "I": "1", "l": "1", "|": "1", "i": "1", "S": "5", "s": "5", "B": "8", "Z": "2", "z": "2"})
+    found = []
+    for m in re.finditer(r"(?<![A-Za-z0-9])E?\s?([A-Z])\s?([0-9OoQDIl|iSsBZz]{5})(?![0-9])", text):
+        letter, digits = m.group(1), m.group(2).translate(fix)
+        if not digits.isdigit() or letter not in "LMNOPQR" or not (m.group(0).startswith("E") or re.search(r"contract|cont\b", text[max(0, m.start() - 40):m.start()], re.I)):
+            continue
+        found.append("E" + letter + digits)
+    return list(dict.fromkeys(found))
+
+
+def label_of(text):
+    if re.search(r"stop\s*work", text, re.I):
+        return "STOP WORK"
+    if re.search(r"\b24\s*-?\s*h(ou)?rs?\b", text, re.I):
+        return "24 HR"
+    if re.search(r"\b72\s*-?\s*h(ou)?rs?\b", text, re.I):
+        return "72 HR"
+    return ""
+
+
+def notice_lines(service, msg_id, payload):
+    out = []
+    for p in parts(payload):
+        name = p.get("filename") or ""
+        att = (p.get("body") or {}).get("attachmentId")
+        if not att or not name.lower().endswith(".pdf") or not NOTICE_PDF.search(name):
+            continue
+        try:
+            raw = service.users().messages().attachments().get(userId="me", messageId=msg_id, id=att).execute(num_retries=3)
+        except Exception as e:  # noqa: BLE001
+            print(f"  notice PDF not downloaded: {type(e).__name__}", flush=True)
+            continue
+        text = pdf_text(base64.urlsafe_b64decode(raw.get("data", "")))
+        label = label_of(name) or label_of(text) or "NOTICE"
+        for o in dict.fromkeys(m.group(1).upper() for m in OMO.finditer(text + " " + name)):
+            out.append(f"{o} - {label} ({name[:60]})")
+    return out
+
+
 def kind_of(text):
     t = text.lower()
     if re.search(r"deemed unacceptable|reject|denied|not accepted", t):
@@ -143,6 +239,10 @@ def main(days):
             when = datetime.datetime.fromtimestamp(int(msg["internalDate"]) / 1000, NY)
             files = [p.get("filename") for p in parts(msg.get("payload", {})) if p.get("filename")]
             text = new_part(body_text(msg.get("payload", {})))
+            if hpd and any(NOTICE_PDF.search(f) and f.lower().endswith(".pdf") for f in files):
+                lines = notice_lines(service, msg["id"], msg.get("payload", {}))
+                if lines:
+                    text = (text + "\n\nJobs in the attached notices:\n" + "\n".join(lines)).strip()
             msgs.append({"at": when.isoformat(), "from": "You" if mine else who(sender), "hpd": hpd, "mine": mine,
                          "subject": h.get("subject", "")[:200], "text": text, "files": list(dict.fromkeys(f[:100] for f in files))[:10]})
         if not msgs or SKIP_SUBJECT.search(msgs[0]["subject"]) or not any(m["hpd"] for m in msgs):
@@ -153,7 +253,7 @@ def main(days):
         last = msgs[-1]
         people = sorted({m["from"] for m in msgs if m["hpd"]})
         threads[tid] = {
-            "id": tid, "subject": msgs[0]["subject"], "omos": omos, "kind": kind_of(alltext), "people": people,
+            "id": tid, "subject": msgs[0]["subject"], "omos": omos, "kind": "past due" if re.search(r"poor performance|stop work", msgs[0]["subject"], re.I) else kind_of(alltext), "people": people,
             "count": len(msgs), "lastAt": last["at"], "waiting": bool(last["hpd"] and not last["mine"]), "messages": msgs,
         }
         if (n + 1) % 25 == 0:

@@ -2,6 +2,8 @@
 // its number and address, the to-do ones first, the sent ones folded away, the emails behind a tap. The map's 🧹
 // button lists old jobs with nothing on file (ER02772); ✅ Closed takes one off.
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
 import { chromium } from "playwright";
 import { routePrivate } from "./private-route-for-tests.mjs";
 
@@ -37,7 +39,12 @@ try {
   const row = page.locator('[data-hpd-smoke="fc-stale-row"][data-omo="ER02772"]');
   await row.waitFor({ timeout: 10000 });
   assert.match(await row.innerText(), /172-17 JAMAICA AVENUE/);
-  assert.equal(await page.locator('[data-hpd-smoke="fc-stale-row"][data-omo="ER09516"]').count(), 0, "a new job isn't old");
+  // The newest award in the data (a fixed job turned old with time: ER09516 on 6 Dec, 21 days after its finish date).
+  const awards = JSON.parse(fs.readFileSync(path.join(process.cwd(), "public/data/COA_Fetcher_2026.json"), "utf8"));
+  const list = Array.isArray(awards) ? awards : awards.jobs || awards.records || Object.values(awards).find(Array.isArray);
+  const day = (v) => { const m = /^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/.exec(String(v || "")); return m ? Date.UTC(m[3].length === 2 ? 2000 + Number(m[3]) : Number(m[3]), m[1] - 1, m[2]) : 0; };
+  const NEW = list.reduce((a, b) => (day(b.AwardDate) > day(a.AwardDate) ? b : a)).OMO;
+  assert.equal(await page.locator(`[data-hpd-smoke="fc-stale-row"][data-omo="${NEW}"]`).count(), 0, `a new job isn't old (${NEW})`);
   await row.locator('[data-hpd-smoke="fc-stale-closed"]').click();
   await page.waitForFunction(() => !document.querySelector('[data-hpd-smoke="fc-stale-row"][data-omo="ER02772"]'), null, { timeout: 10000 });
   await page.locator('[data-hpd-smoke="fc-stale-close"]').click();

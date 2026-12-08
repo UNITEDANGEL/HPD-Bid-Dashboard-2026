@@ -63,7 +63,8 @@ try {
   const others = await page.locator(".leaflet-marker-icon.fc-label-marker:not(.is-glow), .leaflet-marker-icon.fc-dot-marker:not(.is-glow)").count();
   assert.equal(others, 0, "only priority jobs on the map");
   const tags = await page.locator(".is-glow .fc-glow-tag").allInnerTexts();
-  assert.ok(tags.length && tags.every((t) => /^🔥 (24h|72h) · |^🔥 Docs$|^🔥 Asked$|^🔥 [A-Z][a-z]+ asks again$/.test(t)), `countdown tags: ${tags.slice(0, 5)}`);
+  // (🛑 STOP WORK jobs are on every map, 8 Dec.)
+  assert.ok(tags.length && tags.every((t) => /^🔥 (24h|72h) · |^🔥 Docs$|^🔥 Asked$|^🔥 [A-Z][a-z]+ asks again$|^🛑 STOP WORK$/.test(t)), `countdown tags: ${tags.slice(0, 5)}`);
   // The picker shrinks to a thin bar and the map frames those jobs above it.
   assert.match(await chooser.getAttribute("class"), /is-mini/);
   await page.waitForTimeout(1200);

@@ -12,6 +12,11 @@ the owner's tap. Dragon / ForexAgent is a separate program: never mixed in here.
 **Owner rule (12 Nov):** do not build ideas on your own. Build only plan items, or an idea after the owner taps Build. Auto-upgrade stays within the plan.
 ---
 
+## 🛑 8 Dec: stop work notices on the map, the new 24 / 72-hour notices, a cleaner Notices screen (owner in chat: "take a look at the stop work notices ... it needs to be on the map, highlighted and blinking. Also, I receive new 72 hour 24 hour notices. And also fix the board ... a lot of space in the middle of the screen and it has the hide button. I don't like that")
+1. ✓ 🛑 STOP WORK: every job HPD sent a stop work notice for (last 60 days, not closed by HPD) is on the map whatever the filter, blinking red with "🛑 STOP WORK"; its job card says it first (jc-stop-banner). 7 Dec: EQ31134, ER00291. Test: test-browser-stop-work.mjs.
+2. ✓ Notices only in the PDFs: Lewis's 7 Dec "24 & 72 HR POOR PERFORMANCE NOTICES" named its 31 jobs only in two scanned PDFs, so the app showed none. scripts/fetch_hpd_conversations.py now reads HPD's poor performance / stop work PDFs (text, or Tesseract for scans, a second look at the job-number corner when HPD wrote over it by hand) and adds "EQ12345 - 24 HR" lines; the board and the map's ⏱ clocks give each job its own row and hours (9 × 24 h due 8 Dec 12:11 PM, 22 × 72 h due 10 Dec 12:11 PM). The GitHub fetcher installs PyMuPDF + pypdf for it.
+3. ✓ Notices screen: no red "▾ Hide" pill (tap the list's top line to fold it, a small arrow); no empty dark band over the board when it opens from ✉ Answer.
+
 ## 📍 4 Dec: the worker's photo place is picked by itself (app request 20261204182217, owner: "if there's only one location you automatically do that for him ... if there's two locations then you ask the worker")
 1. ✓ lib/crew-share.ts workPlaces / workOnePlace: the places HPD's description names, one per place ("Kitchen faucet" + "Kitchen" = one; "Bathroom ceiling" + "Bathroom wall" = the bathroom). One place = the worker page (app/worker/page.tsx) picks it before the first photo, says "From the work description: nothing to pick" and folds the place buttons behind ✏️ Change place. Two rooms (bathroom + hallway) = the worker taps which one, as before. Spanish words added. Test: test-browser-worker.mjs.
 

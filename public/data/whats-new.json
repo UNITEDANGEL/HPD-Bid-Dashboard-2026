@@ -3,6 +3,15 @@
   "versions": [
     {
       "date": "Dec 8, 2026",
+      "title": "🛑 Stop work notices blink on the map · ⏱ The new 24 / 72-hour notices · A cleaner Notices screen",
+      "items": [
+        "🛑 Stop work notices: every job HPD sent a STOP WORK NOTICE for is on the map whatever filter is on, blinking red with \"🛑 STOP WORK\", and its job card says it first: don't work on it. Jobs HPD already closed don't blink.",
+        "⏱ Lewis's new 24 and 72-hour notices named their jobs only inside the scanned PDFs, so the app missed them. The app now reads those PDFs: 9 jobs with 24 hours and 22 with 72 hours are on the board and the map, each with its own clock.",
+        "📋 Notices screen: no red Hide button (tap the list's top line to fold it) and no empty space over the board when you tap ✉ Answer."
+      ]
+    },
+    {
+      "date": "Dec 8, 2026",
       "title": "🚶 An alert when your worker leaves · 👷 Tap your worker's dot to open the job · 🏷 Your worker's photos follow the work order",
       "items": [
         "🚶 Worker left while clocked in: if your worker's phone is more than 500 m (about 5 blocks) from the building while he is still clocked in, your phone gets one alert: \"🚶 Worker left the building · ER08795\". Only once per job a day, only while his job page is open; tap it to open the job and see his 👷 dot.",

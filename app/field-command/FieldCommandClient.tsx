@@ -1388,6 +1388,21 @@ export default function FieldCommandClient() {
     }
   };
   const threadsOf = (kinds: readonly string[]) => (threads || []).filter((t) => kinds.includes(t.kind));
+  // 🛑 STOP WORK (owner, 8 Dec: "take a look at the stop work notices ... it needs to be on the map, highlighted and
+  // blinking"): every job HPD sent a STOP WORK NOTICE for in the last 60 days, always on the map (any filter), blinking
+  // red with "🛑 STOP WORK", and said first on its job card. From the emails: the subject, or the job lines read from the PDFs.
+  const stopWork = useMemo(() => {
+    const out = new Map<string, string>();
+    for (const t of threads || []) {
+      const hpdMsgs = t.messages.filter((m) => m.hpd && !m.mine && Date.now() - Date.parse(m.at) < 60 * 86400000);
+      for (const m of hpdMsgs) {
+        const subj = /stop\s*work/i.test(m.subject || t.subject);
+        const fromPdf = [...String(m.text || "").matchAll(/\b(E[A-Z]\d{5}) - STOP WORK\b/g)].map((x) => x[1]);
+        for (const omo of subj ? (fromPdf.length ? fromPdf : t.omos) : fromPdf) if (!out.has(omo) || out.get(omo)! < m.at) out.set(omo, m.at);
+      }
+    }
+    return out;
+  }, [threads]);
   // A list of HPD email threads of some kinds, waiting-on-you first; 8 shown, then "Show all".
   const threadSection = (key: string, title: string, kinds: readonly string[], note: string) => {
     const list = [...threadsOf(kinds)].sort((a, b) => Number(b.waiting) - Number(a.waiting) || b.lastAt.localeCompare(a.lastAt));
@@ -3358,6 +3373,8 @@ export default function FieldCommandClient() {
   const senderName = (by: string) => (/^Department of Housing/i.test(by) ? "HPD Accounts Payable" : by);
   // Jobs HPD closed or PIP paid: nothing left to do on them.
   const closedJobs = new Set([...Object.entries(followRef.current?.hpd || {}).filter(([, h]) => (h as { closedReason?: string })?.closedReason).map(([o]) => o), ...Object.entries(pipMap).filter(([, p]) => p?.status === "paid").map(([o]) => o)]);
+  // 🛑 Stop work jobs HPD hasn't closed yet (a closed one is settled: its card still says it, the map doesn't blink).
+  const stopOpen = new Set([...stopWork.keys()].filter((o) => !closedJobs.has(o)));
   // "Check my emails now" (19 Oct): your sent replies and HPD's answers read live from Gmail, added to the threads so the
   // board updates at once (the encrypted copy catches up on the next refresh).
   type ScanMsg = { threadId: string; at: string; subject: string; omos: string[]; files?: boolean };
@@ -3854,6 +3871,7 @@ export default function FieldCommandClient() {
     const far = n.feet < 1000 ? `${n.feet} ft` : `${(n.feet / 5280).toFixed(1)} mi`;
     glow.set(n.omo, { tag: `📍 ${far}`, cls: `${g ? g.cls.replace(/ ?is-glow-top/, "") : "is-glow"} is-glow-near` });
   }
+  for (const omo of stopOpen) glow.set(omo, { tag: "🛑 STOP WORK", cls: "is-glow is-glow-stop" });
   glowRef.current = glow;
   const glowKey = [...glow].map(([o, g]) => `${o}:${g.tag}:${g.cls}`).join("|");
   // Narrow the map to one kind; the picker stays so you can switch like the other filters.
@@ -4525,7 +4543,9 @@ export default function FieldCommandClient() {
       const L = (leafletModule as any).default || leafletModule;
       if (cancelled || !mapNode.current) return;
 
-      const points = filteredJobs
+      // 🛑 Stop work jobs are pinned whatever the filter (8 Dec), without changing the counts the filters show.
+      const stopExtra = [...stopOpen].map((o) => findAnyJob(o)).filter((j): j is JobRecord => Boolean(j) && !filteredJobs.includes(j as JobRecord) && (borough === "ALL" || jobBorough(j as JobRecord) === borough));
+      const points = [...filteredJobs, ...stopExtra]
         .map((job) => {
           const ll = jobLatLng(job);
           return ll ? { job, lng: ll.lng, lat: ll.lat } : null;
@@ -4705,10 +4725,10 @@ export default function FieldCommandClient() {
                 ? jobPinHtml(job, meta, priority, visit.count, showLabel && !finMark)
                 : `<span class="fc-job-dot${finMark ? ` is-${finMark}` : ""}" style="--pin-color:${meta.color}"></span>`)
                 // 📤 / ✅ Sent or done, clearly on the pin (owner, 1 Dec: "if a job has been sent or completed it needs to be clearly marked").
-                + (finMark && (showLabel || lit) && (askedGone || !(lit && (showLabel || /is-glow-(24h|near)/.test(lit.cls)))) ? `<span class="fc-fin-tag is-${finMark}" data-hpd-smoke="fc-fin-tag" data-mark="${finMark}">${finLine(job, finMark, finFu.sentAt, finFu.state === "hpd-closed")}</span>` : "")
+                + (finMark && (showLabel || lit) && (askedGone || !(lit && (showLabel || /is-glow-(24h|near|stop)/.test(lit.cls)))) ? `<span class="fc-fin-tag is-${finMark}" data-hpd-smoke="fc-fin-tag" data-mark="${finMark}">${finLine(job, finMark, finFu.sentAt, finFu.state === "hpd-closed")}</span>` : "")
                 // The notice tag only where there's room (10 Nov: "overlapping pins information"): close pins stay lit
                 // without piling their words on each other; zoom in and each gets its tag.
-                + (lit && !askedGone && (showLabel || /is-glow-(24h|near)/.test(lit.cls)) ? `<span class="fc-glow-tag">${lit.tag}</span>` : "")
+                + (lit && !askedGone && (showLabel || /is-glow-(24h|near|stop)/.test(lit.cls)) ? `<span class="fc-glow-tag">${lit.tag}</span>` : "")
                 + daysBadge // 24-hour notices always show their time (20 Nov); a job near you its distance
                 // 📸 New worker photos (plan item 43): the worker's Before / After came in and the job card wasn't opened yet.
                 + (fromWorker ? `<span class="fc-worker-new" data-hpd-smoke="fc-worker-new">📸 new from worker</span>` : "")
@@ -4831,7 +4851,7 @@ export default function FieldCommandClient() {
     return () => {
       cancelled = true;
     };
-  }, [filteredJobs, borough, search, status, daysBack, dateRange, followFilter, showOlderLayer, jobsMini, boardOpen && boardWithMap, trayOpen]);
+  }, [filteredJobs, borough, search, status, daysBack, dateRange, followFilter, showOlderLayer, jobsMini, boardOpen && boardWithMap, trayOpen, [...stopOpen].sort().join()]);
 
   useEffect(() => {
     darkTilesRef.current = darkTiles;
@@ -9592,6 +9612,13 @@ ${link}`;
                 <span aria-hidden="true">&times;</span>
               </button>
               {(() => {
+                // 🛑 STOP WORK first of all (8 Dec).
+                const at = stopWork.get(jobId(selectedJob));
+                if (!at) return null;
+                const md = new Date(at).toLocaleDateString("en-US", { timeZone: "America/New_York", weekday: "short", month: "numeric", day: "numeric" });
+                return <p className="jc-stop-banner" role="alert" data-hpd-smoke="jc-stop-banner">🛑 STOP WORK · HPD sent a stop work notice {md}. Don't work on this job.</p>;
+              })()}
+              {(() => {
                 // 📤 / ✅ Sent or done, said first on the card (owner, 1 Dec: "if a job has been sent or completed it needs to be clearly marked").
                 const fu = followUpOf(selectedJob as Record<string, unknown>, followRef.current?.hpd?.[jobId(selectedJob)], followRef.current?.sent?.[jobId(selectedJob)], nyToday());
                 const done = fu.state === "done" || fu.state === "hpd-closed" || jobQueue(selectedJob) === "completed";
@@ -11489,7 +11516,7 @@ ${link}`;
         return (
           <div className={`fc-notice-tray${trayOpen ? " is-open" : ""}`} data-hpd-smoke="fc-notice-tray">
             <button type="button" className="fc-notice-tray-head" data-hpd-smoke="fc-notice-tray-toggle" aria-expanded={trayOpen} onClick={() => setTrayOpen((v) => !v)}>
-              <b>{(noticeKind === "clock" || noticeKind === "h24" || noticeKind === "h72") ? (() => { const left = items.filter((x) => x.due && Date.parse(x.due) >= dueNow).length; const late = items.filter((x) => x.due && Date.parse(x.due) < dueNow).length; const first = `${items[0].omo} ${items[0].what.replace(/^⏱ /, "").split(" · ").slice(0, 2).join(" ")}`; return left ? `⏱ ${left} due soon${late ? ` · ${late} late` : ""} · next: ${first}` : `⏱ ${items.length} notice${items.length === 1 ? "" : "s"} · most urgent: ${first}`; })() : `📋 ${items.length} to do · oldest first`}</b><span>{trayOpen ? "▾ Hide" : "▴ Show"}</span>
+              <b>{(noticeKind === "clock" || noticeKind === "h24" || noticeKind === "h72") ? (() => { const left = items.filter((x) => x.due && Date.parse(x.due) >= dueNow).length; const late = items.filter((x) => x.due && Date.parse(x.due) < dueNow).length; const first = `${items[0].omo} ${items[0].what.replace(/^⏱ /, "").split(" · ").slice(0, 2).join(" ")}`; return left ? `⏱ ${left} due soon${late ? ` · ${late} late` : ""} · next: ${first}` : `⏱ ${items.length} notice${items.length === 1 ? "" : "s"} · most urgent: ${first}`; })() : `📋 ${items.length} to do · oldest first`}</b><span className="fc-notice-tray-fold" aria-label={trayOpen ? "Fold the list" : "Open the list"}>{trayOpen ? "⌄" : "⌃"}</span>
             </button>
             {trayOpen ? (
               <ol>

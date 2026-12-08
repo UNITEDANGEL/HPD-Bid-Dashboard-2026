@@ -273,6 +273,8 @@ try {
   // An alert can sit on top for a few seconds: OK it, as you would.
   for (const ok of await page.locator('[data-hpd-smoke="fc-hpd-ping-ok"]').all()) await ok.click().catch(() => {});
   if (await comeBack.count()) await comeBack.click();
+  // The last bid due today (8 Dec: only 2 due today): "That's all of today's bids" and the sheet closes; open it again from the list.
+  else if (!(await page.locator('[data-hpd-smoke="fc-bid-sheet"]').count())) { await openBidList(page); await list.locator("ol > li > button:first-child", { hasText: omo2 }).first().click(); }
   await page.waitForFunction((o) => document.querySelector('[data-hpd-smoke="fc-bid-sheet"] header strong')?.textContent.trim() === o, omo2, { timeout: 15000 });
   // HumbleFax says it failed (seen here, unless the automatic resend already got it through).
   await page.waitForFunction(() => /Fax failed|Fax confirmed/.test(document.querySelector('[data-hpd-smoke="fc-bid-status"]')?.textContent || ""), null, { timeout: 60000 });
@@ -414,7 +416,7 @@ try {
   await summary.waitFor({ timeout: 20000 });
   assert.match(await summary.innerText(), new RegExp(`^${market.length.toLocaleString("en-US")} jobs`));
   await page.locator('[data-hpd-smoke="fc-history-who"]').selectOption("you");
-  assert.match(await summary.innerText(), new RegExp(`^${market.filter((j) => j.won).length} jobs`), "You won = your awards in the data");
+  { const s = await summary.innerText(); assert.match(s, new RegExp(`^${market.filter((j) => j.won).length.toLocaleString("en-US")} jobs`), `You won = your awards in the data (${market.filter((j) => j.won).length}): ${s.slice(0, 80)}`); }
   await page.locator('[data-hpd-smoke="fc-history-who"]').selectOption("all");
   const pick = market.find((j) => !j.won);
   await page.locator('[data-hpd-smoke="fc-history-search"]').fill(pick.omo);
