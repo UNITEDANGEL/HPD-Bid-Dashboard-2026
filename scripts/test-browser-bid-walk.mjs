@@ -36,6 +36,9 @@ try {
 
   // Tap ER09499 in the list: the list folds away, the borough and address show over the map while it moves.
   await openBidList(page);
+  // (The bids map can still be settling and fold the list again: let it settle, then open the list for sure. 8 Dec)
+  await page.waitForTimeout(1500);
+  await openBidList(page);
   const before = await mapScale();
   await page.locator('[data-hpd-smoke="fc-bid-row"]', { hasText: "ER09499" }).click();
   const arriving = page.locator('[data-hpd-smoke="fc-bid-arriving"]');
