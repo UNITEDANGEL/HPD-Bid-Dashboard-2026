@@ -1,5 +1,5 @@
 {
-"generatedAt": "2026-12-08T10:59:26.917456+00:00",
+"generatedAt": "2026-12-08T22:28:03.521113+00:00",
 "since": "2026/11/24",
 "jobs": {
 "EN04541": [
@@ -20790,6 +20790,47 @@
 "via": "hpd-staff"
 }
 ],
+"EQ31134": [
+{
+"date": "2026-12-08",
+"to": "\"Lewis, Joy-Ann (HPD)\" <LewisJ@hpd.nyc.gov>",
+"file": "Outlook-1b00yb55.png",
+"outcome": "",
+"subject": "Re: [EXTERNAL] Re: STOP WORK NOTICES- OMO#EQ31134 & OMO#ER00291",
+"via": "hpd-staff"
+},
+{
+"date": "2026-12-08",
+"to": "\"Lewis, Joy-Ann (HPD)\" <LewisJ@hpd.nyc.gov>",
+"file": "Outlook-bq5hrtl1.png",
+"outcome": "",
+"subject": "Re: [EXTERNAL] Re: STOP WORK NOTICES- OMO#EQ31134 & OMO#ER00291",
+"via": "hpd-staff"
+},
+{
+"date": "2026-12-08",
+"to": "\"Lewis, Joy-Ann (HPD)\" <LewisJ@hpd.nyc.gov>",
+"file": "Outlook-bq5hrtl1.png",
+"outcome": "",
+"subject": "Re: STOP WORK NOTICES- OMO#EQ31134 & OMO#ER00291",
+"via": "hpd-staff"
+},
+{
+"date": "2026-12-08",
+"to": "\"Lewis, Joy-Ann (HPD)\" <LewisJ@hpd.nyc.gov>",
+"file": "SIGNED - EQ31134 - Refused Access.pdf",
+"outcome": "refused_access",
+"subject": "Fwd: SIGNED - EQ31134 - Refused Access - 7800 SHORE FRONT PARKWAY, 11693",
+"via": "hpd-staff"
+},
+{
+"date": "2026-12-08",
+"to": "uac525@gmail.com",
+"file": "SIGNED - EQ31134 - Refused Access.pdf",
+"outcome": "refused_access",
+"subject": "SIGNED - EQ31134 - Refused Access - 7800 SHORE FRONT PARKWAY, 11693"
+}
+],
 "EQ31144": [
 {
 "date": "2026-09-11",
@@ -21386,6 +21427,45 @@
 "outcome": "",
 "subject": "Re: 24 HR POOR PERFORMANCE NOTICE - ER00291",
 "via": "hpd-staff"
+},
+{
+"date": "2026-12-08",
+"to": "\"Lewis, Joy-Ann (HPD)\" <LewisJ@hpd.nyc.gov>",
+"file": "Outlook-1b00yb55.png",
+"outcome": "",
+"subject": "Re: [EXTERNAL] Re: STOP WORK NOTICES- OMO#EQ31134 & OMO#ER00291",
+"via": "hpd-staff"
+},
+{
+"date": "2026-12-08",
+"to": "\"Lewis, Joy-Ann (HPD)\" <LewisJ@hpd.nyc.gov>",
+"file": "Outlook-bq5hrtl1.png",
+"outcome": "",
+"subject": "Re: [EXTERNAL] Re: STOP WORK NOTICES- OMO#EQ31134 & OMO#ER00291",
+"via": "hpd-staff"
+},
+{
+"date": "2026-12-08",
+"to": "\"Lewis, Joy-Ann (HPD)\" <LewisJ@hpd.nyc.gov>",
+"file": "Outlook-bq5hrtl1.png",
+"outcome": "",
+"subject": "Re: STOP WORK NOTICES- OMO#EQ31134 & OMO#ER00291",
+"via": "hpd-staff"
+},
+{
+"date": "2026-12-08",
+"to": "\"Lewis, Joy-Ann (HPD)\" <LewisJ@hpd.nyc.gov>",
+"file": "SIGNED - ER00291 - No Access.pdf",
+"outcome": "no_access",
+"subject": "Fwd: SIGNED - ER00291 - No Access - 1299 ROGERS AVENUE, 11210",
+"via": "hpd-staff"
+},
+{
+"date": "2026-12-08",
+"to": "uac525@gmail.com",
+"file": "SIGNED - ER00291 - No Access.pdf",
+"outcome": "no_access",
+"subject": "SIGNED - ER00291 - No Access - 1299 ROGERS AVENUE, 11210"
 }
 ],
 "ER00318": [
@@ -22649,6 +22729,14 @@
 "outcome": "",
 "subject": "Re: Bid - OMO ER07755 - 854 MYRTLE AVENUE - United Angel Construction Corp.",
 "via": "hpd-staff"
+},
+{
+"date": "2026-12-08",
+"to": "\"Lewis, Joy-Ann (HPD)\" <LewisJ@hpd.nyc.gov>",
+"file": "Outlook-0an5t2mk.png",
+"outcome": "",
+"subject": "Re: OMO#ER07755- STATUS UPDATE REQUEST",
+"via": "hpd-staff"
 }
 ],
 "ER07980": [
@@ -22666,6 +22754,16 @@
 "file": "Outlook-ebxm0srr.png",
 "outcome": "",
 "subject": "Re: [EXTERNAL] Re: STATUS UPDATE REQUEST- OMO#ER07980, OMO#ER07640, OMO#ER07315",
+"via": "hpd-staff"
+}
+],
+"ER07995": [
+{
+"date": "2026-12-08",
+"to": "\"Lewis, Joy-Ann (HPD)\" <LewisJ@hpd.nyc.gov>",
+"file": "Outlook-2tkumbyx.png",
+"outcome": "",
+"subject": "Re: OMO#ER07995- STATUS UPDATE & AFFIDAVIT REQUEST",
 "via": "hpd-staff"
 }
 ],
