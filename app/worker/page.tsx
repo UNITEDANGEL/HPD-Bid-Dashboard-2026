@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import "../ios-app.css";
 import "./worker-glow.css";
 import { addToWorkerList, readWorkerHash, readWorkerList, workerHashCut, workerJobHash, type WorkerJob, type WorkerListJob } from "../../lib/worker-link";
-import { workFull, workOnePlace, workRooms, workWhere } from "../../lib/crew-share";
+import { workFull, workOnePlace, workPlaces, workRooms, workWhere } from "../../lib/crew-share";
 import { jobSummary, lineText } from "../../lib/job-summary";
 import { judgePhoto } from "../../lib/worker-photo-quality";
 import { finishByText, nyDay } from "../../lib/award-countdown";
@@ -176,6 +176,20 @@ export default function WorkerPage() {
     if (!onePlace) return;
     setSpot((cur) => { if (cur) return cur; setSpotAuto(true); return onePlace; });
   }, [onePlace]);
+  // 🏷 Plan item 4 (7 Dec): several places in HPD's description = the page asks one place at a time ("📍 Bathroom: before?"),
+  // the first place still missing that side; once its photo is taken it moves on to the next. A place he picks himself stays.
+  const [spotAsk, setSpotAsk] = useState("");
+  const askPlaces = (() => { if (!job || onePlace) return [] as string[]; const p = workPlaces(workRooms(job.full || job.work.join("\n"))); return p.length > 1 ? p : []; })();
+  const askSide: "before" | "after" = finished || stage === "finish" || items.some((x) => x.side === "after") || sentCount.after > 0 ? "after" : "before";
+  const shotIn = (p: string, side: "before" | "after") => items.some((x) => x.side === side && (x.spot || "").toLowerCase() === p.toLowerCase()) || (remote || []).some((f) => f.side === side && (f.where || "").toLowerCase() === p.toLowerCase());
+  const askLeft = askPlaces.filter((p) => !shotIn(p, askSide));
+  const askNext = askLeft[0] || "";
+  useEffect(() => {
+    if (!askNext) return;
+    setSpot((cur) => (cur && cur !== spotAsk ? cur : askNext));
+    setSpotAsk(askNext);
+    setSpotOpen(false);
+  }, [askNext]); // eslint-disable-line react-hooks/exhaustive-deps
   // 📤 Each photo / video goes to the job card as soon as it's taken (with the link's pass), in 4 MB pieces, so a video
   // doesn't need a strong signal all at once. Without a pass (an older link) they wait for the WhatsApp button.
   async function send(x: Item) {
@@ -579,8 +593,12 @@ export default function WorkerPage() {
           );
         })()}
         {<div data-hpd-smoke="worker-spots" style={{ padding: 12, borderRadius: 16, background: "rgba(10,132,255,.10)", border: spot ? "2px solid transparent" : "2px dashed #0a84ff" }}>
+          {(() => { const asking = Boolean(spotAsk) && spot === spotAsk && spot === askNext; const then = askLeft.filter((p) => p !== spot); return asking ? (
+          <p style={{ margin: "0 0 8px", fontWeight: 800, fontSize: 22 }} data-hpd-smoke="worker-spot-now" data-ask={askSide}>📍 <span style={{ color: "#0a84ff" }}>{spot}</span>: {askSide === "after" ? t("after?") : t("before?")}<span style={{ display: "block", fontSize: 15, fontWeight: 600, opacity: 0.8 }} data-hpd-smoke="worker-spot-then">{t("📄 From the work description.")}{then.length ? ` ${t("Next:")} ${then.join(", ")}` : ""}</span></p>
+          ) : (
           <p style={{ margin: "0 0 8px", fontWeight: 800 }} data-hpd-smoke="worker-spot-now" data-auto={spotAuto && spot === onePlace ? "1" : undefined}>📍 {spot ? <>{t("Taking photos in:")} <span style={{ color: "#0a84ff" }}>{spot}</span>{spotAuto && spot === onePlace ? <span style={{ display: "block", fontSize: 15, fontWeight: 600, opacity: 0.8 }}>{t("📄 From the work description: nothing to pick.")}</span> : null}</> : t("First tap where you are (📄 = from HPD's description):")}</p>
-          {spotAuto && spot === onePlace && !spotOpen ? <button type="button" data-hpd-smoke="worker-spot-change" onClick={() => setSpotOpen(true)} style={{ padding: "10px 14px", borderRadius: 999, border: 0, fontSize: 17, fontWeight: 700, background: "rgba(120,120,128,.2)", color: "inherit" }}>{t("✏️ Change place")}</button> : <>
+          ); })()}
+          {((spotAuto && spot === onePlace) || (Boolean(spotAsk) && spot === spotAsk && spot === askNext)) && !spotOpen ? <button type="button" data-hpd-smoke="worker-spot-change" onClick={() => setSpotOpen(true)} style={{ padding: "10px 14px", borderRadius: 999, border: 0, fontSize: 17, fontWeight: 700, background: "rgba(120,120,128,.2)", color: "inherit" }}>{t("✏️ Change place")}</button> : <>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
             {/* HPD's description names the spots first (owner, 26 Nov: "the description tells you where you are ... the kitchen window"). */}
             {[...hpdRooms, ...SPOTS].filter((v, i, a) => v && a.findIndex((x) => x.toLowerCase() === v.toLowerCase()) === i).map((v) => (

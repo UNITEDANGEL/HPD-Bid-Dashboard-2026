@@ -337,10 +337,17 @@ try {
       assert.match(await page.locator('[data-hpd-smoke="worker-spot-now"]').innerText(), new RegExp(`Taking photos in: ${auto}\\b`));
       assert.equal(await page.locator('[data-hpd-smoke="worker-spot-now"]').getAttribute("data-auto"), "1");
     } else {
-      assert.match(await page.locator('[data-hpd-smoke="worker-spot-now"]').innerText(), /First tap where you are/);
+      // 🏷 Plan item 4 (7 Dec): two places = asked one item at a time, "📍 Bathroom ceiling: before?", then the next item.
+      const now = page.locator('[data-hpd-smoke="worker-spot-now"]');
+      assert.equal(await now.getAttribute("data-ask"), "before");
+      assert.match(await now.innerText(), /Bathroom ceiling: before?/);
+      assert.match(await now.innerText(), /Next: Public hallway floor/);
+      assert.equal(await page.locator('[data-hpd-smoke="worker-spot"]').count(), 0, "place list folded away");
+      await page.locator('[data-hpd-smoke="worker-photo-file-before"]').setInputFiles({ name: "a.jpg", mimeType: "image/jpeg", buffer: Buffer.from("x") });
+      await page.waitForFunction(() => /Public hallway floor: before?/.test(document.querySelector('[data-hpd-smoke="worker-spot-now"]')?.textContent || ""), null, { timeout: 10000 });
+      assert.ok(!/Next:/.test(await now.innerText()), "last place: nothing next");
+      await page.locator('[data-hpd-smoke="worker-spot-change"]').click();
       assert.deepEqual(await page.locator('[data-hpd-smoke="worker-spot"][data-from-hpd="1"]').evaluateAll((els) => els.map((e) => e.dataset.spot)).then((v) => v.slice(0, 2)), ["Bathroom", "Public hallway"]);
-      await page.locator('[data-hpd-smoke="worker-photo-before"]').click();
-      assert.match(await page.locator('[data-hpd-smoke="worker-msg"]').innerText(), /First tap where you are/);
     }
   }
   assert.deepEqual(errors, []);

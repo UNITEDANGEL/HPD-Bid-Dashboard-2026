@@ -706,12 +706,6 @@
     "title": "Next on the plan: room labels from the work order, and your worker's dot",
     "items": [
       {
-        "id": "plan-photo-labels-from-order",
-        "icon": "🏷",
-        "title": "Photo labels from the work order",
-        "why": "The worker's page asks \"Bathroom: before?\" for each place HPD's description names, one before/after pair per item, instead of picking from a list."
-      },
-      {
         "id": "plan-worker-dot-opens-job",
         "icon": "👷",
         "title": "Tap your worker's dot to open the job",

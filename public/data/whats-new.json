@@ -2,6 +2,13 @@
   "note": "Plain-words list of changes, newest first. Add an entry with every change (shown in the app: tap the version at the bottom of the map).",
   "versions": [
     {
+      "date": "Dec 8, 2026",
+      "title": "🏷 Your worker's photos follow the work order",
+      "items": [
+        "🏷 Worker's job link: when HPD's description names more than one place (say the bathroom ceiling and the hallway floor), his page asks one item at a time: \"📍 Bathroom ceiling: before?\" and shows what's next. After he takes it, it moves to the next place. The after photos are asked the same way, so every place gets a before and after pair. He can still tap ✏️ Change place."
+      ]
+    },
+    {
       "date": "Dec 6, 2026",
       "title": "👷 Your worker live on the map · 📏 Your measured size stays with the job · 📸 Same photo box for your worker · 👷 Crew tools in one box",
       "items": [
