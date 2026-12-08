@@ -11,11 +11,13 @@ try {
   const [a, b] = all.filter((j) => Number(j.Latitude) && Number(j.Longitude) && /^E[A-Z]\d+$/.test(String(j.OMO || ""))).slice(0, 2);
   const ago = (min) => new Date(Date.now() - min * 60000).toISOString();
   const spots = [{ job: a.OMO, lat: Number(a.Latitude), lng: Number(a.Longitude), at: ago(3) }, { job: b.OMO, lat: Number(b.Latitude), lng: Number(b.Longitude), at: ago(40) }];
+  // 🧭 Your worker's day (plan 8 Dec): job b first (in 2 h ago, out 1 h ago), then job a (in 50 min ago, still there).
+  const visits = [{ job: a.OMO, in: ago(50), out: "" }, { job: b.OMO, in: ago(120), out: ago(60) }];
   let calls = 0;
   await c.route("**/data/sent_paperwork.json*", (r) => r.fulfill({ json: { jobs: {} } }));
   await c.route("**/data/hpd_job_status.json*", (r) => r.fulfill({ json: { jobs: {} } }));
   await c.route(/hpd-status-worker\.[^/]+\.workers\.dev/, (r) => r.fulfill({ json: { ok: true, overrides: {}, accepted: [] } }));
-  await c.route(/\/api\/drive\/worker-spots$/, (r) => { calls++; return r.fulfill({ json: { spots } }); });
+  await c.route(/\/api\/drive\/worker-spots$/, (r) => { calls++; return r.fulfill({ json: { spots, visits } }); });
   const page = await c.newPage();
   page.setDefaultTimeout(60000);
   const errors = [];
@@ -30,6 +32,14 @@ try {
   assert.equal(old.stale, true, "40 minutes without news: grey");
   assert.ok(fresh.h >= 36, "big enough to see on the phone");
   assert.ok(calls >= 1);
+  // 🧭 The day's line: two time tags in order and one dashed line from the first job to his live dot.
+  await page.waitForFunction(() => document.querySelectorAll('[data-hpd-smoke="fc-worker-stop"]').length === 2, null, { timeout: 60000 });
+  const stops = await page.locator('[data-hpd-smoke="fc-worker-stop"]').evaluateAll((els) => els.map((e) => ({ omo: e.getAttribute("data-omo"), text: e.textContent, h: e.getBoundingClientRect().height })));
+  const first = stops.find((s) => s.omo === b.OMO), second = stops.find((s) => s.omo === a.OMO);
+  assert.match(first.text, /^1 · \d{1,2}:\d\d[ap]–\d{1,2}:\d\d[ap]$/, JSON.stringify(stops));
+  assert.match(second.text, /^2 · \d{1,2}:\d\d[ap]–now$/, JSON.stringify(stops));
+  assert.ok(first.h >= 18, "time tag readable on the phone");
+  assert.equal(await page.locator("path.fc-worker-trail").count(), 1, "one line for the day");
   // 👷 Tap your worker's dot (plan, 6 Dec): opens that job card with the 👷 Crew box open and the chat in view.
   assert.equal(await page.locator('[data-hpd-smoke="jc-crew-box"]').isVisible().catch(() => false), false, "no job card open yet");
   await page.locator(`[data-hpd-smoke="fc-worker-live"][data-omo="${a.OMO}"] .fc-worker-live-dot`).click();

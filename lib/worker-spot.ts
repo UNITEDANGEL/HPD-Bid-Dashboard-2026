@@ -25,3 +25,30 @@ export function workerSpotHtml(s: WorkerSpot, now = Date.now()): string {
   const stale = spotStale(s.at, now);
   return `<div class="fc-worker-live${stale ? " is-stale" : ""}" data-hpd-smoke="fc-worker-live" data-omo="${s.job}"><span class="fc-worker-live-dot">👷</span><span class="fc-worker-live-label">${s.job} · ${seenAgo(s.at, now)}</span></div>`;
 }
+
+// 🧭 Your worker's day on the map (plan 8 Dec): each job he clocked in / out at today (times only; the map uses the
+// building), joined in order by a thin dashed line, ending at his live dot. Each stop says "1 · 9:05–11:20".
+export type WorkerVisit = { job: string; in: string; out: string };
+export type TrailStop = { lat: number; lng: number; job: string; label: string };
+const isTime = (v: unknown) => typeof v === "string" && Number.isFinite(Date.parse(v));
+export function cleanVisits(list: unknown): WorkerVisit[] {
+  if (!Array.isArray(list)) return [];
+  return list.filter((v): v is WorkerVisit => !!v && typeof v === "object" && /^[A-Z]{2}\d{5,6}$/.test(String((v as WorkerVisit).job)) && (isTime((v as WorkerVisit).in) || isTime((v as WorkerVisit).out)))
+    .map((v) => ({ job: v.job, in: isTime(v.in) ? v.in : "", out: isTime(v.out) ? v.out : "" }));
+}
+const nyClock = (at: string) => new Date(at).toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" }).replace(/\s?([AP])M$/, (_m, p: string) => p.toLowerCase());
+export function dayTrail(visits: WorkerVisit[], spots: WorkerSpot[], where: (job: string) => { lat: number; lng: number } | null): { stops: TrailStop[]; line: [number, number][] } {
+  const stops: TrailStop[] = [];
+  const sorted = [...visits].sort((a, b) => (a.in || a.out).localeCompare(b.in || b.out));
+  for (const v of sorted) {
+    const p = where(v.job);
+    if (!p || !Number.isFinite(p.lat) || !Number.isFinite(p.lng)) continue;
+    const time = v.in && v.out ? `${nyClock(v.in)}–${nyClock(v.out)}` : v.in ? `${nyClock(v.in)}–now` : `out ${nyClock(v.out)}`;
+    stops.push({ lat: p.lat, lng: p.lng, job: v.job, label: `${stops.length + 1} · ${time}` });
+  }
+  const line: [number, number][] = stops.map((s) => [s.lat, s.lng]);
+  const live = [...spots].sort((a, b) => b.at.localeCompare(a.at))[0];
+  if (live && line.length && !spotStale(live.at)) line.push([live.lat, live.lng]);
+  return { stops, line: line.length >= 2 ? line : [] };
+}
+export const trailStopHtml = (s: TrailStop) => `<div class="fc-worker-stop" data-hpd-smoke="fc-worker-stop" data-omo="${s.job}">${s.label}</div>`;

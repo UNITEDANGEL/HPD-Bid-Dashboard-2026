@@ -695,15 +695,9 @@
     }
   ],
   "plan": {
-    "id": "2026-12-08-a",
-    "title": "Next on the plan: your worker's day on the map, the crew box on site, OK all photos",
+    "id": "2026-12-08-b",
+    "title": "Next on the plan: the crew box on site, OK all photos, your worker's day in words",
     "items": [
-      {
-        "id": "plan-worker-day-trail",
-        "icon": "🧭",
-        "title": "Your worker's day on the map",
-        "why": "A thin line through today's spots from his phone, so you see which jobs he went to and when, without asking."
-      },
       {
         "id": "plan-crew-box-open-when-on-site",
         "icon": "👷",
@@ -715,6 +709,12 @@
         "icon": "👍",
         "title": "OK all your worker's photos at once",
         "why": "One 👍 All good button under your worker's photos instead of tapping each one."
+      },
+      {
+        "id": "plan-worker-day-list",
+        "icon": "🕘",
+        "title": "Your worker's day in words",
+        "why": "In the 👷 Crew box, one short list of today's jobs with his times (\"9:05–11:20\"), so you can read his day without zooming the map."
       }
     ]
   }

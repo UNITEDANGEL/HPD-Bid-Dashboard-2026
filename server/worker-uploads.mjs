@@ -137,6 +137,27 @@ export function spotsFrom(files, now = Date.now()) {
   }
   return out.sort((a, b) => b.at.localeCompare(a.at));
 }
+// 🧭 Your worker's day on the map (plan 8 Dec): each clock in / out also keeps its time on the job's chat file (only
+// times, no place: the map uses the building), and stays after clock out, so the map can join today's jobs in order.
+export function visitProps(kind, at) {
+  const day = nyDate(new Date(at));
+  if (kind === "in") return { hpdVisitDay: day, hpdVisitIn: at, hpdVisitOut: null };
+  if (kind === "out") return { hpdVisitDay: day, hpdVisitOut: at };
+  return null;
+}
+export function visitsFrom(files, day = nyDate()) {
+  const out = [];
+  for (const f of files || []) {
+    const p = f?.appProperties || {};
+    const job = String(p.hpdJob || "");
+    if (!JOB_ID.test(job) || p.hpdVisitDay !== day) continue;
+    const today = (v) => { const t = Date.parse(String(v || "")); return Number.isFinite(t) && nyDate(new Date(t)) === day ? String(v) : ""; };
+    const tin = today(p.hpdVisitIn), tout = today(p.hpdVisitOut);
+    if (!tin && !tout) continue;
+    out.push({ job, in: tin, out: tout && (!tin || tout >= tin) ? tout : "" });
+  }
+  return out.sort((a, b) => (a.in || a.out).localeCompare(b.in || b.out));
+}
 // 🚶 Worker left while clocked in (plan 6 Dec item 6): the spot carries how far the phone is from the building. Over 500 m
 // (well past GPS error and the block), the job's shared entry gets WorkerAwayAt / WorkerAwayFar (no place, only metres),
 // once per job a day (hpdAwayDay on the chat file), and the laptop's alert sender sends the owner one phone alert.
@@ -161,9 +182,9 @@ async function stampWorkerAway({ call, findOne, jobFolder }, env, fetcher, job, 
     return r.ok;
   } catch { return false; }
 }
-async function setSpot({ call, findOne, jobFolder }, job, spot, at) {
-  const props = spotProps(spot, at);
-  if (!props) return false;
+async function setSpot({ call, findOne, jobFolder }, job, spot, at, extra = null) {
+  const props = { ...(spotProps(spot, at) || {}), ...(extra || {}) };
+  if (!Object.keys(props).length) return false;
   const dir = await jobFolder(job, false);
   const id = dir ? await findOne(`'${dir}' in parents and appProperties has { key='hpdKind' and value='${CHAT_KIND}' }`) : "";
   if (!validId(id)) return false;
@@ -252,10 +273,11 @@ export async function handleWorkerOwner(request, action, authHeaders, fetcher, e
       return reply({ jobs });
     }
     if (action === "worker-spots") {
-      const q = `trashed = false and appProperties has { key='hpdKind' and value='${CHAT_KIND}' } and appProperties has { key='hpdSpotDay' and value='${nyDate()}' }`;
+      const q = `trashed = false and appProperties has { key='hpdKind' and value='${CHAT_KIND}' } and (appProperties has { key='hpdSpotDay' and value='${nyDate()}' } or appProperties has { key='hpdVisitDay' and value='${nyDate()}' })`;
       const r = await call(`${DRIVE}/files?${new URLSearchParams({ q, fields: "files(appProperties)", pageSize: "50" })}`);
       if (!r.ok) fail(`Could not read Google Drive (HTTP ${r.status}).`);
-      return reply({ spots: spotsFrom((await r.json()).files) });
+      const files = (await r.json()).files;
+      return reply({ spots: spotsFrom(files), visits: visitsFrom(files) });
     }
     if (action === "worker-ticket") {
       if (!JOB_ID.test(job)) fail("Invalid job.", 400);
@@ -395,7 +417,7 @@ export async function handleWorkerPublic(request, action, env, fetcher, getAcces
       const messages = await chat(drive, job, clock || (text ? { at, from: "worker", text, ...(b.done === true ? { done: true } : {}) } : null));
       if (clock) {
         await stampWorkerClock(env, fetcher, job, clock.clock.kind, clock.clock.dist);
-        await setSpot(drive, job, clock.clock.kind === "out" ? null : Number.isFinite(clock.clock.lat) ? clock.clock : undefined, at).catch(() => false);
+        await setSpot(drive, job, clock.clock.kind === "out" ? null : Number.isFinite(clock.clock.lat) ? clock.clock : undefined, at, visitProps(clock.clock.kind, at)).catch(() => false);
       }
       else if (text && b.done === true) await stampWorkerClock(env, fetcher, job, "done");
       else if (text && workerOutcomeKey(text)) await stampWorkerOutcome(env, fetcher, job, workerOutcomeKey(text), at);

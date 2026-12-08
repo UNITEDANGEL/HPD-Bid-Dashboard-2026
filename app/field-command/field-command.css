@@ -5714,6 +5714,9 @@ body:has(.fc-notice-chooser.is-mini .fc-notice-tray) .fc-chat-nudge { visibility
 .fc-worker-live { position: relative; width: 40px; height: 40px; display: grid; place-items: center; }
 .fc-worker-live-dot { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-size: 22px; background: #ff9f0a; border: 3px solid #ffffff; box-shadow: 0 0 0 4px rgba(255, 159, 10, 0.35), 0 2px 8px rgba(0, 0, 0, 0.45); }
 .fc-worker-live-label { position: absolute; top: 40px; left: 50%; transform: translateX(-50%); padding: 2px 10px; border-radius: 999px; background: #ff9f0a; color: #111111; border: 2px solid #ffffff; font: 800 13px/18px system-ui, sans-serif; white-space: nowrap; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4); }
+/* 🧭 Your worker's day (plan 8 Dec): a small orange time tag at each job he went to today, under the job's pin. */
+.fc-worker-stop-marker { background: transparent; border: 0; }
+.fc-worker-stop { position: absolute; top: 14px; left: 0; transform: translateX(-50%); padding: 1px 8px; border-radius: 999px; background: #1c1c1e; color: #ffb340; border: 2px solid #ff9f0a; font: 800 13px/18px system-ui, sans-serif; white-space: nowrap; pointer-events: none; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45); }
 .fc-worker-live.is-stale .fc-worker-live-dot { background: #8e8e93; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45); }
 .fc-worker-live.is-stale .fc-worker-live-label { background: #8e8e93; color: #ffffff; }
 

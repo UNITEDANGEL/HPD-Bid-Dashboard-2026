@@ -1,7 +1,7 @@
 // 👷 Worker -> job card (25 Nov): the short pass, the worker's upload (only with a pass, only into that job's folder,
 // labeled BEFORE / AFTER) and the owner's list / download / mark. No network: Google is faked.
 import assert from "node:assert/strict";
-import { makePass, checkPass, handleWorkerPublic, handleWorkerOwner, clockEntry, isWorkerStartText, stampWorkerStarted, spotProps, spotsFrom, awayFar } from "../server/worker-uploads.mjs";
+import { makePass, checkPass, handleWorkerPublic, handleWorkerOwner, clockEntry, isWorkerStartText, stampWorkerStarted, spotProps, spotsFrom, awayFar, visitProps, visitsFrom } from "../server/worker-uploads.mjs";
 
 const env = { HPD_DRIVE_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString("base64url") };
 const pass = await makePass(env, "ER08795");
@@ -219,6 +219,22 @@ assert.equal(spotProps(null).hpdSpot, null, "clock out clears it");
 assert.equal(spotsFrom([{ appProperties: { hpdJob: "ER08795", hpdSpot: "40.66,-73.95", hpdSpotAt: "2026-12-06T03:00:00Z" } }], Date.parse("2026-12-06T16:00:00Z")).length, 0, "older than 12 hours: not shown");
 const chatFile = files.find((f) => f.appProperties.hpdKind === "hpd-worker-chat");
 assert.equal(chatFile.appProperties.hpdSpot, null, "clocked out above: no spot");
+// 🧭 Your worker's day on the map (plan 8 Dec): the clock out keeps its time with the job (no place), so the day's line stays.
+assert.match(String(chatFile.appProperties.hpdVisitOut || ""), /^\d{4}-\d\d-\d\dT/, "clock out time kept for the day's line");
+assert.equal(chatFile.appProperties.hpdVisitDay, chatFile.appProperties.hpdVisitOut ? new Date(chatFile.appProperties.hpdVisitOut).toLocaleDateString("en-CA", { timeZone: "America/New_York" }) : "x");
+assert.deepEqual(visitProps("in", "2026-12-08T14:05:00.000Z"), { hpdVisitDay: "2026-12-08", hpdVisitIn: "2026-12-08T14:05:00.000Z", hpdVisitOut: null });
+assert.deepEqual(visitProps("out", "2026-12-08T16:30:00.000Z"), { hpdVisitDay: "2026-12-08", hpdVisitOut: "2026-12-08T16:30:00.000Z" });
+assert.equal(visitProps("onway", "2026-12-08T16:30:00.000Z"), null);
+assert.deepEqual(visitsFrom([
+  { appProperties: { hpdJob: "ER08795", hpdVisitDay: "2026-12-08", hpdVisitIn: "2026-12-08T17:00:00.000Z" } },
+  { appProperties: { hpdJob: "EA12345", hpdVisitDay: "2026-12-08", hpdVisitIn: "2026-12-08T14:05:00.000Z", hpdVisitOut: "2026-12-08T16:30:00.000Z" } },
+  { appProperties: { hpdJob: "EB22222", hpdVisitDay: "2026-12-07", hpdVisitIn: "2026-12-07T14:05:00.000Z" } },
+  { appProperties: { hpdJob: "EC33333", hpdVisitDay: "2026-12-08", hpdVisitIn: "2026-12-07T14:05:00.000Z", hpdVisitOut: "2026-12-08T13:00:00.000Z" } },
+], "2026-12-08"), [
+  { job: "EC33333", in: "", out: "2026-12-08T13:00:00.000Z" },
+  { job: "EA12345", in: "2026-12-08T14:05:00.000Z", out: "2026-12-08T16:30:00.000Z" },
+  { job: "ER08795", in: "2026-12-08T17:00:00.000Z", out: "" },
+], "today's jobs in order; yesterday left out");
 const stampsBefore = stamps.length;
 r = await handleWorkerPublic(say({ "X-HPD-Job": "ER08795", "X-HPD-Pass": pass }, { spot: { lat: 40.661, lng: -73.951 } }), "worker-chat", env, fake, async () => "tok");
 assert.equal((await r.json()).ok, true);

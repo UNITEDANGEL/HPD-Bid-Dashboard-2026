@@ -1,7 +1,7 @@
 "use client";
 
 import { syncGood } from "../../lib/best-photos";
-import { cleanSpots, workerSpotHtml, type WorkerSpot } from "../../lib/worker-spot";
+import { cleanSpots, cleanVisits, dayTrail, trailStopHtml, workerSpotHtml, type WorkerSpot, type WorkerVisit } from "../../lib/worker-spot";
 import { finishedReport, hoursSheet, hoursText, nyTime, weekOf, workerShifts, type Shift } from "../../lib/worker-hours";
 import Link from "next/link";
 import { Fragment, memo, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactElement, type MouseEvent as ReactMouseEvent } from "react";
@@ -4966,6 +4966,9 @@ export default function FieldCommandClient() {
   // clocked in, kept in your Google Drive), read every minute while the map is open; grey after 15 minutes without news.
   const [workerSpots, setWorkerSpots] = useState<WorkerSpot[]>([]);
   const workerSpotLayerRef = useRef<any>(null); // eslint-disable-line @typescript-eslint/no-explicit-any
+  // 🧭 Your worker's day (plan 8 Dec): today's clock in / out per job, joined in order by a thin dashed line.
+  const [workerVisits, setWorkerVisits] = useState<WorkerVisit[]>([]);
+  const workerTrailLayerRef = useRef<any>(null); // eslint-disable-line @typescript-eslint/no-explicit-any
   useEffect(() => {
     let live = true, off = false;
     const read = async () => {
@@ -4974,7 +4977,7 @@ export default function FieldCommandClient() {
         const r = await fetch("/api/drive/worker-spots", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: "{}" });
         if (r.status === 401 || r.status === 404) { off = true; return; }
         const d = await r.json().catch(() => ({}));
-        if (live && r.ok) setWorkerSpots(cleanSpots(d.spots));
+        if (live && r.ok) { setWorkerSpots(cleanSpots(d.spots)); setWorkerVisits(cleanVisits(d.visits)); }
       } catch { /* no signal: next minute */ }
     };
     void read();
@@ -4989,6 +4992,12 @@ export default function FieldCommandClient() {
       const L = (m as any).default || m; // eslint-disable-line @typescript-eslint/no-explicit-any
       if (!live || mapRef.current !== map) return;
       workerSpotLayerRef.current?.remove();
+      workerTrailLayerRef.current?.remove();
+      const trail = dayTrail(workerVisits, workerSpots, (omo) => { const j = jobsRef.current.find((x) => jobId(x) === omo); return j ? jobLatLng(j) : null; });
+      workerTrailLayerRef.current = trail.stops.length ? L.layerGroup([
+        ...(trail.line.length ? [L.polyline(trail.line, { color: "#ff9f0a", weight: 3, opacity: 0.85, dashArray: "6 8", interactive: false, className: "fc-worker-trail" })] : []),
+        ...trail.stops.map((s) => L.marker([s.lat, s.lng], { icon: L.divIcon({ className: "fc-worker-stop-marker", html: trailStopHtml(s), iconSize: [0, 0], iconAnchor: [0, 0] }), interactive: false, keyboard: false, zIndexOffset: 2300 })),
+      ]).addTo(map) : null;
       workerSpotLayerRef.current = workerSpots.length ? L.layerGroup(workerSpots.map((s) => L.marker([s.lat, s.lng], {
         icon: L.divIcon({ className: "fc-worker-live-marker", html: workerSpotHtml(s), iconSize: [40, 40], iconAnchor: [20, 20] }),
         title: `Your worker at ${s.job}: tap to open the job and chat`, interactive: true, keyboard: true, zIndexOffset: 2400,
@@ -5002,7 +5011,7 @@ export default function FieldCommandClient() {
       }))).addTo(map) : null;
     });
     return () => { live = false; };
-  }, [workerSpots, routeMapReady]);
+  }, [workerSpots, workerVisits, jobs, routeMapReady]);
   // 🖐 One-hand mode (idea list): search, filters, boroughs and the map buttons move down by the thumb. Kept on the phone.
   const [oneHand, setOneHand] = useState(false);
   useEffect(() => { try { setOneHand(localStorage.getItem("hpd-one-hand") === "1"); } catch { /* private mode */ } }, []);

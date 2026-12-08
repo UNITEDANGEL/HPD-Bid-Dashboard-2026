@@ -3,8 +3,9 @@
   "versions": [
     {
       "date": "Dec 8, 2026",
-      "title": "🛑 Stop work notices blink on the map · ⏱ The new 24 / 72-hour notices · A cleaner Notices screen",
+      "title": "🧭 Your worker's day on the map · 🛑 Stop work notices blink on the map · ⏱ The new 24 / 72-hour notices · A cleaner Notices screen",
       "items": [
+        "🧭 Your worker's day on the map: each job your worker clocked in at today gets a small orange time tag (\"1 · 9:05a–11:20a\", \"2 · 11:40a–now\") and a thin dashed orange line joins them in order, ending at his 👷 dot. Starts with his next clock in.",
         "🛑 Stop work notices: every job HPD sent a STOP WORK NOTICE for is on the map whatever filter is on, blinking red with \"🛑 STOP WORK\", and its job card says it first: don't work on it. Jobs HPD already closed don't blink.",
         "⏱ Lewis's new 24 and 72-hour notices named their jobs only inside the scanned PDFs, so the app missed them. The app now reads those PDFs: 9 jobs with 24 hours and 22 with 72 hours are on the board and the map, each with its own clock.",
         "📋 Notices screen: no red Hide button (tap the list's top line to fold it) and no empty space over the board when you tap ✉ Answer."
