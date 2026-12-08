@@ -300,3 +300,13 @@ assert.ok(!isWorkerStartText("🚪 HPD job ER00186 · No access: nobody let me i
   assert.equal(await stampWorkerStarted({}, async () => ({ ok: true }), "not a job"), false);
 }
 console.log("PASS worker Start stamps the job (merge)");
+// 🧪 The test job TEST-0001 (owner, 8 Dec: "I'm not able to send the work in my test link"): it gets a pass and its photos upload.
+{
+  const tp = await makePass(env, "TEST-0001");
+  assert.equal(await checkPass(env, "TEST-0001", tp), true, "the test job has a working pass");
+  const tr = await handleWorkerPublic(up({ "X-HPD-Job": "TEST-0001", "X-HPD-Pass": tp }, { ...photo, mediaId: "t-1" }), "worker-start", env, fake, async () => "tok");
+  assert.equal(tr.status, 200, "the test link can send its photos");
+  assert.match((await tr.json()).session, /upload_id=/);
+  assert.equal(await checkPass(env, "TEST-0002", tp), false, "only the one test job");
+}
+console.log("PASS the test job link sends its photos");

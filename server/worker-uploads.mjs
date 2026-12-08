@@ -22,7 +22,8 @@ const CHAT_KIND = "hpd-worker-chat";
 const MAX_BYTES = 200 * 1024 * 1024;
 const PASS_DAYS = 45;
 const SESSION_URL = /^https:\/\/www\.googleapis\.com\/upload\/drive\/v3\/files\?[^\s#]*upload_id=[\w-]+[^\s#]*$/;
-const JOB_ID = /^[A-Z]{2}\d{5,6}$/;
+// The test job TEST-0001 too (owner, 8 Dec: "I'm not able to send the work in my test link"): its link was refused.
+const JOB_ID = /^(?:[A-Z]{2}\d{5,6}|TEST-0001)$/;
 const validId = (id) => typeof id === "string" && /^[A-Za-z0-9_-]{10,200}$/.test(id);
 const reply = (value, status = 200) => Response.json(value, { status, headers: { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" } });
 function fail(message, status = 503) { const e = new Error(message); e.status = status; throw e; }

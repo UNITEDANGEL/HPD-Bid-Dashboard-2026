@@ -3,8 +3,11 @@
   "versions": [
     {
       "date": "Dec 8, 2026",
-      "title": "🧭 Your worker's day on the map · 🛑 Stop work notices blink on the map · ⏱ The new 24 / 72-hour notices · A cleaner Notices screen",
+      "title": "✅ Answered stop work notices stop blinking · 💬 Easier-to-read chat · 🧪 Test link sends photos · 🧭 Your worker's day on the map · 🛑 Stop work notices blink on the map · ⏱ The new 24 / 72-hour notices · A cleaner Notices screen",
       "items": [
+        "✅ A stop work notice you already answered stops blinking: once its paperwork was emailed after the notice (or you replied and HPD isn't waiting on you), the job card says \"✅ Stop work notice answered: paperwork sent\" in green.",
+        "💬 Chat with Claude is easier to read: the Chat / Open / Done tabs, the Reply buttons and the messages were light grey with white text; now dark boxes with bright, bigger text (your messages in blue).",
+        "🧪 The test job link sends its photos now: the TEST-0001 worker link was refused by the server, so nothing could be sent from it.",
         "🧭 Your worker's day on the map: each job your worker clocked in at today gets a small orange time tag (\"1 · 9:05a–11:20a\", \"2 · 11:40a–now\") and a thin dashed orange line joins them in order, ending at his 👷 dot. Starts with his next clock in.",
         "🛑 Stop work notices: every job HPD sent a STOP WORK NOTICE for is on the map whatever filter is on, blinking red with \"🛑 STOP WORK\", and its job card says it first: don't work on it. Jobs HPD already closed don't blink.",
         "⏱ Lewis's new 24 and 72-hour notices named their jobs only inside the scanned PDFs, so the app missed them. The app now reads those PDFs: 9 jobs with 24 hours and 22 with 72 hours are on the board and the map, each with its own clock.",

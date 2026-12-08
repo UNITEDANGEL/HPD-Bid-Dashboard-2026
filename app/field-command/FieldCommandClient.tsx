@@ -1403,6 +1403,35 @@ export default function FieldCommandClient() {
     }
     return out;
   }, [threads]);
+  // ✅ Stop work answered (owner, 8 Dec: "I already answered the stop work notice it's still blinking it should know that
+  // paperwork has been sent already and auto close"): after the notice you emailed its "<OMO> AFF INVOICE" (any thread),
+  // or you replied in the stop work email and HPD isn't waiting on you. The paperwork record (Gmail Sent) is checked too.
+  const stopAnsweredByEmail = useMemo(() => {
+    const out = new Map<string, string>();
+    for (const [omo, at] of stopWork) {
+      const after = (m: { at: string }) => Date.parse(m.at) > Date.parse(at);
+      let when = "";
+      for (const t of threads || []) {
+        for (const m of t.messages) {
+          if (!m.mine || !after(m)) continue;
+          const filed = (m.files || []).some((f) => new RegExp(`\\b${omo}\\b.*AFF`, "i").test(f));
+          const replied = /stop\s*work/i.test(t.subject) && t.omos.includes(omo) && !t.waiting;
+          if ((filed || replied) && (!when || m.at < when)) when = m.at;
+        }
+      }
+      if (when) out.set(omo, when);
+    }
+    return out;
+  }, [threads, stopWork]);
+  const stopAnsweredAt = (omo: string): string => {
+    const byEmail = stopAnsweredByEmail.get(omo);
+    if (byEmail) return byEmail;
+    const at = stopWork.get(omo);
+    const sentAt = String((followRef.current?.sent?.[omo] as { sentAt?: string } | undefined)?.sentAt || "");
+    if (!at || !sentAt) return "";
+    const noticeDay = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date(at));
+    return sentAt >= noticeDay ? sentAt : "";
+  };
   // A list of HPD email threads of some kinds, waiting-on-you first; 8 shown, then "Show all".
   const threadSection = (key: string, title: string, kinds: readonly string[], note: string) => {
     const list = [...threadsOf(kinds)].sort((a, b) => Number(b.waiting) - Number(a.waiting) || b.lastAt.localeCompare(a.lastAt));
@@ -3374,7 +3403,7 @@ export default function FieldCommandClient() {
   // Jobs HPD closed or PIP paid: nothing left to do on them.
   const closedJobs = new Set([...Object.entries(followRef.current?.hpd || {}).filter(([, h]) => (h as { closedReason?: string })?.closedReason).map(([o]) => o), ...Object.entries(pipMap).filter(([, p]) => p?.status === "paid").map(([o]) => o)]);
   // 🛑 Stop work jobs HPD hasn't closed yet (a closed one is settled: its card still says it, the map doesn't blink).
-  const stopOpen = new Set([...stopWork.keys()].filter((o) => !closedJobs.has(o)));
+  const stopOpen = new Set([...stopWork.keys()].filter((o) => !closedJobs.has(o) && !stopAnsweredAt(o)));
   // "Check my emails now" (19 Oct): your sent replies and HPD's answers read live from Gmail, added to the threads so the
   // board updates at once (the encrypted copy catches up on the next refresh).
   type ScanMsg = { threadId: string; at: string; subject: string; omos: string[]; files?: boolean };
@@ -9625,6 +9654,11 @@ ${link}`;
                 const at = stopWork.get(jobId(selectedJob));
                 if (!at) return null;
                 const md = new Date(at).toLocaleDateString("en-US", { timeZone: "America/New_York", weekday: "short", month: "numeric", day: "numeric" });
+                const answered = stopAnsweredAt(jobId(selectedJob));
+                if (answered) {
+                  const amd = new Date(/^\d{4}-\d{2}-\d{2}$/.test(answered) ? `${answered}T12:00:00` : answered).toLocaleDateString("en-US", { timeZone: "America/New_York", weekday: "short", month: "numeric", day: "numeric" });
+                  return <p className="jc-stop-banner is-answered" data-hpd-smoke="jc-stop-answered">✅ Stop work notice {md} answered: paperwork sent {amd}. Nothing more to do.</p>;
+                }
                 return <p className="jc-stop-banner" role="alert" data-hpd-smoke="jc-stop-banner">🛑 STOP WORK · HPD sent a stop work notice {md}. Don't work on this job.</p>;
               })()}
               {(() => {

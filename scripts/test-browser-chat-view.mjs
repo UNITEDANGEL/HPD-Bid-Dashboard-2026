@@ -51,6 +51,23 @@ try {
   assert.match(await wn.locator('[data-hpd-smoke="fc-chat-claude"]').first().innerText(), /🤖 Claude/);
   assert.equal(await wn.locator('[data-hpd-smoke="fc-chat-box"]').count(), 0, "one box only: the one on top");
   assert.match(await wn.locator('[data-hpd-smoke="fc-ask-change"] h4').innerText(), /Message Claude/);
+  // 8 Dec (owner: "some boxes here I cannot see they are too light on text color"): the tabs, bubbles and Reply buttons
+  // all have clear contrast (at least 4.5 to 1, the usual rule for easy reading).
+  const low = await page.evaluate(() => {
+    const lum = (c) => c.slice(0, 3).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
+    const rgb = (s) => (s.match(/[\d.]+/g) || []).map(Number);
+    const out = [];
+    for (const el of document.querySelectorAll('[data-hpd-smoke="fc-req-tabs"] button, [data-hpd-smoke="fc-chat-stream"] .fc-chat-msg > p, [data-hpd-smoke="fc-chat-reply"]')) {
+      let bg = null;
+      for (let e = el; e && !bg; e = e.parentElement) { const v = rgb(getComputedStyle(e).backgroundColor); if (v.length >= 3 && (v[3] ?? 1) > 0.5) bg = v; }
+      const fg = rgb(getComputedStyle(el).color);
+      const [a, b] = [lum(fg), lum(bg || [5, 7, 12])].sort((x, y) => y - x);
+      const ratio = (a + 0.05) / (b + 0.05);
+      if (ratio < 4.5) out.push(`${el.textContent.trim().slice(0, 30)}: ${ratio.toFixed(2)}`);
+    }
+    return out;
+  });
+  assert.deepEqual(low, [], `easy to read: ${low.join(" | ")}`);
   // Ideas and plan come back with one tap.
   await wn.locator('[data-hpd-smoke="fc-chat-more"]').click();
   await wn.locator('[data-hpd-smoke="fc-ideas"]').waitFor({ state: "visible", timeout: 5000 });

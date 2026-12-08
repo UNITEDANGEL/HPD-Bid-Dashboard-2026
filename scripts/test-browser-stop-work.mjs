@@ -75,8 +75,28 @@ try {
   const banner = page.locator('[data-hpd-smoke="jc-stop-banner"]');
   await banner.waitFor({ timeout: 30000 });
   assert.match(await banner.innerText(), /STOP WORK · HPD sent a stop work notice .+ Don't work on this job\./);
+  // 5. Answered (owner, 8 Dec: "I already answered the stop work notice it's still blinking ... auto close"): after the notice
+  // you emailed its AFF INVOICE and HPD isn't waiting on you: no blinking, and the card says it's answered in green.
+  const c2 = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: "block" });
+  const later = new Date(Date.now() - 1 * 3600000).toISOString();
+  await routePrivate(c2, { conversations: (d) => ({ ...d, threads: [
+    { id: "test-stop-answered", subject: `STOP WORK NOTICES- OMO#${STOP}`, omos: [STOP], kind: "past due", people: ["Test Tracker"], count: 2, lastAt: later, waiting: false,
+      messages: [msg(`STOP WORK NOTICES- OMO#${STOP}`, `Kindly see attached STOP WORK NOTICE for OMO#${STOP}.`, [`STOP WORK NOTICE- OMO#${STOP}.pdf`]),
+        { at: later, from: "Me <me@example.com>", hpd: false, mine: true, subject: `Re: STOP WORK NOTICES- OMO#${STOP}`, text: "Please see the attached affidavit and invoice.", files: [`${STOP} AFF INVOICE.pdf`] }] },
+    ...d.threads.filter((t) => !/stop work/i.test(t.subject)),
+  ] }) });
+  await c2.route(/hpd-status-worker\.[^/]+\.workers\.dev/,(r) => r.fulfill({ json: { ok: true, overrides: {}, accepted: [] } }));
+  const p2 = await c2.newPage();
+  p2.on("pageerror", (e) => errors.push(e.message));
+  await p2.goto(`${baseUrl}/map/?view=all&map=1&job=${STOP}`, { waitUntil: "load", timeout: 180000 });
+  const answered = p2.locator('[data-hpd-smoke="jc-stop-answered"]');
+  await answered.waitFor({ timeout: 30000 });
+  assert.match(await answered.innerText(), /answered: paperwork sent/);
+  assert.equal(await p2.locator('[data-hpd-smoke="jc-stop-banner"]').count(), 0, "no red banner once answered");
+  assert.equal(await p2.locator(".leaflet-marker-icon.is-glow-stop").count(), 0, "an answered stop work job doesn't blink");
+  await c2.close();
   assert.deepEqual(errors, []);
-  console.log(`PASS stop work: ${STOP} blinks red "🛑 STOP WORK" on the map (also with a notices filter on), its card says it first; the PDF notice gave ${H24} 24 h and ${H72} 72 h rows; no Hide button`);
+  console.log(`PASS stop work: ${STOP} blinks red "🛑 STOP WORK" on the map (also with a notices filter on), its card says it first; the PDF notice gave ${H24} 24 h and ${H72} 72 h rows; no Hide button; answered one stops blinking`);
 } finally {
   await browser.close();
 }
