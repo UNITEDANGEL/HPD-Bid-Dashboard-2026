@@ -1,27 +1,20 @@
 {
   "note": "Claude's next upgrade ideas, shown in the app (🤖 Claude > 💡 Ideas, or ask the chat \"give me ideas\"). 👍 Do it turns one into a request. Claude keeps this list fresh: take out what was built, add new ones. Plain words, no tenant data. \"plan\" = the next items of docs/MASTER_PLAN.md: the app asks the owner \"✅ Do all\" and sends them as one request (\"(plan) Do all, in order ...\"); when they are live, put the next plan items here with a new id.",
-  "updated": "2026-12-06",
+  "updated": "2026-12-08",
   "ideas": [
     {
-      "id": "worker-day-trail",
-      "icon": "🧭",
+      "id": "worker-no-before-alert",
+      "icon": "📷",
       "kind": "add",
-      "title": "Your worker's day on the map",
-      "why": "A thin line through today's spots from his phone, so you see which jobs he went to and when, without asking."
+      "title": "Alert when your worker has no before photo yet",
+      "why": "If he has been clocked in 20 minutes and no before photo came in, your phone gets one alert, so HPD never gets a job without its before photo."
     },
     {
-      "id": "crew-box-open-when-on-site",
-      "icon": "👷",
-      "kind": "better",
-      "title": "Crew box opens when your worker is on site",
-      "why": "While your worker is clocked in or just wrote to you, the 👷 Crew box opens by itself on that job, so you see his steps without a tap."
-    },
-    {
-      "id": "worker-photo-ok-all",
-      "icon": "👍",
-      "kind": "better",
-      "title": "OK all your worker's photos at once",
-      "why": "One 👍 All good button under your worker's photos instead of tapping each one."
+      "id": "worker-time-at-building",
+      "icon": "⏱",
+      "kind": "add",
+      "title": "Time at the building vs clocked in",
+      "why": "On the job card: how long his phone was really at the building next to the hours he clocked, so the pay is right."
     },
     {
       "id": "photo-where-in-box",
@@ -702,14 +695,26 @@
     }
   ],
   "plan": {
-    "id": "2026-12-06-b",
-    "title": "Next on the plan: room labels from the work order, and your worker's dot",
+    "id": "2026-12-08-a",
+    "title": "Next on the plan: your worker's day on the map, the crew box on site, OK all photos",
     "items": [
       {
-        "id": "plan-worker-left-alert",
-        "icon": "🚶",
-        "title": "Alert when your worker leaves while clocked in",
-        "why": "If his phone is far from the building while he is still clocked in, your phone gets one alert."
+        "id": "plan-worker-day-trail",
+        "icon": "🧭",
+        "title": "Your worker's day on the map",
+        "why": "A thin line through today's spots from his phone, so you see which jobs he went to and when, without asking."
+      },
+      {
+        "id": "plan-crew-box-open-when-on-site",
+        "icon": "👷",
+        "title": "Crew box opens when your worker is on site",
+        "why": "While your worker is clocked in or just wrote to you, the 👷 Crew box opens by itself on that job, so you see his steps without a tap."
+      },
+      {
+        "id": "plan-worker-photo-ok-all",
+        "icon": "👍",
+        "title": "OK all your worker's photos at once",
+        "why": "One 👍 All good button under your worker's photos instead of tapping each one."
       }
     ]
   }

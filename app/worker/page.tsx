@@ -343,13 +343,14 @@ export default function WorkerPage() {
       last = Date.now();
       const pos = await getLocation({ preciseMs: 10000, maxAgeMs: 60000 }).catch(() => null);
       if (!pos) return;
-      try { await fetch("/api/drive/worker-chat", { method: "POST", headers: { "X-HPD-Job": job.id, "X-HPD-Pass": job.pass, "Content-Type": "application/json" }, body: JSON.stringify({ spot: { lat: pos.lat, lng: pos.lng } }) }); } catch { /* no signal: next time */ }
+      try { await fetch("/api/drive/worker-chat", { method: "POST", headers: { "X-HPD-Job": job.id, "X-HPD-Pass": job.pass, "Content-Type": "application/json" }, body: JSON.stringify({ spot: { lat: pos.lat, lng: pos.lng, ...(spotAt ? { dist: Math.round(metersBetween(pos.lat, pos.lng, spotAt.lat, spotAt.lng)) } : {}) } }) }); } catch { /* no signal: next time */ }
     };
+    // 🚶 (plan 6 Dec item 6) The distance to the building goes with it: far while clocked in -> one alert on the boss's phone.
     const t = window.setInterval(() => void send(), 120000);
     const back = () => { if (document.visibilityState === "visible") void send(); };
     document.addEventListener("visibilitychange", back);
     return () => { window.clearInterval(t); document.removeEventListener("visibilitychange", back); };
-  }, [job?.id, job?.pass, lastClock]);
+  }, [job?.id, job?.pass, lastClock, spotAt]);
   const retakes = chat.filter((m) => m.from === "boss" && m.retake && !retook.includes(m.at));
   const openRetakes = useRef(retakes);
   openRetakes.current = retakes;

@@ -83,4 +83,11 @@ assert.equal(al[1].body, "At 2:30 PM · ⚠️ 1.5 miles from the building.");
 assert.match(al[2].body, /finished report/);
 assert.equal(al[0].url, "/map/?view=all&map=1&omo=ER09354");
 assert.notEqual(al[0].key, workerClockAlerts({ ER09354: { WorkerClockAt: at(4), WorkerClockKind: "in" } }, now)[0].key, "a new clock in is a new alert");
+// 🚶 Left while clocked in (plan 6 Dec item 6): one alert per WorkerAwayAt; none after a later clock out.
+const aw = workerClockAlerts({ ER09354: { WorkerClockAt: at(240), WorkerClockKind: "in", WorkerAwayAt: at(3), WorkerAwayFar: 1500 }, ER07610: { WorkerClockAt: at(2), WorkerClockKind: "out", WorkerAwayAt: at(10), WorkerAwayFar: 900 }, ER01111: { WorkerClockAt: at(60), WorkerClockKind: "in", WorkerAwayAt: at(30), WorkerAwayFar: 700 } }, now).filter((a) => a.tag.startsWith("wa-"));
+assert.deepEqual(aw.map((a) => a.title), ["🚶 Worker left the building · ER09354", "🚶 Worker left the building · ER01111"], "clocked in 4 h ago still alerts; clocked out after: none");
+assert.equal(aw[0].body, "At 2:57 PM his phone was 0.9 miles from the building and he is still clocked in. Open the job to see the 👷 dot.");
+assert.match(aw[1].body, /700 m from the building/);
+assert.equal(aw[0].url, "/map/?view=all&map=1&omo=ER09354");
+assert.equal(aw[0].key, workerClockAlerts({ ER09354: { WorkerClockAt: at(240), WorkerClockKind: "in", WorkerAwayAt: at(3), WorkerAwayFar: 1500 } }, now).find((a) => a.tag === "wa-ER09354").key, "same away: same key, sent once");
 console.log("worker boss tools ok");

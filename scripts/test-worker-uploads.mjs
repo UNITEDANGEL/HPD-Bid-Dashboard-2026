@@ -1,7 +1,7 @@
 // 👷 Worker -> job card (25 Nov): the short pass, the worker's upload (only with a pass, only into that job's folder,
 // labeled BEFORE / AFTER) and the owner's list / download / mark. No network: Google is faked.
 import assert from "node:assert/strict";
-import { makePass, checkPass, handleWorkerPublic, handleWorkerOwner, clockEntry, isWorkerStartText, stampWorkerStarted, spotProps, spotsFrom } from "../server/worker-uploads.mjs";
+import { makePass, checkPass, handleWorkerPublic, handleWorkerOwner, clockEntry, isWorkerStartText, stampWorkerStarted, spotProps, spotsFrom, awayFar } from "../server/worker-uploads.mjs";
 
 const env = { HPD_DRIVE_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString("base64url") };
 const pass = await makePass(env, "ER08795");
@@ -224,6 +224,20 @@ r = await handleWorkerPublic(say({ "X-HPD-Job": "ER08795", "X-HPD-Pass": pass },
 assert.equal((await r.json()).ok, true);
 assert.equal(stamps.length, stampsBefore, "the spot is not written to the status server");
 assert.equal(chatFile.appProperties.hpdSpot, "40.661,-73.951");
+// 🚶 Left while clocked in (plan 6 Dec item 6): over 500 m from the building -> one stamp (metres only) per job a day.
+assert.equal(awayFar({ dist: 120 }), 0, "near the building: nothing");
+assert.equal(awayFar({ dist: 499 }), 0);
+assert.equal(awayFar({ dist: 1234.4 }), 1234);
+assert.equal(awayFar({ dist: "x" }), 0);
+await handleWorkerPublic(say({ "X-HPD-Job": "ER08795", "X-HPD-Pass": pass }, { spot: { lat: 40.661, lng: -73.951, dist: 80 } }), "worker-chat", env, fake, async () => "tok");
+assert.equal(stamps.length, stampsBefore, "at the building: no alert stamp");
+r = await handleWorkerPublic(say({ "X-HPD-Job": "ER08795", "X-HPD-Pass": pass }, { spot: { lat: 40.67, lng: -73.95, dist: 1500 } }), "worker-chat", env, fake, async () => "tok");
+assert.equal((await r.json()).ok, true);
+assert.equal(stamps.length, stampsBefore + 1, "far while clocked in: one stamp");
+assert.deepEqual(stamps.slice(-1)[0].patch, { WorkerAwayAt: stamps.slice(-1)[0].patch.WorkerAwayAt, WorkerAwayFar: 1500 }, "time and metres only, no place");
+assert.equal(stamps.slice(-1)[0].key, "ER08795");
+await handleWorkerPublic(say({ "X-HPD-Job": "ER08795", "X-HPD-Pass": pass }, { spot: { lat: 40.661, lng: -73.951, dist: 1800 } }), "worker-chat", env, fake, async () => "tok");
+assert.equal(stamps.length, stampsBefore + 1, "still far 2 minutes later: no second stamp today");
 r = await handleWorkerOwner(own({}), "worker-spots", {}, fake, env, async () => {});
 let spots = (await r.json()).spots;
 assert.equal(spots.length, 1);

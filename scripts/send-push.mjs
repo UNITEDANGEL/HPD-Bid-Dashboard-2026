@@ -70,6 +70,15 @@ export function workerClockAlerts(records = {}, now = Date.now()) {
   for (const [k, v] of Object.entries(records || {})) {
     const omo = k.trim().toUpperCase();
     if (!/^[A-Z]{2}\d{5,6}$/.test(omo) || !v?.WorkerClockAt) continue;
+    // 🚶 Left while clocked in (plan 6 Dec item 6): one alert per WorkerAwayAt (the server writes it once per job a day);
+    // none if he clocked out after it.
+    const awayAt = Date.parse(v.WorkerAwayAt || "");
+    const outAfter = v.WorkerClockKind === "out" && Date.parse(v.WorkerClockAt) >= awayAt;
+    if (Number.isFinite(awayAt) && now - awayAt <= 3 * 3600000 && awayAt - now <= 600000 && !outAfter && Number(v.WorkerAwayFar) > 0) {
+      const far = Math.round(Number(v.WorkerAwayFar));
+      const t = new Date(awayAt).toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" });
+      out.push({ key: `wa:${h(`${omo}|${v.WorkerAwayAt}`)}`, kind: "message", title: `🚶 Worker left the building · ${omo}`, body: `At ${t} his phone was ${far < 1000 ? `${far} m` : `${(far / 1609.34).toFixed(1)} miles`} from the building and he is still clocked in. Open the job to see the 👷 dot.`, url: `/map/?view=all&map=1&omo=${omo}`, tag: `wa-${omo}` });
+    }
     const at = Date.parse(v.WorkerClockAt);
     if (!Number.isFinite(at) || now - at > 3 * 3600000 || at - now > 600000) continue;
     const kind = v.WorkerClockKind;

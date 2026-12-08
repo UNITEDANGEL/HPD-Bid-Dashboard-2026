@@ -137,6 +137,30 @@ export function spotsFrom(files, now = Date.now()) {
   }
   return out.sort((a, b) => b.at.localeCompare(a.at));
 }
+// 🚶 Worker left while clocked in (plan 6 Dec item 6): the spot carries how far the phone is from the building. Over 500 m
+// (well past GPS error and the block), the job's shared entry gets WorkerAwayAt / WorkerAwayFar (no place, only metres),
+// once per job a day (hpdAwayDay on the chat file), and the laptop's alert sender sends the owner one phone alert.
+export const AWAY_M = 500;
+export function awayFar(spot) {
+  const d = num(spot?.dist, 0, 2e7);
+  return d !== null && d > AWAY_M ? Math.round(d) : 0;
+}
+async function stampWorkerAway({ call, findOne, jobFolder }, env, fetcher, job, far, at) {
+  if (!JOB_ID.test(job) || !far) return false;
+  const dir = await jobFolder(job, false);
+  const id = dir ? await findOne(`'${dir}' in parents and appProperties has { key='hpdKind' and value='${CHAT_KIND}' }`) : "";
+  if (!validId(id)) return false;
+  const day = nyDate(new Date(at));
+  const g = await call(`${DRIVE}/files/${id}?fields=appProperties`);
+  if (!g.ok || (await g.json().catch(() => ({})))?.appProperties?.hpdAwayDay === day) return false;
+  const p = await call(`${DRIVE}/files/${id}?fields=id`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ appProperties: { hpdAwayDay: day } }) });
+  if (!p.ok) return false;
+  const worker = String(env?.HPD_STATUS_WORKER_URL || "https://hpd-status-worker.uac525.workers.dev").replace(/\/$/, "");
+  try {
+    const r = await fetcher(`${worker}/override`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: job, merge: true, patch: { WorkerAwayAt: at, WorkerAwayFar: far } }) });
+    return r.ok;
+  } catch { return false; }
+}
 async function setSpot({ call, findOne, jobFolder }, job, spot, at) {
   const props = spotProps(spot, at);
   if (!props) return false;
@@ -360,7 +384,12 @@ export async function handleWorkerPublic(request, action, env, fetcher, getAcces
         if (!recent) await stampWorkerClock(env, fetcher, job, "onway");
         return reply({ messages, texted, why, text: words });
       }
-      if (b.spot && !b.clock && !b.text) return reply({ ok: await setSpot(drive, job, b.spot, at) });
+      if (b.spot && !b.clock && !b.text) {
+        const ok = await setSpot(drive, job, b.spot, at);
+        const far = ok ? awayFar(b.spot) : 0;
+        if (far) await stampWorkerAway(drive, env, fetcher, job, far, at).catch(() => false);
+        return reply({ ok });
+      }
       const clock = clockEntry(b.clock, at);
       const text = cleanText(b.text);
       const messages = await chat(drive, job, clock || (text ? { at, from: "worker", text, ...(b.done === true ? { done: true } : {}) } : null));
