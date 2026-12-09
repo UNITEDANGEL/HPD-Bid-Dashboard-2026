@@ -123,8 +123,11 @@ try {
   // (HPD's PDF is held back until the pages step below, so these first shares are the plain message to check word by word.)
   const tenantPhone = ((await page.locator('[data-hpd-smoke="jc-contact-call"]').getAttribute("href").catch(() => "")) || "").replace(/^tel:/, "").replace(/\D/g, "").slice(-10);
   // 👷 6 Dec plan: crew tools sit in one folded 👷 Crew box: closed at first, the summary says chat / on site / finished.
-  assert.equal(await page.locator('[data-hpd-smoke="jc-crew-box"]').isVisible(), false, "crew box starts folded");
-  assert.match(await page.locator('[data-hpd-smoke="jc-crew-toggle-sum"]').innerText(), /💬 \d+/);
+  // 👷 8 Dec plan: the worker is clocked in on this job today, so the 👷 Crew box opens by itself; ▴ still folds it.
+  await page.waitForFunction(() => document.querySelector('[data-hpd-smoke="jc-crew-box"]')?.hidden === false, null, { timeout: 15000 });
+  assert.match(await page.locator('[data-hpd-smoke="jc-crew-toggle-sum"]').innerText(), /💬 \d+( new)? · 🕘 on site/);
+  await page.locator('[data-hpd-smoke="jc-crew-toggle"]').click();
+  assert.equal(await page.locator('[data-hpd-smoke="jc-crew-box"]').isVisible(), false, "▴ folds the crew box");
   await page.locator('[data-hpd-smoke="jc-crew-toggle"]').click();
   await page.locator('[data-hpd-smoke="jc-crew-send"]').waitFor({ state: "visible", timeout: 5000 });
   await page.locator('[data-hpd-smoke="jc-crew-send"]').click();

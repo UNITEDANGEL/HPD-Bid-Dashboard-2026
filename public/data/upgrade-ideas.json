@@ -699,12 +699,6 @@
     "title": "Next on the plan: the crew box on site, OK all photos, your worker's day in words",
     "items": [
       {
-        "id": "plan-crew-box-open-when-on-site",
-        "icon": "👷",
-        "title": "Crew box opens when your worker is on site",
-        "why": "While your worker is clocked in or just wrote to you, the 👷 Crew box opens by itself on that job, so you see his steps without a tap."
-      },
-      {
         "id": "plan-worker-photo-ok-all",
         "icon": "👍",
         "title": "OK all your worker's photos at once",

@@ -6545,6 +6545,23 @@ export default function FieldCommandClient() {
     const seen = chatSeen[id] ?? (typeof window !== "undefined" ? (() => { try { return localStorage.getItem(`hpd-worker-chat-seen-${id}`) || ""; } catch { return ""; } })() : "");
     return (workerChat[id] || []).filter((m) => m.from === "worker" && m.at > seen).length;
   };
+  // 👷 Crew box opens when your worker is on site (plan, 8 Dec): while he is clocked in on this job today, or he wrote in
+  // the last 2 hours, the 👷 Crew box opens by itself when the job card opens (once per job card, so ▴ still closes it).
+  const crewAutoRef = useRef("");
+  const crewAutoJob = selectedJob ? jobId(selectedJob) : "";
+  useEffect(() => {
+    if (!crewAutoJob) { crewAutoRef.current = ""; return; }
+    if (crewAutoRef.current === crewAutoJob) return;
+    const msgs = workerChat[crewAutoJob] || [];
+    if (!msgs.length) return;
+    crewAutoRef.current = crewAutoJob;
+    const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date());
+    const day = msgs.filter((m) => m.clock && new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date(m.at)) === today);
+    const onSite = day.length > 0 && day[day.length - 1].clock?.kind === "in";
+    const lastWorker = msgs.filter((m) => m.from === "worker").slice(-1)[0];
+    const wroteLately = !!lastWorker && Date.now() - new Date(lastWorker.at).getTime() < 2 * 3600000;
+    if (onSite || wroteLately) setCrewOpen(true);
+  }, [crewAutoJob, workerChat]);
   async function workerPass(id: string) {
     try {
       const kept = JSON.parse(localStorage.getItem(`hpd-worker-pass-${id}`) || "null") as { pass: string; at: number } | null;

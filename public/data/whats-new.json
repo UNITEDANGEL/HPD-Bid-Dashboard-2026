@@ -3,8 +3,9 @@
   "versions": [
     {
       "date": "Dec 8, 2026",
-      "title": "✅ Resolved button on every notice · ✅ Answered stop work notices stop blinking · 💬 Easier-to-read chat · 🧪 Test link sends photos · 🧭 Your worker's day on the map · 🛑 Stop work notices blink on the map · ⏱ The new 24 / 72-hour notices · A cleaner Notices screen",
+      "title": "👷 Crew box opens when your worker is on site · ✅ Resolved button on every notice · ✅ Answered stop work notices stop blinking · 💬 Easier-to-read chat · 🧪 Test link sends photos · 🧭 Your worker's day on the map · 🛑 Stop work notices blink on the map · ⏱ The new 24 / 72-hour notices · A cleaner Notices screen",
       "items": [
+        "👷 The 👷 Crew box opens by itself: when you open a job where your worker is clocked in today, or he wrote to you in the last 2 hours, his steps and the chat are already open. Tap ▴ to fold it.",
         "✅ Every notice has a ✅ Resolved button: on the red stop work banner of the job card, and on the 24 / 72-hour board (it was \"Already sent / fixed\"). Tap twice; Undo if you need it.",
         "🎤 On the iPhone, when it blocks the app from listening, the 🎤 now opens the keyboard right away: tap its 🎙, speak, then Go.",
         "📣 The \"Update vendor tracking\" button on the job card is readable again (its words were white on light blue).",
