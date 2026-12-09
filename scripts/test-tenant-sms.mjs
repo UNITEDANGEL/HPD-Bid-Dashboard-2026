@@ -48,12 +48,16 @@ const saved = {};
 const save = async (omo, rec) => { saved[omo] = rec; };
 const awards = [{ tag: "a-ER05729" }, { tag: "a-ER00001" }, { tag: "a-ER00002" }];
 const tenants = { jobs: { ER05729: { TenantName: "MARIA LOPEZ", TenantPhone: "(718) 555-0199", ApartmentUnit: "4B" }, ER00002: { TenantName: "X", TenantPhone: "none" } } };
+const ON = { "SETTINGS-AUTOPILOT": { tenantAutoTexts: true } };
 const base = { tenants, addresses: { ER05729: "500 FT WASHINGTON AVENUE, 10033" }, descriptions: { ER05729: "Remove and replace defective door lock at apartment entrance door." }, loadLib, env, fetcher: twilio, save };
 calls.length = 0;
-const night = await autoTextAwards({ ...base, awards, records: {}, now: Date.parse("2026-10-23T03:00:00Z") });
+const byDefault = await autoTextAwards({ ...base, awards, records: {}, now: Date.parse("2026-10-23T15:00:00Z") });
+assert.equal(byDefault.length, 0, "8 Dec: no automatic tenant texts unless switched on");
+assert.equal(calls.length, 0);
+const night = await autoTextAwards({ ...base, awards, records: ON, now: Date.parse("2026-10-23T03:00:00Z") });
 assert.equal(night.length, 0, "not at night");
 assert.equal(calls.length, 0);
-const day = await autoTextAwards({ ...base, awards, records: {}, now: Date.parse("2026-10-23T15:00:00Z") });
+const day = await autoTextAwards({ ...base, awards, records: ON, now: Date.parse("2026-10-23T15:00:00Z") });
 assert.equal(day.length, 1, "only the job with a real tenant phone");
 assert.equal(calls.length, 1);
 const body = new URLSearchParams(calls[0].opts.body).get("Body");
@@ -63,16 +67,16 @@ assert.ok(!JSON.stringify(saved.ER05729.FieldVisitHistory).includes("Maria") && 
 assert.ok(saved.ER05729.TenantTextedAt, "remembered on the job");
 assert.equal(saved.ER05729.TenantTextedBy, "auto");
 assert.match(day[0].title, /Texted the tenant · ER05729/);
-const again = await autoTextAwards({ ...base, awards, records: saved, now: Date.parse("2026-10-23T15:10:00Z") });
+const again = await autoTextAwards({ ...base, awards, records: { ...saved, ...ON }, now: Date.parse("2026-10-23T15:10:00Z") });
 assert.equal(again.length, 0, "never twice");
 assert.equal(calls.length, 1);
-const off = await autoTextAwards({ ...base, awards, records: {}, env: { ...env, AUTO_TENANT_TEXT: "off" }, now: Date.parse("2026-10-23T15:00:00Z") });
+const off = await autoTextAwards({ ...base, awards, records: ON, env: { ...env, AUTO_TENANT_TEXT: "off" }, now: Date.parse("2026-10-23T15:00:00Z") });
 assert.equal(off.length, 0, "AUTO_TENANT_TEXT=off stops it");
 const offInApp = await autoTextAwards({ ...base, awards, records: { "SETTINGS-AUTOPILOT": { autoTenantText: false } }, now: Date.parse("2026-10-23T15:00:00Z") });
 assert.equal(offInApp.length, 0, "the app's Autopilot switch stops it");
 const failing = async () => new Response(JSON.stringify({ code: 21610, message: "Attempt to send to unsubscribed recipient" }), { status: 400 });
 const failed = {};
-await autoTextAwards({ ...base, awards, records: {}, fetcher: failing, save: async (o, r) => { failed[o] = r; }, now: Date.parse("2026-10-23T15:00:00Z") });
+await autoTextAwards({ ...base, awards, records: ON, fetcher: failing, save: async (o, r) => { failed[o] = r; }, now: Date.parse("2026-10-23T15:00:00Z") });
 assert.ok(failed.ER05729.AutoTextTried && /21610/.test(failed.ER05729.AutoTextError), "a failure is remembered, not retried every run");
 // Today's calling round (30 Oct): calls / texts today in New York time, reached today; yesterday's don't count.
 {

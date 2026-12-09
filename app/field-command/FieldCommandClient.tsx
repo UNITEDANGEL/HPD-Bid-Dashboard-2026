@@ -127,6 +127,7 @@ import JobsList, { type JobRow, tenantsToCall } from "./JobsList";
 import FindJob from "./FindJob";
 import { jobSummary, lineText } from "../../lib/job-summary";
 import { workerOutcomeOf, pendingWorkerOutcome } from "../../lib/worker-outcome";
+import { workerMoves, workerNow, agoText } from "../../lib/worker-live";
 import { readScope } from "../../lib/bid-price";
 import { markNudgeSeen, nudgesSeen, omosIn, type ChatCard } from "../../lib/chat-cards";
 import { firstSentence, readAnswerStream, restAfter } from "../../lib/stream-talk";
@@ -1514,7 +1515,6 @@ export default function FieldCommandClient() {
   const [jobsKept, setJobsKept] = useState(false);
   // 👷 Send a job to a worker: include the tenant (off unless ticked), the last message.
   // 20 Nov (owner: "I need to give the tenant's phone number" to the worker): ticked by default; untick to leave it out.
-  const [crewTenant, setCrewTenant] = useState(true);
   const [crewOpen, setCrewOpen] = useState(false); // 👷 6 Dec plan: crew tools in one folded box
   const [crewMsg, setCrewMsg] = useState("");
   // 🗺 Jobs opens on the map (owner, 8 Nov: "when I click Jobs it should show me the jobs, not the list first; I can
@@ -6525,6 +6525,10 @@ export default function FieldCommandClient() {
   const [chatBusy, setChatBusy] = useState(false);
   const [chatNote, setChatNote] = useState("");
   const [chatSeen, setChatSeen] = useState<Record<string, string>>({});
+  // 👷 Worker live (8 Dec): the newest worker move this phone has seen, per job ("🔔 NEW" until tapped).
+  const [liveSeen, setLiveSeen] = useState<Record<string, string>>({});
+  const liveSeenOf = (id: string) => liveSeen[id] ?? (typeof window !== "undefined" ? (() => { try { return localStorage.getItem(`hpd-worker-live-seen-${id}`) || ""; } catch { return ""; } })() : "");
+  const markLiveSeen = (id: string, at: string) => { setLiveSeen((o) => ({ ...o, [id]: at })); try { localStorage.setItem(`hpd-worker-live-seen-${id}`, at); } catch { /* private mode */ } };
   async function bossChat(id: string, text = "") {
     try {
       const r = await fetch("/api/drive/worker-chat-boss", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify(text ? { jobId: id, text } : { jobId: id }) });
@@ -6587,12 +6591,12 @@ export default function FieldCommandClient() {
     try { contact = JSON.parse(localStorage.getItem("hpd-building-contacts") || "{}")[buildingKey(jobAddress(job))] || null; } catch { /* private mode */ }
     const sum = jobSummary(jobScope(job));
     const due = String(value(job, ["WorkCompletionDate", "MaturityDate"]) || "");
-    const crewJob = { id, address: jobAddress(job), apt: t.apt, completeBy: due ? finishByText(due, nyToday()) : undefined, work: sum.lines.length ? sum.lines.map(lineText) : [jobScope(job).replace(/\s+/g, " ").slice(0, 300)], contact, tenant: crewTenant ? { name: t.name, phone: t.phone } : null, photos: photoChecklist(mediaCounts[id]).map((p) => ({ label: p.label, done: p.done })), where: workWhere(jobScope(job), t.apt), full: workFull(jobScope(job)) };
+    const crewJob = { id, address: jobAddress(job), apt: t.apt, completeBy: due ? finishByText(due, nyToday()) : undefined, work: sum.lines.length ? sum.lines.map(lineText) : [jobScope(job).replace(/\s+/g, " ").slice(0, 300)], contact, tenant: t.name || t.phone ? { name: t.name, phone: t.phone } : null, photos: photoChecklist(mediaCounts[id]).map((p) => ({ label: p.label, done: p.done })), where: workWhere(jobScope(job), t.apt), full: workFull(jobScope(job)) };
     const link = workerLink(window.location.origin, crewJob, workerPassRef.current[id]);
     return { text: crewText(crewJob, link), link };
   }
   // 🗂 30 Nov idea list: one link with all the jobs for a worker (each job keeps its own upload pass).
-  const [basket, setBasket] = useState<{ id: string; apt?: string }[]>([]);
+  const [basket, setBasket] = useState<{ id: string; apt?: string; phone?: string; name?: string }[]>([]);
   // ⏱ 30 Nov idea 3: the worker's hours for the week, from every job's clock in / out (read from Drive when opened).
   const [hours, setHours] = useState<{ busy?: boolean; error?: string; shifts?: Shift[]; back: number } | null>(null);
   const [reportMsg, setReportMsg] = useState("");
@@ -6615,11 +6619,11 @@ export default function FieldCommandClient() {
     try { await navigator.clipboard.writeText(text); done("📋 Copied."); } catch { done(text); }
   }
   useEffect(() => { try { const b = JSON.parse(localStorage.getItem("hpd-worker-basket") || "[]"); if (Array.isArray(b)) setBasket(b.filter((x) => x && typeof x.id === "string")); } catch { /* private mode */ } }, []);
-  const keepBasket = (b: { id: string; apt?: string }[]) => { setBasket(b); try { localStorage.setItem("hpd-worker-basket", JSON.stringify(b)); } catch { /* private mode */ } };
+  const keepBasket = (b: { id: string; apt?: string; phone?: string; name?: string }[]) => { setBasket(b); try { localStorage.setItem("hpd-worker-basket", JSON.stringify(b)); } catch { /* private mode */ } };
   async function sendBasket() {
-    const jobsIn: { id: string; pass: string; apt?: string }[] = [];
+    const jobsIn: { id: string; pass: string; apt?: string; phone?: string; name?: string }[] = [];
     setCrewMsg(`Getting the upload passes for ${basket.length} job${basket.length === 1 ? "" : "s"}…`);
-    for (const b of basket) { const pass = workerPassRef.current[b.id] || (await workerPass(b.id)); if (!pass) { setCrewMsg("Sign in to Google in the app first (☰ → Google): the worker's photos go to the job cards through it."); return; } jobsIn.push({ id: b.id, pass, apt: b.apt }); }
+    for (const b of basket) { const pass = workerPassRef.current[b.id] || (await workerPass(b.id)); if (!pass) { setCrewMsg("Sign in to Google in the app first (☰ → Google): the worker's photos go to the job cards through it."); return; } jobsIn.push({ id: b.id, pass, apt: b.apt, phone: b.phone, name: b.name }); }
     const link = workerListLink(window.location.origin, jobsIn);
     const text = `Your HPD jobs (${jobsIn.length}): ${jobsIn.map((j) => j.id).join(", ")}
 Open the link, tap a job, take the before and after photos there:
@@ -9705,6 +9709,25 @@ ${link}`;
                 return <p className={`jc-fin-banner is-${done ? "done" : "sent"}`} data-hpd-smoke="jc-fin-banner" data-mark={done ? "done" : "sent"}>{done ? `✅ DONE · ${fu.status}` : `📤 ${finOutcome(selectedJob) ? `${finOutcome(selectedJob).toUpperCase()} · ` : ""}SENT TO HPD`}{sentAt && md(sentAt) ? ` · paperwork sent ${md(sentAt)}` : ""}{done ? "" : " · waiting for HPD to close it"}</p>;
               })()}
               {(() => {
+                // 👷 Worker live (owner, 8 Dec: "let the worker do every move worker does, i need to be notified on real job card
+                // very clearly"): his newest move big at the top of the card, the ones before it under it, "🔔 NEW" until seen.
+                const id = jobId(selectedJob);
+                const row = selectedJob as Record<string, unknown>;
+                const moves = workerMoves({ msgs: workerChat[id] || [], files: workerFiles[id] || [], rec: row, sentAt: String(row.WorkerSentAt || "") });
+                const now = workerNow(moves);
+                if (!now) return null;
+                const top = moves[0];
+                const isNew = top.tone !== "sent" && Date.parse(top.at) > Date.parse(liveSeenOf(id) || "1970-01-01");
+                return (
+                  <div className={`jc-live is-${now.tone}${isNew ? " is-new" : ""}`} role="status" data-hpd-smoke="jc-worker-live" data-tone={now.tone} data-new={isNew ? "1" : "0"} onClick={() => { if (isNew) markLiveSeen(id, top.at); }}>
+                    <div className="jc-live-head">{isNew ? <span className="jc-live-new" data-hpd-smoke="jc-worker-live-new">🔔 NEW</span> : null}<b data-hpd-smoke="jc-worker-live-now">👷 WORKER · {now.text}</b></div>
+                    <p className="jc-live-top" data-hpd-smoke="jc-worker-live-top"><span aria-hidden="true">{top.icon}</span> {top.text} <small>{agoText(top.at)}</small></p>
+                    {moves.length > 1 ? <ol className="jc-live-list" data-hpd-smoke="jc-worker-live-list">{moves.slice(1, 7).map((m) => <li key={m.key} className={`is-${m.tone}`}><span aria-hidden="true">{m.icon}</span> {m.text} <small>{agoText(m.at)}</small></li>)}</ol> : null}
+                    {isNew ? <button type="button" className="jc-live-seen" data-hpd-smoke="jc-worker-live-seen" onClick={(e) => { e.stopPropagation(); markLiveSeen(id, top.at); }}>👀 Seen</button> : null}
+                  </div>
+                );
+              })()}
+              {(() => {
                 const omo = jobId(selectedJob);
                 const it = prioByOmo.get(omo);
                 const rj = openRejections.find((r) => r.omo === omo);
@@ -10645,7 +10668,7 @@ ${link}`;
                       // the SAME share as the one link, so the worker gets everything in one message.
                       const pages = hpdPages && hpdPages.id === id && "files" in hpdPages ? hpdPages.files : null;
                       const withPages = Boolean(pages && pages.length && nav.canShare && nav.canShare({ files: pages, text }));
-                      if (nav.share) { try { await nav.share(withPages ? { title: `HPD job ${id}`, text, files: pages! } : { title: `HPD job ${id}`, text }); setCrewMsg(`Sent to your worker in one message: the job link (navigate, the work, clock in, photos)${withPages ? ` and HPD's ${pages!.length} description page${pages!.length === 1 ? "" : "s"}` : ", the work and HPD's description"}. It goes in the worker's job list by itself.`); } catch (e) { setCrewMsg((e as Error)?.name === "NotAllowedError" ? "✓ Link ready: tap 👷 Send to a worker once more." : ""); } }
+                      if (nav.share) { try { await nav.share(withPages ? { title: `HPD job ${id}`, text, files: pages! } : { title: `HPD job ${id}`, text }); const WorkerSentAt = new Date().toISOString(); setJobs((rows) => rows.map((r) => (jobId(r) === id ? { ...r, WorkerSentAt } : r))); void fetch(`${HPD_STATUS_WORKER_URL.replace(/\/$/, "")}/override`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: id, merge: true, patch: { WorkerSentAt } }) }).catch(() => {}); setCrewMsg(`Sent to your worker in one message: the job link (navigate, the work, clock in, photos)${withPages ? ` and HPD's ${pages!.length} description page${pages!.length === 1 ? "" : "s"}` : ", the work and HPD's description"}. It goes in the worker's job list by itself.`); } catch (e) { setCrewMsg((e as Error)?.name === "NotAllowedError" ? "✓ Link ready: tap 👷 Send to a worker once more." : ""); } }
                       else { try { await navigator.clipboard.writeText(text); setCrewMsg("Copied: paste it in a text to your worker."); } catch { setCrewMsg(text); } }
                     }}>👷 Send to a worker (one link)</button>
                     {/* 💬 26 Nov: the chat with the worker replaces the WhatsApp button (owner: "instead of WhatsApp ... a chat"). */}
@@ -10699,15 +10722,15 @@ ${link}`;
                     <div className="jc-worker-basket" data-hpd-smoke="jc-worker-basket">
                       {basket.some((b) => b.id === id)
                         ? <button type="button" className="jc-email" data-hpd-smoke="jc-basket-remove" onClick={() => keepBasket(basket.filter((b) => b.id !== id))}>✓ In your worker&apos;s job list · take it out</button>
-                        : <button type="button" className="jc-email" data-hpd-smoke="jc-basket-add" onClick={() => keepBasket([...basket.filter((b) => b.id !== id), { id, apt: tenantInfo(selectedJob).apt || undefined }].slice(-30))}>➕ Add to my worker&apos;s job list{basket.length ? ` (${basket.length} in it)` : ""}</button>}
+                        : <button type="button" className="jc-email" data-hpd-smoke="jc-basket-add" onClick={() => keepBasket([...basket.filter((b) => b.id !== id), { id, apt: tenantInfo(selectedJob).apt || undefined, phone: tenantInfo(selectedJob).phone || undefined, name: tenantInfo(selectedJob).name || undefined }].slice(-30))}>➕ Add to my worker&apos;s job list{basket.length ? ` (${basket.length} in it)` : ""}</button>}
                       {basket.length ? <>
                         <button type="button" className="jc-email" data-hpd-smoke="jc-basket-send" onClick={() => void sendBasket()}>📤 Send {basket.length} job{basket.length === 1 ? "" : "s"} in one link</button>
                         <button type="button" className="jc-email" data-hpd-smoke="jc-basket-clear" onClick={() => keepBasket([])}>Clear the list</button>
-                        <small data-hpd-smoke="jc-basket-list">In the list: {basket.map((b) => b.id).join(", ")} (tenant phones stay off this link)</small>
+                        <small data-hpd-smoke="jc-basket-list">In the list: {basket.map((b) => b.id).join(", ")} (each with its tenant&apos;s name and phone)</small>
                       </> : null}
                     </div>
                     </details>
-                    <label className="jc-crew-tenant"><input type="checkbox" checked={crewTenant} onChange={(e) => setCrewTenant(e.target.checked)} data-hpd-smoke="jc-crew-tenant" /> add the tenant&apos;s name and phone</label>
+                    <small className="jc-crew-tenant" data-hpd-smoke="jc-crew-tenant">{tenantInfo(selectedJob).phone ? "📇 The tenant's name and phone go with the job: your worker texts and calls them (the app never texts the tenant by itself)." : "📇 HPD gave no tenant phone for this job: the link goes without it."}</small>
                     {crewMsg ? <small role="status" data-hpd-smoke="jc-crew-msg">{crewMsg}</small> : null}
                   </div>
                 ) : null}

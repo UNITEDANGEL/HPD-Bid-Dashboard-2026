@@ -12,6 +12,12 @@ the owner's tap. Dragon / ForexAgent is a separate program: never mixed in here.
 **Owner rule (12 Nov):** do not build ideas on your own. Build only plan items, or an idea after the owner taps Build. Auto-upgrade stays within the plan.
 ---
 
+## 👷 8 Dec (night): the worker does every tenant move; Worker live on the job card (owner in chat: "auto send tenant contact to worker for every job card its available do not auto text tenant let the worker do every move worker does i need to be notified on real job card very clearly")
+1. ✓ No automatic texts to tenants: the award text and the 7 PM reminder are OFF unless 🤖 Autopilot is switched on again (new switch SETTINGS-AUTOPILOT tenantAutoTexts, off by default). The worker's own 🚗 On my way text still goes (his move).
+2. ✓ The tenant's name and phone always go with the worker link when HPD gave them (no tick box); the several-jobs link carries them too (…~ER09354.<pass>.4B.7185550100.Maria, # part only).
+3. ✓ 👷 Worker live strip at the top of the job card: what he is doing now in big words (Sent: waiting / On his way / On site now / Finished / 🚪 No access…), his newest move with the time, the moves before it (sent, on my way, clock in / out, photos grouped, messages, outcome, left the building), 🔔 NEW until 👀 Seen. Sent time saved on the job (WorkerSentAt). lib/worker-live.ts, test-worker-live.mjs, crew-share test.
+4. … Job card number 1 mock-up: real hourglass (out/zz-flow/hourglass3.html) owner "ok good"; next for number 1: the 👷 worker box mock-up (out/zz-flow/number1.html), waiting for the owner.
+
 ## ✅ 8 Dec: ✅ Resolved on every notice; iPhone 🎤 fallback; the job card flow mock-up (owner in chat: "STOP WORK NOTICES ALREADY ANSWERED THEY SHOULD AUTO CLOSE ALL NOTICES NEED TO HAVE A CLOSE BUTTON OR RESOLVED"; "I need a better flow with the job card")
 1. ✓ ✅ Resolved on the stop work banner (two taps, Undo, every phone via HANDLED-<job>); the board's "Already sent / fixed" is now "✅ Resolved". Auto close by email is the (evening) item below. Test: test-browser-stop-work.mjs.
 2. ✓ 🎤 iPhone listening blocked ("not-allowed" again 8 Dec): after the iPhone blocks it once, the 🎤 opens the keyboard (its 🎙 works) for 12 hours; a heard answer clears it.

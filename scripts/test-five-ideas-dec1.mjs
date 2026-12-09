@@ -84,7 +84,7 @@ const fetcher = async (u, o) => { sent.push(Object.fromEntries(new URLSearchPara
 const save = async (omo, patch) => { saved.push([omo, patch]); };
 const seven = Date.parse("2026-12-02T00:30:00Z"); // 7:30 PM New York, Dec 1
 const appt = (date, state = "confirmed") => ({ Appointment: { date, start: "09:00", end: "11:00", state, phone: "" } });
-const records = { ER00001: appt("2026-12-02"), ER00002: appt("2026-12-03"), ER00003: { ...appt("2026-12-02"), NightTextFor: "2026-12-02" }, ER00004: appt("2026-12-02", "cancelled"), ER00005: appt("2026-12-02") };
+const records = { ER00001: appt("2026-12-02"), ER00002: appt("2026-12-03"), ER00003: { ...appt("2026-12-02"), NightTextFor: "2026-12-02" }, ER00004: appt("2026-12-02", "cancelled"), ER00005: appt("2026-12-02"), "SETTINGS-AUTOPILOT": { tenantAutoTexts: true } };
 const tenants = { jobs: { ER00001: { TenantPhone: "718-555-0101", ApartmentUnit: "3B" }, ER00002: { TenantPhone: "7185550102" }, ER00003: { TenantPhone: "7185550103" }, ER00004: { TenantPhone: "7185550104" } } };
 const addresses = { ER00001: "12 Main St, Bronx, 10451" };
 let al = await nightBeforeTexts({ tenants, records, addresses, env, now: seven, fetcher, save });
@@ -96,7 +96,7 @@ assert.equal(al[0].title, "🌙 Asked 1 tenant about tomorrow");
 assert.ok(!JSON.stringify(saved).includes("555"), "no phones on the status server");
 assert.equal((await nightBeforeTexts({ tenants, records, addresses, env, now: seven - 3600000, fetcher, save })).length, 0, "6:30 PM: not yet");
 assert.equal(sent.length, 1);
-await nightBeforeTexts({ tenants, records: { ...records, "SETTINGS-AUTOPILOT": { autoTenantText: false } }, addresses, env, now: seven, fetcher, save });
+await nightBeforeTexts({ tenants, records: { ...records, "SETTINGS-AUTOPILOT": {} }, addresses, env, now: seven, fetcher, save });
 assert.equal(sent.length, 1, "Autopilot tenant texts off: none");
 await nightBeforeTexts({ tenants, records, addresses, env: {}, now: seven, fetcher, save });
 assert.equal(sent.length, 1, "no text service: none");

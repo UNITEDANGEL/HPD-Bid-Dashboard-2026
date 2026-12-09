@@ -560,6 +560,8 @@ export async function morningBriefing({ conversations, bids, sent, requests, now
   };
 }
 
+// 8 Dec (owner: "do not auto text tenant let the worker do every move worker does"): OFF unless the 🤖 Autopilot
+// switch is turned on again (SETTINGS-AUTOPILOT tenantAutoTexts: true). The worker texts / calls from his job link.
 // 📱 The first text to the tenant on a new award, by itself (owner, 23 Oct: "the AI can send texts for me; I'm the
 // contractor awarded, I can reach the tenant"). Runs when the text service is set up (TWILIO_* secrets) and
 // AUTO_TENANT_TEXT isn't "off": every award of the last 2 days whose tenant wasn't texted yet, in working hours, once per
@@ -567,7 +569,7 @@ export async function morningBriefing({ conversations, bids, sent, requests, now
 export async function autoTextAwards({ awards, tenants, records, addresses, descriptions, loadLib, env = process.env, now = Date.now(), fetcher = fetch, save }) {
   const done = [];
   // Off from the app's 🤖 Autopilot switch (saved on the status server), or by the AUTO_TENANT_TEXT=off variable.
-  if (!smsReady(env) || env.AUTO_TENANT_TEXT === "off" || records?.["SETTINGS-AUTOPILOT"]?.autoTenantText === false || !workingHours(now)) return done;
+  if (!smsReady(env) || env.AUTO_TENANT_TEXT === "off" || records?.["SETTINGS-AUTOPILOT"]?.tenantAutoTexts !== true || !workingHours(now)) return done;
   const { tenantTextDraft } = await loadLib("tenant-text");
   const { jobSummary, lineText } = await loadLib("job-summary");
   for (const a of awards) {
@@ -598,7 +600,7 @@ export async function autoTextAwards({ awards, tenants, records, addresses, desc
 // texts are on. NightTextFor (the appointment day) on the job's record keeps it to one text; the app reads the answer.
 export async function nightBeforeTexts({ tenants, records, addresses, env = process.env, now = Date.now(), fetcher = fetch, save }) {
   const done = [];
-  if (!smsReady(env) || env.AUTO_TENANT_TEXT === "off" || records?.["SETTINGS-AUTOPILOT"]?.autoTenantText === false) return done;
+  if (!smsReady(env) || env.AUTO_TENANT_TEXT === "off" || records?.["SETTINGS-AUTOPILOT"]?.tenantAutoTexts !== true) return done;
   const hour = Number(new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric", hourCycle: "h23" }).format(new Date(now)));
   if (hour !== 19) return done;
   const day = (t) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date(t));

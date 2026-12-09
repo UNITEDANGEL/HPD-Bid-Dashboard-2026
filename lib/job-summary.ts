@@ -67,11 +67,13 @@ const ROOMS: [RegExp, string][] = [
 
 function where(text: string) {
   const out: string[] = [];
-  const apt = /\bapt\.?\s*#?\s*([a-z]?\d{1,4}[a-z]?|[a-z]{1,2})\b/i.exec(text);
+  const apt = /\b(?:apt\.?|apartment)\s*#?\s*([a-z]?\d{1,4}[a-z]?|[a-z]{1,2})\b/i.exec(text);
   if (apt) out.push(`Apt ${apt[1].toUpperCase()}`);
   const floor = /\b(\d{1,2})(?:st|nd|rd|th)\s*(?:fl(?:oor)?|story|sty)\b/.exec(text);
   if (floor) out.push(`${floor[1]}${["th", "st", "nd", "rd"][Number(floor[1]) % 10 > 3 || [11, 12, 13].includes(Number(floor[1]) % 100) ? 0 : Number(floor[1]) % 10]} floor`);
-  if (/(?:building|bldg\.?)\s*(?:ent(?:rance)?|front)\b|\bentrance door\b|\bent door\b/.test(text)) out.push("building entrance");
+  // "APARTMENT 2A ENTRANCE DOOR" is the apartment's door, not the building entrance (ER12092, 8 Dec).
+  if (/(?:building|bldg\.?)\s*(?:ent(?:rance)?|front)\b/.test(text) || (/\bentrance door\b|\bent door\b/.test(text) && !/\b(?:apt\.?|apartment)\s*#?\s*[a-z0-9]{1,5}\s+(?:front\s+)?(?:entrance|ent)\s+door\b/.test(text))) out.push("building entrance");
+  else if (apt && /\b(?:entrance|ent|front)\s+door\b/.test(text)) out.push("apartment door");
   else if (/public (?:area|parts)/.test(text) && !/public hall/.test(text)) out.push("public area");
   return out;
 }

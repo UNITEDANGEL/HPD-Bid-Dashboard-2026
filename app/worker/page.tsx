@@ -115,7 +115,7 @@ export default function WorkerPage() {
     try { stored = localStorage.getItem("hpd-worker-list") || ""; } catch { /* private mode */ }
     const incoming = readWorkerList(window.location.hash);
     const one = incoming ? null : readWorkerHash(window.location.hash);
-    const merged = addToWorkerList(stored, incoming || (one?.pass ? [{ id: one.id, pass: one.pass, apt: one.apt }] : []));
+    const merged = addToWorkerList(stored, incoming || (one?.pass ? [{ id: one.id, pass: one.pass, apt: one.apt, phone: one.tenant?.phone, name: one.tenant?.name }] : []));
     try {
       if (merged) localStorage.setItem("hpd-worker-list", merged);
       // The job's own link (with the tenant and the super) is kept, so opening it from the list shows them too.

@@ -248,7 +248,10 @@ function isNewDoor(text: string) {
 
 export function readScope(description: string): JobScope {
   const text = workText(description);
-  const found = ITEMS.filter(([key, , re]) => (key === "door-new" ? isNewDoor(text) : re.test(text)));
+  // A door job's "ensure door is not grazing floor" / "alignment with frame and floor" / "1st floor" isn't floor work
+  // (ER12092, ER11880, 8 Dec: the job card said "floor / tile" on a door hinge job).
+  const floorText = text.replace(/\b(?:not\s+)?graz\w*\s+(?:the\s+|on\s+the\s+)?floor\b|\bframe\s+and\s+(?:the\s+)?floor\b|\bclear\w*\s+(?:of\s+|from\s+|above\s+)?(?:the\s+)?floor\b|\b\d{1,2}(?:st|nd|rd|th)\s*floor\b|\bfloor\s+(?:closer|stop|level)\b/g, " ");
+  const found = ITEMS.filter(([key, , re]) => (key === "door-new" ? isNewDoor(text) : key === "floor" ? re.test(floorText) : re.test(text)));
   let items = found.map(([key]) => key);
   // "Adjust the door to self-close" is part of any closer/hinge/lock/push-bar job, not its own item.
   if (items.some((k) => ["closer", "hinges", "lock", "entrance-lock", "secure-tech", "electric-strike", "pushbar", "door-new"].includes(k))) items = items.filter((k) => k !== "door-adjust");

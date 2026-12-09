@@ -69,14 +69,17 @@ function readWorkerJob(hash: string): WorkerJob | null {
 }
 
 // 🗂 One link with all the worker's jobs (30 Nov idea list, owner: "build all 5"): …/worker/#w=ER09354.<pass>.4B~EQ15489.<pass>
-// Each job carries its own upload pass (and apartment); the address and the work come from the public job list. Tenant
-// and super phones stay off this link (one job's own link still has them).
-export type WorkerListJob = { id: string; pass: string; apt?: string };
+// Each job carries its own upload pass (and apartment); the address and the work come from the public job list.
+// 8 Dec (owner: "auto send tenant contact to worker for every job card its available"): the tenant's phone and first
+// name ride along too (…~ER09354.<pass>.4B.7185550100.Maria), only in the # part, never on a server.
+export type WorkerListJob = { id: string; pass: string; apt?: string; phone?: string; name?: string };
 const PASS = /^[0-9a-z]{1,6}\.[A-Za-z0-9_-]{22}$/;
 const cleanApt = (a?: string) => String(a || "").replace(/^apt\.?\s*/i, "").replace(/[^A-Za-z0-9-]/g, "").slice(0, 10);
+const cleanPhone = (p?: string) => { const d = digits(String(p || "")); return /^\d{10}$/.test(d) ? d : ""; };
+const cleanName = (n?: string) => String(n || "").trim().split(/\s+/)[0].replace(/[^A-Za-z-]/g, "").slice(0, 20);
 export function workerListLink(origin: string, jobs: WorkerListJob[]) {
   const parts = jobs.filter((j) => /^[A-Z]{2}\d{5,6}$/.test(j.id) && PASS.test(j.pass)).slice(0, 30)
-    .map((j) => [j.id, j.pass, cleanApt(j.apt)].filter(Boolean).join("."));
+    .map((j) => { const ph = cleanPhone(j.phone); const nm = ph ? cleanName(j.name) : ""; return [j.id, j.pass, cleanApt(j.apt), ph, nm].join(".").replace(/\.+$/, ""); });
   return `${origin.replace(/\/$/, "")}/worker/#w=${parts.join("~")}`;
 }
 export function readWorkerList(hash: string): WorkerListJob[] | null {
@@ -84,15 +87,16 @@ export function readWorkerList(hash: string): WorkerListJob[] | null {
   if (!m) return null;
   const out: WorkerListJob[] = [];
   for (const part of m[1].split("~")) {
-    const [id, until, sig, apt] = part.split(".");
+    const [id, until, sig, apt, phone, name] = part.split(".");
     const pass = `${until}.${sig}`;
     if (!/^[A-Z]{2}\d{5,6}$/.test(id || "") || !PASS.test(pass) || out.some((j) => j.id === id)) continue;
-    out.push({ id, pass, ...(apt ? { apt: cleanApt(apt) } : {}) });
+    const ph = cleanPhone(phone), nm = ph ? cleanName(name) : "";
+    out.push({ id, pass, ...(apt ? { apt: cleanApt(apt) } : {}), ...(ph ? { phone: ph } : {}), ...(nm ? { name: nm } : {}) });
   }
   return out.length ? out : null;
 }
 // The single job's link opened from the list (same page, just this job).
-export function workerJobHash(j: WorkerListJob) { return `#o=${j.id}&k=${encodeURIComponent(j.pass)}${j.apt ? `&a=${encodeURIComponent(j.apt)}` : ""}`; }
+export function workerJobHash(j: WorkerListJob) { return `#o=${j.id}&k=${encodeURIComponent(j.pass)}${j.apt ? `&a=${encodeURIComponent(j.apt)}` : ""}${j.name ? `&t=${encodeURIComponent(j.name)}` : ""}${j.phone ? `&p=${j.phone}` : ""}`; }
 // 30 Nov (owner: "once the Worker clicks on the link, the job should be automatically added to the list"): every job
 // link the worker opens joins the worker's own list on that phone (…/worker/#w=…), newest last, at most 30.
 export function addToWorkerList(listHash: string, jobs: WorkerListJob[]): string {
@@ -100,7 +104,9 @@ export function addToWorkerList(listHash: string, jobs: WorkerListJob[]): string
   for (const j of jobs) {
     if (!/^[A-Z]{2}\d{5,6}$/.test(j.id) || !PASS.test(j.pass)) continue;
     const i = out.findIndex((x) => x.id === j.id);
-    const row = { id: j.id, pass: j.pass, ...(j.apt ? { apt: cleanApt(j.apt) } : i >= 0 && out[i].apt ? { apt: out[i].apt } : {}) };
+    const old = i >= 0 ? out[i] : null;
+    const ph = cleanPhone(j.phone) || old?.phone || "", nm = cleanName(j.name) || (ph === old?.phone ? old?.name : "") || "";
+    const row = { id: j.id, pass: j.pass, ...(j.apt ? { apt: cleanApt(j.apt) } : old?.apt ? { apt: old.apt } : {}), ...(ph ? { phone: ph } : {}), ...(ph && nm ? { name: nm } : {}) };
     if (i >= 0) out[i] = row; else out.push(row);
   }
   const keep = out.slice(-30);

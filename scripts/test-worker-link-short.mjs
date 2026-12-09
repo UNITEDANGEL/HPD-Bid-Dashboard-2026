@@ -35,4 +35,14 @@ lh = addToWorkerList(lh, [{ id: "ER09354", pass: P1 }]);
 lh = addToWorkerList(lh, [{ id: "EQ15239", pass: P2 }]);
 assert.deepEqual(readWorkerList(lh), [{ id: "EQ15239", pass: P2, apt: "4B" }, { id: "ER09354", pass: P1 }]);
 assert.equal(addToWorkerList(lh, [{ id: "bad", pass: "x" }]), lh, "a bad job is left out");
+// 8 Dec: the tenant's phone and first name ride along in the list link (and into the one-job link opened from it).
+{
+  const { workerListLink, workerJobHash } = await loadLib("worker-link");
+  const ll = workerListLink("https://x", [{ id: "ER09354", pass: P1, phone: "(718) 555-0100", name: "MARIA LOPEZ" }, { id: "EQ15239", pass: P2, apt: "4B" }]);
+  const back = readWorkerList(ll.replace(/^.*#/, "#"));
+  assert.deepEqual(back, [{ id: "ER09354", pass: P1, phone: "7185550100", name: "MARIA" }, { id: "EQ15239", pass: P2, apt: "4B" }]);
+  assert.match(workerJobHash(back[0]), /&t=MARIA&p=7185550100$/);
+  assert.deepEqual(readWorkerHash(workerJobHash(back[0])).tenant, { name: "MARIA", phone: "7185550100" });
+  assert.deepEqual(readWorkerList(addToWorkerList(lh, [{ id: "EQ15239", pass: P2, phone: "7185550111", name: "Ana" }])).find((j) => j.id === "EQ15239"), { id: "EQ15239", pass: P2, apt: "4B", phone: "7185550111", name: "Ana" });
+}
 console.log(`PASS worker link short: ${worst.OMO} (${desc(worst).length}-letter description) -> ${link.length}-letter link (${link.slice(link.indexOf('/worker'))}); cut link caught`);

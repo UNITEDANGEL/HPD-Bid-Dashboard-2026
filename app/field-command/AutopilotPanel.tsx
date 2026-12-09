@@ -8,16 +8,17 @@ import { useState } from "react";
 export const AUTOPILOT_KEY = "SETTINGS-AUTOPILOT";
 
 export default function AutopilotPanel({ smsReady, aiReady, workerUrl, onClose }: { smsReady: boolean; aiReady: boolean; workerUrl: string; onClose: () => void }) {
-  const [autoText, setAutoText] = useState(() => { try { return localStorage.getItem("hpd-auto-tenant-text") !== "off"; } catch { return true; } });
+  // 8 Dec (owner: "do not auto text tenant let the worker do every move"): off unless turned on here.
+  const [autoText, setAutoText] = useState(() => { try { return localStorage.getItem("hpd-tenant-auto-texts") === "on"; } catch { return false; } });
   const [status, setStatus] = useState("");
   const toggle = async () => {
     const on = !autoText;
     setAutoText(on);
-    try { localStorage.setItem("hpd-auto-tenant-text", on ? "on" : "off"); } catch { /* private mode */ }
+    try { localStorage.setItem("hpd-tenant-auto-texts", on ? "on" : "off"); } catch { /* private mode */ }
     setStatus("Saving…");
     try {
-      const r = await fetch(`${workerUrl.replace(/\/$/, "")}/override`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: AUTOPILOT_KEY, patch: { autoTenantText: on } }) });
-      setStatus(r.ok ? (on ? "✓ On: new awards get the first text by themselves." : "✓ Off: nothing is texted by itself.") : `Not saved (HTTP ${r.status}). Try again.`);
+      const r = await fetch(`${workerUrl.replace(/\/$/, "")}/override`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: AUTOPILOT_KEY, patch: { tenantAutoTexts: on } }) });
+      setStatus(r.ok ? (on ? "✓ On: new awards and the 7 PM reminder are texted by themselves." : "✓ Off: nothing is texted by itself. Your worker contacts the tenant.") : `Not saved (HTTP ${r.status}). Try again.`);
     } catch { setStatus("No connection: not saved. Try again."); }
   };
   return (
@@ -36,8 +37,8 @@ export default function AutopilotPanel({ smsReady, aiReady, workerUrl, onClose }
               : <small>Not connected yet. To switch it on: 1) a Twilio account and phone number; 2) US business-text registration (A2P 10DLC) in Twilio; 3) the Account SID, Auth Token and number added as secrets in Cloudflare Pages and GitHub; 4) the number&apos;s &quot;A message comes in&quot; webhook set to /api/sms-inbound. Until then texts open Messages on your phone.</small>}
           </li>
           <li className={autoText ? "is-on" : ""} data-hpd-smoke="fc-autopilot-autotext">
-            <b>{autoText ? "✅" : "⚪"} First text to the tenant on every new award</b>
-            <small>{smsReady ? "Working hours only, once per job; you get an alert when it goes." : "Waits for the texting service; the switch is kept."}</small>
+            <b>{autoText ? "✅" : "⚪"} Automatic texts to tenants (award + 7 PM reminder)</b>
+            <small>{autoText ? (smsReady ? "Working hours only, once per job; you get an alert when it goes." : "Waits for the texting service; the switch is kept.") : "Off: the app never texts a tenant by itself. Your worker gets the tenant's name and phone on every job link and texts or calls from there."}</small>
             <button type="button" className={autoText ? "is-on" : ""} aria-pressed={autoText} data-hpd-smoke="fc-autopilot-autotext-toggle" onClick={() => void toggle()}>{autoText ? "On · tap to turn off" : "Off · tap to turn on"}</button>
             {status ? <small role="status" data-hpd-smoke="fc-autopilot-status">{status}</small> : null}
           </li>

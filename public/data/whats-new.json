@@ -3,8 +3,12 @@
   "versions": [
     {
       "date": "Dec 8, 2026",
-      "title": "👷 Crew box opens when your worker is on site · ✅ Resolved button on every notice · ✅ Answered stop work notices stop blinking · 💬 Easier-to-read chat · 🧪 Test link sends photos · 🧭 Your worker's day on the map · 🛑 Stop work notices blink on the map · ⏱ The new 24 / 72-hour notices · A cleaner Notices screen",
+      "title": "👷 Your worker contacts the tenant, you see every move · 👷 Crew box opens when your worker is on site · ✅ Resolved button on every notice · ✅ Answered stop work notices stop blinking · 💬 Easier-to-read chat · 🧪 Test link sends photos · 🧭 Your worker's day on the map · 🛑 Stop work notices blink on the map · ⏱ The new 24 / 72-hour notices · A cleaner Notices screen",
       "items": [
+        "👷 The app no longer texts tenants by itself (the award text and the 7 PM reminder are off; you can turn them back on in 🤖 Autopilot). Your worker texts and calls the tenant.",
+        "📇 The tenant's name and phone now always go with the job link you send your worker (no tick box), also in the several-jobs link.",
+        "👷 New \"Worker live\" box at the top of the job card: what your worker is doing now (on his way, on site, finished, no access…), his newest move big with the time, and all his moves under it. 🔔 NEW blinks until you tap 👀 Seen.",
+        "🔧 The job summary reads HPD's words better: \"not grazing the floor\" or \"2nd floor\" no longer adds a floor / tile job, and \"Apt 2A entrance door\" is the apartment door, not the building entrance (ER12092, ER11880).",
         "👷 The 👷 Crew box opens by itself: when you open a job where your worker is clocked in today, or he wrote to you in the last 2 hours, his steps and the chat are already open. Tap ▴ to fold it.",
         "✅ Every notice has a ✅ Resolved button: on the red stop work banner of the job card, and on the 24 / 72-hour board (it was \"Already sent / fixed\"). Tap twice; Undo if you need it.",
         "🎤 On the iPhone, when it blocks the app from listening, the 🎤 now opens the keyboard right away: tap its 🎙, speak, then Go.",

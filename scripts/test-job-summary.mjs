@@ -33,4 +33,12 @@ assert.deepEqual(show("REPAIR CRACKED CERAMIC TREAD, 1ST BOTTOM UP AND LANDING A
 assert.ok(!show("CAP THE PIPE CONNECTED TO THE RISER AND REPAIR THE STEAM RISER").some((l) => /Stair/.test(l)));
 // Tiles on the treads keep their floor line.
 assert.ok(show("REMOVE THE DAMAGED CERAMIC FLOOR TILES AND METAL NOSING AT THE STAIR TREADS. INSTALL NEW CERAMIC FLOOR TILES").some((l) => /Ceramic floor/.test(l)));
-console.log("PASS job summary: vinyl 120 sq ft (removed = installed), Secure Tech + electric strike + intercom at the entrance, sheetrock 44 / paint 620 sq ft, 2 doors, (2) strikes, ADAM WRITE = Adams Rite, ceramic 6 sq ft, stair treads / risers counted step by step (#5, #6, #8 = 3; (07 NOS) = 7), riser pipes are not stairs, apartment / floor / rooms");
+// ER12092 (8 Dec): a door hinge job's "not grazing floor" isn't floor work; "APARTMENT 2A ENTRANCE DOOR" is the apartment's door.
+s = jobSummary("NYC HPD EMERGENCY OPERATIONS DIVISION ESSENTIAL SERVICE WORK EMERGENCY REPAIR PROGRAM (ERP) DOOR SELF-CLOSING AT APARTMENT 2A ENTRANCE DOOR - INSTALL HINGES, AND MAKE ALL NECESSARY ADJUSTMENTS/ ALIGNMENT TO REFIT DOOR, ENSURE DOOR IS PROPERLY SELF-CLOSING AS PER N YC GUIDELINES. ENSURE DOOR IS NOT GRAZING FLOOR. TOTAL DOORS= (1)");
+assert.deepEqual(s.lines.map(lineText), ["Hinges · 1 door"]);
+assert.deepEqual(s.where, ["Apt 2A", "apartment door"]);
+// ER11880: "alignment with frame and floor" at the building front entrance door, 1st story.
+s = jobSummary("MAKE DOOR SELF CLOSING AT BUILDING FRONT ENTRANCE DOOR , 1st STORY. MAKE ALL NECESSARY REPAIRS TO FIX DEFECTIVE DOOR ALIGNMENT/ ADJUSTMENT WITH FRAME AND FLOOR, TO MAKE DOOR SELF CLOSING AND LATCH. TOTAL DOORS= (1)");
+assert.deepEqual(s.lines.map(lineText), ["Door adjust (self-close & latch) · 1 door"]);
+assert.ok(s.where.includes("building entrance"));
+console.log("PASS job summary: vinyl 120 sq ft (removed = installed), Secure Tech + electric strike + intercom at the entrance, sheetrock 44 / paint 620 sq ft, 2 doors, (2) strikes, ADAM WRITE = Adams Rite, ceramic 6 sq ft, stair treads / risers counted step by step (#5, #6, #8 = 3; (07 NOS) = 7), riser pipes are not stairs, apartment / floor / rooms; a door job's 'not grazing floor' isn't floor work; APARTMENT 2A ENTRANCE DOOR = the apartment's door");

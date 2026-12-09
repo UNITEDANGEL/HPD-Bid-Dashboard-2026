@@ -193,14 +193,30 @@ try {
       console.log(`One share: the link + ${one.names.join(", ")}`);
     }
   }
-  // Untick the tenant: left out.
-  await page.evaluate(() => { window.__shared = null; });
-  await page.locator('[data-hpd-smoke="jc-crew-tenant"]').uncheck();
-  await page.locator('[data-hpd-smoke="jc-crew-send"]').click();
-  await page.waitForFunction(() => window.__shared, null, { timeout: 5000 });
-  const t2 = await page.evaluate(() => window.__shared.text || "");
-  assert.match(t2, /1207 1 AVENUE/, "the details go as the message");
-  assert.ok(!/Tenant:/.test(t2) && (!tenantPhone || !t2.replace(/\D/g, "").includes(tenantPhone)), "no tenant when unticked");
+  // 📇 8 Dec (owner: "auto send tenant contact to worker for every job card its available do not auto text tenant"): no
+  // tick box any more: the tenant's name and phone always go with the job when HPD gave them.
+  assert.equal(await page.locator('input[data-hpd-smoke="jc-crew-tenant"]').count(), 0, "no tick box");
+  assert.match(await page.locator('[data-hpd-smoke="jc-crew-tenant"]').innerText(), tenantPhone ? /tenant's name and phone go with the job: your worker texts and calls them \(the app never texts the tenant by itself\)/ : /no tenant phone/);
+  // 👷 8 Dec ("let the worker do every move worker does, i need to be notified on real job card very clearly"): the
+  // Worker live strip at the top of the card: sent → his clock in shows big with 🔔 NEW until 👀 Seen.
+  const live = page.locator('[data-hpd-smoke="jc-worker-live"]');
+  await live.waitFor({ timeout: 5000 });
+  assert.match(await page.locator('[data-hpd-smoke="jc-worker-live-now"]').innerText(), /WORKER · Sent: waiting for his first move/);
+  assert.match(await page.locator('[data-hpd-smoke="jc-worker-live-top"]').innerText(), /You sent him the job just now/);
+  assert.match(await page.locator('[data-hpd-smoke="jc-worker-live-list"]').innerText(), /Need the super's key/, "his earlier message is in the list");
+  chatLog.push({ at: new Date(Date.now() + 1000).toISOString(), from: "worker", text: "🚗 On my way · about 20 min", onway: true });
+  chatLog.push({ at: new Date(Date.now() + 2000).toISOString(), from: "worker", text: "", clock: { kind: "in", dist: 12 } });
+  await page.locator('[data-hpd-smoke="jc-chat-input"]').fill("Good, thanks");
+  await page.locator('[data-hpd-smoke="jc-chat-send"]').click();
+  await page.waitForFunction(() => /On site now/.test(document.querySelector('[data-hpd-smoke="jc-worker-live-now"]')?.textContent || ""), null, { timeout: 10000 });
+  assert.equal(await live.getAttribute("data-new"), "1");
+  assert.match(await page.locator('[data-hpd-smoke="jc-worker-live-top"]').innerText(), /Clocked in at the building/);
+  assert.match(await page.locator('[data-hpd-smoke="jc-worker-live-list"]').innerText(), /On my way, about 20 min[\s\S]*You sent him the job/);
+  assert.ok(await live.evaluate((el) => el.getBoundingClientRect().top < document.querySelector('[data-hpd-smoke="jc-crew-toggle"]').getBoundingClientRect().top), "above the crew box, near the top of the card");
+  if (process.env.SHOTS) await live.screenshot({ path: `${process.env.SHOTS}/worker-live.png` });
+  await page.locator('[data-hpd-smoke="jc-worker-live-seen"]').click();
+  assert.equal(await live.getAttribute("data-new"), "0", "👀 Seen clears the NEW");
+  assert.equal(await page.locator('[data-hpd-smoke="jc-worker-live-new"]').count(), 0);
   // 📥 The worker's photos back into the job card: named Before / After by the worker's page, sorted by their name
   // (even from the After button), saved on the job (backed up to Drive by itself).
   const jpg = await page.evaluate(() => { const c = document.createElement("canvas"); c.width = 320; c.height = 240; const g = c.getContext("2d"); for (let i = 0; i < 40; i++) { g.fillStyle = `hsl(${i * 9},70%,${40 + (i % 5) * 8}%)`; g.fillRect((i * 37) % 320, (i * 23) % 240, 60, 40); } return c.toDataURL("image/jpeg", 0.9).split(",")[1]; });
@@ -291,7 +307,7 @@ try {
   await page.locator('[data-hpd-smoke="jc-hours-next"]').click();
   await page.locator('[data-hpd-smoke="jc-hours-table"]').waitFor({ timeout: 5000 });
   assert.deepEqual(errors, []);
-  console.log("PASS crew share: worker photos come back into the job card (Before / After by name), job, address, the work, photos still needed, the super, map link; the tenant by default (untick leaves it out), where the work is, HPD's full description, before/after spots, the finish-by date, HPD's pages as pictures");
+  console.log("PASS crew share: worker photos come back into the job card (Before / After by name), job, address, the work, photos still needed, the super, map link; the tenant always (no tick box), 👷 Worker live strip (sent → on my way → clocked in, 🔔 NEW until Seen);, where the work is, HPD's full description, before/after spots, the finish-by date, HPD's pages as pictures");
 } finally {
   await browser.close();
 }

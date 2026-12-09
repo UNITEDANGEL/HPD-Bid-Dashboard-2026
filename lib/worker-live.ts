@@ -1,0 +1,90 @@
+// 👷 Worker live (owner, 8 Dec: "let the worker do every move worker does, i need to be notified on real job card very
+// clearly"): every move of the worker on this job, newest first, from his chat (on my way, clock in / out, outcome,
+// job done, his messages), his photos (grouped), the job's shared record (when the chat can't be read) and the time
+// the owner sent him the job. The job card shows the newest move big at the top and the rest under it.
+import { workerOutcomeOf } from "./worker-outcome";
+
+export type LiveMsg = { at: string; from: "boss" | "worker"; text: string; done?: boolean; onway?: boolean; clock?: { kind: "in" | "out"; dist?: number } };
+export type LiveFile = { side: "before" | "after"; taken?: string };
+export type LiveTone = "sent" | "go" | "on" | "photo" | "done" | "bad" | "msg";
+export type LiveMove = { at: string; icon: string; text: string; tone: LiveTone; key: string };
+
+const ms = (s: unknown) => { const t = Date.parse(String(s || "")); return Number.isFinite(t) ? t : 0; };
+const near = (a: number, b: number) => Math.abs(a - b) < 3 * 60000;
+
+export function workerMoves({ msgs = [], files = [], rec = {}, sentAt = "" }: { msgs?: LiveMsg[]; files?: LiveFile[]; rec?: Record<string, unknown>; sentAt?: string }): LiveMove[] {
+  const out: LiveMove[] = [];
+  const add = (at: string | number, icon: string, text: string, tone: LiveTone) => {
+    const t = typeof at === "number" ? at : ms(at);
+    if (!t) return;
+    out.push({ at: new Date(t).toISOString(), icon, text, tone, key: `${t}|${icon}|${text}` });
+  };
+  if (ms(sentAt)) add(sentAt, "📤", "You sent him the job", "sent");
+  for (const m of msgs) {
+    if (m.from !== "worker") continue;
+    const text = String(m.text || "");
+    const out1 = workerOutcomeOf(text);
+    if (m.clock?.kind === "in") add(m.at, "🕘", typeof m.clock.dist === "number" && m.clock.dist > 150 ? `Clocked in, but ${Math.round(m.clock.dist)} m away from the building` : "Clocked in at the building", typeof m.clock.dist === "number" && m.clock.dist > 150 ? "bad" : "on");
+    else if (m.clock?.kind === "out") add(m.at, "🕔", "Clocked out", "msg");
+    else if (m.onway || /^🚗 On my way/.test(text)) add(m.at, "🚗", text.replace(/^🚗\s*/, "").replace(/ · /g, ", ") || "On my way", "go");
+    else if (out1) add(m.at, out1.icon, `${out1.label}${/Note: (.+)$/.exec(text) ? `: “${/Note: (.+)$/.exec(text)![1].slice(0, 60)}”` : ""}`, "bad");
+    else if (m.done || /^HPD job \S+ is done\./.test(text)) add(m.at, "✅", "Job done", "done");
+    else if (/starting the work/i.test(text)) add(m.at, "🔨", "Started the work", "on");
+    else if (text.trim()) add(m.at, "💬", `“${text.trim().replace(/\s+/g, " ").slice(0, 70)}${text.trim().length > 70 ? "…" : ""}”`, "msg");
+  }
+  // Photos: one line per side per 20 minutes ("📸 3 before photos").
+  for (const side of ["before", "after"] as const) {
+    const times = files.filter((f) => f.side === side).map((f) => ms(f.taken)).filter(Boolean).sort((a, b) => a - b);
+    let start = 0, n = 0, last = 0;
+    const flush = () => { if (n) add(last, "📸", `${n} ${side} photo${n === 1 ? "" : "s"}`, "photo"); };
+    for (const t of times) { if (n && t - start > 20 * 60000) { flush(); n = 0; } if (!n) start = t; n++; last = t; }
+    flush();
+  }
+  // The shared record (stamped by the server): shows even when this phone can't read the chat.
+  const have = (icon: string, t: number) => out.some((m) => m.icon === icon && near(ms(m.at), t));
+  const ck = String(rec.WorkerClockKind || ""), ca = ms(rec.WorkerClockAt);
+  if (ca) {
+    if (ck === "in" && !have("🕘", ca)) add(ca, "🕘", "Clocked in", "on");
+    if (ck === "out" && !have("🕔", ca)) add(ca, "🕔", "Clocked out", "msg");
+    if (ck === "onway" && !have("🚗", ca)) add(ca, "🚗", "On his way", "go");
+    if (ck === "done" && !have("✅", ca)) add(ca, "✅", "Job done", "done");
+  }
+  const oa = ms(rec.WorkerOutcomeAt);
+  if (oa && !out.some((m) => m.tone === "bad" && near(ms(m.at), oa))) {
+    const o = { no_access: "🚪 No access", refused_access: "🚫 Refused access", completed_by_others: "👷 Done by someone else", partial_work_completed: "🔁 Partial work" }[String(rec.WorkerOutcome || "")];
+    if (o) add(oa, o.slice(0, 2), o.slice(3), "bad");
+  }
+  const sa = ms(rec.WorkerStartedAt);
+  if (sa && !have("🔨", sa)) add(sa, "🔨", "Started the work", "on");
+  const away = ms(rec.WorkerAwayAt);
+  if (away && Number(rec.WorkerAwayFar) > 0) add(away, "🚶", `Left the building while clocked in (${Math.round(Number(rec.WorkerAwayFar))} m away)`, "bad");
+  return out.sort((a, b) => ms(b.at) - ms(a.at));
+}
+
+// "5 min ago", "2 h ago", "yesterday 4:10 PM", "Mon 12/7 9:05 AM" (New York time).
+export function agoText(iso: string, now = Date.now()) {
+  const t = ms(iso);
+  if (!t) return "";
+  const m = Math.round((now - t) / 60000);
+  const clock = new Date(t).toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" });
+  const day = (x: number) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date(x));
+  if (m < 1) return `just now (${clock})`;
+  if (m < 60) return `${m} min ago (${clock})`;
+  if (day(t) === day(now)) return `${Math.floor(m / 60)} h ${m % 60 ? `${m % 60} m ` : ""}ago (${clock})`;
+  if (day(t) === day(now - 86400000)) return `yesterday ${clock}`;
+  return new Date(t).toLocaleString("en-US", { timeZone: "America/New_York", weekday: "short", month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" });
+}
+
+// What the worker is doing now, in one line, from the newest moves.
+export function workerNow(moves: LiveMove[]) {
+  const top = moves[0];
+  if (!top) return null;
+  if (top.tone === "sent") return { tone: "sent" as LiveTone, text: "Sent: waiting for his first move" };
+  const lastClock = moves.find((m) => m.icon === "🕘" || m.icon === "🕔");
+  const done = moves.find((m) => m.tone === "done");
+  if (done && done === top) return { tone: "done" as LiveTone, text: "Finished the job" };
+  if (top.tone === "bad") return { tone: "bad" as LiveTone, text: `${top.icon} ${top.text}` };
+  if (lastClock?.icon === "🕘") return { tone: "on" as LiveTone, text: "On site now" };
+  if (top.tone === "go") return { tone: "go" as LiveTone, text: "On his way" };
+  return { tone: top.tone, text: `${top.icon} ${top.text}` };
+}
