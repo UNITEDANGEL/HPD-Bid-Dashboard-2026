@@ -6,13 +6,18 @@
 // before this phone brought them onto the card. Tap one: it opens full size with ⬇ Save.
 
 import { useEffect, useRef, useState } from "react";
+import { saveGood } from "../../lib/best-photos";
 
-export type WorkerSent = { id: string; side: "before" | "after"; taken?: string; where?: string; mime?: string; name?: string };
+export type WorkerSent = { id: string; side: "before" | "after"; taken?: string; where?: string; mime?: string; name?: string; ok?: boolean };
 
 const SHOW = 12;
 const when = (t?: string) => { const n = Date.parse(t || ""); return Number.isFinite(n) ? new Date(n).toLocaleString("en-US", { timeZone: "America/New_York", month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" }) : ""; };
 
-export default function WorkerPhotos({ jobId, files }: { jobId: string; files: WorkerSent[] }) {
+// 👍 9 Dec (plan item "OK all your worker's photos at once"): one 👍 All good button marks every photo / video not OK'd yet
+// as "Boss OK" (the same mark as the 👍 in the full-size view; the worker's page shows it), instead of tapping each one.
+export default function WorkerPhotos({ jobId, files, onApprove }: { jobId: string; files: WorkerSent[]; onApprove?: (fileId: string, ok: boolean) => Promise<boolean> }) {
+  const [okBusy, setOkBusy] = useState(false);
+  const [okSaid, setOkSaid] = useState("");
   const [urls, setUrls] = useState<Record<string, string>>({});
   const [failed, setFailed] = useState<Record<string, boolean>>({});
   const [open, setOpen] = useState<WorkerSent | null>(null);
@@ -42,6 +47,16 @@ export default function WorkerPhotos({ jobId, files }: { jobId: string; files: W
   const label = (f: WorkerSent) => `${f.side === "after" ? "AFTER" : "BEFORE"}${f.where ? ` · ${f.where}` : ""}`;
   const saveName = (f: WorkerSent) => f.name || `${jobId} ${label(f)}.${isVideo(f) ? "mp4" : "jpg"}`;
   const drive = (f: WorkerSent) => `https://drive.google.com/file/d/${encodeURIComponent(f.id)}/view`;
+  const notOk = files.filter((f) => !f.ok);
+  const okAll = async () => {
+    if (!onApprove || okBusy || !notOk.length) return;
+    setOkBusy(true);
+    setOkSaid(`⏳ Marking ${notOk.length} as good…`);
+    let done = 0;
+    for (const f of notOk) if (await onApprove(f.id, true).catch(() => false)) { done += 1; saveGood(jobId, f.taken, true); }
+    setOkBusy(false);
+    setOkSaid(done === notOk.length ? `👍 All ${files.length} good · your worker sees “Boss OK” on each one.` : `⚠️ ${done} of ${notOk.length} marked good. The rest couldn't reach your worker's folder (Google sign-in?). Tap again to retry.`);
+  };
   return (
     <div className="jc-worker-photos" data-hpd-smoke="jc-worker-photos" data-count={files.length}>
       <b>📸 From your worker ({files.length}) · tap to see</b>
@@ -49,11 +64,17 @@ export default function WorkerPhotos({ jobId, files }: { jobId: string; files: W
         {shown.map((f) => (
           <button key={f.id} type="button" className="jc-worker-photo" data-hpd-smoke="jc-worker-photo" data-file={f.id} onClick={() => setOpen(f)} aria-label={`${label(f)} ${isVideo(f) ? "video" : "photo"}`}>
             {isVideo(f) ? <span className="jc-worker-photo-icon">🎥</span> : urls[f.id] ? <img src={urls[f.id]} alt="" /> : <span className="jc-worker-photo-icon">{failed[f.id] ? "📷" : "⏳"}</span>}
-            <small>{label(f)}</small>
+            <small>{f.ok ? "👍 " : ""}{label(f)}</small>
           </button>
         ))}
       </div>
       {files.length > SHOW ? <small>Newest {SHOW} shown; all {files.length} are in the Drive folder below.</small> : null}
+      {onApprove && notOk.length ? (
+        <button type="button" className="jc-email jc-worker-ok-all" data-hpd-smoke="jc-worker-ok-all" data-left={notOk.length} disabled={okBusy} onClick={() => void okAll()}>
+          {okBusy ? "⏳ Marking…" : `👍 All good (${notOk.length === files.length ? `all ${files.length}` : `${notOk.length} not OK'd yet`})`}
+        </button>
+      ) : files.length && !okSaid ? <small className="jc-worker-ok-said" data-hpd-smoke="jc-worker-ok-done">👍 All {files.length} OK&apos;d · your worker sees “Boss OK”.</small> : null}
+      {okSaid ? <small role="status" className="jc-worker-ok-said" data-hpd-smoke="jc-worker-ok-said">{okSaid}</small> : null}
       {open ? (
         <div className="jc-worker-view" role="dialog" aria-modal="true" data-hpd-smoke="jc-worker-view" onClick={(e) => { if (e.target === e.currentTarget) setOpen(null); }}>
           <div className="jc-worker-view-box">

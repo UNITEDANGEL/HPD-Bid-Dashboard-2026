@@ -10695,7 +10695,12 @@ ${link}`;
                       <b>📥 Photos from your worker</b>
                       <small>What your worker sends from the link comes here by itself, as Before / After (photos and videos), and goes in the affidavit package.</small>
                       {workerPulled[id] ? <small data-hpd-smoke="jc-crew-in-pulled">{workerPulled[id]}</small> : null}
-                      <WorkerPhotos jobId={id} files={workerFiles[id] || []} />
+                      <WorkerPhotos jobId={id} files={workerFiles[id] || []} onApprove={async (fileId, ok) => {
+                        const r = await fetch("/api/drive/worker-ok", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ jobId: id, fileId, ok }) }).catch(() => null);
+                        if (!r?.ok) return false;
+                        setWorkerFiles((o) => ({ ...o, [id]: (o[id] || []).map((f) => (f.id === fileId ? { ...f, ok } : f)) }));
+                        return true;
+                      }} />
                       <button type="button" className="jc-email" data-hpd-smoke="jc-crew-in-check" onClick={() => { void pullFromWorker(selectedJob, true); }}>🔄 Check for your worker&apos;s photos &amp; videos</button>
                       <span>
                         <button type="button" className="jc-email" data-hpd-smoke="jc-crew-in-before" onClick={() => { workerKindRef.current = "before"; workerInputRef.current?.click(); }}>📥 Add Before</button>

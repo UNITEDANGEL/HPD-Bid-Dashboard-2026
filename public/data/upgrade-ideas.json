@@ -695,20 +695,20 @@
     }
   ],
   "plan": {
-    "id": "2026-12-08-b",
-    "title": "Next on the plan: the crew box on site, OK all photos, your worker's day in words",
+    "id": "2026-12-09-a",
+    "title": "Next on the plan: your worker's day in words, retake right from his photos",
     "items": [
-      {
-        "id": "plan-worker-photo-ok-all",
-        "icon": "👍",
-        "title": "OK all your worker's photos at once",
-        "why": "One 👍 All good button under your worker's photos instead of tapping each one."
-      },
       {
         "id": "plan-worker-day-list",
         "icon": "🕘",
         "title": "Your worker's day in words",
         "why": "In the 👷 Crew box, one short list of today's jobs with his times (\"9:05–11:20\"), so you can read his day without zooming the map."
+      },
+      {
+        "id": "plan-worker-photo-retake-grid",
+        "icon": "🔁",
+        "title": "Ask for a retake right from his photos",
+        "why": "A small 🔁 Retake button under each of your worker's photos, so you don't have to open the full-size view first."
       }
     ]
   }

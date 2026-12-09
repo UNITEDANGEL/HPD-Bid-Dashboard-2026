@@ -258,6 +258,17 @@ try {
   assert.deepEqual(retakes, [{ jobId: JOB, fileId: "f0000000001", note: "Too dark, lights on" }]);
   await page.waitForFunction((n) => document.querySelectorAll('[data-hpd-smoke="fc-media-item"]').length === n - 1, beforeN, { timeout: 10000 });
   await page.locator('[data-hpd-smoke="fc-media-viewer-close"]').click();
+  // 👍 9 Dec (plan): one 👍 All good under the worker's photos OKs every one not OK'd yet (same Boss OK + affidavit 👍 list).
+  const okAll = page.locator('[data-hpd-smoke="jc-worker-ok-all"]');
+  await okAll.waitFor({ timeout: 10000 });
+  assert.equal(await okAll.getAttribute("data-left"), "1");
+  assert.match(await okAll.innerText(), /👍 All good \(all 1\)/);
+  await okAll.click();
+  await page.waitForFunction(() => /All 1 good · your worker sees “Boss OK”/.test(document.querySelector('[data-hpd-smoke="jc-worker-ok-said"]')?.textContent || ""), null, { timeout: 10000 });
+  assert.deepEqual(oks.slice(1), [{ jobId: JOB, fileId: "f0000000002", ok: true }]);
+  assert.equal(await okAll.count(), 0, "button goes once all are OK");
+  assert.match(await page.locator('[data-hpd-smoke="jc-worker-photo"][data-file="f0000000002"]').innerText(), /^👍 AFTER/);
+  assert.ok((await page.evaluate((j) => JSON.parse(localStorage.getItem(`hpd-good-${j}`) || "[]"), JOB)).includes("2026-11-22T16:00:00.000Z"));
   // 🗂 30 Nov: one link with all the worker's jobs (each with its own pass).
   await page.locator('[data-hpd-smoke="jc-worker-basket-fold"] summary').click();
   await page.locator('[data-hpd-smoke="jc-basket-add"]').click();
