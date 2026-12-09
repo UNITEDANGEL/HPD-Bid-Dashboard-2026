@@ -2,7 +2,7 @@
 
 import { syncGood } from "../../lib/best-photos";
 import { cleanSpots, cleanVisits, dayTrail, trailStopHtml, workerSpotHtml, type WorkerSpot, type WorkerVisit } from "../../lib/worker-spot";
-import { finishedReport, hoursSheet, hoursText, nyTime, weekOf, workerShifts, type Shift } from "../../lib/worker-hours";
+import { dayInWords, finishedReport, hoursSheet, hoursText, nyTime, weekOf, workerShifts, type Shift } from "../../lib/worker-hours";
 import Link from "next/link";
 import { Fragment, memo, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactElement, type MouseEvent as ReactMouseEvent } from "react";
 import AppointmentEditor from "./AppointmentEditor";
@@ -10796,10 +10796,15 @@ ${link}`;
                 })()}
                 {(workerChat[id] || []).some((m) => m.clock) || hours ? (
                   <div className="jc-worker-hours" data-hpd-smoke="jc-worker-hours">
-                    {!hours ? <button type="button" className="jc-email" data-hpd-smoke="jc-hours-open" onClick={() => void openHours(0)}>⏱ Worker hours this week (all jobs)</button> : hours.busy ? <small>⏳ Reading your worker&apos;s clock in / out…</small> : hours.error ? <small className="is-error" data-hpd-smoke="jc-hours-error">⚠️ {hours.error}</small> : (() => {
+                    {!hours ? <button type="button" className="jc-email" data-hpd-smoke="jc-hours-open" onClick={() => void openHours(0)}>🕘 His day today + ⏱ hours this week</button> : hours.busy ? <small>⏳ Reading your worker&apos;s clock in / out…</small> : hours.error ? <small className="is-error" data-hpd-smoke="jc-hours-error">⚠️ {hours.error}</small> : (() => {
                       const wk = weekOf(Date.now(), hours.back);
                       const sheet = hoursSheet(hours.shifts || [], wk);
+                      const today = hours.back ? null : dayInWords(hours.shifts || [], Date.now(), (j) => { const r = jobs.find((x) => jobId(x) === j); return r ? jobAddress(r) : ""; });
                       return <>
+                        {today ? <div className="jc-worker-day" data-hpd-smoke="jc-worker-day">
+                          <b>🕘 {today.rows.length ? `Your worker today: ${today.rows.length} job${today.rows.length === 1 ? "" : "s"}${today.total ? ` · ${hoursText(today.total)}` : ""}` : "Your worker today: no clock in yet"}</b>
+                          {today.rows.length ? <ol>{today.rows.map((r) => <li key={r.job + r.in} data-hpd-smoke="jc-worker-day-row" className={r.open ? "is-open" : ""}>{today.line(r)}</li>)}</ol> : null}
+                        </div> : null}
                         <b>⏱ Worker hours · {sheet.dayName(wk.from)} – {sheet.dayName(wk.to)}</b>
                         {sheet.rows.length ? (
                           <table data-hpd-smoke="jc-hours-table"><thead><tr><th>Day</th><th>Job</th><th>In</th><th>Out</th><th>Hours</th></tr></thead><tbody>

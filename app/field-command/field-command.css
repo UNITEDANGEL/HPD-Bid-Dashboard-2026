@@ -5429,6 +5429,10 @@ button.jc-worker-status.is-chat { display: block; width: 100%; text-align: left;
 .jc-worker-hours tfoot td { font-weight: 800; border-bottom: 0; }
 .jc-worker-hours tr.is-far td { color: #d70015; }
 .jc-worker-hours .is-error { color: #d70015; }
+.jc-worker-day { margin: 0 0 10px; font-size: 16px; } /* 🕘 9 Dec: his day in words, large on the iPhone */
+.jc-worker-day ol { margin: 6px 0 0; padding-left: 22px; }
+.jc-worker-day li { margin: 4px 0; font-weight: 600; }
+.jc-worker-day li.is-open { color: #0a7d2c; }
 
 /* ✨ Glow theme (owner, 30 Nov: "make app look much better i want a glow feel modern"): frosted glass on the floating
    controls, soft colored light around the main buttons, a glowing edge on the job card and gradient action buttons.

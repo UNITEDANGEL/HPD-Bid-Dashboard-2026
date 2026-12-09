@@ -696,14 +696,8 @@
   ],
   "plan": {
     "id": "2026-12-09-a",
-    "title": "Next on the plan: your worker's day in words, retake right from his photos",
+    "title": "Next on the plan: ask for a retake right from his photos",
     "items": [
-      {
-        "id": "plan-worker-day-list",
-        "icon": "🕘",
-        "title": "Your worker's day in words",
-        "why": "In the 👷 Crew box, one short list of today's jobs with his times (\"9:05–11:20\"), so you can read his day without zooming the map."
-      },
       {
         "id": "plan-worker-photo-retake-grid",
         "icon": "🔁",

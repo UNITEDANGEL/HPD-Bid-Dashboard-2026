@@ -25,7 +25,7 @@ assert.deepEqual(bestPhotos(rows, good, true).map((r) => r.id), ["b4", "v1", "b3
 assert.equal(bestPhotos(rows, new Set(), true).length, rows.length, "no 👍 at all: everything stays");
 
 // ⏱ Shifts: in → out same day; a forgotten clock out isn't paid; today's open one is "still on site".
-const { workerShifts, hoursSheet, weekOf, finishedReport, hoursText } = await load("worker-hours");
+const { workerShifts, hoursSheet, weekOf, finishedReport, hoursText, dayInWords } = await load("worker-hours");
 const now = Date.parse("2026-11-30T20:00:00Z"); // Monday 3 PM NY
 const t = (d, hh, mm = 0) => new Date(Date.UTC(2026, 10, d, hh + 5, mm)).toISOString(); // NY time (EST)
 const shifts = workerShifts([
@@ -51,6 +51,14 @@ assert.equal(last.csv.split("\n")[0], "Day,Job,In,Out,Hours");
 assert.match(last.csv, /"Total","","","","6.75"$/);
 assert.match(hoursSheet(shifts, weekOf(now)).text, /still on site/);
 
+// 🕘 9 Dec plan: his day in words: today only, in order, with the address; the open one reads "on site now".
+const day = dayInWords(shifts, now, (j) => (j === "ER07610" ? "2110 Westbury Ct" : ""));
+assert.equal(day.rows.length, 1);
+assert.equal(day.line(day.rows[0]), "9:00 AM–on site now · ER07610 · 2110 Westbury Ct");
+assert.equal(day.text, "Your worker today: 1 job\nNOW".replace("NOW", "9:00 AM–on site now · ER07610 · 2110 Westbury Ct"));
+const day2 = dayInWords(shifts, Date.parse("2026-11-24T22:00:00Z"));
+assert.equal(day2.text, "Your worker today: 1 job, 4 h 30 m\n9:00 AM–1:30 PM · ER09354 · 4 h 30 m");
+assert.equal(dayInWords(shifts, Date.parse("2026-11-28T15:00:00Z")).text, "");
 // 🧾 Finished report: rooms with both sides, counts, 👍, hours, Drive folder.
 const rep = finishedReport("ER09354", [{ side: "before", where: "Kitchen" }, { side: "after", where: "Kitchen", ok: true }, { side: "before", where: "Bathroom" }], [{ at: t(24, 9), kind: "in" }, { at: t(24, 13, 30), kind: "out" }], "FOLDER1234567", now);
 assert.equal(rep.rooms.filter((r) => r.both).length, 1);

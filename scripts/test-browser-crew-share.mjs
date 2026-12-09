@@ -312,6 +312,12 @@ try {
   assert.match(hourRows[0], new RegExp(`${JOB}\\s+8:00 AM\\s+11:45 AM\\s+3 h 45 m`));
   assert.match(hourRows[1], /ER09354\s+12:30 PM\s+2:00 PM\s+1 h 30 m ⚠️/);
   assert.equal(await page.locator('[data-hpd-smoke="jc-hours-total"]').innerText(), "5 h 15 m");
+  // 🕘 9 Dec plan: his day in words on top: today's jobs in order with times.
+  const dayRows = await page.locator('[data-hpd-smoke="jc-worker-day-row"]').allInnerTexts();
+  assert.equal(dayRows.length, 2);
+  assert.match(dayRows[0], new RegExp(`^8:00 AM–11:45 AM · ${JOB} · .+ · 3 h 45 m$`));
+  assert.match(dayRows[1], /^12:30 PM–2:00 PM · ER09354 · .+ · 1 h 30 m$/);
+  assert.match(await page.locator('[data-hpd-smoke="jc-worker-day"] b').innerText(), /Your worker today: 2 jobs · 5 h 15 m/);
   assert.match(decodeURIComponent(await page.locator('[data-hpd-smoke="jc-hours-csv"]').getAttribute("href")), /Day,Job,In,Out,Hours[\s\S]*"Total","","","","5.25"/);
   await page.locator('[data-hpd-smoke="jc-hours-prev"]').click();
   await page.locator('[data-hpd-smoke="jc-hours-none"]').waitFor({ timeout: 5000 });

@@ -47,6 +47,17 @@ export function hoursSheet(shifts: Shift[], week: { from: string; to: string }) 
   return { rows, total, csv, text, dayName };
 }
 
+// 🕘 Your worker's day in words (plan, 9 Dec): today's jobs in order with his times, e.g. "9:05 AM–11:20 AM · ER03395 ·
+// 2110 Westbury Ct · 2 h 15 m"; the one he is still on reads "on site now".
+export function dayInWords(shifts: Shift[], now = Date.now(), place: (job: string) => string = () => "") {
+  const today = nyDay(now);
+  const rows = shifts.filter((s) => s.day === today).map((s) => ({ ...s, place: place(s.job) }));
+  const total = rows.reduce((n, s) => n + s.minutes, 0);
+  const line = (s: (typeof rows)[number]) => [`${nyTime(s.in)}–${s.out ? nyTime(s.out) : s.open ? "on site now" : "no clock out"}`, s.job, s.place, s.out ? hoursText(s.minutes) : ""].filter(Boolean).join(" · ");
+  const text = rows.length ? [`Your worker today: ${rows.length} job${rows.length === 1 ? "" : "s"}${total ? `, ${hoursText(total)}` : ""}`, ...rows.map(line)].join("\n") : "";
+  return { rows, total, line, text };
+}
+
 // 🧾 Job finished report: rooms with both a Before and an After, photo counts, 👍, hours on the job.
 export function finishedReport(job: string, files: { side: "before" | "after"; where?: string; ok?: boolean }[], clocks: Clock[], folder = "", now = Date.now()) {
   const rooms = new Map<string, { b: number; a: number }>();
