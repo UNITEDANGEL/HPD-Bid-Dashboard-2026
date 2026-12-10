@@ -81,6 +81,13 @@ export function workerClockAlerts(records = {}, now = Date.now()) {
     }
     const at = Date.parse(v.WorkerClockAt);
     if (!Number.isFinite(at) || now - at > 3 * 3600000 || at - now > 600000) continue;
+    // 📷 No before photo yet (plan 9 Dec item 12): clocked in 20+ minutes (still in) and no photo came in since
+    // (WorkerNewAt is stamped by every Before / After upload). One alert per clock in; the alert job runs every 30 min.
+    const newAt = Date.parse(v.WorkerNewAt || "");
+    if (v.WorkerClockKind === "in" && now - at >= 20 * 60000 && !(Number.isFinite(newAt) && newAt >= at)) {
+      const mins = Math.round((now - at) / 60000);
+      out.push({ key: `nb:${h(`${omo}|${v.WorkerClockAt}`)}`, kind: "message", title: `📷 No before photo yet · ${omo}`, body: `Your worker clocked in ${mins} min ago and no before photo came in. Ask him to take it before he starts.`, url: `/map/?view=all&map=1&omo=${omo}`, tag: `nb-${omo}` });
+    }
     const kind = v.WorkerClockKind;
     const far = Number(v.WorkerClockFar) || 0;
     const time = new Date(at).toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" });

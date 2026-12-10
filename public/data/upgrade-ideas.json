@@ -1,13 +1,13 @@
 {
   "note": "Claude's next upgrade ideas, shown in the app (🤖 Claude > 💡 Ideas, or ask the chat \"give me ideas\"). 👍 Do it turns one into a request. Claude keeps this list fresh: take out what was built, add new ones. Plain words, no tenant data. \"plan\" = the next items of docs/MASTER_PLAN.md: the app asks the owner \"✅ Do all\" and sends them as one request (\"(plan) Do all, in order ...\"); when they are live, put the next plan items here with a new id.",
-  "updated": "2026-12-08",
+  "updated": "2026-12-09",
   "ideas": [
     {
-      "id": "worker-retake-reasons",
-      "icon": "🔁",
+      "id": "worker-before-nudge",
+      "icon": "📷",
       "kind": "better",
-      "title": "One-tap reasons for a retake",
-      "why": "When you ask your worker to retake a photo, tap Too dark, Blurry or Show the whole wall instead of typing."
+      "title": "Before-photo reminder on his phone",
+      "why": "If your worker is clocked in 15 minutes with no before photo, his own page shows a big \"📷 Take the before photo now\" so you don't have to call him."
     },
     {
       "id": "worker-time-at-building",
@@ -695,14 +695,14 @@
     }
   ],
   "plan": {
-    "id": "2026-12-09-b",
-    "title": "Next on the plan: alert when your worker has no before photo yet",
+    "id": "2026-12-09-c",
+    "title": "Next on the plan: one-tap reasons for a retake",
     "items": [
       {
-        "id": "plan-worker-no-before-alert",
-        "icon": "📷",
-        "title": "Alert when your worker has no before photo yet",
-        "why": "If he has been clocked in 20 minutes and no before photo came in, your phone gets one alert, so HPD never gets a job without its before photo."
+        "id": "plan-worker-retake-reasons",
+        "icon": "🔁",
+        "title": "One-tap reasons for a retake",
+        "why": "When you ask your worker to retake a photo, tap Too dark, Blurry or Show the whole wall instead of typing."
       }
     ]
   }

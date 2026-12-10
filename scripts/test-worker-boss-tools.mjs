@@ -98,4 +98,11 @@ assert.equal(aw[0].body, "At 2:57 PM his phone was 0.9 miles from the building a
 assert.match(aw[1].body, /700 m from the building/);
 assert.equal(aw[0].url, "/map/?view=all&map=1&omo=ER09354");
 assert.equal(aw[0].key, workerClockAlerts({ ER09354: { WorkerClockAt: at(240), WorkerClockKind: "in", WorkerAwayAt: at(3), WorkerAwayFar: 1500 } }, now).find((a) => a.tag === "wa-ER09354").key, "same away: same key, sent once");
+// 📷 No before photo yet (plan 9 Dec item 12): clocked in 20+ min, still in, no photo since: one alert per clock in.
+const nb = (r) => workerClockAlerts(r, now).filter((a) => a.tag.startsWith("nb-"));
+const nbAll = nb({ ER09354: { WorkerClockAt: at(25), WorkerClockKind: "in" }, ER07610: { WorkerClockAt: at(10), WorkerClockKind: "in" }, ER01111: { WorkerClockAt: at(40), WorkerClockKind: "in", WorkerNewAt: at(30) }, ER02222: { WorkerClockAt: at(40), WorkerClockKind: "out" }, ER03333: { WorkerClockAt: at(200), WorkerClockKind: "in" }, ER04444: { WorkerClockAt: at(30), WorkerClockKind: "in", WorkerNewAt: at(300) } });
+assert.deepEqual(nbAll.map((a) => a.title), ["📷 No before photo yet · ER09354", "📷 No before photo yet · ER04444"], "20+ min in with no photo since the clock in; a photo from before the clock in doesn't count");
+assert.equal(nbAll[0].body, "Your worker clocked in 25 min ago and no before photo came in. Ask him to take it before he starts.");
+assert.equal(nbAll[0].url, "/map/?view=all&map=1&omo=ER09354");
+assert.equal(workerClockAlerts({ ER09354: { WorkerClockAt: at(25), WorkerClockKind: "in" } }, now + 30 * 60000).find((a) => a.tag === "nb-ER09354").key, nbAll[0].key, "same clock in, next run: same key, sent once");
 console.log("worker boss tools ok");
