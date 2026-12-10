@@ -6539,6 +6539,16 @@ export default function FieldCommandClient() {
       return true;
     } catch { setChatNote("No connection? Try again."); return false; }
   }
+  // 🔁 Ask the worker to retake one of his photos (from 👁 See and, 9 Dec, the 🔁 Retake under each photo in 📸 From your worker).
+  async function workerRetake(jid: string, fileId: string, note: string) {
+    const r = await fetch("/api/drive/worker-retake", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ jobId: jid, fileId, note }) }).catch(() => null);
+    if (!r?.ok) return false;
+    const d = await r.json().catch(() => ({}));
+    if (Array.isArray(d.messages)) { setWorkerChat((o) => ({ ...o, [jid]: d.messages })); chatSeenNow(jid); }
+    setWorkerFiles((o) => ({ ...o, [jid]: (o[jid] || []).filter((f) => f.id !== fileId) }));
+    setWorkerCount((o) => ({ ...o, [jid]: Math.max(0, (o[jid] || 1) - 1) }));
+    return true;
+  }
   function chatSeenNow(id: string) {
     const last = workerChat[id]?.slice(-1)[0]?.at || "";
     if (!last) return;
@@ -10700,6 +10710,10 @@ ${link}`;
                         if (!r?.ok) return false;
                         setWorkerFiles((o) => ({ ...o, [id]: (o[id] || []).map((f) => (f.id === fileId ? { ...f, ok } : f)) }));
                         return true;
+                      }} onRetake={async (fileId, note) => {
+                        const ok = await workerRetake(id, fileId, note);
+                        if (ok) void refreshMediaCounts(selectedJob);
+                        return ok;
                       }} />
                       <button type="button" className="jc-email" data-hpd-smoke="jc-crew-in-check" onClick={() => { void pullFromWorker(selectedJob, true); }}>🔄 Check for your worker&apos;s photos &amp; videos</button>
                       <span>
@@ -12596,15 +12610,7 @@ ${link}`;
       })() : null}
       {emailFor ? <EmailSheet people={emailList} job={emailFor.job} vt={!!emailFor.vt} visitDate={emailFor.visitDate || ""} line={emailFor.line || "touch"} onClose={() => setEmailFor(null)} onSent={(line) => setOutcomeMessage(`✉️ ${line}`)} /> : null}
       {mediaView ? <MediaViewer jobId={mediaView.id} kind={mediaView.kind} onClose={() => setMediaView(null)} workerFiles={workerFiles[mediaView.id] || []}
-        onRetake={async (fileId, note) => {
-          const r = await fetch("/api/drive/worker-retake", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ jobId: mediaView.id, fileId, note }) }).catch(() => null);
-          if (!r?.ok) return false;
-          const d = await r.json().catch(() => ({}));
-          if (Array.isArray(d.messages)) { setWorkerChat((o) => ({ ...o, [mediaView.id]: d.messages })); chatSeenNow(mediaView.id); }
-          setWorkerFiles((o) => ({ ...o, [mediaView.id]: (o[mediaView.id] || []).filter((f) => f.id !== fileId) }));
-          setWorkerCount((o) => ({ ...o, [mediaView.id]: Math.max(0, (o[mediaView.id] || 1) - 1) }));
-          return true;
-        }}
+        onRetake={(fileId, note) => workerRetake(mediaView.id, fileId, note)}
         onApprove={async (fileId, ok) => {
           const r = await fetch("/api/drive/worker-ok", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ jobId: mediaView.id, fileId, ok }) }).catch(() => null);
           if (!r?.ok) return false;

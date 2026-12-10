@@ -3,11 +3,11 @@
   "updated": "2026-12-08",
   "ideas": [
     {
-      "id": "worker-no-before-alert",
-      "icon": "📷",
-      "kind": "add",
-      "title": "Alert when your worker has no before photo yet",
-      "why": "If he has been clocked in 20 minutes and no before photo came in, your phone gets one alert, so HPD never gets a job without its before photo."
+      "id": "worker-retake-reasons",
+      "icon": "🔁",
+      "kind": "better",
+      "title": "One-tap reasons for a retake",
+      "why": "When you ask your worker to retake a photo, tap Too dark, Blurry or Show the whole wall instead of typing."
     },
     {
       "id": "worker-time-at-building",
@@ -695,14 +695,14 @@
     }
   ],
   "plan": {
-    "id": "2026-12-09-a",
-    "title": "Next on the plan: ask for a retake right from his photos",
+    "id": "2026-12-09-b",
+    "title": "Next on the plan: alert when your worker has no before photo yet",
     "items": [
       {
-        "id": "plan-worker-photo-retake-grid",
-        "icon": "🔁",
-        "title": "Ask for a retake right from his photos",
-        "why": "A small 🔁 Retake button under each of your worker's photos, so you don't have to open the full-size view first."
+        "id": "plan-worker-no-before-alert",
+        "icon": "📷",
+        "title": "Alert when your worker has no before photo yet",
+        "why": "If he has been clocked in 20 minutes and no before photo came in, your phone gets one alert, so HPD never gets a job without its before photo."
       }
     ]
   }

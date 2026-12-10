@@ -269,6 +269,14 @@ try {
   assert.equal(await okAll.count(), 0, "button goes once all are OK");
   assert.match(await page.locator('[data-hpd-smoke="jc-worker-photo"][data-file="f0000000002"]').innerText(), /^👍 AFTER/);
   assert.ok((await page.evaluate((j) => JSON.parse(localStorage.getItem(`hpd-good-${j}`) || "[]"), JOB)).includes("2026-11-22T16:00:00.000Z"));
+  // 🔁 9 Dec (plan item 11): 🔁 Retake under a photo in the grid asks the worker to take it again, without the full-size view.
+  await page.locator('[data-hpd-smoke="jc-worker-retake"][data-file="f0000000002"]').click();
+  const rAsk = page.locator('[data-hpd-smoke="jc-worker-retake-ask"]');
+  await rAsk.waitFor({ timeout: 10000 });
+  assert.match(await rAsk.innerText(), /Ask your worker to retake: AFTER/);
+  await page.locator('[data-hpd-smoke="jc-worker-retake-no"]').click();
+  assert.equal(await rAsk.count(), 0, "Keep it closes the box, nothing sent");
+  assert.equal(retakes.length, 1);
   // 🗂 30 Nov: one link with all the worker's jobs (each with its own pass).
   await page.locator('[data-hpd-smoke="jc-worker-basket-fold"] summary').click();
   await page.locator('[data-hpd-smoke="jc-basket-add"]').click();
@@ -303,6 +311,13 @@ try {
   assert.equal(await page.locator('[data-hpd-smoke="jc-profit-rate-edit"]').innerText(), "✏️ $25/h");
   assert.match(await page.locator('[data-hpd-smoke="jc-profit-detail"]').innerText(), /^\$690 award − \$0 materials − \$0 worker \(0 h 00 m × \$25\/h\)$/);
   assert.equal(await page.evaluate(() => localStorage.getItem("hpd-worker-rate")), "25");
+  // 🔁 9 Dec: now send the retake from the grid (after the job report, which counts this photo).
+  await page.locator('[data-hpd-smoke="jc-worker-retake"][data-file="f0000000002"]').click();
+  await page.locator('[data-hpd-smoke="jc-worker-retake-note"]').fill("Show the whole wall");
+  await page.locator('[data-hpd-smoke="jc-worker-retake-yes"]').click();
+  await page.waitForFunction(() => /Asked your worker to retake the AFTER photo/.test(document.querySelector('[data-hpd-smoke="jc-worker-retake-said"]')?.textContent || ""), null, { timeout: 10000 });
+  assert.deepEqual(retakes.slice(1), [{ jobId: JOB, fileId: "f0000000002", note: "Show the whole wall" }]);
+  assert.equal(await page.locator('[data-hpd-smoke="jc-worker-photo"][data-file="f0000000002"]').count(), 0, "the photo leaves the grid");
   // ⏱ 30 Nov idea 3: this week's hours from every job's clock in / out.
   await page.locator('[data-hpd-smoke="jc-hours-open"]').click();
   await page.locator('[data-hpd-smoke="jc-hours-table"]').waitFor({ timeout: 10000 });
