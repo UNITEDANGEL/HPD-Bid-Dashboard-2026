@@ -2,6 +2,13 @@
   "note": "Plain-words list of changes, newest first. Add an entry with every change (shown in the app: tap the version at the bottom of the map).",
   "versions": [
     {
+      "date": "Dec 10, 2026",
+      "title": "🗺 Notices out of the way",
+      "items": [
+        "🗺 Notices out of the way: Close on the Vendor tracking board now goes straight to the map (the notice pins stay, one slim line on top). The small Notices bar has a red ✕ Hide that takes it off the screen; tap Change on the slim line or Notices to bring it back."
+      ]
+    },
+    {
       "date": "Dec 9, 2026",
       "title": "🔁 One-tap reasons for a retake · 📷 Alert when your worker has no before photo yet · 🔁 Retake right from your worker's photos · 👍 OK all your worker's photos at once · 🕘 Your worker's day in words",
       "items": [

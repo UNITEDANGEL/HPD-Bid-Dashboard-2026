@@ -101,7 +101,13 @@ try {
   await page.locator('[data-hpd-smoke="fc-notices-rejected"]').waitFor();
   await page.locator('[data-hpd-smoke="fc-notices-sheet"] header button[aria-label="Close"]').click();
   await page.locator('[data-hpd-smoke="fc-notice-chooser"].is-mini').waitFor();
-  assert.equal(await page.locator('[data-hpd-smoke="fc-notice-chooser"].is-mini [data-hpd-smoke="fc-notice-chooser-close"]').isVisible(), false, "no ✕ back to all jobs");
+  // ✕ Hide (owner, 10 Dec: "once I hide it, it should go away"): the box leaves, the notice jobs stay (not back to every job).
+  await page.locator('[data-hpd-smoke="fc-notice-chooser"].is-mini [data-hpd-smoke="fc-notice-chooser-close"]').click();
+  await page.locator('[data-hpd-smoke="fc-follow-active"]').waitFor();
+  assert.equal(await page.locator('[data-hpd-smoke="fc-notice-chooser"]').count(), 0, "✕ Hide takes the Notices box away");
+  assert.match(await page.locator('[data-hpd-smoke="fc-follow-active"]').innerText(), /Payment rejected/, "the notice jobs stay on the map");
+  await page.locator('[data-hpd-smoke="fc-notices-change"]').click();
+  await page.locator('[data-hpd-smoke="fc-notice-chooser"].is-mini').waitFor();
   assert.ok(await page.locator(".leaflet-marker-icon.is-glow").count() > 0, "the notice jobs stay on the map");
   assert.deepEqual(errors, []);
   console.log(`PASS priority map: Notices puts every notice job on the map at once (${allKinds.join(', ')}); Priority (${nPrio}) Priority shows only those jobs, ${lit} glowing with countdowns (${[...new Set(tags)].slice(0, 4).join(", ")}); the card says PRIORITY and makes the affidavit for each outcome; Payment rejected switches the map; List; the notices stay on the map`);

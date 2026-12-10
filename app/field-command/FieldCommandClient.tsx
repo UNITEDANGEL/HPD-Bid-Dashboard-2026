@@ -11594,7 +11594,9 @@ ${link}`;
             {!noticeMini ? <button type="button" className="fc-notice-mini-btn" data-hpd-smoke="fc-today-open" onClick={() => { setNoticeChooser(false); setSummaryToday(true); setTodayMini(false); }}>☀️ Today</button> : null}
             {noticeMini ? <button type="button" className="fc-notice-mini-btn" data-hpd-smoke="fc-notice-change" onClick={() => setNoticeMini(false)}>Change ▴</button> : null}
             {noticeMini ? <button type="button" className="fc-notice-mini-btn" data-hpd-smoke="fc-notice-mini-list" onClick={() => { setBoardOpen(false); setBoardWithMap(false); setNoticesOpen(true); }}>List</button> : null}
-            <button type="button" data-hpd-smoke="fc-notice-chooser-close" aria-label="Fold" title="Fold (the notices stay on the map)" onClick={() => { setNoticeMini(true); setBoardOpen(false); setBoardWithMap(false); }}>✕</button>
+            {/* ✕ Hide (owner, 10 Dec: "once I hide it, it should go away, I should be on the map"): on the thin bar it takes the
+                Notices box off the screen; the notice pins stay on the map with the one-line "Showing" chip (Change / List / ✕). */}
+            <button type="button" data-hpd-smoke="fc-notice-chooser-close" aria-label={noticeMini ? "Hide" : "Fold"} title={noticeMini ? "Hide (the notices stay on the map)" : "Fold (the notices stay on the map)"} onClick={() => { if (noticeMini) { setNoticeChooser(false); setTrayOpen(false); return; } setNoticeMini(true); setBoardOpen(false); setBoardWithMap(false); }}>{noticeMini ? "✕ Hide" : "✕"}</button>
           </header>
           <div className="fc-board-row2">
           <button type="button" className={`fc-board-open${boardUrgent.length ? " is-hot" : ""}`} data-hpd-smoke="fc-notice-board-open" onClick={() => { closeScreens("board"); setFollowFilter("notices"); setNoticeKind((k) => k || "priority"); setNoticeChooser(true); setNoticeMini(false); setBoardShow("all"); setBoardWithMap(false); /* full screen (owner, 12 Nov) */ setBoardOpen(true); }}>
@@ -12868,7 +12870,9 @@ ${link}`;
           onMapToggle={() => setBoardWithMap((v) => !v)}
           // Closing the board leaves the notices on the map (owner, 10 Nov: "when I close the notices board all disappear;
           // I want to see notices on map, very important"), with the small Notices bar to change or reopen them.
-          onClose={() => { setBoardOpen(false); setBoardWithMap(false); setSelectedJob(null); setFollowFilter("notices"); setNoticeKind((k) => k || "priority"); setNoticeChooser(true); setNoticeMini(true); }}
+          // Just the map (owner, 10 Dec: "once I hide it, it should go away … I should be on the map, it takes a lot of space"):
+          // the big Notices box doesn't come back; the one-line "Showing" chip (Change / List / ✕) stays.
+          onClose={() => { setBoardOpen(false); setBoardWithMap(false); setSelectedJob(null); setFollowFilter("notices"); setNoticeKind((k) => k || "priority"); setNoticeChooser(false); setNoticeMini(true); setTrayOpen(false); }}
         />
       ) : null}
       {summaryToday && todayMini && !boardOpen && !selectedJob && !noticesOpen && !noticeChooser && !bidsOpen ? (

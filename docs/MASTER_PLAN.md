@@ -12,6 +12,10 @@ the owner's tap. Dragon / ForexAgent is a separate program: never mixed in here.
 **Owner rule (12 Nov):** do not build ideas on your own. Build only plan items, or an idea after the owner taps Build. Auto-upgrade stays within the plan.
 ---
 
+## 🗺 10 Dec: the Notices box goes away when you hide it (app request 20261210153205: "once I hide it it should go away. It shouldn't stay there. I should be on the map right now. Is taking up a lot of space")
+1. ✓ Close on the Vendor tracking board goes straight to the map: the notice pins stay, only the one-line "Showing" chip (Change / List / ✕) on top; the big Notices box and its to-do list no longer come back.
+2. ✓ The thin Notices bar has a red ✕ Hide (it had no way out): the box and list leave, the pins stay. test-browser-notice-map.mjs checks both.
+
 ## 👷 8 Dec (night): the worker does every tenant move; Worker live on the job card (owner in chat: "auto send tenant contact to worker for every job card its available do not auto text tenant let the worker do every move worker does i need to be notified on real job card very clearly")
 1. ✓ No automatic texts to tenants: the award text and the 7 PM reminder are OFF unless 🤖 Autopilot is switched on again (new switch SETTINGS-AUTOPILOT tenantAutoTexts, off by default). The worker's own 🚗 On my way text still goes (his move).
 2. ✓ The tenant's name and phone always go with the worker link when HPD gave them (no tick box); the several-jobs link carries them too (…~ER09354.<pass>.4B.7185550100.Maria, # part only).
