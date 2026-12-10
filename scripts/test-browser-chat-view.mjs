@@ -39,25 +39,43 @@ try {
   const wn = page.locator('[data-hpd-smoke="fc-whatsnew"]');
   await wn.waitFor({ timeout: 10000 });
   assert.match(await wn.locator("header strong").innerText(), /Chat with Claude/);
-  // 3 Dec (owner to Claude: "interactive chat like you are"): the requests are one 💬 Chat stream; in this screen the typing
-  // box is on top and the stream runs newest first right under it, oldest at the bottom.
+  // 10 Dec (owner: "i want better interface like this one with claude"): the Claude-app look. Oldest at the top, newest at
+  // the bottom, Claude's in-between notes folded into "› N steps", a spinning star while Claude works, and ONE writing box
+  // at the bottom with ＋ (picture, video, something's not working) and ↑ send.
   await wn.locator('[data-hpd-smoke="fc-chat-stream"] [data-hpd-smoke="fc-chat-you"]').nth(1).waitFor({ timeout: 15000 });
   const order = await page.evaluate(() => {
     const ts = [...document.querySelectorAll('[data-hpd-smoke="fc-whatsnew"] [data-hpd-smoke="fc-chat-you"]')];
     const y = (sel) => document.querySelector(`[data-hpd-smoke="fc-whatsnew"] ${sel}`)?.getBoundingClientRect().top ?? -1;
-    return { first: ts[0]?.textContent?.includes("Newer request") || false, last: ts[ts.length - 1]?.textContent?.includes("Older request") || false, askAbove: y('[data-hpd-smoke="fc-ask-change"]') < y('[data-hpd-smoke="fc-chat-stream"]'), ideasHidden: !document.querySelector('[data-hpd-smoke="fc-whatsnew"] [data-hpd-smoke="fc-ideas"]')?.getClientRects().length };
+    return { first: ts[0]?.textContent?.includes("Older request") || false, last: ts[ts.length - 1]?.textContent?.includes("Newer request") || false, boxBelow: y('[data-hpd-smoke="fc-chat-box"]') > y('[data-hpd-smoke="fc-chat-stream"]'), oldAskGone: !document.querySelector('[data-hpd-smoke="fc-whatsnew"] [data-hpd-smoke="fc-ask-change"]'), ideasHidden: !document.querySelector('[data-hpd-smoke="fc-whatsnew"] [data-hpd-smoke="fc-ideas"]')?.getClientRects().length };
   });
-  assert.deepEqual(order, { first: true, last: true, askAbove: true, ideasHidden: true }, JSON.stringify(order));
+  assert.deepEqual(order, { first: true, last: true, boxBelow: true, oldAskGone: true, ideasHidden: true }, JSON.stringify(order));
   assert.match(await wn.locator('[data-hpd-smoke="fc-chat-claude"]').first().innerText(), /🤖 Claude/);
-  assert.equal(await wn.locator('[data-hpd-smoke="fc-chat-box"]').count(), 0, "one box only: the one on top");
-  assert.match(await wn.locator('[data-hpd-smoke="fc-ask-change"] h4').innerText(), /Message Claude/);
+  assert.equal(await wn.locator('[data-hpd-smoke="fc-chat-box"]').count(), 1, "one writing box, at the bottom");
+  assert.match(await wn.locator('[data-hpd-smoke="fc-chat-status"]').innerText(), /Working/);
+  assert.match(await wn.locator('[data-hpd-smoke="fc-chat-typing"]').innerText(), /Change it/);
+  assert.match(await wn.locator('[data-hpd-smoke="fc-chat-you"]').last().innerText(), /Working/);
+  assert.match(await wn.locator('[data-hpd-smoke="fc-chat-you"]').first().innerText(), /Done/);
+  assert.equal(await wn.locator('[data-hpd-smoke="fc-chat-try"]').count(), 0);
+  // ＋ opens picture / video / something's not working.
+  await wn.locator('[data-hpd-smoke="fc-chat-plus"]').click();
+  for (const k of ["picture", "video", "broken"]) await wn.locator(`[data-hpd-smoke="fc-chat-plus-${k}"]`).waitFor({ timeout: 5000 });
+  await wn.locator('[data-hpd-smoke="fc-chat-plus"]').click();
+  // ↑ sends a new request to Claude; ↩ Reply answers one.
+  assert.equal(await wn.locator('[data-hpd-smoke="fc-chat-send"]').isDisabled(), true);
+  await wn.locator('[data-hpd-smoke="fc-chat-input"]').fill("Make the bell bigger");
+  await wn.locator('[data-hpd-smoke="fc-chat-send"]').click();
+  await page.waitForFunction(() => true);
+  for (let i = 0; i < 50 && !posts.some((p) => /^CHANGE-REQUEST-/.test(p.key) && p.patch?.text === "Make the bell bigger"); i++) await page.waitForTimeout(100);
+  assert.ok(posts.some((p) => /^CHANGE-REQUEST-/.test(p.key) && p.patch?.text === "Make the bell bigger"), "↑ sent the request");
+  await wn.locator('[data-hpd-smoke="fc-chat-reply"]').first().click();
+  await wn.locator('[data-hpd-smoke="fc-chat-replying"]').waitFor({ timeout: 5000 });
   // 8 Dec (owner: "some boxes here I cannot see they are too light on text color"): the tabs, bubbles and Reply buttons
   // all have clear contrast (at least 4.5 to 1, the usual rule for easy reading).
   const low = await page.evaluate(() => {
     const lum = (c) => c.slice(0, 3).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
     const rgb = (s) => (s.match(/[\d.]+/g) || []).map(Number);
     const out = [];
-    for (const el of document.querySelectorAll('[data-hpd-smoke="fc-req-tabs"] button, [data-hpd-smoke="fc-chat-stream"] .fc-chat-msg > p, [data-hpd-smoke="fc-chat-reply"]')) {
+    for (const el of document.querySelectorAll('[data-hpd-smoke="fc-req-tabs"] button, [data-hpd-smoke="fc-chat-stream"] .cc-body > p, [data-hpd-smoke="fc-chat-stream"] .cc-me > p, [data-hpd-smoke="fc-chat-reply"]')) {
       let bg = null;
       for (let e = el; e && !bg; e = e.parentElement) { const v = rgb(getComputedStyle(e).backgroundColor); if (v.length >= 3 && (v[3] ?? 1) > 0.5) bg = v; }
       const fg = rgb(getComputedStyle(el).color);
@@ -80,7 +98,7 @@ try {
   const sent = posts.find((p) => /^CHANGE-REQUEST-/.test(p.key) && /^\(recommend\) /.test(p.patch?.text || ""));
   assert.ok(sent, "the recommendation went to Claude as a request");
   assert.deepEqual(errors, []);
-  console.log("PASS What's new is a chat: Message Claude box on top, newest request right under it, oldest at the bottom, 🤖 Claude notes, ideas behind one button, and 💡 Claude recommends sends 👍 Do it to Claude");
+  console.log("PASS Chat with Claude, Claude-app look: oldest at the top, newest at the bottom, one writing box at the bottom with ＋ and ↑, working star, 🤖 Claude notes, ideas behind one button, and 💡 Claude recommends sends 👍 Do it to Claude");
 } finally {
   await browser.close();
 }

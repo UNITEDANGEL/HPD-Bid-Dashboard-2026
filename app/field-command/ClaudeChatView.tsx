@@ -1,0 +1,204 @@
+"use client";
+// 💬 Chat with Claude, the Claude-app look (owner, 10 Dec: "i want better interface like this one with claude from my app"):
+// one stream oldest at the top and newest at the bottom, your messages on the right, Claude's answer on the left in plain
+// text, Claude's in-between progress notes folded into one "› N steps" line, a spinning star while Claude works, and the
+// writing box at the bottom with ＋ (picture, screen video, something's not working), 🎤 and ↑ send.
+import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
+
+export type ChatThread = {
+  id: string; at: string; text: string; status: string;
+  updates: { at: string; text: string }[]; steps: { text: string; done: boolean }[];
+  workingAt: string; now: { at: string; text: string } | null;
+  answers: { at: string; text: string }[]; tryAt: string; ok: string;
+};
+
+type Item = { at: string; you: boolean; text: string; first: boolean };
+type Run = { you: boolean; item: Item; items: Item[] };
+
+const WORKING_MS = 30 * 60000;
+export const threadWorking = (th: ChatThread, now = Date.now()) => th.status !== "Done" && Boolean(th.workingAt) && now - Date.parse(th.workingAt) < WORKING_MS;
+const lastAt = (th: ChatThread) => [th.at, ...th.updates.map((u) => u.at), ...th.answers.map((a) => a.at), th.workingAt || ""].sort().slice(-1)[0] || th.at;
+const time = (iso: string) => new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+const dayLabel = (iso: string) => {
+  const d = new Date(iso); const t = new Date();
+  const y = new Date(t); y.setDate(t.getDate() - 1);
+  if (d.toDateString() === t.toDateString()) return "Today";
+  if (d.toDateString() === y.toDateString()) return "Yesterday";
+  return d.toLocaleDateString("en-US", { weekday: "short", month: "numeric", day: "numeric" });
+};
+const spanMin = (a: string, b: string) => { const m = Math.max(0, Math.round((Date.parse(b) - Date.parse(a)) / 60000)); return m < 60 ? `${m} min` : `${Math.round(m / 6) / 10} h`; };
+const isIdea = (s: string) => /^💡/.test(s);
+const clean = (s: string) => s.replace(/^\((?:auto upgrade|idea|recommend)\)\s*/, "");
+
+// Your message, your answers and Claude's notes in time order; Claude's notes in a row become one run.
+export function chatRuns(th: ChatThread): Run[] {
+  const items: Item[] = [
+    { at: th.at, you: true, text: th.text, first: true },
+    ...th.answers.map((a) => ({ at: a.at, you: true, text: a.text, first: false })),
+    ...th.updates.map((u) => ({ at: u.at, you: false, text: u.text, first: false })),
+  ].filter((m) => m.at && m.text).sort((a, b) => a.at.localeCompare(b.at) || (a.you === b.you ? 0 : a.you ? -1 : 1));
+  const runs: Run[] = [];
+  for (const it of items) {
+    const last = runs[runs.length - 1];
+    if (it.you) runs.push({ you: true, item: it, items: [it] });
+    else if (last && !last.you) last.items.push(it);
+    else runs.push({ you: false, item: it, items: [it] });
+  }
+  return runs;
+}
+
+const Spark = () => <svg className="cc-spark" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l1.8 6.2L20 10l-6.2 1.8L12 18l-1.8-6.2L4 10l6.2-1.8z" /></svg>;
+
+export default function ClaudeChatView(props: {
+  threads: ChatThread[];
+  repliesSeen: string;
+  status: { tone: "work" | "on" | "off"; text: string };
+  endRef: RefObject<HTMLDivElement | null>;
+  onSend: (text: string, replyTo: ChatThread | null) => Promise<void>;
+  onYes: (th: ChatThread, text: string) => void;
+  onBroken: (note: string) => Promise<boolean>;
+  onPickVideo: () => void;
+  video: { name: string; mb: number } | null;
+  onClearVideo: () => void;
+  shot: ReactNode;
+  hasShot: boolean;
+  notes: string[];
+}) {
+  const { threads, repliesSeen, status, endRef } = props;
+  const [draft, setDraft] = useState("");
+  const [replyTo, setReplyTo] = useState("");
+  const [sending, setSending] = useState(false);
+  const [plus, setPlus] = useState(false);
+  const [shotOpen, setShotOpen] = useState(false);
+  const [listening, setListening] = useState(false);
+  const taRef = useRef<HTMLTextAreaElement | null>(null);
+  const ordered = useMemo(() => [...threads].sort((a, b) => lastAt(a).localeCompare(lastAt(b))).slice(-40), [threads]);
+  const replyTh = threads.find((t) => t.id === replyTo) || null;
+  const canTalk = typeof window !== "undefined" && Boolean((window as unknown as { webkitSpeechRecognition?: unknown; SpeechRecognition?: unknown }).webkitSpeechRecognition || (window as unknown as { SpeechRecognition?: unknown }).SpeechRecognition);
+
+  useEffect(() => { const ta = taRef.current; if (!ta) return; ta.style.height = "auto"; ta.style.height = `${Math.min(ta.scrollHeight, 140)}px`; }, [draft]);
+
+  const focusBox = () => window.setTimeout(() => taRef.current?.focus(), 50);
+  const send = async () => {
+    const v = draft.trim();
+    if ((!v && !props.video) || sending) return;
+    setSending(true);
+    try { await props.onSend(v, replyTh); setDraft(""); setReplyTo(""); setShotOpen(false); } finally { setSending(false); }
+    window.setTimeout(() => { const box = endRef.current?.parentElement; if (box) box.scrollTop = box.scrollHeight; }, 300);
+  };
+  const talk = () => {
+    const W = window as unknown as { webkitSpeechRecognition?: new () => SpeechLike; SpeechRecognition?: new () => SpeechLike };
+    const R = W.SpeechRecognition || W.webkitSpeechRecognition;
+    if (!R) return;
+    const r = new R(); r.lang = "en-US"; r.interimResults = false;
+    r.onresult = (e) => { const t = e.results?.[0]?.[0]?.transcript || ""; if (t) setDraft((d) => (d ? `${d} ${t}` : t)); };
+    r.onend = () => setListening(false);
+    setListening(true); r.start();
+  };
+
+  let lastDay = "";
+  return (
+    <div className="cc" data-hpd-smoke="fc-chat">
+      <p className={`cc-status is-${status.tone}`} data-hpd-smoke="fc-chat-status"><i aria-hidden="true" />{status.text}</p>
+      <div className="cc-stream" data-hpd-smoke="fc-chat-stream">
+        {!ordered.length ? <p className="cc-empty">Write to Claude below: a change, a question, an idea.</p> : null}
+        {ordered.map((th) => {
+          const runs = chatRuns(th);
+          const working = threadWorking(th);
+          const lastClaude = [...runs].reverse().find((r) => !r.you) ;
+          return (
+            <div key={th.id} className="cc-thread" data-id={th.id}>
+              {runs.map((r, ri) => {
+                const at = r.you ? r.item.at : r.items[0].at;
+                const day = dayLabel(at);
+                const sep = day !== lastDay ? <div className="cc-day">{day}</div> : null;
+                lastDay = day;
+                if (r.you) return (
+                  <div key={ri}>{sep}
+                    <div className="cc-me" data-hpd-smoke="fc-chat-you">
+                      <p>{clean(r.item.text)}</p>
+                      <small>{time(r.item.at)}{r.item.first ? <span className={`cc-chip is-${th.status === "Done" ? "done" : working ? "work" : th.status === "Waiting for you" ? "ask" : "seen"}`}>{th.status === "Done" ? "✅ Done" : working ? "⏳ Working" : th.status === "Waiting for you" ? "❓ Needs your answer" : th.updates.length ? "✓ Seen" : "Sent"}</span> : null}</small>
+                    </div>
+                  </div>
+                );
+                const steps = r.items.slice(0, -1);
+                const answer = r.items[r.items.length - 1];
+                const isLast = r === lastClaude;
+                const fresh = r.items.some((x) => x.at > repliesSeen);
+                // While Claude still works, the newest note is a step too (it is not the answer yet).
+                const allSteps = isLast && working ? r.items : steps;
+                const shown = isLast && working ? null : answer;
+                return (
+                  <div key={ri}>{sep}
+                    <div className={`cc-cl${fresh ? " is-new" : ""}${shown && isIdea(shown.text) ? " is-recommend" : ""}`} data-hpd-smoke="fc-chat-claude">
+                      <span className="cc-av" aria-hidden="true">👷</span>
+                      <div className="cc-body">
+                        <small>🤖 Claude · {time(answer.at)}{fresh ? <b className="cc-new"> · new</b> : null}</small>
+                        {allSteps.length ? (
+                          <details className="cc-steps" data-hpd-smoke="fc-chat-steps" open={isLast && working}>
+                            <summary><span className="cc-ar">›</span> {allSteps.length} step{allSteps.length === 1 ? "" : "s"}{isLast && working ? " so far" : ` · ${spanMin(allSteps[0].at, answer.at)}`}</summary>
+                            <ol>{allSteps.map((x) => <li key={x.at}>{x.text}</li>)}</ol>
+                          </details>
+                        ) : null}
+                        {shown ? <p>{shown.text.replace(/^💡\s*/, "")}</p> : null}
+                        {shown ? (
+                          <div className="cc-acts">
+                            {th.status === "Done" && th.tryAt && isLast ? <a className="cc-go" href={th.tryAt} data-hpd-smoke="fc-chat-try">▶ Try it</a> : null}
+                            {isIdea(shown.text) && !th.answers.some((a) => a.at > shown.at) ? <button type="button" className="cc-go" data-hpd-smoke="fc-chat-yes" onClick={() => props.onYes(th, `👍 Yes, do it: ${shown.text.replace(/^💡\s*/, "").split(String.fromCharCode(10))[0].slice(0, 160)}`)}>👍 Yes, do it</button> : null}
+                            <button type="button" data-hpd-smoke="fc-chat-reply" onClick={() => { setReplyTo(th.id); focusBox(); }}>↩ Reply</button>
+                            {th.status === "Done" && isLast ? <button type="button" data-hpd-smoke="fc-chat-notright" onClick={() => { setReplyTo(th.id); setDraft("Not right: "); focusBox(); }}>👎 Not right</button> : null}
+                          </div>
+                        ) : null}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+              {working ? (
+                <div className="cc-cl cc-typing" data-hpd-smoke="fc-chat-typing">
+                  <span className="cc-av" aria-hidden="true">👷</span>
+                  <div className="cc-body"><p className="cc-think"><Spark /><span className="cc-shimmer">{th.now?.text || th.steps.find((x) => !x.done)?.text || "Working on it"}…</span></p></div>
+                </div>
+              ) : null}
+            </div>
+          );
+        })}
+        <div ref={endRef} />
+      </div>
+
+      {!draft && !replyTh ? (
+        <div className="cc-sugg" data-hpd-smoke="fc-chat-sugg">
+          {["🔤 Make the text bigger", "🚀 Keep upgrading the app", "❓ What changed today?"].map((s) => (
+            <button key={s} type="button" onClick={() => { setDraft(s.slice(s.indexOf(" ") + 1)); focusBox(); }}>{s}</button>
+          ))}
+          <button type="button" data-hpd-smoke="fc-chat-sugg-broken" onClick={() => void props.onBroken("")}>🐞 Something&apos;s broken</button>
+        </div>
+      ) : null}
+
+      <form className="cc-comp" data-hpd-smoke="fc-chat-box" onSubmit={(e) => { e.preventDefault(); void send(); }}>
+        {plus ? (
+          <div className="cc-plus" data-hpd-smoke="fc-chat-plus-menu">
+            <button type="button" data-hpd-smoke="fc-chat-plus-picture" onClick={() => { setShotOpen(true); setPlus(false); }}><span>📷</span><b>Picture of the app<small>Show me what to change</small></b></button>
+            <button type="button" data-hpd-smoke="fc-chat-plus-video" onClick={() => { props.onPickVideo(); setPlus(false); }}><span>🎥</span><b>Screen video with your voice<small>Record, talk, then pick it here</small></b></button>
+            <button type="button" data-hpd-smoke="fc-chat-plus-broken" onClick={() => { setPlus(false); void props.onBroken(draft).then((ok) => { if (ok) setDraft(""); }); }}><span>🐞</span><b>Something&apos;s not working<small>Sends your last taps so I see what broke</small></b></button>
+          </div>
+        ) : null}
+        <div className="cc-box">
+          {replyTh ? <small className="cc-replying" data-hpd-smoke="fc-chat-replying">↩ Answering: {clean(replyTh.text).slice(0, 50)}{replyTh.text.length > 50 ? "…" : ""} <button type="button" aria-label="Cancel the reply" onClick={() => setReplyTo("")}>✕</button></small> : null}
+          <div className={shotOpen || props.hasShot ? "cc-shot" : "cc-shot is-hidden"}>{props.shot}</div>
+          {props.video ? <small className="cc-att" data-hpd-smoke="fc-ask-change-video-picked">🎥 {props.video.name} · {props.video.mb} MB <button type="button" aria-label="Remove the video" onClick={props.onClearVideo}>✕</button></small> : null}
+          <textarea ref={taRef} rows={1} data-hpd-smoke="fc-chat-input" aria-label="Message to Claude" placeholder={replyTh ? "Your answer…" : "Reply to Claude…"} value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && window.matchMedia("(pointer: fine)").matches) { e.preventDefault(); void send(); } }} />
+          <div className="cc-row">
+            <button type="button" className="cc-rnd" aria-label="Add a picture, video or report" aria-expanded={plus} data-hpd-smoke="fc-chat-plus" onClick={() => setPlus((v) => !v)}>＋</button>
+            <span className="cc-sp" />
+            {canTalk ? <button type="button" className={`cc-rnd${listening ? " is-on" : ""}`} aria-label="Talk" data-hpd-smoke="fc-chat-mic" onClick={talk}>🎤</button> : null}
+            <button type="submit" className="cc-rnd cc-send" aria-label="Send" data-hpd-smoke="fc-chat-send" disabled={(!draft.trim() && !props.video) || sending}>{sending ? "…" : "↑"}</button>
+          </div>
+        </div>
+        {props.notes.filter(Boolean).map((n) => <p key={n} className="cc-note" role="status">{n}</p>)}
+      </form>
+    </div>
+  );
+}
+
+type SpeechLike = { lang: string; interimResults: boolean; start: () => void; onresult: ((e: { results?: { [i: number]: { [j: number]: { transcript?: string } } } }) => void) | null; onend: (() => void) | null };

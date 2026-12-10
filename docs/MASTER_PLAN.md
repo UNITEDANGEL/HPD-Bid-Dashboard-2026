@@ -15,6 +15,11 @@ the owner's tap. Dragon / ForexAgent is a separate program: never mixed in here.
 ## 🗺 10 Dec: the Notices box goes away when you hide it (app request 20261210153205: "once I hide it it should go away. It shouldn't stay there. I should be on the map right now. Is taking up a lot of space")
 1. ✓ Close on the Vendor tracking board goes straight to the map: the notice pins stay, only the one-line "Showing" chip (Change / List / ✕) on top; the big Notices box and its to-do list no longer come back.
 2. ✓ The thin Notices bar has a red ✕ Hide (it had no way out): the box and list leave, the pins stay. test-browser-notice-map.mjs checks both.
+## 💬 10 Dec: Chat with Claude looks like the Claude app (owner in chat: "i want beyyer interface like this one with claude from my app"; "Change the chat Claude screen now")
+1. ✅ One stream: oldest at the top, newest at the bottom; your messages on the right, Claude's answers on the left in plain text; Today / Yesterday marks.
+2. ✅ Claude's in-between notes fold into one "› N steps" line; while Claude works a spinning ✦ star shows what it is doing; the top line says Working / on / off.
+3. ✅ One writing box at the bottom: ＋ (picture, screen video, something's not working), 🎤 talk, ↑ send; quick buttons above it; every answer has ▶ Try it, ↩ Reply, 👎 Not right.
+4. 📥 App request 20261210162555 (team check-in + WhatsApp): 5 ideas sent, waiting for the owner to pick (start with 1 + 2 + 3: each worker by name, team board, WhatsApp summary).
 
 ## 👷 8 Dec (night): the worker does every tenant move; Worker live on the job card (owner in chat: "auto send tenant contact to worker for every job card its available do not auto text tenant let the worker do every move worker does i need to be notified on real job card very clearly")
 1. ✓ No automatic texts to tenants: the award text and the 7 PM reminder are OFF unless 🤖 Autopilot is switched on again (new switch SETTINGS-AUTOPILOT tenantAutoTexts, off by default). The worker's own 🚗 On my way text still goes (his move).

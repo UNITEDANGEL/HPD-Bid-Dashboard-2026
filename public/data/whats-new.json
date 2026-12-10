@@ -21,8 +21,9 @@
     },
     {
       "date": "Dec 8, 2026",
-      "title": "👷 Your worker contacts the tenant, you see every move · 👷 Crew box opens when your worker is on site · ✅ Resolved button on every notice · ✅ Answered stop work notices stop blinking · 💬 Easier-to-read chat · 🧪 Test link sends photos · 🧭 Your worker's day on the map · 🛑 Stop work notices blink on the map · ⏱ The new 24 / 72-hour notices · A cleaner Notices screen",
+      "title": "💬 Chat with Claude looks like the Claude app · 👷 Your worker contacts the tenant, you see every move · 👷 Crew box opens when your worker is on site · ✅ Resolved button on every notice · ✅ Answered stop work notices stop blinking · 💬 Easier-to-read chat · 🧪 Test link sends photos · 🧭 Your worker's day on the map · 🛑 Stop work notices blink on the map · ⏱ The new 24 / 72-hour notices · A cleaner Notices screen",
       "items": [
+        "💬 Chat with Claude has a new look, like the Claude app: newest message at the bottom, your messages on the right, Claude's progress folded into one \"› steps\" line, a spinning star while Claude works, and one writing box at the bottom with ＋ (picture, video, something's not working), 🎤 and ↑ send.",
         "👷 The app no longer texts tenants by itself (the award text and the 7 PM reminder are off; you can turn them back on in 🤖 Autopilot). Your worker texts and calls the tenant.",
         "📇 The tenant's name and phone now always go with the job link you send your worker (no tick box), also in the several-jobs link.",
         "👷 New \"Worker live\" box at the top of the job card: what your worker is doing now (on his way, on site, finished, no access…), his newest move big with the time, and all his moves under it. 🔔 NEW blinks until you tap 👀 Seen.",

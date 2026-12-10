@@ -7,6 +7,7 @@ import Link from "next/link";
 import { Fragment, memo, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactElement, type MouseEvent as ReactMouseEvent } from "react";
 import AppointmentEditor from "./AppointmentEditor";
 import ScreenshotMarker from "./ScreenshotMarker";
+import ClaudeChatView from "./ClaudeChatView";
 import TodayRoute from "./TodayRoute";
 import BidsMode, { type BidsChat } from "./BidsMode";
 import { fetchRoadRoute, rushLevel, trafficLevels, trafficRuns, type RoadRoute } from "../../lib/road-route";
@@ -2028,7 +2029,7 @@ export default function FieldCommandClient() {
   useEffect(() => {
     if (reqTab !== "chat") return;
     const box = chatEndRef.current?.parentElement;
-    if (box) box.scrollTop = chatView ? 0 : box.scrollHeight;
+    if (box) box.scrollTop = box.scrollHeight;
   }, [reqTab, chatSize, whatsNewOpen, chatView]);
   // A request you just checked (👍 Works) stays in Open until you switch tabs, so ↩ Not right? is still there.
   const [keptOpen, setKeptOpen] = useState<string[]>([]);
@@ -11224,11 +11225,11 @@ ${link}`;
           <div className={`fc-summary-body${chatView ? " is-chat" : ""}${chatMore ? " is-more" : ""}`}>
             {chatView ? <button type="button" className="fc-chat-more-btn" data-hpd-smoke="fc-chat-more" aria-expanded={chatMore} onClick={() => setChatMore((v) => !v)}>{chatMore ? "▲ Hide ideas, plan and versions" : "💡 Ideas, plan, Keep upgrading and versions"}</button> : null}
             {/* Owner, 14 Nov: "Ask for a change should be on top, I need better flow": ask box + live progress first, then ideas/plan, then the list of changes. */}
-            <section className="fc-ask-change" data-hpd-smoke="fc-ask-change">
+            <input ref={changeVideoInputRef} type="file" accept="video/*,.mov,.mp4,.m4v,.webm" hidden data-hpd-smoke="fc-ask-change-video-file" onChange={(e) => { const f = e.target.files?.[0] || null; e.target.value = ""; if (!f) return; if (f.size > MAX_REQUEST_VIDEO_BYTES) { setChangeVideoNote("🎥 That video is over 200 MB. Record a shorter one (under 3 minutes)."); return; } setChangeVideo(f); setChangeVideoNote(""); }} />
+            {chatView ? null : <section className="fc-ask-change" data-hpd-smoke="fc-ask-change">
               <h4>{chatView ? "💬 Message Claude" : "💡 Ask for a change"}</h4>
               <AskBox seed={changeSeed} onText={(v) => { changeTextRef.current = v; setChangeHasText(Boolean(v.trim())); }} />
               <ScreenshotMarker key={changeShotKey} onChange={setChangeShot} />
-              <input ref={changeVideoInputRef} type="file" accept="video/*,.mov,.mp4,.m4v,.webm" hidden data-hpd-smoke="fc-ask-change-video-file" onChange={(e) => { const f = e.target.files?.[0] || null; e.target.value = ""; if (!f) return; if (f.size > MAX_REQUEST_VIDEO_BYTES) { setChangeVideoNote("🎥 That video is over 200 MB. Record a shorter one (under 3 minutes)."); return; } setChangeVideo(f); setChangeVideoNote(""); }} />
               {changeVideo ? (
                 <p className="fc-ask-video-picked" data-hpd-smoke="fc-ask-change-video-picked">🎥 {changeVideo.name} · {Math.max(0.1, Math.round((changeVideo.size / 1048576) * 10) / 10)} MB <button type="button" aria-label="Remove the video" onClick={() => setChangeVideo(null)}>✕</button></p>
               ) : (
@@ -11239,7 +11240,7 @@ ${link}`;
               <button type="button" data-hpd-smoke="fc-ask-change-save" disabled={!changeHasText && !changeVideo} onClick={() => void askForChange()}>Save my request</button>
               <button type="button" className="fc-broken-btn" data-hpd-smoke="fc-broken-send" onClick={() => { const n = changeTextRef.current; void reportBroken(n).then((ok) => { if (ok) setChangeText(""); }); }}>🐞 Something&apos;s not working: send my last taps</button>
               {changeStatus ? <p className="fc-follow-note" data-hpd-smoke="fc-ask-change-status">{changeStatus}</p> : null}
-            </section>
+            </section>}
             {/* Owner, 24 Nov: "Upgrade ideas should be on top after the ask for a change box": ideas right under the ask box, then your requests. */}
             <section className="fc-ideas" data-hpd-smoke="fc-ideas">
               <h4>💡 Upgrade ideas from Claude</h4>
@@ -11317,7 +11318,23 @@ ${link}`;
                       <button key={k} type="button" role="tab" aria-selected={reqTab === k} className={reqTab === k ? "is-on" : ""} data-hpd-smoke={`fc-req-tab-${k}`} onClick={() => { setReqTab(k); setKeptOpen([]); }}>{label} <b>{n}</b></button>
                     ))}
                   </div>
-                  {reqTab === "chat" ? (() => {
+                  {reqTab === "chat" && chatView ? (() => {
+                    const workingTh = changeThreads.find((th) => th.status !== "Done" && th.workingAt && Date.now() - Date.parse(th.workingAt) < 30 * 60000);
+                    const status = workingTh ? { tone: "work" as const, text: `Working · ${(workingTh.now?.text || workingTh.steps.find((x) => !x.done)?.text || "on your request").slice(0, 70)}` }
+                      : claudeIsOn(claudeSeenAt) || claudeNowFresh(claudeNow) ? { tone: "on" as const, text: "Claude is on · answers in a minute or two" }
+                      : { tone: "off" as const, text: pickupLabel(claudeSeenAt) };
+                    return <ClaudeChatView threads={changeThreads} repliesSeen={repliesSeen} status={status} endRef={chatEndRef}
+                      onSend={async (v, th) => { if (th) { await sendChangeAnswer(th as ChangeThread, v); } else { changeTextRef.current = v; await askForChange(); changeTextRef.current = ""; } }}
+                      onYes={(th, t) => void sendChangeAnswer(th as ChangeThread, t)}
+                      onBroken={async (n) => Boolean(await reportBroken(n))}
+                      onPickVideo={() => changeVideoInputRef.current?.click()}
+                      video={changeVideo ? { name: changeVideo.name, mb: Math.max(0.1, Math.round((changeVideo.size / 1048576) * 10) / 10) } : null}
+                      onClearVideo={() => setChangeVideo(null)}
+                      shot={<ScreenshotMarker key={changeShotKey} onChange={setChangeShot} />}
+                      hasShot={Boolean(changeShot)}
+                      notes={[changeStatus, changeVideoNote]} />;
+                  })() : null}
+                  {reqTab === "chat" && !chatView ? (() => {
                     const fmt = (iso: string) => new Date(iso).toLocaleString("en-US", { month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" });
                     const msgs = changeThreads.flatMap((th) => [
                       { at: th.at, you: true, text: th.text, th, first: true },
