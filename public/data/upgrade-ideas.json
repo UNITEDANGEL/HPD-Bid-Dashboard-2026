@@ -3,25 +3,18 @@
   "updated": "2026-12-09",
   "ideas": [
     {
-      "id": "worker-before-nudge",
-      "icon": "📷",
+      "id": "retake-reason-memory",
+      "icon": "🔁",
       "kind": "better",
-      "title": "Before-photo reminder on his phone",
-      "why": "If your worker is clocked in 15 minutes with no before photo, his own page shows a big \"📷 Take the before photo now\" so you don't have to call him."
+      "title": "Retake reasons he sees as pictures",
+      "why": "When you tap Too dark or Show the whole wall, his page shows a small picture tip next to the red retake (turn the light on, step back), so he gets it right the second time."
     },
     {
-      "id": "worker-time-at-building",
-      "icon": "⏱",
+      "id": "retake-count-on-card",
+      "icon": "📊",
       "kind": "add",
-      "title": "Time at the building vs clocked in",
-      "why": "On the job card: how long his phone was really at the building next to the hours he clocked, so the pay is right."
-    },
-    {
-      "id": "photo-where-in-box",
-      "icon": "📍",
-      "kind": "better",
-      "title": "Which room the photo is for",
-      "why": "When HPD's job has 2 places (like bulkhead and 2nd floor), the Take photo button says which one is next, so no place is missed."
+      "title": "How many retakes per job",
+      "why": "The job card shows how many photos you sent back for this job, so you can see which jobs or workers need more help with photos."
     },
     {
       "id": "sent-date-on-list",
@@ -695,14 +688,26 @@
     }
   ],
   "plan": {
-    "id": "2026-12-09-c",
-    "title": "Next on the plan: one-tap reasons for a retake",
+    "id": "2026-12-09-d",
+    "title": "Next on the plan: before-photo reminder on his phone",
     "items": [
       {
-        "id": "plan-worker-retake-reasons",
-        "icon": "🔁",
-        "title": "One-tap reasons for a retake",
-        "why": "When you ask your worker to retake a photo, tap Too dark, Blurry or Show the whole wall instead of typing."
+        "id": "plan-worker-before-nudge",
+        "icon": "📷",
+        "title": "Before-photo reminder on his phone",
+        "why": "If your worker is clocked in 15 minutes with no before photo, his own page shows a big \"📷 Take the before photo now\" so you don't have to call him."
+      },
+      {
+        "id": "plan-worker-time-at-building",
+        "icon": "⏱",
+        "title": "Time at the building vs clocked in",
+        "why": "On the job card: how long his phone was really at the building next to the hours he clocked, so the pay is right."
+      },
+      {
+        "id": "plan-photo-where-in-box",
+        "icon": "📍",
+        "title": "Which room the photo is for",
+        "why": "When HPD's job has 2 places (like bulkhead and 2nd floor), the Take photo button says which one is next, so no place is missed."
       }
     ]
   }

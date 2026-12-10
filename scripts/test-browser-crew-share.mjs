@@ -252,6 +252,14 @@ try {
   await page.locator('[data-hpd-smoke="fc-media-delete-no"]').click();
   assert.equal(await page.locator('[data-hpd-smoke="fc-media-item"]').count(), beforeN, "Keep it: nothing deleted");
   await fromW.first().locator('[data-hpd-smoke="fc-media-delete"]').click();
+  // 🔁 9 Dec (plan item 13): one-tap reasons fill the note (tap again takes it off), then typing still adds more.
+  const reason = (r) => page.locator(`[data-hpd-smoke="retake-reason"][data-reason="${r}"]`).first();
+  await reason("Too dark").click();
+  await reason("Blurry").click();
+  assert.equal(await page.locator('[data-hpd-smoke="fc-media-retake-note"]').inputValue(), "Too dark, Blurry");
+  assert.equal(await reason("Blurry").getAttribute("aria-pressed"), "true");
+  await reason("Blurry").click();
+  assert.equal(await page.locator('[data-hpd-smoke="fc-media-retake-note"]').inputValue(), "Too dark");
   await page.locator('[data-hpd-smoke="fc-media-retake-note"]').fill("Too dark, lights on");
   await page.locator('[data-hpd-smoke="fc-media-retake-yes"]').click();
   await page.waitForFunction(() => /Your worker sees the retake request/.test(document.querySelector('[data-hpd-smoke="fc-media-said"]')?.textContent || ""), null, { timeout: 10000 });
@@ -313,7 +321,8 @@ try {
   assert.equal(await page.evaluate(() => localStorage.getItem("hpd-worker-rate")), "25");
   // 🔁 9 Dec: now send the retake from the grid (after the job report, which counts this photo).
   await page.locator('[data-hpd-smoke="jc-worker-retake"][data-file="f0000000002"]').click();
-  await page.locator('[data-hpd-smoke="jc-worker-retake-note"]').fill("Show the whole wall");
+  await page.locator('[data-hpd-smoke="jc-worker-retake-ask"] [data-hpd-smoke="retake-reason"][data-reason="Show the whole wall"]').click();
+  assert.equal(await page.locator('[data-hpd-smoke="jc-worker-retake-note"]').inputValue(), "Show the whole wall");
   await page.locator('[data-hpd-smoke="jc-worker-retake-yes"]').click();
   await page.waitForFunction(() => /Asked your worker to retake the AFTER photo/.test(document.querySelector('[data-hpd-smoke="jc-worker-retake-said"]')?.textContent || ""), null, { timeout: 10000 });
   assert.deepEqual(retakes.slice(1), [{ jobId: JOB, fileId: "f0000000002", note: "Show the whole wall" }]);

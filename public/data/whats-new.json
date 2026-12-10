@@ -3,8 +3,9 @@
   "versions": [
     {
       "date": "Dec 9, 2026",
-      "title": "📷 Alert when your worker has no before photo yet · 🔁 Retake right from your worker's photos · 👍 OK all your worker's photos at once · 🕘 Your worker's day in words",
+      "title": "🔁 One-tap reasons for a retake · 📷 Alert when your worker has no before photo yet · 🔁 Retake right from your worker's photos · 👍 OK all your worker's photos at once · 🕘 Your worker's day in words",
       "items": [
+        "🔁 One-tap reasons for a retake: when you ask your worker to take a photo again (👷 Crew box 🔁 Retake, or 🔁 in the full-size photo), tap Too dark, Blurry, Show the whole wall or Get closer instead of typing. Tap again to take it off; you can still type more.",
         "📷 Alert when your worker has no before photo yet: if he has been clocked in 20 minutes and no before photo came in, your phone gets one alert (the alert check runs every 30 minutes). Tap it to open the job and ask him to take it.",
         "🔁 Ask for a retake right from your worker's photos: in the 👷 Crew box, each of his photos has a small 🔁 Retake under it. Tap it, write why (like too dark), tap 🔁 Ask him to retake it. He sees it in red on his job link; no need to open the big view first.",
         "🕘 Your worker's day in words: in the 👷 Crew box tap 🕘 His day today: a short list of every job he clocked in at today, in order, with his times (8:00 AM–11:45 AM), the address and the hours. The job he is still on says on site now.",

@@ -5821,3 +5821,8 @@ body:not(:has(.fc-notice-chooser.is-on-board)) .fc-package-sheet.fc-board-sheet.
 .jc-live-seen{margin-top:10px;min-height:44px;width:100%;border:0;border-radius:12px;background:#111827;color:#fff;font:900 16px system-ui}
 .fc-job-sheet .jc-live,.fc-job-sheet .jc-live *{-webkit-text-fill-color:currentColor}
 .fc-job-sheet .jc-live .jc-live-seen,.fc-job-sheet .jc-live .jc-live-new{color:#fff;-webkit-text-fill-color:#fff}
+
+/* 🔁 9 Dec: one-tap reasons for a retake */
+.retake-reasons { display: flex; flex-wrap: wrap; gap: 8px; grid-column: 1 / -1; }
+.retake-reason { min-height: 48px; padding: 6px 14px; border-radius: 24px; border: 1px solid rgba(255, 255, 255, 0.4); background: rgba(0, 0, 0, 0.35); color: #fff; font-size: 17px; font-weight: 700; cursor: pointer; }
+.retake-reason.is-on { background: rgba(255, 69, 58, 0.5); border-color: #ff453a; }

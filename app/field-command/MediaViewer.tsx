@@ -11,6 +11,7 @@ import { pairPhotos } from "../../lib/photo-pairs";
 import { inOrder, moveTo, readOrder, saveOrder } from "../../lib/photo-order";
 import { getVideoEntry, STATUS_EVENT } from "../../lib/video-backup";
 import { readOnlyGood, saveGood, saveOnlyGood } from "../../lib/best-photos";
+import RetakeReasons from "./RetakeReasons";
 
 const DOOR_LABEL: Record<string, string> = { no_access: "🚪 No access", refused_access: "🚫 Refused access", completed_by_others: "👷 Done by others", general: "📷 Other photo" };
 
@@ -142,7 +143,8 @@ export default function MediaViewer({ jobId, kind, onClose, workerFiles = [], on
                 {asking === x.id ? (
                   <div className="fc-media-ask" data-hpd-smoke="fc-media-ask">
                     {fromWorker(x) ? <>
-                      <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} placeholder="Why? e.g. too dark, show the whole window" data-hpd-smoke="fc-media-retake-note" />
+                      <RetakeReasons note={note} setNote={setNote} disabled={busy} />
+                      <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} placeholder="Or type why" data-hpd-smoke="fc-media-retake-note" />
                       <button type="button" className="is-retake" disabled={busy} data-hpd-smoke="fc-media-retake-yes" onClick={() => void drop(x, true)}>{busy ? "…" : "🔁 Delete and ask to retake"}</button>
                     </> : null}
                     <button type="button" className="is-delete" disabled={busy} data-hpd-smoke="fc-media-delete-yes" onClick={() => void drop(x, false)}>🗑 {fromWorker(x) ? "Only delete it here" : "Yes, delete it"}</button>

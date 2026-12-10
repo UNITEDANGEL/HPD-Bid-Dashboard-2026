@@ -8,6 +8,7 @@
 import { useEffect, useRef, useState } from "react";
 import { saveGood } from "../../lib/best-photos";
 import { deleteFieldMedia, listFieldEvidenceLite } from "../../lib/field-photo-store";
+import RetakeReasons from "./RetakeReasons";
 
 export type WorkerSent = { id: string; side: "before" | "after"; taken?: string; where?: string; mime?: string; name?: string; ok?: boolean };
 
@@ -99,7 +100,8 @@ export default function WorkerPhotos({ jobId, files, onApprove, onRetake }: { jo
       {askFor && onRetake ? (
         <div className="jc-worker-retake-ask" data-hpd-smoke="jc-worker-retake-ask" data-file={askFor.id}>
           <b>🔁 Ask your worker to retake: {label(askFor)}</b>
-          <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} placeholder="Why? e.g. too dark, show the whole window" data-hpd-smoke="jc-worker-retake-note" />
+          <RetakeReasons note={note} setNote={setNote} disabled={rBusy} />
+          <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} placeholder="Or type why" data-hpd-smoke="jc-worker-retake-note" />
           <span>
             <button type="button" className="jc-email jc-worker-retake-yes" disabled={rBusy} data-hpd-smoke="jc-worker-retake-yes" onClick={() => void retake()}>{rBusy ? "⏳ Asking…" : "🔁 Ask him to retake it"}</button>
             <button type="button" className="jc-email" disabled={rBusy} data-hpd-smoke="jc-worker-retake-no" onClick={() => { setAsking(""); setNote(""); }}>Keep it</button>
