@@ -1,6 +1,6 @@
 {
-"generatedAt": "2026-12-10T14:30:14.441164+00:00",
-"since": "2026/11/26",
+"generatedAt": "2026-12-11T04:29:42.465223+00:00",
+"since": "2026/11/27",
 "jobs": {
 "EN04541": [
 {
@@ -19346,6 +19346,37 @@
 "outcome": "",
 "subject": "OMO No: EQ28715 Issuer: ALI ABDULLAH Boro: Brooklyn Bldg Address: 2125, PACIFIC STREET",
 "via": "hpd-staff"
+},
+{
+"date": "2026-12-10",
+"to": "\"Lewis, Joy-Ann (HPD)\" <LewisJ@hpd.nyc.gov>",
+"file": "SIGNED - EQ28715 - Work Completed.pdf",
+"outcome": "work_completed",
+"subject": "Fwd: SIGNED - EQ28715 - Work Completed - 2125 PACIFIC STREET, 11233",
+"via": "hpd-staff"
+},
+{
+"date": "2026-12-10",
+"to": "uac525@gmail.com",
+"file": "SIGNED - EQ28715 - Work Completed.pdf",
+"outcome": "work_completed",
+"subject": "SIGNED - EQ28715 - Work Completed - 2125 PACIFIC STREET, 11233"
+},
+{
+"date": "2026-12-10",
+"to": "\"Lewis, Joy-Ann (HPD)\" <LewisJ@hpd.nyc.gov>",
+"file": "PHOTO-2026-08-05-12-05-37.jpg",
+"outcome": "",
+"subject": "Fwd: OMO No: EQ28715 Issuer: ALI ABDULLAH Boro: Brooklyn Bldg Address: 2125, PACIFIC STREET",
+"via": "hpd-staff"
+},
+{
+"date": "2026-12-10",
+"to": "\"Lewis, Joy-Ann (HPD)\" <LewisJ@hpd.nyc.gov>",
+"file": "Outlook-jrzxa0bf.png",
+"outcome": "",
+"subject": "Re: STOP WORK NOTICES RE:OMO#EQ31394,ER01944,EQ28715,EQ30558,EQ31747",
+"via": "hpd-staff"
 }
 ],
 "EQ28772": [
@@ -20564,6 +20595,22 @@
 "outcome": "",
 "subject": "OMO No: EQ30558 Issuer: VLADIMIR GORODNICHENKO Boro: Staten Island Bldg Address: 189, FILLMORE STREET",
 "via": "hpd-staff"
+},
+{
+"date": "2026-12-10",
+"to": "\"Lewis, Joy-Ann (HPD)\" <LewisJ@hpd.nyc.gov>",
+"file": "PHOTO-2026-09-21-11-07-16.jpg",
+"outcome": "",
+"subject": "Fwd: OMO No: EQ30558 Issuer: VLADIMIR GORODNICHENKO Boro: Staten Island Bldg Address: 189, FILLMORE STREET",
+"via": "hpd-staff"
+},
+{
+"date": "2026-12-10",
+"to": "\"Lewis, Joy-Ann (HPD)\" <LewisJ@hpd.nyc.gov>",
+"file": "Outlook-jrzxa0bf.png",
+"outcome": "",
+"subject": "Re: STOP WORK NOTICES RE:OMO#EQ31394,ER01944,EQ28715,EQ30558,EQ31747",
+"via": "hpd-staff"
 }
 ],
 "EQ30559": [
@@ -20957,6 +21004,22 @@
 "file": "EQ31394_work-completed_3A_package_20260725__invoice-affidavit-package__EQ31394-work-completed-affidavit-invoice.pdf",
 "outcome": "",
 "subject": "EQ31394_work-completed_3A_package_20260725__videos__after__13-work-completed-After-Work-Evidence-EQ31394_3A_AFTER-WORK-EVIDENCE_VIDEO_202607"
+},
+{
+"date": "2026-12-10",
+"to": "\"Lewis, Joy-Ann (HPD)\" <LewisJ@hpd.nyc.gov>",
+"file": "EQ31394_work-completed_3A_package_20260725__videos__after__12-work-completed-After-Work-Evidence-EQ31394_3A_AFTER-WORK-E",
+"outcome": "",
+"subject": "Fwd: EQ31394_work-completed_3A_package_20260725__videos__after__13-work-completed-After-Work-Evidence-EQ31394_3A_AFTER-WORK-EVIDENCE_VIDEO_2",
+"via": "hpd-staff"
+},
+{
+"date": "2026-12-10",
+"to": "\"Lewis, Joy-Ann (HPD)\" <LewisJ@hpd.nyc.gov>",
+"file": "Outlook-jrzxa0bf.png",
+"outcome": "",
+"subject": "Re: STOP WORK NOTICES RE:OMO#EQ31394,ER01944,EQ28715,EQ30558,EQ31747",
+"via": "hpd-staff"
 }
 ],
 "EQ31423": [
@@ -21068,6 +21131,31 @@
 "file": "SIGNED - EQ31678 - No Access.pdf",
 "outcome": "no_access",
 "subject": "SIGNED - EQ31678 - No Access - 2621 BRIGGS AVENUE, 10458"
+}
+],
+"EQ31747": [
+{
+"date": "2026-12-10",
+"to": "\"Lewis, Joy-Ann (HPD)\" <LewisJ@hpd.nyc.gov>",
+"file": "SIGNED - EQ31747 - Refused Access.pdf",
+"outcome": "refused_access",
+"subject": "Fwd: SIGNED - EQ31747 - Refused Access - 602 AVENUE T, 11223",
+"via": "hpd-staff"
+},
+{
+"date": "2026-12-10",
+"to": "uac525@gmail.com",
+"file": "SIGNED - EQ31747 - Refused Access.pdf",
+"outcome": "refused_access",
+"subject": "SIGNED - EQ31747 - Refused Access - 602 AVENUE T, 11223"
+},
+{
+"date": "2026-12-10",
+"to": "\"Lewis, Joy-Ann (HPD)\" <LewisJ@hpd.nyc.gov>",
+"file": "Outlook-jrzxa0bf.png",
+"outcome": "",
+"subject": "Re: STOP WORK NOTICES RE:OMO#EQ31394,ER01944,EQ28715,EQ30558,EQ31747",
+"via": "hpd-staff"
 }
 ],
 "EQ31754": [
@@ -21897,6 +21985,31 @@
 "file": "SIGNED - ER01935 - Refused Access.pdf",
 "outcome": "refused_access",
 "subject": "SIGNED - ER01935 - Refused Access - 12 WEST 129 STREET, 10027"
+}
+],
+"ER01944": [
+{
+"date": "2026-12-10",
+"to": "\"Lewis, Joy-Ann (HPD)\" <LewisJ@hpd.nyc.gov>",
+"file": "SIGNED - ER01944 - Refused Access.pdf",
+"outcome": "refused_access",
+"subject": "Fwd: SIGNED - ER01944 - Refused Access - 102-43 CORONA AVENUE, 11368",
+"via": "hpd-staff"
+},
+{
+"date": "2026-12-10",
+"to": "uac525@gmail.com",
+"file": "SIGNED - ER01944 - Refused Access.pdf",
+"outcome": "refused_access",
+"subject": "SIGNED - ER01944 - Refused Access - 102-43 CORONA AVENUE, 11368"
+},
+{
+"date": "2026-12-10",
+"to": "\"Lewis, Joy-Ann (HPD)\" <LewisJ@hpd.nyc.gov>",
+"file": "Outlook-jrzxa0bf.png",
+"outcome": "",
+"subject": "Re: STOP WORK NOTICES RE:OMO#EQ31394,ER01944,EQ28715,EQ30558,EQ31747",
+"via": "hpd-staff"
 }
 ],
 "ER01987": [
@@ -22760,6 +22873,14 @@
 "ER07995": [
 {
 "date": "2026-12-08",
+"to": "\"Lewis, Joy-Ann (HPD)\" <LewisJ@hpd.nyc.gov>",
+"file": "Outlook-2tkumbyx.png",
+"outcome": "",
+"subject": "Re: OMO#ER07995- STATUS UPDATE & AFFIDAVIT REQUEST",
+"via": "hpd-staff"
+},
+{
+"date": "2026-12-10",
 "to": "\"Lewis, Joy-Ann (HPD)\" <LewisJ@hpd.nyc.gov>",
 "file": "Outlook-2tkumbyx.png",
 "outcome": "",
