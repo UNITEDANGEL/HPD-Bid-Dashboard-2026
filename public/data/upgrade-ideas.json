@@ -688,14 +688,20 @@
     }
   ],
   "plan": {
-    "id": "2026-12-09-d",
-    "title": "Next on the plan: which room the photo is for",
+    "id": "2026-12-10-a",
+    "title": "Next on the plan: every place gets its photos",
     "items": [
       {
-        "id": "plan-photo-where-in-box",
+        "id": "plan-places-on-card",
         "icon": "📍",
-        "title": "Which room the photo is for",
-        "why": "When HPD's job has 2 places (like bulkhead and 2nd floor), the Take photo button says which one is next, so no place is missed."
+        "title": "Places on your job card",
+        "why": "In the 👷 Crew box, a short list of HPD's places with ✅ before / ✅ after for each, so you see at a glance if a place is missing a photo."
+      },
+      {
+        "id": "plan-clockout-places",
+        "icon": "🚪",
+        "title": "Clock-out check for places",
+        "why": "When your worker taps Clock out and one of HPD's places has no after photo, his page says which one first, with the camera button right there."
       }
     ]
   }

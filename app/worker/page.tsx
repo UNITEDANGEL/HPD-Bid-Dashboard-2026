@@ -184,6 +184,8 @@ export default function WorkerPage() {
   const shotIn = (p: string, side: "before" | "after") => items.some((x) => x.side === side && (x.spot || "").toLowerCase() === p.toLowerCase()) || (remote || []).some((f) => f.side === side && (f.where || "").toLowerCase() === p.toLowerCase());
   const askLeft = askPlaces.filter((p) => !shotIn(p, askSide));
   const askNext = askLeft[0] || "";
+  // 📍 Plan 9 Dec item 16: with 2+ places in HPD's job, every Take photo button also says which place it is for.
+  const placeTag = (k: string) => (askPlaces.length > 1 && spot ? <small data-hpd-smoke={`worker-place-tag-${k}`} style={{ display: "block", fontSize: 15, fontWeight: 800, marginTop: 2 }}>📍 {spot}</small> : null);
   useEffect(() => {
     if (!askNext) return;
     setSpot((cur) => (cur && cur !== spotAsk ? cur : askNext));
@@ -497,7 +499,7 @@ export default function WorkerPage() {
         {/* 📷 Plan 9 Dec item 14 (before-photo reminder): clocked in 15 minutes or more and no BEFORE photo yet = a big orange
             button on his own page, so the boss doesn't have to call him. It goes away as soon as one before photo is taken. */}
         {job.pass && lastClock === "in" && Number.isFinite(clockInAt) && nowMs - clockInAt >= 15 * 60000 && nB === 0 && !noPhoto ? (
-          <label data-hpd-smoke="worker-before-nudge" style={{ ...big, background: "#ff9f0a", color: "#111", fontSize: 24, padding: 18, border: "3px solid #fff" }}>{t("📷 Take the before photo now")}
+          <label data-hpd-smoke="worker-before-nudge" style={{ ...big, background: "#ff9f0a", color: "#111", fontSize: 24, padding: 18, border: "3px solid #fff" }}>{t("📷 Take the before photo now")}{placeTag("nudge")}
             <small style={{ display: "block", fontSize: 17, fontWeight: 700, marginTop: 4 }}>{t("You clocked in 15 minutes ago. Your boss needs the BEFORE photo.")}</small>
             <input type="file" accept="image/*" capture="environment" multiple hidden data-hpd-smoke="worker-before-nudge-file" onChange={(e) => addFiles("before", e)} />
           </label>
@@ -639,7 +641,7 @@ export default function WorkerPage() {
           return (
             <section data-hpd-smoke="worker-photo-box" data-left={list.filter((it) => !it.done).length} style={{ margin: "12px 0", padding: 12, borderRadius: 16, border: `3px solid ${missing ? "#0a84ff" : "#30a14e"}`, background: missing ? "rgba(10,132,255,.08)" : "rgba(48,161,78,.1)" }}>
               <b data-hpd-smoke="worker-photo-head" style={{ display: "block", fontSize: 20 }}>📸 {head}</b>
-              {missing || step === "finish" ? <button type="button" data-hpd-smoke="worker-photo-take" data-side={side} data-video={video ? "1" : "0"} style={{ ...big, background: missing ? (side === "before" ? "#ff9f0a" : "#30a14e") : "#3a3a3c", fontSize: 22 }} onClick={take}>{missing ? `${video ? "🎥" : "📷"} ${t(`Take ${missing.label.toLowerCase().replace(/ photos$/, " photo")}`)}` : t("📷 Add more photos")}</button> : null}
+              {missing || step === "finish" ? <button type="button" data-hpd-smoke="worker-photo-take" data-side={side} data-video={video ? "1" : "0"} style={{ ...big, background: missing ? (side === "before" ? "#ff9f0a" : "#30a14e") : "#3a3a3c", fontSize: 22 }} onClick={take}>{missing ? `${video ? "🎥" : "📷"} ${t(`Take ${missing.label.toLowerCase().replace(/ photos$/, " photo")}`)}` : t("📷 Add more photos")}{missing ? placeTag("take") : null}</button> : null}
               <ul style={{ listStyle: "none", padding: 0, margin: "10px 0 0", display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6, fontSize: 17 }}>
                 {list.map((it) => <li key={it.key} data-hpd-smoke={`worker-photo-box-${it.key}`} data-done={it.done ? "1" : "0"} style={{ fontWeight: 700, opacity: it.done ? 0.75 : 1 }}>{it.done ? "✅" : "⬜"} {t(it.label)}</li>)}
               </ul>
@@ -653,10 +655,10 @@ export default function WorkerPage() {
             <section key={side} data-hpd-smoke={`worker-side-${side}`} style={{ margin: "12px 0", padding: 12, borderRadius: 16, border: `3px solid ${color}` }}>
               <h3 style={{ margin: "0 0 8px", fontSize: 22, color }}>{t(side === "before" ? (step === "noaccess" ? (GATES.find((g) => g.key === gate) || GATES[0]).photo : "1️⃣ BEFORE the work") : "2️⃣ AFTER the work")}{mine.length || sentCount[side] ? <span style={{ fontSize: 16, marginLeft: 8, color: "inherit", opacity: 0.8 }} data-hpd-smoke={`worker-count-${side}`}>{Math.max(mine.length, sentCount[side])} {t("taken")}</span> : null}</h3>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8 }}>
-                <label style={{ ...big, marginTop: 0, padding: "14px 4px", fontSize: 18, background: color }} data-hpd-smoke={`worker-photo-${side}`} onClick={(e) => { if (!spot) { e.preventDefault(); setMsg(t("📍 First tap where you are (Kitchen, Bathroom…), then take the photo.")); document.querySelector("[data-hpd-smoke=worker-spots]")?.scrollIntoView({ block: "center", behavior: "smooth" }); } }}>{t("📷 Photo")}
+                <label style={{ ...big, marginTop: 0, padding: "14px 4px", fontSize: 18, background: color }} data-hpd-smoke={`worker-photo-${side}`} onClick={(e) => { if (!spot) { e.preventDefault(); setMsg(t("📍 First tap where you are (Kitchen, Bathroom…), then take the photo.")); document.querySelector("[data-hpd-smoke=worker-spots]")?.scrollIntoView({ block: "center", behavior: "smooth" }); } }}>{t("📷 Photo")}{placeTag(`photo-${side}`)}
                   <input type="file" accept="image/*" capture="environment" multiple hidden data-hpd-smoke={`worker-photo-file-${side}`} onChange={(e) => addFiles(side, e)} />
                 </label>
-                <label style={{ ...big, marginTop: 0, padding: "14px 4px", fontSize: 18, background: color }} data-hpd-smoke={`worker-video-${side}`} onClick={(e) => { if (!spot) { e.preventDefault(); setMsg(t("📍 First tap where you are (Kitchen, Bathroom…), then take the photo.")); document.querySelector("[data-hpd-smoke=worker-spots]")?.scrollIntoView({ block: "center", behavior: "smooth" }); } }}>{t("🎥 Video")}
+                <label style={{ ...big, marginTop: 0, padding: "14px 4px", fontSize: 18, background: color }} data-hpd-smoke={`worker-video-${side}`} onClick={(e) => { if (!spot) { e.preventDefault(); setMsg(t("📍 First tap where you are (Kitchen, Bathroom…), then take the photo.")); document.querySelector("[data-hpd-smoke=worker-spots]")?.scrollIntoView({ block: "center", behavior: "smooth" }); } }}>{t("🎥 Video")}{placeTag(`video-${side}`)}
                   <input type="file" accept="video/*" capture="environment" hidden data-hpd-smoke={`worker-video-file-${side}`} onChange={(e) => addFiles(side, e)} />
                 </label>
                 <label style={{ ...big, marginTop: 0, padding: "14px 4px", fontSize: 16, background: "#3a3a3c" }} onClick={(e) => { if (!spot) { e.preventDefault(); setMsg(t("📍 First tap where you are (Kitchen, Bathroom…), then take the photo.")); document.querySelector("[data-hpd-smoke=worker-spots]")?.scrollIntoView({ block: "center", behavior: "smooth" }); } }}>{t("🖼 From phone")}
