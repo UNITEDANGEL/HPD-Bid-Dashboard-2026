@@ -25,7 +25,10 @@ try {
       const hidden = buttons.map((x) => {
         const parts = [x.querySelector("svg"), x.querySelector(".fc-fab-label")].filter(Boolean);
         const bad = parts.some((el) => { const b = el.getBoundingClientRect(); const e = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return b.bottom > innerHeight || b.right > innerWidth || !e || !x.contains(e); });
-        return bad ? x.getAttribute("aria-label") : "";
+        if (!bad) return "";
+        // Say what covers it (a CI run can't be watched): "Locate me (under SPAN.fc-x \"text\")".
+        const cover = parts.map((el) => { const b = el.getBoundingClientRect(); if (b.bottom > innerHeight || b.right > innerWidth) return "off screen"; const e = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return e && !x.contains(e) ? `under ${e.tagName}.${String(e.className).slice(0, 50)} "${(e.textContent || "").trim().slice(0, 40)}"` : ""; }).filter(Boolean)[0];
+        return cover ? `${x.getAttribute("aria-label")} (${cover})` : x.getAttribute("aria-label");
       }).filter(Boolean);
       return { count: buttons.length, hidden };
     });
