@@ -3,8 +3,9 @@
   "versions": [
     {
       "date": "Dec 10, 2026",
-      "title": "📷 Before-photo reminder on your worker's phone · 🗺 Notices out of the way",
+      "title": "⏱ Time at the building vs clocked in · 📷 Before-photo reminder on your worker's phone · 🗺 Notices out of the way",
       "items": [
+        "⏱ Time at the building next to his clocked hours: on the job card, under \"🕘 Worker today\", a new line says how long his phone was really at the building (for example \"📍 Phone at the building 1 h 50 m of 2 h 00 m clocked (92%)\"). If it is under 75% after half an hour it turns red with ⚠️, so you can ask him before you pay.",
         "📷 Before-photo reminder on your worker's phone: if he has been clocked in 15 minutes and no before photo was taken, his own job page shows a big orange \"📷 Take the before photo now\" button (in Spanish too) that opens his camera. It goes away as soon as he takes one, so you don't have to call him.",
         "🗺 Notices out of the way: Close on the Vendor tracking board now goes straight to the map (the notice pins stay, one slim line on top). The small Notices bar has a red ✕ Hide that takes it off the screen; tap Change on the slim line or Notices to bring it back."
       ]

@@ -1,7 +1,7 @@
 // 👷 Worker -> job card (25 Nov): the short pass, the worker's upload (only with a pass, only into that job's folder,
 // labeled BEFORE / AFTER) and the owner's list / download / mark. No network: Google is faked.
 import assert from "node:assert/strict";
-import { makePass, checkPass, handleWorkerPublic, handleWorkerOwner, clockEntry, isWorkerStartText, stampWorkerStarted, spotProps, spotsFrom, awayFar, visitProps, visitsFrom } from "../server/worker-uploads.mjs";
+import { makePass, checkPass, handleWorkerPublic, handleWorkerOwner, clockEntry, isWorkerStartText, stampWorkerStarted, spotProps, spotsFrom, awayFar, visitProps, visitsFrom, nearProps } from "../server/worker-uploads.mjs";
 
 const env = { HPD_DRIVE_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString("base64url") };
 const pass = await makePass(env, "ER08795");
@@ -235,11 +235,27 @@ assert.deepEqual(visitsFrom([
   { job: "EA12345", in: "2026-12-08T14:05:00.000Z", out: "2026-12-08T16:30:00.000Z" },
   { job: "ER08795", in: "2026-12-08T17:00:00.000Z", out: "" },
 ], "today's jobs in order; yesterday left out");
+// ⏱ Time at the building (plan 9 Dec): near spots add the minutes since the last near one (max 5), per day, no place.
+let np = nearProps(null, 40, "2026-12-08T14:00:00.000Z", "in");
+assert.deepEqual(np, { hpdNearDay: "2026-12-08", hpdNearMin: "0", hpdNearAt: "2026-12-08T14:00:00.000Z" }, "clock in at the building starts the count");
+np = nearProps(np, 60, "2026-12-08T14:02:00.000Z", "spot");
+assert.equal(np.hpdNearMin, "2");
+np = nearProps(np, 900, "2026-12-08T14:04:00.000Z", "spot");
+assert.equal(np.hpdNearMin, "2", "far: not counted"); assert.equal(np.hpdNearAt, null);
+np = nearProps(np, 50, "2026-12-08T14:30:00.000Z", "spot");
+assert.equal(np.hpdNearMin, "2", "back near: counting starts again from here"); 
+np = nearProps(np, 50, "2026-12-08T15:00:00.000Z", "spot");
+assert.equal(np.hpdNearMin, "7", "a 30-min gap (phone asleep) counts at most 5");
+np = nearProps(np, 30, "2026-12-08T15:02:00.000Z", "out");
+assert.equal(np.hpdNearMin, "9"); assert.equal(np.hpdNearAt, null, "clock out stops the count");
+assert.equal(nearProps(np, 30, "2026-12-09T14:00:00.000Z", "spot").hpdNearMin, "0", "a new day starts at 0");
+assert.deepEqual(visitsFrom([{ appProperties: { hpdJob: "EA12345", hpdVisitDay: "2026-12-08", hpdVisitIn: "2026-12-08T14:00:00.000Z", hpdNearDay: "2026-12-08", hpdNearMin: "9.4" } }], "2026-12-08"), [{ job: "EA12345", in: "2026-12-08T14:00:00.000Z", out: "", near: 9 }]);
 const stampsBefore = stamps.length;
 r = await handleWorkerPublic(say({ "X-HPD-Job": "ER08795", "X-HPD-Pass": pass }, { spot: { lat: 40.661, lng: -73.951 } }), "worker-chat", env, fake, async () => "tok");
 assert.equal((await r.json()).ok, true);
 assert.equal(stamps.length, stampsBefore, "the spot is not written to the status server");
 assert.equal(chatFile.appProperties.hpdSpot, "40.661,-73.951");
+assert.equal(typeof chatFile.appProperties.hpdNearMin, "string", "the spot keeps the minutes at the building on the chat file");
 // 🚶 Left while clocked in (plan 6 Dec item 6): over 500 m from the building -> one stamp (metres only) per job a day.
 assert.equal(awayFar({ dist: 120 }), 0, "near the building: nothing");
 assert.equal(awayFar({ dist: 499 }), 0);

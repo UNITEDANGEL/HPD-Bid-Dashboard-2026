@@ -2,7 +2,7 @@
 
 import { syncGood } from "../../lib/best-photos";
 import { cleanSpots, cleanVisits, dayTrail, trailStopHtml, workerSpotHtml, type WorkerSpot, type WorkerVisit } from "../../lib/worker-spot";
-import { dayInWords, finishedReport, hoursSheet, hoursText, nyTime, weekOf, workerShifts, type Shift } from "../../lib/worker-hours";
+import { atBuildingLine, dayInWords, finishedReport, hoursSheet, hoursText, nyTime, weekOf, workerShifts, type Shift } from "../../lib/worker-hours";
 import Link from "next/link";
 import { Fragment, memo, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactElement, type MouseEvent as ReactMouseEvent } from "react";
 import AppointmentEditor from "./AppointmentEditor";
@@ -10787,7 +10787,14 @@ ${link}`;
                   if (open) mins += (Date.now() - Date.parse(open)) / 60000;
                   const far = day.some((m) => typeof m.clock?.dist === "number" && m.clock.dist > 150);
                   const hm = `${Math.floor(mins / 60)} h ${Math.round(mins % 60)} m`;
-                  return <p className={`jc-worker-status jc-worker-clock${far ? " is-error" : ""}`} data-hpd-smoke="jc-worker-clock" data-on={last.clock?.kind === "in" ? "1" : "0"}>🕘 Worker today: {firstIn ? `in ${t(firstIn.at)}` : "no clock-in"}{last.clock?.kind === "out" ? ` → out ${t(last.at)}` : " · still on site"} · {hm}{far ? " · ⚠️ clocked away from the building (see the chat)" : ""}</p>;
+                  // ⏱ Time at the building vs clocked in (plan 9 Dec): minutes his phone was really near the building today.
+                  const atB = atBuildingLine(mins, workerVisits.find((v) => v.job === id)?.near);
+                  return (
+                    <>
+                      <p className={`jc-worker-status jc-worker-clock${far ? " is-error" : ""}`} data-hpd-smoke="jc-worker-clock" data-on={last.clock?.kind === "in" ? "1" : "0"}>🕘 Worker today: {firstIn ? `in ${t(firstIn.at)}` : "no clock-in"}{last.clock?.kind === "out" ? ` → out ${t(last.at)}` : " · still on site"} · {hm}{far ? " · ⚠️ clocked away from the building (see the chat)" : ""}</p>
+                      {atB ? <p className={`jc-worker-status jc-worker-atbuilding${atB.low ? " is-error" : ""}`} data-hpd-smoke="jc-worker-atbuilding" data-pct={atB.pct}>{atB.text}</p> : null}
+                    </>
+                  );
                 })()}
                 {(() => {
                   // 🧾 30 Nov idea 5: when the worker taps Job done, one report: rooms, photos, 👍, hours, Drive folder.

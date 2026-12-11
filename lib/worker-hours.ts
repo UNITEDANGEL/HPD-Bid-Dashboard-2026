@@ -82,3 +82,13 @@ export function finishedReport(job: string, files: { side: "before" | "after"; w
   ];
   return { rooms: list, before, after, good, minutes, onSite, visits: shifts.length, text: lines.join("\n") };
 }
+
+// ⏱ Time at the building vs clocked in (plan 9 Dec): the minutes his phone was within 150 m of the building (from the spots
+// it sends every 2 minutes) next to the minutes he clocked today, so the pay is right. Under 75% after 30 min = ⚠️.
+export function atBuildingLine(clockedMin: number, nearMin: number | undefined) {
+  if (typeof nearMin !== "number" || !Number.isFinite(nearMin) || !(clockedMin > 0)) return null;
+  const clocked = Math.round(clockedMin), near = Math.min(Math.round(nearMin), clocked);
+  const pct = clocked ? Math.round((near / clocked) * 100) : 0;
+  const low = clocked >= 30 && pct < 75;
+  return { near, clocked, pct, low, text: `📍 Phone at the building ${hoursText(near)} of ${hoursText(clocked)} clocked (${pct}%)${low ? " · ⚠️ less than he clocked: ask him" : ""}` };
+}

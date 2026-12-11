@@ -28,13 +28,13 @@ export function workerSpotHtml(s: WorkerSpot, now = Date.now()): string {
 
 // 🧭 Your worker's day on the map (plan 8 Dec): each job he clocked in / out at today (times only; the map uses the
 // building), joined in order by a thin dashed line, ending at his live dot. Each stop says "1 · 9:05–11:20".
-export type WorkerVisit = { job: string; in: string; out: string };
+export type WorkerVisit = { job: string; in: string; out: string; near?: number };
 export type TrailStop = { lat: number; lng: number; job: string; label: string };
 const isTime = (v: unknown) => typeof v === "string" && Number.isFinite(Date.parse(v));
 export function cleanVisits(list: unknown): WorkerVisit[] {
   if (!Array.isArray(list)) return [];
   return list.filter((v): v is WorkerVisit => !!v && typeof v === "object" && /^[A-Z]{2}\d{5,6}$/.test(String((v as WorkerVisit).job)) && (isTime((v as WorkerVisit).in) || isTime((v as WorkerVisit).out)))
-    .map((v) => ({ job: v.job, in: isTime(v.in) ? v.in : "", out: isTime(v.out) ? v.out : "" }));
+    .map((v) => ({ job: v.job, in: isTime(v.in) ? v.in : "", out: isTime(v.out) ? v.out : "", ...(typeof v.near === "number" && Number.isFinite(v.near) && v.near >= 0 ? { near: Math.round(v.near) } : {}) }));
 }
 const nyClock = (at: string) => new Date(at).toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" }).replace(/\s?([AP])M$/, (_m, p: string) => p.toLowerCase());
 export function dayTrail(visits: WorkerVisit[], spots: WorkerSpot[], where: (job: string) => { lat: number; lng: number } | null): { stops: TrailStop[]; line: [number, number][] } {

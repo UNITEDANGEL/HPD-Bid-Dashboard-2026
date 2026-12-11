@@ -25,7 +25,7 @@ assert.deepEqual(bestPhotos(rows, good, true).map((r) => r.id), ["b4", "v1", "b3
 assert.equal(bestPhotos(rows, new Set(), true).length, rows.length, "no 👍 at all: everything stays");
 
 // ⏱ Shifts: in → out same day; a forgotten clock out isn't paid; today's open one is "still on site".
-const { workerShifts, hoursSheet, weekOf, finishedReport, hoursText, dayInWords } = await load("worker-hours");
+const { workerShifts, hoursSheet, weekOf, finishedReport, hoursText, dayInWords, atBuildingLine } = await load("worker-hours");
 const now = Date.parse("2026-11-30T20:00:00Z"); // Monday 3 PM NY
 const t = (d, hh, mm = 0) => new Date(Date.UTC(2026, 10, d, hh + 5, mm)).toISOString(); // NY time (EST)
 const shifts = workerShifts([
@@ -59,6 +59,14 @@ assert.equal(day.text, "Your worker today: 1 job\nNOW".replace("NOW", "9:00 AM�
 const day2 = dayInWords(shifts, Date.parse("2026-11-24T22:00:00Z"));
 assert.equal(day2.text, "Your worker today: 1 job, 4 h 30 m\n9:00 AM–1:30 PM · ER09354 · 4 h 30 m");
 assert.equal(dayInWords(shifts, Date.parse("2026-11-28T15:00:00Z")).text, "");
+// ⏱ Time at the building vs clocked in (plan 9 Dec).
+assert.equal(atBuildingLine(120, 110).text, "📍 Phone at the building 1 h 50 m of 2 h 00 m clocked (92%)");
+assert.equal(atBuildingLine(120, 60).low, true, "half the time away: warning");
+assert.match(atBuildingLine(120, 60).text, /⚠️ less than he clocked/);
+assert.equal(atBuildingLine(20, 5).low, false, "under 30 min clocked: no warning yet");
+assert.equal(atBuildingLine(90, 200).near, 90, "never more than he clocked");
+assert.equal(atBuildingLine(0, 10), null, "not clocked: no line");
+assert.equal(atBuildingLine(60, undefined), null, "no phone spots: no line");
 // 🧾 Finished report: rooms with both sides, counts, 👍, hours, Drive folder.
 const rep = finishedReport("ER09354", [{ side: "before", where: "Kitchen" }, { side: "after", where: "Kitchen", ok: true }, { side: "before", where: "Bathroom" }], [{ at: t(24, 9), kind: "in" }, { at: t(24, 13, 30), kind: "out" }], "FOLDER1234567", now);
 assert.equal(rep.rooms.filter((r) => r.both).length, 1);

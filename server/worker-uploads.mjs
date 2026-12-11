@@ -138,6 +138,21 @@ export function spotsFrom(files, now = Date.now()) {
   }
   return out.sort((a, b) => b.at.localeCompare(a.at));
 }
+// ⏱ Time at the building vs clocked in (plan 9 Dec): each clock in / spot / clock out within 150 m of the building adds
+// the minutes since the last one that was also near (at most 5, so a phone that slept or lost signal is not counted).
+// Kept per day on the job's chat file (minutes only, no place). Clock out stops the counting.
+export const NEAR_M = 150;
+export function nearProps(prev, dist, at, kind = "") {
+  const day = nyDate(new Date(at));
+  const p = prev || {};
+  const sameDay = p.hpdNearDay === day;
+  let min = sameDay ? Math.max(0, Number(p.hpdNearMin) || 0) : 0;
+  const d = num(dist, 0, 2e7);
+  const near = d !== null && d <= NEAR_M;
+  const last = sameDay ? Date.parse(String(p.hpdNearAt || "")) : NaN;
+  if (near && Number.isFinite(last) && kind !== "in") { const gap = (Date.parse(at) - last) / 60000; if (gap > 0) min += Math.min(5, gap); }
+  return { hpdNearDay: day, hpdNearMin: String(Math.round(min * 10) / 10), hpdNearAt: near && kind !== "out" ? at : null };
+}
 // 🧭 Your worker's day on the map (plan 8 Dec): each clock in / out also keeps its time on the job's chat file (only
 // times, no place: the map uses the building), and stays after clock out, so the map can join today's jobs in order.
 export function visitProps(kind, at) {
@@ -155,7 +170,8 @@ export function visitsFrom(files, day = nyDate()) {
     const today = (v) => { const t = Date.parse(String(v || "")); return Number.isFinite(t) && nyDate(new Date(t)) === day ? String(v) : ""; };
     const tin = today(p.hpdVisitIn), tout = today(p.hpdVisitOut);
     if (!tin && !tout) continue;
-    out.push({ job, in: tin, out: tout && (!tin || tout >= tin) ? tout : "" });
+    const near = p.hpdNearDay === day ? Number(p.hpdNearMin) : NaN;
+    out.push({ job, in: tin, out: tout && (!tin || tout >= tin) ? tout : "", ...(Number.isFinite(near) && near >= 0 ? { near: Math.round(near) } : {}) });
   }
   return out.sort((a, b) => (a.in || a.out).localeCompare(b.in || b.out));
 }
@@ -183,12 +199,17 @@ async function stampWorkerAway({ call, findOne, jobFolder }, env, fetcher, job, 
     return r.ok;
   } catch { return false; }
 }
-async function setSpot({ call, findOne, jobFolder }, job, spot, at, extra = null) {
+async function setSpot({ call, findOne, jobFolder }, job, spot, at, extra = null, near = null) {
   const props = { ...(spotProps(spot, at) || {}), ...(extra || {}) };
   if (!Object.keys(props).length) return false;
   const dir = await jobFolder(job, false);
   const id = dir ? await findOne(`'${dir}' in parents and appProperties has { key='hpdKind' and value='${CHAT_KIND}' }`) : "";
   if (!validId(id)) return false;
+  if (near) {
+    const g = await call(`${DRIVE}/files/${id}?fields=appProperties`);
+    const prev = g.ok ? (await g.json().catch(() => ({})))?.appProperties : null;
+    Object.assign(props, nearProps(prev, near.dist, at, near.kind));
+  }
   const r = await call(`${DRIVE}/files/${id}?fields=id`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ appProperties: props }) });
   return r.ok;
 }
@@ -408,7 +429,7 @@ export async function handleWorkerPublic(request, action, env, fetcher, getAcces
         return reply({ messages, texted, why, text: words });
       }
       if (b.spot && !b.clock && !b.text) {
-        const ok = await setSpot(drive, job, b.spot, at);
+        const ok = await setSpot(drive, job, b.spot, at, null, { dist: b.spot.dist, kind: "spot" });
         const far = ok ? awayFar(b.spot) : 0;
         if (far) await stampWorkerAway(drive, env, fetcher, job, far, at).catch(() => false);
         return reply({ ok });
@@ -418,7 +439,7 @@ export async function handleWorkerPublic(request, action, env, fetcher, getAcces
       const messages = await chat(drive, job, clock || (text ? { at, from: "worker", text, ...(b.done === true ? { done: true } : {}) } : null));
       if (clock) {
         await stampWorkerClock(env, fetcher, job, clock.clock.kind, clock.clock.dist);
-        await setSpot(drive, job, clock.clock.kind === "out" ? null : Number.isFinite(clock.clock.lat) ? clock.clock : undefined, at, visitProps(clock.clock.kind, at)).catch(() => false);
+        await setSpot(drive, job, clock.clock.kind === "out" ? null : Number.isFinite(clock.clock.lat) ? clock.clock : undefined, at, visitProps(clock.clock.kind, at), { dist: clock.clock.dist, kind: clock.clock.kind }).catch(() => false);
       }
       else if (text && b.done === true) await stampWorkerClock(env, fetcher, job, "done");
       else if (text && workerOutcomeKey(text)) await stampWorkerOutcome(env, fetcher, job, workerOutcomeKey(text), at);

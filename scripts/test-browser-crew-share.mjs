@@ -41,6 +41,8 @@ try {
     const at = (h, m) => { const d = new Date(); d.setHours(h, m, 0, 0); return d.toISOString(); };
     return r.fulfill({ json: { jobs: [{ job: JOB, clocks: [{ at: at(8, 0), kind: "in", dist: 30 }, { at: at(11, 45), kind: "out", dist: 20 }] }, { job: "ER09354", clocks: [{ at: at(12, 30), kind: "in", dist: 900 }, { at: at(14, 0), kind: "out" }] }] } });
   });
+  // ⏱ Time at the building (plan 9 Dec): today's visit carries the minutes his phone was near the building.
+  await c.route(/\/api\/drive\/worker-spots$/, (r) => r.fulfill({ json: { spots: [], visits: [{ job: JOB, in: new Date(Date.now() - 90 * 60000).toISOString(), out: "", near: 62 }] } }));
   await c.route(/\/api\/drive\/worker-ok$/, async (r) => { const b = JSON.parse(r.request().postData() || "{}"); oks.push(b); return r.fulfill({ json: { ok: b.ok } }); });
   await c.route(/\/api\/drive\/worker-retake$/, async (r) => { const b = JSON.parse(r.request().postData() || "{}"); retakes.push(b); chatLog.push({ at: new Date().toISOString(), from: "boss", text: `🔁 Please take this again: BEFORE photo · Kitchen. ${b.note}`, retake: { side: "before", where: "Kitchen", video: false } }); return r.fulfill({ json: { messages: chatLog } }); });
   await c.route(/\/api\/drive\/worker-(ticket|list|file|done)/, async (r) => {
@@ -95,6 +97,7 @@ try {
   await page.locator('[data-hpd-smoke="jc-chat-msg"][data-from="boss"]').waitFor({ timeout: 10000 });
   await page.locator('[data-hpd-smoke="jc-worker-clock"]').waitFor({ timeout: 10000 });
   assert.match(await page.locator('[data-hpd-smoke="jc-worker-clock"]').innerText(), /🕘 Worker today: in \d{1,2}:\d\d [AP]M · still on site · 1 h (29|30|31) m$/);
+  assert.match(await page.locator('[data-hpd-smoke="jc-worker-atbuilding"]').innerText(), /^📍 Phone at the building 1 h 02 m of 1 h (29|30|31) m clocked \((68|69|70)%\) · ⚠️ less than he clocked: ask him$/, "⏱ time at the building next to the clocked hours");
   // 👷 3 Dec (app request 20261203185423): the worker's steps as one bar on your card (clocked in, before, started, after).
   assert.deepEqual(await page.locator('[data-hpd-smoke="jc-worker-steps"] li.is-ok').evaluateAll((els) => els.map((e) => e.dataset.step)), ["clock", "before", "start", "after"]);
   assert.equal(await page.locator('[data-hpd-smoke="jc-worker-steps"]').getAttribute("data-now"), "done");

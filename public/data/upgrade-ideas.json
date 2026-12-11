@@ -689,14 +689,8 @@
   ],
   "plan": {
     "id": "2026-12-09-d",
-    "title": "Next on the plan: before-photo reminder on his phone",
+    "title": "Next on the plan: which room the photo is for",
     "items": [
-      {
-        "id": "plan-worker-time-at-building",
-        "icon": "⏱",
-        "title": "Time at the building vs clocked in",
-        "why": "On the job card: how long his phone was really at the building next to the hours he clocked, so the pay is right."
-      },
       {
         "id": "plan-photo-where-in-box",
         "icon": "📍",
