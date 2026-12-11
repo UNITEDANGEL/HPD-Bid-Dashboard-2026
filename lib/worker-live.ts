@@ -3,6 +3,7 @@
 // job done, his messages), his photos (grouped), the job's shared record (when the chat can't be read) and the time
 // the owner sent him the job. The job card shows the newest move big at the top and the rest under it.
 import { workerOutcomeOf } from "./worker-outcome";
+import { metersBetween } from "./worker-route";
 
 export type LiveMsg = { at: string; from: "boss" | "worker"; text: string; done?: boolean; onway?: boolean; clock?: { kind: "in" | "out"; dist?: number } };
 export type LiveFile = { side: "before" | "after"; taken?: string };
@@ -75,6 +76,25 @@ export function agoText(iso: string, now = Date.now()) {
   if (day(t) === day(now)) return `${Math.floor(m / 60)} h ${m % 60 ? `${m % 60} m ` : ""}ago (${clock})`;
   if (day(t) === day(now - 86400000)) return `yesterday ${clock}`;
   return new Date(t).toLocaleString("en-US", { timeZone: "America/New_York", weekday: "short", month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" });
+}
+
+// 📍 Where he is right now (owner, 11 Dec: "I should know where he's standing in the building ... and the location"):
+// his phone's newest spot (sent every 2 minutes while he is on his way or clocked in) against the building, and the
+// place of his newest photo (Kitchen, 2nd floor…) from the last 3 hours. Over 15 minutes without a spot: "no news".
+export type LiveSpot = { lat: number; lng: number; at: string };
+const minAgo = (t: number, now: number) => { const m = Math.max(0, Math.floor((now - t) / 60000)); return m < 1 ? "just now" : m < 60 ? `${m} min ago` : `${Math.floor(m / 60)} h ${m % 60 ? `${m % 60} min ` : ""}ago`; };
+export function workerWhere({ spot, building, files = [], now = Date.now() }: { spot?: LiveSpot | null; building?: { lat: number; lng: number } | null; files?: { side: "before" | "after"; taken?: string; where?: string }[]; now?: number }) {
+  let place: { text: string; tone: "on" | "go" | "stale"; dist: number | null } | null = null;
+  const t = spot ? ms(spot.at) : 0;
+  if (spot && t && Number.isFinite(spot.lat) && Number.isFinite(spot.lng)) {
+    const dist = building && Number.isFinite(building.lat) && Number.isFinite(building.lng) ? Math.round(metersBetween(spot, building)) : null;
+    const where = dist === null ? "His phone is sharing its place" : dist <= 150 ? "At the building" : `${dist < 1000 ? `${Math.round(dist / 50) * 50} m` : `${(dist / 1000).toFixed(1)} km`} from the building`;
+    const stale = now - t > 15 * 60000;
+    place = { text: `📍 ${where} · ${minAgo(t, now)}${stale ? " · no news since (page closed or no signal)" : ""}`, tone: stale ? "stale" : dist !== null && dist <= 150 ? "on" : "go", dist };
+  }
+  const recent = files.filter((f) => String(f.where || "").trim() && ms(f.taken) && now - ms(f.taken) < 3 * 3600000).sort((a, b) => ms(b.taken) - ms(a.taken))[0];
+  const room = recent ? `🚪 Working at: ${String(recent.where).trim()} · last ${recent.side} photo ${minAgo(ms(recent.taken), now)}` : "";
+  return { place, room };
 }
 
 // What the worker is doing now, in one line, from the newest moves.

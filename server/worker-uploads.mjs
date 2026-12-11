@@ -446,8 +446,10 @@ export async function handleWorkerPublic(request, action, env, fetcher, getAcces
         return reply({ messages, texted, why, text: words });
       }
       if (b.spot && !b.clock && !b.text) {
-        const ok = await setSpot(drive, job, b.spot, at, null, { dist: b.spot.dist, kind: "spot" });
-        const far = ok ? awayFar(b.spot) : 0;
+        // 🚗 11 Dec: a spot from "On my way" (before the clock in): shown on the job card, not counted at the building, no alert.
+        const way = b.spot.way === true;
+        const ok = await setSpot(drive, job, b.spot, at, null, way ? null : { dist: b.spot.dist, kind: "spot" });
+        const far = ok && !way ? awayFar(b.spot) : 0;
         if (far) await stampWorkerAway(drive, env, fetcher, job, far, at).catch(() => false);
         return reply({ ok });
       }

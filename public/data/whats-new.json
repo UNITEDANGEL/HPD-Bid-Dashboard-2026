@@ -3,8 +3,9 @@
   "versions": [
     {
       "date": "Dec 11, 2026",
-      "title": "🧾 Invoice materials from the work description · 🚫 Can't do a door, with the reason · 🚪 Every door on the job · 👀 Know when the worker opens the link · 🌙 Forgot-to-clock-out alert",
+      "title": "📍 See where your worker is · 🧾 Invoice materials from the work description · 🚫 Can't do a door, with the reason · 🚪 Every door on the job · 👀 Know when the worker opens the link · 🌙 Forgot-to-clock-out alert",
       "items": [
+        "📍 The job card's Worker live box now shows where your worker is: \"At the building · 2 min ago\" or \"1.1 km from the building\", which spot he's working at (from his newest photo, like 2nd floor), and a blue 💬 Write to him button. His phone shares its place from 🚗 On my way, not only after he clocks in.",
         "🧾 The invoice now reads HPD's work description item by item: each material by name, with the door or place it's for (like DOOR CLOSER - 2 DOORS: #2, #3). No quantities.",
         "🚫 Each door on your worker's page has a Can't do button: he taps why (Refused access, Alarm on the door, Locked no key, or his own words). You see it in the chat, the page moves on to the next door, and Job done goes to you as Partial work with the doors not done and why.",
         "🚪 Jobs with many doors: when HPD numbers the work (like ER07755: 1) hopper door … 10) building entrance door), your worker's page now asks for each one, #1 to #10, so no door is missed, and HPD's whole list shows (it used to stop after door 9).",

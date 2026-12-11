@@ -2,7 +2,7 @@
 // when the chat can't be read; "what he's doing now" in one line.
 import assert from "node:assert/strict";
 import { loadLib } from "./daily-report.mjs";
-const { workerMoves, workerNow, agoText } = await loadLib("worker-live");
+const { workerMoves, workerNow, agoText, workerWhere } = await loadLib("worker-live");
 
 const T = (h, m = 0) => `2026-12-08T${String(h + 5).padStart(2, "0")}:${String(m).padStart(2, "0")}:00.000Z`; // New York hour
 let moves = workerMoves({ sentAt: T(8) });
@@ -41,4 +41,26 @@ assert.equal(agoText("2026-12-07T21:10:00.000Z", now), "yesterday 4:10 PM");
   const m = workerMoves({ rec: { WorkerOpenAt: "2026-12-08T14:05:00.000Z" } });
   assert.deepEqual(m.map((x) => `${x.icon} ${x.text}`), ["👀 Opened the job link on his phone"]);
 }
-console.log("PASS worker live: sent → on my way → clocked in → photos (grouped) → messages, newest first; far clock-in, outcome, done; the shared record alone still shows; times in plain words");
+// 📍 11 Dec: where he is now (his phone against the building) and which spot he is on (newest photo with a place).
+{
+  const b = { lat: 40.7, lng: -73.9 };
+  const n = Date.parse(T(12));
+  let w = workerWhere({ spot: { lat: 40.7003, lng: -73.9, at: T(11, 58) }, building: b, now: n });
+  assert.equal(w.place.text, "📍 At the building · 2 min ago");
+  assert.equal(w.place.tone, "on");
+  w = workerWhere({ spot: { lat: 40.71, lng: -73.9, at: T(11, 59) }, building: b, now: n });
+  assert.equal(w.place.text, "📍 1.1 km from the building · 1 min ago");
+  assert.equal(w.place.tone, "go");
+  w = workerWhere({ spot: { lat: 40.7036, lng: -73.9, at: T(12) }, building: b, now: n });
+  assert.equal(w.place.text, "📍 400 m from the building · just now");
+  w = workerWhere({ spot: { lat: 40.7, lng: -73.9, at: T(11, 30) }, building: b, now: n });
+  assert.equal(w.place.tone, "stale");
+  assert.match(w.place.text, /30 min ago · no news since/);
+  w = workerWhere({ spot: { lat: 40.7, lng: -73.9, at: T(11, 59) }, building: null, now: n });
+  assert.equal(w.place.text, "📍 His phone is sharing its place · 1 min ago");
+  w = workerWhere({ files: [{ side: "before", taken: T(11, 40), where: "Bulkhead" }, { side: "after", taken: T(11, 50), where: "2nd floor" }, { side: "after", taken: T(11, 55) }, { side: "before", taken: T(7), where: "Old" }], now: n });
+  assert.equal(w.place, null);
+  assert.equal(w.room, "🚪 Working at: 2nd floor · last after photo 10 min ago");
+  assert.deepEqual(workerWhere({ files: [{ side: "before", taken: T(7), where: "Kitchen" }], now: n }), { place: null, room: "" }, "older than 3 hours: not now");
+}
+console.log("PASS worker live: sent → on my way → clocked in → photos (grouped) → messages, newest first; far clock-in, outcome, done; the shared record alone still shows; times in plain words; where he is now and which spot");

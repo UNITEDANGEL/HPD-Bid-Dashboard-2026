@@ -42,7 +42,7 @@ try {
     return r.fulfill({ json: { jobs: [{ job: JOB, clocks: [{ at: at(8, 0), kind: "in", dist: 30 }, { at: at(11, 45), kind: "out", dist: 20 }] }, { job: "ER09354", clocks: [{ at: at(12, 30), kind: "in", dist: 900 }, { at: at(14, 0), kind: "out" }] }] } });
   });
   // ⏱ Time at the building (plan 9 Dec): today's visit carries the minutes his phone was near the building.
-  await c.route(/\/api\/drive\/worker-spots$/, (r) => r.fulfill({ json: { spots: [], visits: [{ job: JOB, in: new Date(Date.now() - 90 * 60000).toISOString(), out: "", near: 62 }] } }));
+  await c.route(/\/api\/drive\/worker-spots$/, (r) => r.fulfill({ json: { spots: [{ job: JOB, lat: Number(job.Latitude), lng: Number(job.Longitude), at: new Date(Date.now() - 2 * 60000).toISOString() }], visits: [{ job: JOB, in: new Date(Date.now() - 90 * 60000).toISOString(), out: "", near: 62 }] } }));
   await c.route(/\/api\/drive\/worker-ok$/, async (r) => { const b = JSON.parse(r.request().postData() || "{}"); oks.push(b); return r.fulfill({ json: { ok: b.ok } }); });
   await c.route(/\/api\/drive\/worker-retake$/, async (r) => { const b = JSON.parse(r.request().postData() || "{}"); retakes.push(b); chatLog.push({ at: new Date().toISOString(), from: "boss", text: `🔁 Please take this again: BEFORE photo · Kitchen. ${b.note}`, retake: { side: "before", where: "Kitchen", video: false } }); return r.fulfill({ json: { messages: chatLog } }); });
   await c.route(/\/api\/drive\/worker-(ticket|list|file|done)/, async (r) => {
@@ -220,6 +220,17 @@ try {
   await page.locator('[data-hpd-smoke="jc-worker-live-seen"]').click();
   assert.equal(await live.getAttribute("data-new"), "0", "👀 Seen clears the NEW");
   assert.equal(await page.locator('[data-hpd-smoke="jc-worker-live-new"]').count(), 0);
+  // 📍 11 Dec (owner: "I should know where he's standing in the building ... and the location"): his phone's newest spot
+  // against the building in the live box, and 💬 Write to him opens the chat with the cursor in it.
+  await page.waitForFunction(() => /At the building · \d+ min ago/.test(document.querySelector('[data-hpd-smoke="jc-worker-live-where"]')?.textContent || ""), null, { timeout: 70000 });
+  assert.equal(await page.locator('[data-hpd-smoke="jc-worker-live-where"]').getAttribute("data-tone"), "on");
+  assert.ok((await page.locator('[data-hpd-smoke="jc-worker-live-where"]').evaluate((el) => parseFloat(getComputedStyle(el).fontSize))) >= 16, "large text");
+  const talk = page.locator('[data-hpd-smoke="jc-worker-live-talk"]');
+  assert.ok((await talk.boundingBox()).height >= 44, "big enough to tap");
+  await page.locator('[data-hpd-smoke="jc-crew-toggle"]').evaluate((el) => { if (el.getAttribute("aria-expanded") === "true") el.click(); });
+  await talk.click();
+  await page.locator('[data-hpd-smoke="jc-chat-input"]').waitFor({ state: "visible", timeout: 5000 });
+  await page.waitForFunction(() => document.activeElement?.getAttribute("data-hpd-smoke") === "jc-chat-input", null, { timeout: 5000 });
   // 📥 The worker's photos back into the job card: named Before / After by the worker's page, sorted by their name
   // (even from the After button), saved on the job (backed up to Drive by itself).
   const jpg = await page.evaluate(() => { const c = document.createElement("canvas"); c.width = 320; c.height = 240; const g = c.getContext("2d"); for (let i = 0; i < 40; i++) { g.fillStyle = `hsl(${i * 9},70%,${40 + (i % 5) * 8}%)`; g.fillRect((i * 37) % 320, (i * 23) % 240, 60, 40); } return c.toDataURL("image/jpeg", 0.9).split(",")[1]; });

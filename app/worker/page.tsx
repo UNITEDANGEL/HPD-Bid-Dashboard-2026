@@ -357,22 +357,29 @@ export default function WorkerPage() {
   const clockedFor = Number.isFinite(clockInAt) ? (() => { const s = Math.max(0, Math.floor((nowMs - clockInAt) / 1000)); return `${Math.floor(s / 3600)}:${String(Math.floor(s / 60) % 60).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`; })() : "";
   // 👷 Live spot (plan, 2 Dec item 3): while clocked in, the phone's place goes to the boss's map every 2 minutes (only while
   // this page is open; kept in the boss's own Google Drive, cleared at clock out).
+  // 🚗 11 Dec (owner: "once he opens the link we should have established connection ... I should know ... the location"):
+  // also from his 🚗 On my way (newer than his last clock in / out, in the last 2 hours) until he clocks in, so the job card
+  // shows how far he is. Those spots don't count as "at the building" time and never send the "left the building" alert.
+  const lastWay = [...chat].reverse().find((m) => m.from === "worker" && /^🚗 On my way/.test(m.text || ""));
+  const onWay = !bossPhone && lastClock !== "in" && !!lastWay && Date.now() - Date.parse(lastWay.at) < 2 * 3600000 && (!lastClockMsg || lastWay.at > lastClockMsg.at);
+  const spotMode = lastClock === "in" ? "in" : onWay ? "way" : "";
   useEffect(() => {
-    if (!job?.pass || lastClock !== "in") return;
+    if (!job?.pass || !spotMode) return;
     let last = 0;
     const send = async () => {
       if (document.visibilityState !== "visible" || Date.now() - last < 30000) return;
       last = Date.now();
       const pos = await getLocation({ preciseMs: 10000, maxAgeMs: 60000 }).catch(() => null);
       if (!pos) return;
-      try { await fetch("/api/drive/worker-chat", { method: "POST", headers: { "X-HPD-Job": job.id, "X-HPD-Pass": job.pass, "Content-Type": "application/json" }, body: JSON.stringify({ spot: { lat: pos.lat, lng: pos.lng, ...(spotAt ? { dist: Math.round(metersBetween(pos.lat, pos.lng, spotAt.lat, spotAt.lng)) } : {}) } }) }); } catch { /* no signal: next time */ }
+      try { await fetch("/api/drive/worker-chat", { method: "POST", headers: { "X-HPD-Job": job.id, "X-HPD-Pass": job.pass, "Content-Type": "application/json" }, body: JSON.stringify({ spot: { lat: pos.lat, lng: pos.lng, ...(spotAt ? { dist: Math.round(metersBetween(pos.lat, pos.lng, spotAt.lat, spotAt.lng)) } : {}), ...(spotMode === "way" ? { way: true } : {}) } }) }); } catch { /* no signal: next time */ }
     };
     // 🚶 (plan 6 Dec item 6) The distance to the building goes with it: far while clocked in -> one alert on the boss's phone.
+    if (spotMode === "way") void send();
     const t = window.setInterval(() => void send(), 120000);
     const back = () => { if (document.visibilityState === "visible") void send(); };
     document.addEventListener("visibilitychange", back);
     return () => { window.clearInterval(t); document.removeEventListener("visibilitychange", back); };
-  }, [job?.id, job?.pass, lastClock, spotAt]);
+  }, [job?.id, job?.pass, spotMode, spotAt]);
   const retakes = chat.filter((m) => m.from === "boss" && m.retake && !retook.includes(m.at));
   const openRetakes = useRef(retakes);
   openRetakes.current = retakes;

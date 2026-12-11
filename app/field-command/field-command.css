@@ -5819,6 +5819,16 @@ body:not(:has(.fc-notice-chooser.is-on-board)) .fc-package-sheet.fc-board-sheet.
 .jc-live-list{margin:8px 0 0;padding:8px 0 0 0;list-style:none;border-top:1px dashed currentColor;font:700 14.5px/1.45 system-ui;opacity:.92}
 .jc-live-list li.is-bad{color:#b91c1c}
 .jc-live-seen{margin-top:10px;min-height:44px;width:100%;border:0;border-radius:12px;background:#111827;color:#fff;font:900 16px system-ui}
+/* 📍 11 Dec: where he is now + which spot, and one tap to write to him */
+.jc-live-where{margin:8px 0 0;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.75);font:900 17px/1.3 system-ui}
+.jc-live-where.is-on{background:#dcfce7;color:#14532d}
+.jc-live-where.is-go{background:#dbeafe;color:#1e3a8a}
+.jc-live-where.is-stale{background:#f3f4f6;color:#4b5563}
+.jc-live-where.is-room{background:#fef3c7;color:#78350f}
+.jc-live-actions{display:flex;gap:8px}
+.jc-live-actions>button{flex:1}
+.jc-live-talk{margin-top:10px;min-height:44px;border:0;border-radius:12px;background:#0a84ff;color:#fff;font:900 16px system-ui}
+.fc-job-sheet .jc-live .jc-live-talk{color:#fff;-webkit-text-fill-color:#fff}
 .fc-job-sheet .jc-live,.fc-job-sheet .jc-live *{-webkit-text-fill-color:currentColor}
 .fc-job-sheet .jc-live .jc-live-seen,.fc-job-sheet .jc-live .jc-live-new{color:#fff;-webkit-text-fill-color:#fff}
 

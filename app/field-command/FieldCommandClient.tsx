@@ -128,7 +128,7 @@ import JobsList, { type JobRow, tenantsToCall } from "./JobsList";
 import FindJob from "./FindJob";
 import { jobSummary, lineText } from "../../lib/job-summary";
 import { workerOutcomeOf, pendingWorkerOutcome } from "../../lib/worker-outcome";
-import { workerMoves, workerNow, agoText } from "../../lib/worker-live";
+import { workerMoves, workerNow, agoText, workerWhere } from "../../lib/worker-live";
 import { readScope } from "../../lib/bid-price";
 import { markNudgeSeen, nudgesSeen, omosIn, type ChatCard } from "../../lib/chat-cards";
 import { firstSentence, readAnswerStream, restAfter } from "../../lib/stream-talk";
@@ -9731,12 +9731,21 @@ ${link}`;
                 if (!now) return null;
                 const top = moves[0];
                 const isNew = top.tone !== "sent" && Date.parse(top.at) > Date.parse(liveSeenOf(id) || "1970-01-01");
+                // 📍 11 Dec (owner: "I should know where he's standing in the building ... and the location"): his phone's
+                // newest spot against the building, the place of his newest photo, and one tap to write to him.
+                const spot = workerSpots.filter((s) => s.job === id).sort((a, b) => b.at.localeCompare(a.at))[0] || null;
+                const where = workerWhere({ spot, building: jobLatLng(selectedJob), files: workerFiles[id] || [] });
                 return (
                   <div className={`jc-live is-${now.tone}${isNew ? " is-new" : ""}`} role="status" data-hpd-smoke="jc-worker-live" data-tone={now.tone} data-new={isNew ? "1" : "0"} onClick={() => { if (isNew) markLiveSeen(id, top.at); }}>
                     <div className="jc-live-head">{isNew ? <span className="jc-live-new" data-hpd-smoke="jc-worker-live-new">🔔 NEW</span> : null}<b data-hpd-smoke="jc-worker-live-now">👷 WORKER · {now.text}</b></div>
+                    {where.place ? <p className={`jc-live-where is-${where.place.tone}`} data-hpd-smoke="jc-worker-live-where" data-tone={where.place.tone}>{where.place.text}</p> : null}
+                    {where.room ? <p className="jc-live-where is-room" data-hpd-smoke="jc-worker-live-room">{where.room}</p> : null}
                     <p className="jc-live-top" data-hpd-smoke="jc-worker-live-top"><span aria-hidden="true">{top.icon}</span> {top.text} <small>{agoText(top.at)}</small></p>
                     {moves.length > 1 ? <ol className="jc-live-list" data-hpd-smoke="jc-worker-live-list">{moves.slice(1, 7).map((m) => <li key={m.key} className={`is-${m.tone}`}><span aria-hidden="true">{m.icon}</span> {m.text} <small>{agoText(m.at)}</small></li>)}</ol> : null}
-                    {isNew ? <button type="button" className="jc-live-seen" data-hpd-smoke="jc-worker-live-seen" onClick={(e) => { e.stopPropagation(); markLiveSeen(id, top.at); }}>👀 Seen</button> : null}
+                    <div className="jc-live-actions">
+                      {top.tone !== "sent" ? <button type="button" className="jc-live-talk" data-hpd-smoke="jc-worker-live-talk" onClick={(e) => { e.stopPropagation(); markLiveSeen(id, top.at); setCrewOpen(true); window.setTimeout(() => { const box = document.querySelector('[data-hpd-smoke="jc-chat"]'); box?.scrollIntoView({ block: "center", behavior: "smooth" }); (document.querySelector('[data-hpd-smoke="jc-chat-input"]') as HTMLTextAreaElement | null)?.focus({ preventScroll: true }); }, 60); chatSeenNow(id); }}>💬 Write to him</button> : null}
+                      {isNew ? <button type="button" className="jc-live-seen" data-hpd-smoke="jc-worker-live-seen" onClick={(e) => { e.stopPropagation(); markLiveSeen(id, top.at); }}>👀 Seen</button> : null}
+                    </div>
                   </div>
                 );
               })()}

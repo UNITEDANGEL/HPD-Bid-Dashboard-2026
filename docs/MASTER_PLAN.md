@@ -12,6 +12,11 @@ the owner's tap. Dragon / ForexAgent is a separate program: never mixed in here.
 **Owner rule (12 Nov):** do not build ideas on your own. Build only plan items, or an idea after the owner taps Build. Auto-upgrade stays within the plan.
 ---
 
+## 📍 11 Dec: see where your worker is from the job card (app request 20261211175105: "monitor the workers phone ... once he opens the link we should have establish connection with him on the main job card ... I should know where he's standing in the building ... and the location too")
+1. ✅ The job card's 👷 Worker live box shows his phone's newest spot against the building: "📍 At the building · 2 min ago" (green) or "📍 1.1 km from the building" (blue); grey "no news since" after 15 minutes (page closed or no signal). Under it "🚪 Working at: 2nd floor · last after photo 10 min ago" from his newest photo with a place (last 3 hours). Test: test-worker-live.mjs.
+2. ✅ 💬 Write to him in the same box opens the chat with the cursor in it. Test: test-browser-crew-share.mjs.
+3. ✅ His phone shares its place from 🚗 On my way too (every 2 minutes while the page is open, until he clocks in), not only after clock in. Those spots don't count as time at the building and never send the "left the building" alert. Not on the boss's own phone.
+
 ## 🧾 11 Dec: invoice materials from the work description, names only (app requests 20261211172757: "the invoice is the material list you need to calculate everything from the description ... just put the name of the material ... We don't need any quantity ... be very specific ... How many doors"; 20261211174902: "every Invoice and AFFIDAVIT we make going forward")
 1. ✅ Each numbered item of HPD's description is read on its own; every material says which door / place it is for ("DOOR CLOSER - 2 DOORS: #2 STAIR A BULKHEAD DOOR, #3 STAIR B BULKHEAD DOOR"; ER07755: hopper door and frame, closers, strike plate, latch sets, passage sets on 3 doors, hinges, mortise set, push bar, saddle). Broken PDF words ("PUS HBAR") are read too.
 2. ✅ No quantity on the invoice (only a size the owner measured himself still fills sheetrock / paint). Basics (screws, trash bags, rags, WD-40) come after, if rows are left. Test: test-invoice-materials.mjs.
