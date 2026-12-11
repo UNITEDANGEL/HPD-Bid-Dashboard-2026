@@ -325,4 +325,20 @@ console.log("PASS worker Start stamps the job (merge)");
   assert.match((await tr.json()).session, /upload_id=/);
   assert.equal(await checkPass(env, "TEST-0002", tp), false, "only the one test job");
 }
+// 👀 Opened (11 Dec): the worker's open stamps WorkerOpenAt (no Google needed); the boss's phone (marked, or signed in) doesn't.
+{
+  const n0 = stamps.length;
+  let o = await handleWorkerPublic(up({ "X-HPD-Job": "ER08795", "X-HPD-Pass": pass }, { opened: true }), "worker-chat", env, fake, async () => "");
+  assert.deepEqual(await o.json(), { counted: true });
+  assert.equal(stamps.length, n0 + 1);
+  assert.equal(stamps.at(-1).key, "ER08795");
+  assert.ok(stamps.at(-1).patch.WorkerOpenAt && Object.keys(stamps.at(-1).patch).length === 1, "only the time");
+  o = await handleWorkerPublic(up({ "X-HPD-Job": "ER08795", "X-HPD-Pass": pass }, { opened: true, boss: true }), "worker-chat", env, fake, async () => "");
+  assert.deepEqual(await o.json(), { counted: false, boss: true });
+  o = await handleWorkerPublic(up({ "X-HPD-Job": "ER08795", "X-HPD-Pass": pass }, { opened: true }), "worker-chat", env, fake, async () => "", async () => true);
+  assert.deepEqual(await o.json(), { counted: false, boss: true }, "signed in as the owner: not counted");
+  assert.equal(stamps.length, n0 + 1, "the boss's opens stamp nothing");
+  o = await handleWorkerPublic(up({ "X-HPD-Job": "ER08795" }, { opened: true }), "worker-chat", env, fake, async () => "");
+  assert.equal(o.status, 403, "no pass: nothing");
+}
 console.log("PASS the test job link sends its photos");

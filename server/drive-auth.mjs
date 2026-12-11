@@ -107,7 +107,7 @@ export async function handleDriveAuth(request, env, fetcher = fetch) {
         const t = await r.json().catch(() => ({}));
         return r.ok && t.access_token ? t.access_token : "";
       };
-      return await handleWorkerPublic(request, action, env, fetcher, getAccess);
+      return await handleWorkerPublic(request, action, env, fetcher, getAccess, () => signedInOwner(request, env));
     }
     // Phone alerts register without a Google sign-in (21 Oct: "this has to be automatic").
     if (action === "push-subscribe") {

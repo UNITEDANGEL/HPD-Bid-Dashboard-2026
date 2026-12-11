@@ -37,4 +37,8 @@ assert.equal(agoText(T(12), now), "just now (12:00 PM)");
 assert.equal(agoText(T(11, 35), now), "25 min ago (11:35 AM)");
 assert.equal(agoText(T(9, 30), now), "2 h 30 m ago (9:30 AM)");
 assert.equal(agoText("2026-12-07T21:10:00.000Z", now), "yesterday 4:10 PM");
+{
+  const m = workerMoves({ rec: { WorkerOpenAt: "2026-12-08T14:05:00.000Z" } });
+  assert.deepEqual(m.map((x) => `${x.icon} ${x.text}`), ["👀 Opened the job link on his phone"]);
+}
 console.log("PASS worker live: sent → on my way → clocked in → photos (grouped) → messages, newest first; far clock-in, outcome, done; the shared record alone still shows; times in plain words");

@@ -65,11 +65,26 @@ export function holdQuiet(list, now = Date.now()) {
   return { send: list.filter((a) => QUIET_EXEMPT.has(a.kind)), held: list.filter((a) => !QUIET_EXEMPT.has(a.kind)) };
 }
 
+// 🌙 Forgot to clock out: 6 PM New York on the day he clocked in, or 10 hours after the clock in.
+export function forgotClockOut(inAt, now = Date.now()) {
+  if (now - inAt >= 10 * 3600000) return true;
+  const a = nyParts(inAt), n = nyParts(now);
+  return `${a.year}-${a.month}-${a.day}` === `${n.year}-${n.month}-${n.day}` && Number(n.hour) >= 18;
+}
+
 export function workerClockAlerts(records = {}, now = Date.now()) {
   const out = [];
   for (const [k, v] of Object.entries(records || {})) {
     const omo = k.trim().toUpperCase();
-    if (!/^[A-Z]{2}\d{5,6}$/.test(omo) || !v?.WorkerClockAt) continue;
+    if (!/^[A-Z]{2}\d{5,6}$/.test(omo)) continue;
+    // 👀 The worker opened the job link (11 Dec): one alert per job per New York day (the owner's own opens aren't stamped).
+    const openAt = Date.parse(v?.WorkerOpenAt || "");
+    if (Number.isFinite(openAt) && now - openAt <= 3 * 3600000 && openAt - now <= 600000) {
+      const p = nyParts(openAt);
+      const t = new Date(openAt).toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" });
+      out.push({ key: `wo:${h(`${omo}|${p.year}-${p.month}-${p.day}`)}`, kind: "message", title: `👀 Worker opened the job link · ${omo}`, body: `At ${t} on his phone.`, url: `/map/?view=all&map=1&omo=${omo}`, tag: `wo-${omo}` });
+    }
+    if (!v?.WorkerClockAt) continue;
     // 🚶 Left while clocked in (plan 6 Dec item 6): one alert per WorkerAwayAt (the server writes it once per job a day);
     // none if he clocked out after it.
     const awayAt = Date.parse(v.WorkerAwayAt || "");
@@ -80,6 +95,12 @@ export function workerClockAlerts(records = {}, now = Date.now()) {
       out.push({ key: `wa:${h(`${omo}|${v.WorkerAwayAt}`)}`, kind: "message", title: `🚶 Worker left the building · ${omo}`, body: `At ${t} his phone was ${far < 1000 ? `${far} m` : `${(far / 1609.34).toFixed(1)} miles`} from the building and he is still clocked in. Open the job to see the 👷 dot.`, url: `/map/?view=all&map=1&omo=${omo}`, tag: `wa-${omo}` });
     }
     const at = Date.parse(v.WorkerClockAt);
+    // 🌙 Forgot to clock out (owner, 11 Dec: "add it"): still clocked in at 6 PM New York time (same day), or 10+ hours
+    // after his clock in. One alert per clock in.
+    if (v.WorkerClockKind === "in" && Number.isFinite(at) && at <= now && forgotClockOut(at, now)) {
+      const time = new Date(at).toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" });
+      out.push({ key: `fo:${h(`${omo}|${v.WorkerClockAt}`)}`, kind: "message", title: `🌙 Worker is still clocked in · ${omo}`, body: `He clocked in at ${time} and never clocked out. Call him, or his hours will keep counting.`, url: `/map/?view=all&map=1&omo=${omo}`, tag: `fo-${omo}` });
+    }
     if (!Number.isFinite(at) || now - at > 3 * 3600000 || at - now > 600000) continue;
     // 📷 No before photo yet (plan 9 Dec item 12): clocked in 20+ minutes (still in) and no photo came in since
     // (WorkerNewAt is stamped by every Before / After upload). One alert per clock in; the alert job runs every 30 min.

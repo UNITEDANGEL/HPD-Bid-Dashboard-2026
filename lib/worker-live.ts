@@ -54,6 +54,8 @@ export function workerMoves({ msgs = [], files = [], rec = {}, sentAt = "" }: { 
     const o = { no_access: "🚪 No access", refused_access: "🚫 Refused access", completed_by_others: "👷 Done by someone else", partial_work_completed: "🔁 Partial work" }[String(rec.WorkerOutcome || "")];
     if (o) add(oa, o.slice(0, 2), o.slice(3), "bad");
   }
+  const op = ms(rec.WorkerOpenAt);
+  if (op) add(op, "👀", "Opened the job link on his phone", "msg");
   const sa = ms(rec.WorkerStartedAt);
   if (sa && !have("🔨", sa)) add(sa, "🔨", "Started the work", "on");
   const away = ms(rec.WorkerAwayAt);

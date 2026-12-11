@@ -280,6 +280,21 @@ export default function WorkerPage() {
     return () => { window.clearInterval(tick); window.removeEventListener("online", now); document.removeEventListener("visibilitychange", now); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [job?.id, job?.pass]);
+  // 👀 Opened (11 Dec): tell the boss once per 30 minutes per job; on the boss's own phone it isn't counted.
+  const [bossPhone, setBossPhone] = useState(false);
+  useEffect(() => {
+    if (!job?.pass) return;
+    let boss = false;
+    try { boss = localStorage.getItem("hpd-boss-phone") === "1"; } catch {}
+    setBossPhone(boss);
+    const k = `hpd-worker-opened-${job.id}`;
+    let last = 0;
+    try { last = Number(localStorage.getItem(k)) || 0; } catch {}
+    if (Date.now() - last < 30 * 60000) return;
+    void fetch("/api/drive/worker-chat", { method: "POST", headers: { "X-HPD-Job": job.id, "X-HPD-Pass": job.pass, "Content-Type": "application/json" }, body: JSON.stringify({ opened: true, ...(boss ? { boss: true } : {}) }) })
+      .then((r) => r.json().catch(() => ({})).then((d: { counted?: boolean; boss?: boolean }) => { if (d.boss) setBossPhone(true); if (r.ok && (d.counted || d.boss)) { try { localStorage.setItem(k, String(Date.now())); } catch {} } }))
+      .catch(() => {});
+  }, [job?.id, job?.pass]);
   useEffect(() => {
     if (!job?.pass) return;
     void talk();
@@ -475,6 +490,7 @@ export default function WorkerPage() {
       {listHash ? <a href={`/worker/${listHash}`} onClick={go} data-hpd-smoke="worker-back-list" style={{ display: "inline-block", margin: "4px 16px 0", fontSize: 18, fontWeight: 700, color: "#0a84ff", textDecoration: "none" }}>{t("‹ All my jobs")}</a> : null}
       {langBtn}
       <header className="ios-navbar"><span className="ios-navbar-eyebrow">{t("Your job")}</span><h1 className="ios-large-title" data-hpd-smoke="worker-id">{job.id}</h1></header>
+      {bossPhone ? <p data-hpd-smoke="worker-boss-phone" style={{ margin: "0 16px 8px", padding: "8px 12px", borderRadius: 12, background: "rgba(255, 204, 0, 0.18)", fontSize: 15 }}>👑 Your phone (the boss): opening the link here does not count as the worker.</p> : null}
       <div className="ios-content" style={{ fontSize: 20, lineHeight: 1.45 }}>
         <p data-hpd-smoke="worker-address"><strong style={{ display: "block", fontSize: 27, lineHeight: 1.2 }}>📍 {job.address ? addr : lookup === "missing" ? t("Address not found: call your boss") : t("Loading the job…")}</strong>{job.by ? <><br /><span data-hpd-smoke="worker-finish-by">{t("⏰ HPD expects it done by")} {byLang(/\(\d+ days? (left|late)\)|due today/.test(job.by) ? job.by : finishByText(job.by, nyDay()))}</span></> : null}</p>
         {job.where ? <p data-hpd-smoke="worker-where" style={{ padding: "12px 14px", borderRadius: 12, background: "rgba(10,132,255,.12)", fontWeight: 700 }}>{t("🚪 Where:")} {job.where}</p> : null}

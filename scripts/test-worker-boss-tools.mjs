@@ -6,7 +6,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import ts from "typescript";
-import { workerClockAlerts } from "./send-push.mjs";
+import { forgotClockOut, workerClockAlerts } from "./send-push.mjs";
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "hpd-wbt-"));
 const load = async (name) => {
@@ -113,4 +113,21 @@ assert.deepEqual(nbAll.map((a) => a.title), ["📷 No before photo yet · ER0935
 assert.equal(nbAll[0].body, "Your worker clocked in 25 min ago and no before photo came in. Ask him to take it before he starts.");
 assert.equal(nbAll[0].url, "/map/?view=all&map=1&omo=ER09354");
 assert.equal(workerClockAlerts({ ER09354: { WorkerClockAt: at(25), WorkerClockKind: "in" } }, now + 30 * 60000).find((a) => a.tag === "nb-ER09354").key, nbAll[0].key, "same clock in, next run: same key, sent once");
+// 🌙 Forgot to clock out (11 Dec): 6 PM NY the same day, or 10+ hours; none at 3 PM, none after a clock out.
+const six = Date.parse("2026-11-30T23:05:00Z"); // Monday 6:05 PM NY
+const fo = (r, t) => workerClockAlerts(r, t).filter((a) => a.tag.startsWith("fo-"));
+assert.equal(fo({ ER09354: { WorkerClockAt: at(300), WorkerClockKind: "in" } }, now).length, 0, "3 PM, 5 h in: no alert yet");
+const fo6 = fo({ ER09354: { WorkerClockAt: at(300), WorkerClockKind: "in" }, ER07610: { WorkerClockAt: at(300), WorkerClockKind: "out" } }, six);
+assert.deepEqual(fo6.map((a) => a.title), ["🌙 Worker is still clocked in · ER09354"]);
+assert.equal(fo6[0].body, "He clocked in at 10:00 AM and never clocked out. Call him, or his hours will keep counting.");
+assert.equal(fo({ ER09354: { WorkerClockAt: at(300), WorkerClockKind: "in" } }, six + 3600000)[0].key, fo6[0].key, "same clock in: same key, sent once");
+assert.equal(forgotClockOut(Date.parse("2026-11-30T13:00:00Z"), Date.parse("2026-11-30T23:30:00Z")), true, "10 h in");
+assert.equal(forgotClockOut(Date.parse("2026-11-30T22:30:00Z"), Date.parse("2026-11-30T23:30:00Z")), true, "6:30 PM same day");
+assert.equal(forgotClockOut(Date.parse("2026-11-30T19:00:00Z"), Date.parse("2026-11-30T22:30:00Z")), false, "5:30 PM: not yet");
+// 👀 Opened the link (11 Dec): one alert per job per day.
+const wo = (r, t) => workerClockAlerts(r, t).filter((a) => a.tag.startsWith("wo-"));
+const wo1 = wo({ ER09354: { WorkerOpenAt: at(10) } }, now);
+assert.deepEqual(wo1.map((a) => [a.title, a.body]), [["👀 Worker opened the job link · ER09354", "At 2:50 PM on his phone."]]);
+assert.equal(wo({ ER09354: { WorkerOpenAt: at(2) } }, now)[0].key, wo1[0].key, "opened again the same day: same key, no new alert");
+assert.equal(wo({ ER09354: { WorkerOpenAt: at(300) } }, now).length, 0, "old open: no alert");
 console.log("worker boss tools ok");

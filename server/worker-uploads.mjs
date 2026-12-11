@@ -356,6 +356,16 @@ export async function announceWorkerNew(env, fetcher, job, now = new Date(), aft
 // 🔔 Clock in / out and "Job done" (30 Nov idea 2: a phone alert to the boss): the job's shared entry gets the kind, the
 // time and how far from the building (meters, only when far). No place, names or text on the status server; the
 // 10-minute alert run (scripts/send-push.mjs) turns it into an alert.
+// 👀 Opened: only the time goes on the job's shared entry (the alert run turns the first one of the day into an alert).
+export async function stampWorkerOpened(env, fetcher, job, now = new Date()) {
+  if (!JOB_ID.test(job)) return false;
+  const worker = String(env?.HPD_STATUS_WORKER_URL || "https://hpd-status-worker.uac525.workers.dev").replace(/\/$/, "");
+  try {
+    const r = await fetcher(`${worker}/override`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: job, merge: true, patch: { WorkerOpenAt: now.toISOString() } }) });
+    return r.ok;
+  } catch { return false; }
+}
+
 export async function stampWorkerClock(env, fetcher, job, kind, dist, now = new Date()) {
   if (!JOB_ID.test(job) || !["in", "out", "done", "onway"].includes(kind)) return false;
   const worker = String(env?.HPD_STATUS_WORKER_URL || "https://hpd-status-worker.uac525.workers.dev").replace(/\/$/, "");
@@ -399,7 +409,7 @@ export async function stampWorkerStarted(env, fetcher, job, at = new Date().toIS
 
 // The worker's phone (no sign-in): only with a valid pass for that job. getAccess() renews the owner's Google access
 // from the saved, encrypted sign-in.
-export async function handleWorkerPublic(request, action, env, fetcher, getAccess) {
+export async function handleWorkerPublic(request, action, env, fetcher, getAccess, isOwner = async () => false) {
   try {
     const job = String(request.headers.get("X-HPD-Job") || "").toUpperCase();
     if (!(await checkPass(env, job, request.headers.get("X-HPD-Pass")))) fail("This link has no upload pass or it ended: ask your boss to send the job again.", 403);
@@ -407,6 +417,13 @@ export async function handleWorkerPublic(request, action, env, fetcher, getAcces
     if (action === "worker-chat") {
       let b = {};
       try { b = JSON.parse(await request.text() || "{}"); } catch { fail("Invalid request.", 400); }
+      // 👀 The worker opened the job link (owner, 11 Dec: "how will you know that he opened it from his phone ... sometime I
+      // open it also"): the owner's phone (signed in to the app, or marked as the boss's phone) is not counted.
+      if (b.opened === true) {
+        const boss = b.boss === true || (await isOwner().catch(() => false));
+        if (boss) return reply({ counted: false, boss: true });
+        return reply({ counted: await stampWorkerOpened(env, fetcher, job) });
+      }
       const access = await getAccess();
       if (!access) fail("Your boss's Google sign-in needs renewing: ask your boss to open the app.", 503);
       const drive = driveCalls({ Authorization: `Bearer ${access}` }, fetcher);

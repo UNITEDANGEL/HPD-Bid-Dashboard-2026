@@ -12,6 +12,12 @@ the owner's tap. Dragon / ForexAgent is a separate program: never mixed in here.
 **Owner rule (12 Nov):** do not build ideas on your own. Build only plan items, or an idea after the owner taps Build. Auto-upgrade stays within the plan.
 ---
 
+## 👀 11 Dec: know when the worker opens the link + forgot-to-clock-out alert (owner in chat: "There's only one worker"; "Add it"; "Don't put his name ... How will you know that he opened it from his phone? ... sometime I open it also")
+1. ✅ One worker: no name picker / team board, no name in the app (owner: "Don't put his name").
+2. ✅ 🌙 Forgot to clock out: still clocked in at 6 PM New York (same day) or 10+ hours after the clock in → one phone alert per clock in (scripts/send-push.mjs forgotClockOut).
+3. ✅ 👀 Opened the link: the worker page tells the server once per 30 min per job (WorkerOpenAt on the shared record, time only); phone alert once per job per day; "👀 Opened the job link on his phone" in Worker live. The owner's opens don't count: the owner's app marks its phone (localStorage hpd-boss-phone), and the server also skips requests signed in as the owner; the link shows "👑 Your phone (the boss)".
+4. In-app request 20261210162555 (team check-in, WhatsApp): answered by this: clock in/out alerts, left-the-building alert, hours sheet with Share (WhatsApp) already exist.
+
 ## 🗺 10 Dec: the Notices box goes away when you hide it (app request 20261210153205: "once I hide it it should go away. It shouldn't stay there. I should be on the map right now. Is taking up a lot of space")
 1. ✓ Close on the Vendor tracking board goes straight to the map: the notice pins stay, only the one-line "Showing" chip (Change / List / ✕) on top; the big Notices box and its to-do list no longer come back.
 2. ✓ The thin Notices bar has a red ✕ Hide (it had no way out): the box and list leave, the pins stay. test-browser-notice-map.mjs checks both.

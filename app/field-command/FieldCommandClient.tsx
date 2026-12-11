@@ -1194,6 +1194,8 @@ const QUIET_KINDS = new Set(["claude", "weather", "fax-ok", "award"]);
 const pingLife = (kind: string) => (["notice", "rejection", "fax-bad", "urgent"].includes(kind) ? 9000 : kind === "fax-ok" ? 4000 : 5000);
 
 export default function FieldCommandClient() {
+  // 👑 This phone runs the owner's app: when the worker link is opened here, it isn't counted as the worker (11 Dec).
+  useEffect(() => { try { if (!navigator.webdriver) localStorage.setItem("hpd-boss-phone", "1"); } catch {} }, []);
   const mapNode = useRef<HTMLDivElement | null>(null);
   const jobSheetRef = useRef<HTMLDivElement | null>(null);
   const sheetTouchStart = useRef<number | null>(null);
