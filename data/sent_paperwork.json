@@ -1,5 +1,5 @@
 {
-"generatedAt": "2026-12-11T04:29:42.465223+00:00",
+"generatedAt": "2026-12-11T15:05:47.990140+00:00",
 "since": "2026/11/27",
 "jobs": {
 "EN04541": [
@@ -19210,6 +19210,14 @@
 "file": "EQ28161_refused-access_Public-Hallway_package_20261002__invoice-affidavit-package__EQ28161-refused-access-affidavit-invo",
 "outcome": "refused_access",
 "subject": "EQ28161_refused-access_Public-Hallway_package_20261002__PACKAGE-MANIFEST"
+},
+{
+"date": "2026-12-11",
+"to": "\"Lewis, Joy-Ann (HPD)\" <LewisJ@hpd.nyc.gov>",
+"file": "Outlook-akb25loc.png",
+"outcome": "",
+"subject": "Re: OMO#EQ28161-STATUS UPDATE REQUEST",
+"via": "hpd-staff"
 }
 ],
 "EQ28221": [
@@ -20611,6 +20619,21 @@
 "outcome": "",
 "subject": "Re: STOP WORK NOTICES RE:OMO#EQ31394,ER01944,EQ28715,EQ30558,EQ31747",
 "via": "hpd-staff"
+},
+{
+"date": "2026-12-11",
+"to": "\"Lewis, Joy-Ann (HPD)\" <LewisJ@hpd.nyc.gov>",
+"file": "SIGNED - EQ30558 - Work Completed.pdf",
+"outcome": "work_completed",
+"subject": "Fwd: SIGNED - EQ30558 - Work Completed - 189 FILLMORE STREET, 10301",
+"via": "hpd-staff"
+},
+{
+"date": "2026-12-11",
+"to": "uac525@gmail.com",
+"file": "SIGNED - EQ30558 - Work Completed.pdf",
+"outcome": "work_completed",
+"subject": "SIGNED - EQ30558 - Work Completed - 189 FILLMORE STREET, 10301"
 }
 ],
 "EQ30559": [
@@ -22849,6 +22872,14 @@
 "file": "Outlook-0an5t2mk.png",
 "outcome": "",
 "subject": "Re: OMO#ER07755- STATUS UPDATE REQUEST",
+"via": "hpd-staff"
+},
+{
+"date": "2026-12-11",
+"to": "\"Lewis, Joy-Ann (HPD)\" <LewisJ@hpd.nyc.gov>",
+"file": "VIDEO-2026-12-10-16-42-08.mp4",
+"outcome": "",
+"subject": "OMO No: ER07755 Issuer: YVETTE CARRERO Boro: Brooklyn Bldg Address: 854, MYRTLE AVENUE",
 "via": "hpd-staff"
 }
 ],
