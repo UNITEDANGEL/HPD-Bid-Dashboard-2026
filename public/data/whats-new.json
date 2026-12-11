@@ -3,6 +3,13 @@
   "versions": [
     {
       "date": "Dec 11, 2026",
+      "title": "🔄 Jobs sent to the worker update by themselves",
+      "items": [
+        "🔄 Every job you sent to the worker now updates on your side by itself, even if you sent it yesterday or earlier this week and he's back at it today: his new photos, clock in / out and messages come onto the job card within about a minute, without opening the card. The 🔔 NEW stays until you look."
+      ]
+    },
+    {
+      "date": "Dec 11, 2026",
       "title": "📍 See where your worker is · 🧾 Invoice materials from the work description · 🚫 Can't do a door, with the reason · 🚪 Every door on the job · 👀 Know when the worker opens the link · 🌙 Forgot-to-clock-out alert",
       "items": [
         "📍 The job card's Worker live box now shows where your worker is: \"At the building · 2 min ago\" or \"1.1 km from the building\", which spot he's working at (from his newest photo, like 2nd floor), and a blue 💬 Write to him button. His phone shares its place from 🚗 On my way, not only after he clocks in.",

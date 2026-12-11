@@ -33,6 +33,8 @@ try {
   assert.equal(await orb.locator('[data-hpd-smoke="fc-face"]').getAttribute("data-mode"), "working", "the face on the button works (head moving)");
   // One slim live line first (more room on the map); tap it for the whole card.
   const slim = page.locator('[data-hpd-smoke="fc-claude-live"][data-slim="1"]');
+  // A message on the map (e.g. Friday afternoon's "📊 Your week") hides the live line by design: close it first.
+  for (let i = 0; i < 5 && await page.locator('[data-hpd-smoke="fc-chat-nudge-close"]').count(); i++) await page.locator('[data-hpd-smoke="fc-chat-nudge-close"]').first().click();
   await slim.waitFor({ timeout: 10000 });
   assert.match(await slim.locator('[data-hpd-smoke="fc-claude-slim-text"]').innerText(), /Changing the screen/);
   const sb = await slim.boundingBox();

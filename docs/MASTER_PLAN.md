@@ -12,6 +12,8 @@ the owner's tap. Dragon / ForexAgent is a separate program: never mixed in here.
 **Owner rule (12 Nov):** do not build ideas on your own. Build only plan items, or an idea after the owner taps Build. Auto-upgrade stays within the plan.
 ---
 
+## 🔄 11 Dec: every job sent to the worker updates by itself (owner in chat: "Every time a card is sent to the Worker. It should be automatically getting updated on my side ... like today we're back at the same work we were doing yesterday")
+1. ✅ Before: the worker's photos and chat came onto a card only while that card was open. Now the app watches every job with WorkerSentAt (any move in the last 7 days); when the shared record shows a new move (photos, clock, opened, outcome, started, left), it brings in his photos (if new) and the chat without opening the card. The 🔔 NEW is not cleared (no seen stamp). Test: scripts/test-browser-worker-bg-sync.mjs (sent yesterday → updated; not sent / weeks old → left alone).
 ## 📍 11 Dec: see where your worker is from the job card (app request 20261211175105: "monitor the workers phone ... once he opens the link we should have establish connection with him on the main job card ... I should know where he's standing in the building ... and the location too")
 1. ✅ The job card's 👷 Worker live box shows his phone's newest spot against the building: "📍 At the building · 2 min ago" (green) or "📍 1.1 km from the building" (blue); grey "no news since" after 15 minutes (page closed or no signal). Under it "🚪 Working at: 2nd floor · last after photo 10 min ago" from his newest photo with a place (last 3 hours). Test: test-worker-live.mjs.
 2. ✅ 💬 Write to him in the same box opens the chat with the cursor in it. Test: test-browser-crew-share.mjs.

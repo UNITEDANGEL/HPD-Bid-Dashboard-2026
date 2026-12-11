@@ -6476,14 +6476,15 @@ export default function FieldCommandClient() {
   }
 
   // A photo the worker's page named "<job>-After-photos-1.jpg" goes to After even from the Before button, and the other way.
-  async function handleWorkerFiles(files: FileList | File[] | null, forJob?: JobRecord, meta?: Map<File, { side: "before" | "after"; where: string }>) {
+  async function handleWorkerFiles(files: FileList | File[] | null, forJob?: JobRecord, meta?: Map<File, { side: "before" | "after"; where: string }>, quiet = false) {
+    const say = (m: string) => { if (!quiet) setCrewMsg(m); };
     const job = forJob || selectedJob;
     if (!job || !files?.length) return;
     const id = jobId(job);
     const all = Array.from(files);
     const kindOf = (f: File): "before" | "after" => meta?.get(f)?.side || (/after/i.test(f.name) ? "after" : /before/i.test(f.name) ? "before" : workerKindRef.current);
     const got = { before: 0, after: 0 };
-    setCrewMsg("Saving your worker's photos…");
+    say("Saving your worker's photos…");
     try {
       for (const kind of ["before", "after"] as const) {
         const ofKind = all.filter((f) => kindOf(f) === kind);
@@ -6501,10 +6502,10 @@ export default function FieldCommandClient() {
         }
       }
       await refreshMediaCounts(job);
-      setCrewMsg(`✓ Saved on job ${id}: ${[got.before ? `${got.before} before` : "", got.after ? `${got.after} after` : ""].filter(Boolean).join(" + ")}. They go to your Drive (HPD Photo Backup / ${id}) by themselves.`);
+      say(`✓ Saved on job ${id}: ${[got.before ? `${got.before} before` : "", got.after ? `${got.after} after` : ""].filter(Boolean).join(" + ")}. They go to your Drive (HPD Photo Backup / ${id}) by themselves.`);
       return got;
     } catch {
-      setCrewMsg("Couldn't save the photos on this phone. Try again.");
+      say("Couldn't save the photos on this phone. Try again.");
       return null;
     }
   }
@@ -6714,19 +6715,21 @@ ${link}`;
     }
     if (changed) { try { localStorage.setItem("hpd-worker-started-seen", JSON.stringify(seen)); } catch { /* private mode */ } }
   }, [jobs]);
-  async function pullFromWorker(job: JobRecord, loud = false) {
+  async function pullFromWorker(job: JobRecord, loud = false, quiet = false) {
+    // quiet (11 Dec, in the background for every job sent to the worker): no card messages, and the 🔔 NEW stays until you see it.
+    const say = (m: string) => { if (!quiet) setCrewMsg(m); };
     const id = jobId(job);
     if (workerPullRef.current.has(id)) return;
     workerPullRef.current.add(id);
     const post = (action: string, body: unknown) => fetch(`/api/drive/${action}`, { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     try {
-      if (loud) setCrewMsg("Looking for your worker's photos and videos…");
+      if (loud) say("Looking for your worker's photos and videos…");
       const r = await post("worker-list", { jobId: id });
       if (!r.ok) {
         // 26 Nov (owner: "it didn't save to the job card"): without Google on this phone the photos can't come in: say so on the card.
         const why = r.status === 401 ? "⚠️ Your worker's photos can't come onto this card: sign in to Google on this phone (☰ → Google), then tap 🔄 Check." : "Couldn't check for your worker's photos right now. Tap 🔄 Check to try again.";
         setWorkerPulled((o) => ({ ...o, [id]: why }));
-        if (loud) setCrewMsg(why);
+        if (loud) say(why);
         return;
       }
       const listed = await r.json();
@@ -6746,11 +6749,11 @@ ${link}`;
       if (!fresh.length) {
         const msg = list.length ? `✓ All ${list.length} from your worker are on this job card (👁 See below).` : "Nothing from your worker yet.";
         setWorkerPulled((o) => ({ ...o, [id]: msg }));
-        if (loud) setCrewMsg(msg);
-        if (list.length) markWorkerSeen(job);
+        if (loud) say(msg);
+        if (list.length && !quiet) markWorkerSeen(job);
         return;
       }
-      setCrewMsg(`📥 Bringing in ${fresh.length} from your worker…`);
+      say(`📥 Bringing in ${fresh.length} from your worker…`);
       const got: File[] = [];
       const ids: string[] = [];
       const meta = new Map<File, { side: "before" | "after"; where: string }>();
@@ -6764,18 +6767,18 @@ ${link}`;
         got.push(file);
         ids.push(f.id);
       }
-      if (!got.length) { setCrewMsg("Couldn't bring in your worker's files. Try again."); return; }
-      const saved = await handleWorkerFiles(got, job, meta);
+      if (!got.length) { say("Couldn't bring in your worker's files. Try again."); return; }
+      const saved = await handleWorkerFiles(got, job, meta, quiet);
       if (!saved) return;
       try { localStorage.setItem(gotKey, JSON.stringify([...gotIds, ...ids].slice(-500))); } catch { /* private mode */ }
       await post("worker-done", { fileIds: ids });
-      markWorkerSeen(job);
+      if (!quiet) markWorkerSeen(job);
       const videos = got.filter((f) => f.type.startsWith("video/")).length;
       const msg = `📥 From your worker: ${[saved.before ? `${saved.before} before` : "", saved.after ? `${saved.after} after` : ""].filter(Boolean).join(" + ")}${videos ? ` (${videos} video${videos === 1 ? "" : "s"})` : ""} added to job ${id}, ready for the affidavit package.`;
       setWorkerPulled((o) => ({ ...o, [id]: msg }));
-      setCrewMsg(msg);
+      say(msg);
     } catch {
-      if (loud) setCrewMsg("Couldn't check right now. Try again.");
+      if (loud) say("Couldn't check right now. Try again.");
     } finally {
       workerPullRef.current.delete(id);
     }
@@ -6796,6 +6799,39 @@ ${link}`;
     return () => { window.clearInterval(t); window.clearInterval(tc); document.removeEventListener("visibilitychange", back); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedJobId]);
+  // 🔄 Every job sent to the worker updates by itself (owner, 11 Dec: "Every time a card is sent to the Worker it should be
+  // automatically getting updated on my side ... like today we're back at the same work we were doing yesterday"): the
+  // shared records come in every minute; when a sent job shows a new worker move (photos, clock in / out, opened, outcome,
+  // started, left) its photos and chat come onto the card without opening it, whatever day the job was sent. The 🔔 NEW stays.
+  const bgWorkerRef = useRef(new Map<string, string>());
+  useEffect(() => {
+    try { if (navigator.webdriver && localStorage.getItem("hpd-test-bg-worker") !== "1") return; } catch { return; }
+    const weekAgo = Date.now() - 7 * 86400000;
+    const stampOf = (r: Record<string, unknown>) => ["WorkerNewAt", "WorkerClockAt", "WorkerClockKind", "WorkerOpenAt", "WorkerOutcomeAt", "WorkerStartedAt", "WorkerAwayAt"].map((k) => String(r[k] || "")).join("|");
+    const due = (jobs as Record<string, unknown>[]).filter((r) => {
+      if (!r.WorkerSentAt) return false;
+      const last = Math.max(...["WorkerNewAt", "WorkerClockAt", "WorkerOpenAt", "WorkerSentAt"].map((k) => Date.parse(String(r[k] || "")) || 0));
+      if (last < weekAgo) return false;
+      const id = jobId(r as JobRecord);
+      if (id === selectedJobId) return false;
+      return bgWorkerRef.current.get(id) !== stampOf(r);
+    });
+    if (!due.length) return;
+    let stop = false;
+    void (async () => {
+      for (const r of due.slice(0, 8)) {
+        if (stop) return;
+        const id = jobId(r as JobRecord);
+        const before = bgWorkerRef.current.get(id);
+        bgWorkerRef.current.set(id, stampOf(r));
+        const newPhotos = !before || before.split("|")[0] !== String(r.WorkerNewAt || "");
+        if (newPhotos && r.WorkerNewAt) await pullFromWorker(r as JobRecord, false, true).catch(() => {});
+        await bossChat(id).catch(() => false);
+      }
+    })();
+    return () => { stop = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [jobs, selectedJobId]);
 
   async function handleMediaFiles(files: FileList | null, fromPhone = false) {
     if (!selectedJob || !files?.length) return;

@@ -179,7 +179,9 @@ try {
     assert.ok((await input.boundingBox()).height >= 44, "size box is thumb size");
     await input.fill("12 by 20");
     assert.match(await measure.locator('[data-hpd-smoke="fc-measure-used"]').first().innerText(), /Using 240 sq ft/);
-    if (buyBefore) await page.waitForFunction((t) => document.querySelector('[data-hpd-smoke="fc-buy-list"] ul')?.innerText !== t, buyBefore, { timeout: 5000 });
+    // Lead abatement has nothing to buy at the store, so its size doesn't change What to buy (11 Dec: today's first bid).
+    const firstFor = (await input.getAttribute("aria-label")) || "";
+    if (buyBefore && !/lead|delead/i.test(firstFor)) await page.waitForFunction((t) => document.querySelector('[data-hpd-smoke="fc-buy-list"] ul')?.innerText !== t, buyBefore, { timeout: 5000 });
     // 📏 Kept with the job (plan): the size is saved on the status server as MEASURED-<OMO> once typing stops.
     await page.waitForSelector('[data-hpd-smoke="fc-measure-saved"][data-state="saved"]', { timeout: 8000 });
     const mKey = Object.keys(saved).find((k) => k.startsWith("MEASURED-"));
