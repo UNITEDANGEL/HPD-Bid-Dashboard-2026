@@ -2,10 +2,18 @@
 import assert from "node:assert/strict";
 import { loadLib } from "./daily-report.mjs";
 
-const { WORKER_OUTCOMES, workerOutcomeText, workerOutcomeOf } = await loadLib("worker-outcome");
+const { WORKER_OUTCOMES, workerOutcomeText, workerOutcomeOf, skipText, skipNote, SKIP_REASONS } = await loadLib("worker-outcome");
 assert.deepEqual(WORKER_OUTCOMES.map((o) => o.key), ["no_access", "refused_access", "completed_by_others", "partial_work_completed"]);
 for (const o of WORKER_OUTCOMES) assert.equal(workerOutcomeOf(workerOutcomeText("ER00108", o.key, 1, 0, "  super   not home ")).key, o.key);
 assert.equal(workerOutcomeText("ER00108", "no_access", 1, 0, "super not home"), "🚪 HPD job ER00108 · No access: nobody let me in. Before photos: 1, after: 0. Note: super not home");
 assert.equal(workerOutcomeOf("HPD job ER00108 is done. Before: 2, after: 3."), null);
 assert.equal(workerOutcomeOf("No access today?"), null);
-console.log("PASS worker outcomes: no access / refused / done by others / partial work each round-trip through the chat line; plain chat is not an outcome");
+// 🚫 11 Dec (ER07755, 10 doors): a door he can't do, with the reason; Job done then goes as Partial work listing them.
+assert.deepEqual([...SKIP_REASONS], ["Refused access", "Alarm on the door", "Locked, no key"]);
+assert.equal(skipText("ER07755", "#9 Bulkhead door", "Alarm on the door"), "⛔ HPD job ER07755 · Can't do #9 Bulkhead door: Alarm on the door.");
+assert.equal(workerOutcomeOf(skipText("ER07755", "#9 Bulkhead door", "Refused access")), null, "one door is not the whole job refused");
+const part = workerOutcomeText("ER07755", "partial_work_completed", 10, 8, skipNote({ "#9 Bulkhead door": "Alarm on the door", "#10 Roof door": "Refused access" }));
+assert.equal(workerOutcomeOf(part).key, "partial_work_completed");
+assert.ok(part.includes("Note: Not done: #9 Bulkhead door (Alarm on the door); #10 Roof door (Refused access)."), part);
+assert.equal(skipNote({}, " super not home "), "super not home");
+console.log("PASS worker outcomes: no access / refused / done by others / partial work each round-trip through the chat line; plain chat is not an outcome; Can't do a door + Partial work with the doors not done");

@@ -370,7 +370,35 @@ try {
     const listed = await page.locator('[data-hpd-smoke="worker-spot"][data-from-hpd="1"]').evaluateAll((els) => els.map((e) => e.dataset.spot));
     assert.equal(listed.length, 10, "all 10 doors are places");
     assert.equal(listed[9], "#10 Building entrance door");
+    // 🚫 11 Dec (owner: "mark the other items as refused access ... bulkhead has an alarm ... You need to have the reason ...
+    // partial work completed"): a door he can't do gets a reason, the page stops asking for it, Job done goes as Partial work.
+    await page.goto(`${baseUrl}/worker/#j=${b64(JSON.stringify({ ...job, id: "EQ15294", work: ["Door closer · 10 doors"], full, where: "" }))}&k=1a2.ABCDEFGHIJKLMNOPQRSTUV`, { waitUntil: "load" });
+    await page.reload({ waitUntil: "load" });
+    await page.locator('[data-hpd-smoke="worker-room-row"][data-room="#1 Hopper door"]').waitFor({ timeout: 30000 });
+    assert.match(await now.innerText(), /#1 Hopper door: before?/);
+    const row = (r) => page.locator(`[data-hpd-smoke="worker-room-row"][data-room="${r}"]`);
+    await row("#1 Hopper door").locator('[data-hpd-smoke="worker-room-skip"]').click();
+    assert.deepEqual(await page.locator('[data-hpd-smoke="worker-skip-reason"]').evaluateAll((els) => els.map((e) => e.dataset.reason)), ["Refused access", "Alarm on the door", "Locked, no key"]);
+    await page.locator('[data-hpd-smoke="worker-skip-reason"][data-reason="Alarm on the door"]').click();
+    await page.waitForFunction(() => /#2 Stair a bulkhead door: before?/.test(document.querySelector('[data-hpd-smoke="worker-spot-now"]')?.textContent || ""), null, { timeout: 10000 });
+    assert.equal(await row("#1 Hopper door").locator('[data-hpd-smoke="worker-room"]').getAttribute("data-skip"), "Alarm on the door");
+    await page.waitForFunction(() => document.querySelector('[data-hpd-smoke="worker-msg"]')?.textContent?.includes("Your boss sees it"), null, { timeout: 10000 });
+    assert.ok(chatLog.some((m) => m.text === "⛔ HPD job EQ15294 · Can't do #1 Hopper door: Alarm on the door."), "boss gets the door and the reason");
+    // Own words, then Undo puts the door back on the list.
+    await row("#2 Stair a bulkhead door").locator('[data-hpd-smoke="worker-room-skip"]').click();
+    await page.locator('[data-hpd-smoke="worker-skip-other"]').fill("Tenant dog in the hall");
+    await page.locator('[data-hpd-smoke="worker-skip-send"]').click();
+    await page.waitForFunction(() => document.querySelector('[data-hpd-smoke="worker-room-row"][data-room="#2 Stair a bulkhead door"] [data-skip]')?.getAttribute("data-skip") === "Tenant dog in the hall", null, { timeout: 10000 });
+    await row("#2 Stair a bulkhead door").locator('[data-hpd-smoke="worker-room-unskip"]').click();
+    await row("#2 Stair a bulkhead door").locator('[data-hpd-smoke="worker-room-skip"]').waitFor({ timeout: 5000 });
+    const doneBtn = page.locator('[data-hpd-smoke="worker-done"]');
+    assert.match(await doneBtn.innerText(), /Job done · Partial work \(1 not done\)/);
+    await doneBtn.click();
+    await page.locator('[data-hpd-smoke="worker-closed"]').waitFor({ timeout: 10000 });
+    assert.match(await page.locator('[data-hpd-smoke="worker-closed"]').innerText(), /Partial work/);
+    const last = chatLog[chatLog.length - 1];
+    assert.ok(last.text.startsWith("🔁 HPD job EQ15294 · Partial work") && last.text.includes("Not done: #1 Hopper door (Alarm on the door).") && !last.done, last.text);
   }
   assert.deepEqual(errors, []);
-  console.log("PASS worker view: job, navigate, call, BEFORE / AFTER photos and videos (labeled; straight to the job card with the pass, WhatsApp without), done; nothing about bids or money; job stays in the link; 10 numbered doors = 10 places");
+  console.log("PASS worker view: job, navigate, call, BEFORE / AFTER photos and videos (labeled; straight to the job card with the pass, WhatsApp without), done; nothing about bids or money; job stays in the link; 10 numbered doors = 10 places; Can't do a door with the reason, Job done = Partial work");
 } finally { await browser.close(); }

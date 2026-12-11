@@ -1,6 +1,6 @@
 "use client";
 
-import { WORKER_OUTCOMES, workerOutcomeText, type WorkerOutcomeKey } from "../../lib/worker-outcome";
+import { SKIP_REASONS, WORKER_OUTCOMES, skipNote, skipText, workerOutcomeText, type WorkerOutcomeKey } from "../../lib/worker-outcome";
 import { useEffect, useRef, useState } from "react";
 import "../ios-app.css";
 import "./worker-glow.css";
@@ -58,6 +58,10 @@ export default function WorkerPage() {
   const [gateAt, setGateAt] = useState("");
   const [outcomeNote, setOutcomeNote] = useState("");
   const [outcomeBusy, setOutcomeBusy] = useState(false);
+  // 🚫 11 Dec: places he can't do, with the reason ("#9 Bulkhead door" -> "Alarm on the door"), and the place whose reasons are open.
+  const [skip, setSkip] = useState<Record<string, string>>({});
+  const [skipPick, setSkipPick] = useState("");
+  const [skipOther, setSkipOther] = useState("");
   const [msg, setMsg] = useState("");
   // 🗣 English / Español (30 Nov idea 4).
   const [lang, setLang] = useState<Lang>("en");
@@ -146,7 +150,7 @@ export default function WorkerPage() {
     setJob(j);
     setCut(workerHashCut(window.location.hash));
     setReady(true);
-    if (j) { try { const s = JSON.parse(localStorage.getItem(key(j.id)) || "{}"); setDone(s.done || {}); setFinished(!!s.finished); if (["noaccess", "work", "finish"].includes(s.stage)) setStage(s.stage); if (GATES.some((g) => g.key === s.gate)) setGate(s.gate); if (typeof s.gateAt === "string") setGateAt(s.gateAt); setNoPhoto(!!s.noPhoto); if (s.spot) setSpot(cleanSpot(s.spot)); if (s.sent) setSentCount({ before: Number(s.sent.before) || 0, after: Number(s.sent.after) || 0 }); if (Array.isArray(s.retook)) setRetook(s.retook.map(String)); } catch { /* private mode */ } }
+    if (j) { try { const s = JSON.parse(localStorage.getItem(key(j.id)) || "{}"); setDone(s.done || {}); setFinished(!!s.finished); if (["noaccess", "work", "finish"].includes(s.stage)) setStage(s.stage); if (GATES.some((g) => g.key === s.gate)) setGate(s.gate); if (typeof s.gateAt === "string") setGateAt(s.gateAt); setNoPhoto(!!s.noPhoto); if (s.spot) setSpot(cleanSpot(s.spot)); if (s.sent) setSentCount({ before: Number(s.sent.before) || 0, after: Number(s.sent.after) || 0 }); if (Array.isArray(s.retook)) setRetook(s.retook.map(String)); if (s.skip && typeof s.skip === "object") setSkip(Object.fromEntries(Object.entries(s.skip).filter(([p, r]) => p && typeof r === "string").map(([p, r]) => [String(p), String(r)]))); } catch { /* private mode */ } }
     // The short link has only the job number (+ apartment / tenant / super): the address, the work, where it is and HPD's
     // full description come from the site's public job list (no tenant data there).
     if (j && (!j.full || !j.address)) {
@@ -182,7 +186,8 @@ export default function WorkerPage() {
   const askPlaces = (() => { if (!job || onePlace) return [] as string[]; const p = workPlaces(workRooms(job.full || job.work.join("\n"))); return p.length > 1 ? p : []; })();
   const askSide: "before" | "after" = finished || stage === "finish" || items.some((x) => x.side === "after") || sentCount.after > 0 ? "after" : "before";
   const shotIn = (p: string, side: "before" | "after") => items.some((x) => x.side === side && (x.spot || "").toLowerCase() === p.toLowerCase()) || (remote || []).some((f) => f.side === side && (f.where || "").toLowerCase() === p.toLowerCase());
-  const askLeft = askPlaces.filter((p) => !shotIn(p, askSide));
+  const skipped = (p: string) => Object.keys(skip).some((k) => k.toLowerCase() === p.toLowerCase());
+  const askLeft = askPlaces.filter((p) => !shotIn(p, askSide) && !skipped(p));
   const askNext = askLeft[0] || "";
   // 📍 Plan 9 Dec item 16: with 2+ places in HPD's job, every Take photo button also says which place it is for.
   const placeTag = (k: string) => (askPlaces.length > 1 && spot ? <small data-hpd-smoke={`worker-place-tag-${k}`} style={{ display: "block", fontSize: 15, fontWeight: 800, marginTop: 2 }}>📍 {spot}</small> : null);
@@ -409,7 +414,18 @@ export default function WorkerPage() {
   async function keepItem(x: Item) {
     if (job) await keepMedia({ key: x.key, jobId: job.id, side: x.side, spot: x.spot, n: x.n, video: x.video, name: x.file.name || `${x.key}.${x.video ? "mp4" : "jpg"}`, type: x.file.type || (x.video ? "video/mp4" : "image/jpeg"), lastModified: x.file.lastModified || Date.now(), blob: x.file });
   }
-  function save(d: Record<string, boolean>, f: boolean) { setDone(d); setFinished(f); if (job) { try { localStorage.setItem(key(job.id), JSON.stringify({ done: d, finished: f, sent: sentCount, spot, stage, gate, noPhoto })); } catch { /* private mode */ } } }
+  function save(d: Record<string, boolean>, f: boolean) { setDone(d); setFinished(f); if (job) { try { localStorage.setItem(key(job.id), JSON.stringify({ ...JSON.parse(localStorage.getItem(key(job.id)) || "{}"), done: d, finished: f, sent: sentCount, spot, stage, gate, noPhoto, skip })); } catch { /* private mode */ } } }
+  const skipWhy = (p: string) => Object.entries(skip).find(([k]) => k.toLowerCase() === p.toLowerCase())?.[1] || "";
+  // 🚫 11 Dec: mark a place Can't do with its reason (empty reason = back on the list). The boss gets one chat line.
+  async function markSkip(r: string, reason: string) {
+    if (!job) return;
+    const next = { ...Object.fromEntries(Object.entries(skip).filter(([k]) => k.toLowerCase() !== r.toLowerCase())), ...(reason ? { [r]: reason } : {}) };
+    setSkip(next); setSkipPick(""); setSkipOther("");
+    try { const k = key(job.id); const o = JSON.parse(localStorage.getItem(k) || "{}"); localStorage.setItem(k, JSON.stringify({ ...o, skip: next })); } catch { /* private mode */ }
+    if (!reason) { setMsg(`↩ ${r}: ${t("back on the list.")}`); return; }
+    const ok = job.pass ? await talk(skipText(job.id, r, reason)) : false;
+    setMsg(`🚫 ${t("Can't do")} ${r}: ${t(reason)}.${ok ? ` ${t("✓ Your boss sees it in the chat.")}` : ""}`);
+  }
   // ▶ The job's steps (owner, 2 Dec: "being at the location is visiting, not starting ... he might have no access, then ask
   // him to take a picture; when he starts the job, the before pictures; when he says finish, the after pictures").
   function goStage(s: Stage, note = "", g: Gate = gate) {
@@ -600,20 +616,42 @@ export default function WorkerPage() {
           const rooms = [...hpdRooms.filter((r) => used.has(r.toLowerCase()) || !inside(r)), ...all.map((f) => f.where)].filter((v, i, a) => v && a.findIndex((y) => y.toLowerCase() === v.toLowerCase()) === i);
           if (!rooms.length) return null;
           const of = (r: string) => all.filter((f) => f.where.toLowerCase() === r.toLowerCase());
-          const left = rooms.filter((r) => !(of(r).some((f) => f.side === "before") && of(r).some((f) => f.side === "after"))).length;
+          const full = (r: string) => of(r).some((f) => f.side === "before") && of(r).some((f) => f.side === "after");
+          const left = rooms.filter((r) => !full(r) && !skipped(r)).length;
           return (
             <div data-hpd-smoke="worker-rooms" style={{ margin: "8px 0 12px", padding: 12, borderRadius: 16, border: "2px solid #30a14e" }}>
               <p style={{ margin: "0 0 6px", fontWeight: 800 }} data-hpd-smoke="worker-rooms-left">{left ? (lang === "es" ? `${t("✅ Rooms still needing photos:")} ${left}` : `✅ Rooms: ${left} still need${left === 1 ? "s" : ""} photos`) : t("✅ Every room has a before and an after")}</p>
               {rooms.map((r) => {
                 const f = of(r), b = f.filter((y) => y.side === "before").length, a = f.filter((y) => y.side === "after").length, ok = f.filter((y) => y.ok).length;
+                const why = skipWhy(r);
                 return (
-                  <button key={r} type="button" data-hpd-smoke="worker-room" data-room={r} data-before={b} data-after={a} onClick={() => { setSpot(r); setTyping(false); setMsg(`📍 Taking photos in: ${r}`); try { const k = key(job.id); const o = JSON.parse(localStorage.getItem(k) || "{}"); localStorage.setItem(k, JSON.stringify({ ...o, spot: r })); } catch { /* private mode */ } }}
-                    style={{ display: "flex", width: "100%", alignItems: "center", gap: 8, margin: "4px 0", padding: "8px 10px", borderRadius: 12, border: 0, fontSize: 17, textAlign: "left", background: spot.toLowerCase() === r.toLowerCase() ? "rgba(10,132,255,.18)" : "rgba(120,120,128,.12)", color: "inherit" }}>
-                    <b style={{ flex: 1 }}>{b && a ? "✅" : "⬜"} {r}</b>
-                    <span style={{ color: b ? "#30a14e" : "#ff9f0a", fontWeight: 700 }}>{b ? `✓ ${t("Before")} ${b}` : t("Before")}</span>
-                    <span style={{ color: a ? "#30a14e" : "#8e8e93", fontWeight: 700 }}>{a ? `✓ ${t("After")} ${a}` : t("After")}</span>
-                    {ok ? <span data-hpd-smoke="worker-room-ok">👍{ok}</span> : null}
-                  </button>
+                  <div key={r} data-hpd-smoke="worker-room-row" data-room={r} style={{ margin: "4px 0" }}>
+                    <div style={{ display: "flex", gap: 6, alignItems: "stretch" }}>
+                    {why ? <div data-hpd-smoke="worker-room" data-room={r} data-skip={why} style={{ flex: 1, padding: "8px 10px", borderRadius: 12, fontSize: 17, background: "rgba(255,69,58,.12)" }}><b>🚫 {r}</b> <span style={{ display: "block", fontWeight: 700, color: "#ff453a" }}>{t("Can't do:")} {t(why)}</span></div> : <>
+                      <button type="button" data-hpd-smoke="worker-room" data-room={r} data-before={b} data-after={a} onClick={() => { setSpot(r); setTyping(false); setMsg(`📍 Taking photos in: ${r}`); try { const k = key(job.id); const o = JSON.parse(localStorage.getItem(k) || "{}"); localStorage.setItem(k, JSON.stringify({ ...o, spot: r })); } catch { /* private mode */ } }}
+                        style={{ display: "flex", width: "100%", alignItems: "center", gap: 8, flex: 1, margin: 0, padding: "8px 10px", borderRadius: 12, border: 0, fontSize: 17, textAlign: "left", background: spot.toLowerCase() === r.toLowerCase() ? "rgba(10,132,255,.18)" : "rgba(120,120,128,.12)", color: "inherit" }}>
+                        <b style={{ flex: 1 }}>{b && a ? "✅" : "⬜"} {r}</b>
+                        <span style={{ color: b ? "#30a14e" : "#ff9f0a", fontWeight: 700 }}>{b ? `✓ ${t("Before")} ${b}` : t("Before")}</span>
+                        <span style={{ color: a ? "#30a14e" : "#8e8e93", fontWeight: 700 }}>{a ? `✓ ${t("After")} ${a}` : t("After")}</span>
+                        {ok ? <span data-hpd-smoke="worker-room-ok">👍{ok}</span> : null}
+                      </button>
+                    </>}
+                    {why ? <button type="button" data-hpd-smoke="worker-room-unskip" onClick={() => void markSkip(r, "")} style={{ minWidth: 76, borderRadius: 12, border: 0, fontSize: 15, fontWeight: 800, background: "rgba(120,120,128,.2)", color: "inherit" }}>↩ {t("Undo")}</button>
+                      : !full(r) ? <button type="button" data-hpd-smoke="worker-room-skip" aria-expanded={skipPick === r} onClick={() => { setSkipPick(skipPick === r ? "" : r); setSkipOther(""); }} style={{ minWidth: 76, borderRadius: 12, border: skipPick === r ? "2px solid #ff453a" : 0, fontSize: 15, fontWeight: 800, background: "rgba(255,69,58,.14)", color: "#ff453a" }}>🚫 {t("Can't do")}</button> : null}
+                    </div>
+                    {skipPick === r ? (
+                      <div data-hpd-smoke="worker-skip-reasons" style={{ margin: "6px 0 10px", padding: 10, borderRadius: 12, border: "2px solid #ff453a" }}>
+                        <b style={{ display: "block", fontSize: 18, marginBottom: 6 }}>{t("Why can't you do it?")} ({r})</b>
+                        <div style={{ display: "grid", gap: 6 }}>
+                          {SKIP_REASONS.map((why2) => <button key={why2} type="button" data-hpd-smoke="worker-skip-reason" data-reason={why2} onClick={() => void markSkip(r, why2)} style={{ minHeight: 48, borderRadius: 12, border: "1px solid #8e8e93", background: "transparent", color: "inherit", fontSize: 18, fontWeight: 800, textAlign: "left", padding: "0 12px" }}>{why2 === "Refused access" ? "🚫" : why2 === "Alarm on the door" ? "🚨" : "🔒"} {t(why2)}</button>)}
+                        </div>
+                        <form style={{ display: "flex", gap: 6, marginTop: 6 }} onSubmit={(e) => { e.preventDefault(); const v = skipOther.replace(/\s+/g, " ").trim(); if (v) void markSkip(r, v.slice(0, 80)); }}>
+                          <input value={skipOther} onChange={(e) => setSkipOther(e.target.value)} maxLength={80} placeholder={t("Other reason…")} data-hpd-smoke="worker-skip-other" style={{ flex: 1, fontSize: 17, padding: 10, borderRadius: 10, border: "1px solid #8e8e93" }} />
+                          <button type="submit" disabled={!skipOther.trim()} data-hpd-smoke="worker-skip-send" style={{ padding: "0 14px", borderRadius: 10, border: 0, background: "#ff453a", color: "#fff", fontSize: 17, fontWeight: 800, opacity: skipOther.trim() ? 1 : 0.5 }}>{t("Send")}</button>
+                        </form>
+                      </div>
+                    ) : null}
+                  </div>
                 );
               })}
             </div>
@@ -760,13 +798,15 @@ export default function WorkerPage() {
         {!job.pass ? <p data-hpd-smoke="worker-old-link" style={{ padding: "12px 14px", borderRadius: 12, background: "rgba(255,69,58,.15)", fontWeight: 700, fontSize: 18 }}>{t("⚠️ This is an old link: your photos can't reach the job card from it. Ask your boss to send you the job again, then take the photos from the new link.")}</p> : null}
         <button type="button" style={{ ...big, background: finished ? "#6e6e73" : "#ff9f0a" }} data-hpd-smoke="worker-done" onClick={async () => {
           const f = !finished; save(done, f);
-          if (!f) return;
+          if (!f) { if (outcome === "partial_work_completed") setOutcome(""); return; }
           const b = Math.max(items.filter((x) => x.side === "before").length, sentCount.before), a = Math.max(items.filter((x) => x.side === "after").length, sentCount.after);
-          const text = `HPD job ${job.id} is done. Before: ${b}, after: ${a}${job.pass ? " (on the job card)" : ""}.`;
-          if (job.pass) { if (await talk(text, undefined, true)) setMsg(t("✓ Your boss sees it in the chat below.")); return; }
+          // 🚫 11 Dec: places marked Can't do = the job is sent as Partial work, with each place not done and why.
+          const part = Object.keys(skip).length > 0;
+          const text = part ? workerOutcomeText(job.id, "partial_work_completed", b, a, skipNote(skip)) : `HPD job ${job.id} is done. Before: ${b}, after: ${a}${job.pass ? " (on the job card)" : ""}.`;
+          if (job.pass) { if (await talk(text, undefined, !part)) { if (part) setOutcome("partial_work_completed"); setMsg(t(part ? "✓ Sent as Partial work: your boss sees which places were not done and why." : "✓ Your boss sees it in the chat below.")); } return; }
           const nav = navigator as Navigator & { share?: (d: { text: string }) => Promise<void> };
           try { if (nav.share) { await nav.share({ text }); setMsg(t("Sent.")); } else { await navigator.clipboard.writeText(text); setMsg(t("Copied: paste it in a text to your boss.")); } } catch { setMsg(t("Marked done on this phone.")); }
-        }}>{t(finished ? "✓ Done (tap to undo)" : "✅ Job done")}</button>
+        }}>{finished ? t("✓ Done (tap to undo)") : Object.keys(skip).length ? `✅ ${t("Job done")} · ${t("Partial work")} (${Object.keys(skip).length} ${t("not done")})` : t("✅ Job done")}</button>
         {/* 🚪 Couldn't do it (owner, 30 Nov, ER00108): what happened goes to the boss's job card, which offers the matching affidavit. */}
         {/* 2 Dec (owner: "did you get in? It's the same exact thing, why you have two of them, don't confuse it"): No access /
             Done by others are asked once, at the door. After Start, this box is only for stopping part way. */}
@@ -779,7 +819,7 @@ export default function WorkerPage() {
                 <button key={o.key} type="button" data-hpd-smoke="worker-outcome-btn" data-outcome={o.key} aria-pressed={outcome === o.key} disabled={outcomeBusy} style={{ minHeight: 58, borderRadius: 14, border: outcome === o.key ? "3px solid #30a14e" : "1px solid #8e8e93", background: outcome === o.key ? "rgba(48,161,78,.18)" : "transparent", color: "inherit", fontSize: 17, fontWeight: 800 }} onClick={async () => {
                   setOutcomeBusy(true);
                   const b = Math.max(items.filter((x) => x.side === "before").length, sentCount.before), a = Math.max(items.filter((x) => x.side === "after").length, sentCount.after);
-                  const text = workerOutcomeText(job.id, o.key, b, a, outcomeNote);
+                  const text = workerOutcomeText(job.id, o.key, b, a, skipNote(skip, outcomeNote));
                   let ok = false;
                   if (job.pass) ok = await talk(text);
                   else { const nav = navigator as Navigator & { share?: (d: { text: string }) => Promise<void> }; try { if (nav.share) await nav.share({ text }); else await navigator.clipboard.writeText(text); ok = true; } catch { /* closed */ } }
@@ -795,7 +835,7 @@ export default function WorkerPage() {
         {finished || outcome ? (() => { const o = WORKER_OUTCOMES.find((x) => x.key === outcome); return (
           <section data-hpd-smoke="worker-closed" style={{ marginTop: 16, padding: 16, borderRadius: 16, border: "3px solid #30a14e", background: "rgba(48,161,78,.15)", textAlign: "center" }}>
             <b style={{ display: "block", fontSize: 28, letterSpacing: 1 }}>🔒 {t("CLOSED")}</b>
-            <span style={{ display: "block", fontSize: 18, marginTop: 4 }}>{finished ? t("Job done") : o ? `${o.icon} ${t(o.label)}` : ""} · {t("sent to your boss")}</span>
+            <span style={{ display: "block", fontSize: 18, marginTop: 4 }}>{o ? `${o.icon} ${t(o.label)}` : finished ? t("Job done") : ""} · {t("sent to your boss")}</span>
           </section>); })() : null}
         {msg ? <p role="status" data-hpd-smoke="worker-msg">{msg}</p> : null}
         <p style={{ opacity: 0.6, fontSize: 15, marginTop: 24 }}>{t("Only your job is shown here.")}</p>

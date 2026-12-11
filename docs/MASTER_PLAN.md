@@ -12,6 +12,10 @@ the owner's tap. Dragon / ForexAgent is a separate program: never mixed in here.
 **Owner rule (12 Nov):** do not build ideas on your own. Build only plan items, or an idea after the owner taps Build. Auto-upgrade stays within the plan.
 ---
 
+## 🚫 11 Dec: Can't do a door, with the reason (app request 20261211153502: "we can mark the other items as refused access ... bulkhead has an alarm ... You need to have the reason over there for not taking the picture ... partial work completed")
+1. ✅ Each place on the worker's page (room checklist) has 🚫 Can't do: Refused access / Alarm on the door / Locked, no key / own words. The boss gets "⛔ HPD job … · Can't do #9 …: reason." in the chat; the page stops asking for that place; ↩ Undo puts it back.
+2. ✅ Job done with any place not done = sent as 🔁 Partial work with "Not done: #9 Bulkhead door (Alarm on the door) …", so the job card records Partial work. Tests: test-worker-outcome.mjs, test-browser-worker.mjs.
+
 ## 🚪 11 Dec: every door on a numbered job (app requests 20261211145516: "if there is multiple Door should know that is multiple doors ... it has 10 doors and I can only see seven items"; 20261211145640: "the missing page is ER07755")
 1. ✅ When HPD numbers the work ("1) AT HOPPER DOOR … 10) AT BUILDING ENTRANCE DOOR"), every number is its own place on the worker's page: #1 Hopper door … #10 Building entrance door, asked one at a time (lib/crew-share.ts workNumbered). Before: only 6 places, doors 4 and 6-9 missing.
 2. ✅ The worker gets HPD's whole description (it stopped after 1500 letters, so ER07755's door 10 was cut off); a line HPD repeated shows once. Tests: test-work-where.mjs, test-browser-worker.mjs.
