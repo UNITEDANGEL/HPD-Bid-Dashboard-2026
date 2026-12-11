@@ -494,6 +494,14 @@ export default function WorkerPage() {
             <button type="button" disabled={clockBusy || lastClock !== "in"} data-hpd-smoke="worker-clock-out" onClick={() => void clockIt("out")} style={{ ...big, marginTop: 0, fontSize: 18, padding: 14, background: lastClock === "in" ? "#ff453a" : "#6e6e73", opacity: lastClock === "in" ? 1 : 0.6 }}>{t("🔴 Leaving: clock out")}</button>
           </div>
         ) : null}
+        {/* 📷 Plan 9 Dec item 14 (before-photo reminder): clocked in 15 minutes or more and no BEFORE photo yet = a big orange
+            button on his own page, so the boss doesn't have to call him. It goes away as soon as one before photo is taken. */}
+        {job.pass && lastClock === "in" && Number.isFinite(clockInAt) && nowMs - clockInAt >= 15 * 60000 && nB === 0 && !noPhoto ? (
+          <label data-hpd-smoke="worker-before-nudge" style={{ ...big, background: "#ff9f0a", color: "#111", fontSize: 24, padding: 18, border: "3px solid #fff" }}>{t("📷 Take the before photo now")}
+            <small style={{ display: "block", fontSize: 17, fontWeight: 700, marginTop: 4 }}>{t("You clocked in 15 minutes ago. Your boss needs the BEFORE photo.")}</small>
+            <input type="file" accept="image/*" capture="environment" multiple hidden data-hpd-smoke="worker-before-nudge-file" onChange={(e) => addFiles("before", e)} />
+          </label>
+        ) : null}
         {job.contact ? <a style={{ ...big, background: "#30a14e" }} href={tel(job.contact.phone)} data-hpd-smoke="worker-call-super">{t("📞 Call")} {job.contact.name}{job.contact.note ? ` (${job.contact.note})` : ""}</a> : null}
         {job.tenant?.phone ? <a style={{ ...big, background: "#30a14e" }} href={tel(job.tenant.phone)} data-hpd-smoke="worker-call-tenant">{t("📞 Call tenant")}{job.tenant.name ? ` ${job.tenant.name}` : ""}</a> : null}
         {job.work.length ? <><h2>{t("The work")}</h2><ul data-hpd-smoke="worker-work">{job.work.map((w, i) => <li key={i}>{w}</li>)}</ul></> : null}

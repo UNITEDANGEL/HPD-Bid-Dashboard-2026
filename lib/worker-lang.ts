@@ -168,6 +168,8 @@ const ES: Record<string, string> = {
   "👷 Photo of the work already done": "👷 Foto del trabajo ya hecho",
   "📵 I could not take a photo": "📵 No pude tomar foto",
   "📷 Take the photo now": "📷 Toma la foto ahora",
+  "📷 Take the before photo now": "📷 Toma la foto de ANTES ahora",
+  "You clocked in 15 minutes ago. Your boss needs the BEFORE photo.": "Marcaste entrada hace 15 minutos. Tu jefe necesita la foto de ANTES.",
   "📷 Take another photo": "📷 Toma otra foto",
   "🖼 Upload a photo from the phone": "🖼 Subir una foto del teléfono",
   "photo taken": "foto tomada",

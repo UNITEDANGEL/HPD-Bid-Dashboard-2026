@@ -3,8 +3,9 @@
   "versions": [
     {
       "date": "Dec 10, 2026",
-      "title": "🗺 Notices out of the way",
+      "title": "📷 Before-photo reminder on your worker's phone · 🗺 Notices out of the way",
       "items": [
+        "📷 Before-photo reminder on your worker's phone: if he has been clocked in 15 minutes and no before photo was taken, his own job page shows a big orange \"📷 Take the before photo now\" button (in Spanish too) that opens his camera. It goes away as soon as he takes one, so you don't have to call him.",
         "🗺 Notices out of the way: Close on the Vendor tracking board now goes straight to the map (the notice pins stay, one slim line on top). The small Notices bar has a red ✕ Hide that takes it off the screen; tap Change on the slim line or Notices to bring it back."
       ]
     },
