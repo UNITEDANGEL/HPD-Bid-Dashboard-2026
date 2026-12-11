@@ -3,8 +3,9 @@
   "versions": [
     {
       "date": "Dec 11, 2026",
-      "title": "👀 Know when the worker opens the link · 🌙 Forgot-to-clock-out alert",
+      "title": "🚪 Every door on the job · 👀 Know when the worker opens the link · 🌙 Forgot-to-clock-out alert",
       "items": [
+        "🚪 Jobs with many doors: when HPD numbers the work (like ER07755: 1) hopper door … 10) building entrance door), your worker's page now asks for each one, #1 to #10, so no door is missed, and HPD's whole list shows (it used to stop after door 9).",
         "👀 When your worker opens the job link on his phone, your phone gets an alert (once a day per job) and the job card's Worker live box shows \"Opened the job link on his phone\" with the time. When you open the link on your own phone, it isn't counted: the page shows \"👑 Your phone (the boss)\".",
         "🌙 Forgot to clock out: if the worker is still clocked in at 6 PM (or 10 hours after he clocked in), your phone gets one alert."
       ]

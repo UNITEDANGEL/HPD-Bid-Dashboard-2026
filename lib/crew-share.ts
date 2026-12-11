@@ -32,7 +32,8 @@ export function workWhere(desc: string, apt?: string): string | null {
 // phone number are left out too (the worker page has its own Call buttons).
 export function workFull(desc: string): string {
   return String(desc || "").split(/\r?\n/).map((l) => l.replace(/\s+/g, " ").trim())
-    .filter((l) => l && !/EMERGENCY OPERATIONS DIVISION|ESSENTIAL SERVICE WORK/i.test(l) && !/\$\s*\d/.test(l) && !/\(?\b\d{3}\)?[\s.-]*\d{3}[\s.-]?\d{4}\b/.test(l)).join("\n").slice(0, 1500);
+    // 11 Dec (owner: "missing last page because it has 10 doors", ER07755): the whole list, not the first 1500 letters.
+    .filter((l, i, all) => l && all.indexOf(l) === i && !/EMERGENCY OPERATIONS DIVISION|ESSENTIAL SERVICE WORK/i.test(l) && !/\$\s*\d/.test(l) && !/\(?\b\d{3}\)?[\s.-]*\d{3}[\s.-]?\d{4}\b/.test(l)).join("\n").slice(0, 5000);
 }
 
 const phone = (p: string) => { const d = String(p || "").replace(/\D/g, "").replace(/^1(?=\d{10}$)/, ""); return d.length === 10 ? `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}` : p; };
@@ -66,6 +67,8 @@ const FIX = "WINDOWS?|DOORS?|CEILING|WALLS?|FLOOR(?:ING)?|SINK|WASH BASIN|BASIN|
 const nice = (v: string) => { const t = v.toLowerCase().replace(/\s+/g, " ").trim(); const cut = t.length > 30 ? t.slice(0, 30).replace(/\s+\S*$/, "").replace(/\s+(and|or|&|to|the|of|at|in)$/, "") : t; return cut ? cut[0].toUpperCase() + cut.slice(1) : ""; };
 export function workRooms(desc: string): string[] {
   const text = String(desc || "").replace(/\r?\n/g, " ").split(/CONTRACTOR MUST|NOTE\s*\d*\s*[:-]/i)[0].replace(/\s+/g, " ").toUpperCase();
+  const listed = workNumbered(text);
+  if (listed.length > 1) return listed;
   const out: string[] = [];
   const add = (v: string) => { const n = nice(v); if (n && n.length > 2 && !out.some((o) => o.toLowerCase() === n.toLowerCase())) out.push(n); };
   for (const m of text.matchAll(/\bAT\s+(?:THE\s+)?([A-Z0-9 /&-]+?)(?=[.:;,]|\bLOCATED\b|\bAT\b|\bIN PROPER\b|$)/g)) {
@@ -78,6 +81,27 @@ export function workRooms(desc: string): string[] {
   for (const m of text.matchAll(new RegExp(`\\b(${ROOM})\\s+(${FIX})\\b`, "g"))) add(`${m[1]} ${m[2]}`);
   for (const m of text.matchAll(new RegExp(`\\b(${ROOM})\\b`, "g"))) add(m[1]);
   return out.slice(0, 6);
+}
+
+// 🚪 11 Dec (owner: "if there is multiple doors it should know that is multiple doors", ER07755 lists 10): when HPD numbers
+// the work "1) AT HOPPER DOOR … 2) AT STAIR A BULKHEAD DOOR … 10) AT BUILDING ENTRANCE DOOR", every number is its own place
+// ("#1 Hopper door" … "#10 Building entrance door"), so the worker is asked for each one and none is missed.
+export function workNumbered(desc: string): string[] {
+  const text = String(desc || "").replace(/\s+/g, " ").toUpperCase();
+  const marks: { n: number; at: number; end: number }[] = [];
+  for (const m of text.matchAll(/(?:^|[\s.:;,])#?\s?(\d{1,2})\s?[)\-:.]\s+(?=[A-Z])/g)) {
+    if (Number(m[1]) !== marks.length + 1) continue; // 1, 2, 3 … in order (a repeated "8)" stays inside item 8)
+    marks.push({ n: Number(m[1]), at: m.index!, end: m.index! + m[0].length });
+  }
+  if (marks.length < 2) return [];
+  return marks.slice(0, 20).map((k, i) => {
+    const part = text.slice(k.end, marks[i + 1]?.at ?? text.length);
+    const at = part.match(/^\s*(?:AT|LOCATED AT)\s+:?\s*(?:THE\s+)?([A-Z0-9 /&'-]+?)(?=\s*(?:\.{1,}|,|;|:|\bLOCATED\b|\bMAKE\b|\bREPLACE\b|\bINSTALL\b|\bREPAIR\b|$))/);
+    const name = nice((at ? at[1] : part.split(/[.,;:]/)[0]).replace(/\s+(AND|OR|&)$/, "")) || "Item";
+    // "#10 Building entrance door": the worker page keeps a place to 30 letters, numbers, spaces and # (cleanSpot).
+    const label = `#${k.n} ${name}`.replace(/[^\p{L}\p{N} #'-]/gu, "").replace(/\s+/g, " ");
+    return label.length > 30 ? label.slice(0, 30).replace(/\s+\S*$/, "") : label;
+  });
 }
 
 // 📍 The different places HPD's description names, one per place: "Kitchen faucet" and "Kitchen" are the same place

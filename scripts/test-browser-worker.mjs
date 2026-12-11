@@ -355,6 +355,22 @@ try {
       assert.deepEqual(await page.locator('[data-hpd-smoke="worker-spot"][data-from-hpd="1"]').evaluateAll((els) => els.map((e) => e.dataset.spot)).then((v) => v.slice(0, 2)), ["Bathroom", "Public hallway"]);
     }
   }
+  // 🚪 11 Dec (owner: "10 doors and I can only see seven items", ER07755): a numbered list of 10 doors = 10 places, asked in order.
+  {
+    const pad = " MAKE ALL NECESSARY REPAIRS TO DOOR AND FRAME..ENSURE DOOR SELF CLOSE AND LATCH";
+    const doors = ["HOPPER DOOR LOCATED AT :PUBLIC HALL", "STAIR A BULKHEAD DOOR", "STAIR B BULKHEAD DOOR", "5TH STY PUBLIC HALL STAIR B", "5TH STY HOPPER CHUTE", "1ST STY PUBLIC HALL STAIR B", "1ST STY LAUNDRY ROOM", "1ST STY REAR YARD DOOR", "1ST STY PUBLIC HALL VESTIBULE DOOR", "BUILDING ENTRANCE DOOR"];
+    const full = doors.map((d, i) => `${i + 1}) AT ${d}${pad}`).join("\n");
+    await page.goto(`${baseUrl}/worker/#j=${b64(JSON.stringify({ ...job, id: "EQ15293", work: ["Door closer · 10 doors"], full, where: "" }))}`, { waitUntil: "load" });
+    await page.reload({ waitUntil: "load" });
+    await page.locator('[data-hpd-smoke="worker-side-before"]').waitFor({ timeout: 30000 });
+    const now = page.locator('[data-hpd-smoke="worker-spot-now"]');
+    assert.match(await now.innerText(), /#1 Hopper door: before?/);
+    assert.match(await now.innerText(), /Next: #2 Stair a bulkhead door/);
+    await page.locator('[data-hpd-smoke="worker-spot-change"]').click();
+    const listed = await page.locator('[data-hpd-smoke="worker-spot"][data-from-hpd="1"]').evaluateAll((els) => els.map((e) => e.dataset.spot));
+    assert.equal(listed.length, 10, "all 10 doors are places");
+    assert.equal(listed[9], "#10 Building entrance door");
+  }
   assert.deepEqual(errors, []);
-  console.log("PASS worker view: job, navigate, call, BEFORE / AFTER photos and videos (labeled; straight to the job card with the pass, WhatsApp without), done; nothing about bids or money; job stays in the link");
+  console.log("PASS worker view: job, navigate, call, BEFORE / AFTER photos and videos (labeled; straight to the job card with the pass, WhatsApp without), done; nothing about bids or money; job stays in the link; 10 numbered doors = 10 places");
 } finally { await browser.close(); }

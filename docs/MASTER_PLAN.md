@@ -12,6 +12,10 @@ the owner's tap. Dragon / ForexAgent is a separate program: never mixed in here.
 **Owner rule (12 Nov):** do not build ideas on your own. Build only plan items, or an idea after the owner taps Build. Auto-upgrade stays within the plan.
 ---
 
+## 🚪 11 Dec: every door on a numbered job (app requests 20261211145516: "if there is multiple Door should know that is multiple doors ... it has 10 doors and I can only see seven items"; 20261211145640: "the missing page is ER07755")
+1. ✅ When HPD numbers the work ("1) AT HOPPER DOOR … 10) AT BUILDING ENTRANCE DOOR"), every number is its own place on the worker's page: #1 Hopper door … #10 Building entrance door, asked one at a time (lib/crew-share.ts workNumbered). Before: only 6 places, doors 4 and 6-9 missing.
+2. ✅ The worker gets HPD's whole description (it stopped after 1500 letters, so ER07755's door 10 was cut off); a line HPD repeated shows once. Tests: test-work-where.mjs, test-browser-worker.mjs.
+
 ## 👀 11 Dec: know when the worker opens the link + forgot-to-clock-out alert (owner in chat: "There's only one worker"; "Add it"; "Don't put his name ... How will you know that he opened it from his phone? ... sometime I open it also")
 1. ✅ One worker: no name picker / team board, no name in the app (owner: "Don't put his name").
 2. ✅ 🌙 Forgot to clock out: still clocked in at 6 PM New York (same day) or 10+ hours after the clock in → one phone alert per clock in (scripts/send-push.mjs forgotClockOut).
