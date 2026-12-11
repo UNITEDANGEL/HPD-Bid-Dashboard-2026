@@ -192,6 +192,7 @@ jobs:
           node scripts/test-bid-detail.mjs
           node scripts/test-material-list.mjs
           node scripts/test-measured-size.mjs
+          node scripts/test-invoice-materials.mjs
           node scripts/test-construction-terms.mjs
           node scripts/test-worker-outcome.mjs
           node scripts/test-auto-fix.mjs

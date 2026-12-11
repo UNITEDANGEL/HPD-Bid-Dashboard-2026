@@ -12,6 +12,10 @@ the owner's tap. Dragon / ForexAgent is a separate program: never mixed in here.
 **Owner rule (12 Nov):** do not build ideas on your own. Build only plan items, or an idea after the owner taps Build. Auto-upgrade stays within the plan.
 ---
 
+## 🧾 11 Dec: invoice materials from the work description, names only (app requests 20261211172757: "the invoice is the material list you need to calculate everything from the description ... just put the name of the material ... We don't need any quantity ... be very specific ... How many doors"; 20261211174902: "every Invoice and AFFIDAVIT we make going forward")
+1. ✅ Each numbered item of HPD's description is read on its own; every material says which door / place it is for ("DOOR CLOSER - 2 DOORS: #2 STAIR A BULKHEAD DOOR, #3 STAIR B BULKHEAD DOOR"; ER07755: hopper door and frame, closers, strike plate, latch sets, passage sets on 3 doors, hinges, mortise set, push bar, saddle). Broken PDF words ("PUS HBAR") are read too.
+2. ✅ No quantity on the invoice (only a size the owner measured himself still fills sheetrock / paint). Basics (screws, trash bags, rags, WD-40) come after, if rows are left. Test: test-invoice-materials.mjs.
+
 ## 🚫 11 Dec: Can't do a door, with the reason (app request 20261211153502: "we can mark the other items as refused access ... bulkhead has an alarm ... You need to have the reason over there for not taking the picture ... partial work completed")
 1. ✅ Each place on the worker's page (room checklist) has 🚫 Can't do: Refused access / Alarm on the door / Locked, no key / own words. The boss gets "⛔ HPD job … · Can't do #9 …: reason." in the chat; the page stops asking for that place; ↩ Undo puts it back.
 2. ✅ Job done with any place not done = sent as 🔁 Partial work with "Not done: #9 Bulkhead door (Alarm on the door) …", so the job card records Partial work. Tests: test-worker-outcome.mjs, test-browser-worker.mjs.

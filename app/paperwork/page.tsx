@@ -6023,14 +6023,14 @@ export default function PaperworkPage() {
                 </label>
               ) : null}
               <label className="paperwork-field">
-                Invoice materials - one per line, quantity first
+                Invoice materials - one per line, name only (no quantity needed)
                 <textarea
                   data-hpd-smoke="paperwork-materials"
                   rows={8}
                   value={form.materialsText || materialsToText(packageMaterials(form, outcome, measuredAll[String(selectedId || "").toUpperCase()]))}
                   onChange={(event) => update("materialsText", event.target.value)}
                 />
-                <small>Filled from the {outcome === "partial_work_completed" ? "work completed" : "job scope"}. Edit, add or remove lines; max 12.</small>
+                <small>Filled from the {outcome === "partial_work_completed" ? "work completed" : "job scope"}, item by item (which door or place each one is for). Edit, add or remove lines; max 12.</small>
                 {form.materialsText ? (
                   <button type="button" className="refused-description-default" onClick={() => update("materialsText", "")}>
                     Rebuild From Scope

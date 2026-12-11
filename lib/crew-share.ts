@@ -87,6 +87,11 @@ export function workRooms(desc: string): string[] {
 // the work "1) AT HOPPER DOOR … 2) AT STAIR A BULKHEAD DOOR … 10) AT BUILDING ENTRANCE DOOR", every number is its own place
 // ("#1 Hopper door" … "#10 Building entrance door"), so the worker is asked for each one and none is missed.
 export function workNumbered(desc: string): string[] {
+  return workNumberedItems(desc).map((it) => it.label);
+}
+
+// The same numbered list with each item's own words (the invoice reads its materials item by item, 11 Dec).
+export function workNumberedItems(desc: string): { n: number; label: string; text: string }[] {
   const text = String(desc || "").replace(/\s+/g, " ").toUpperCase();
   const marks: { n: number; at: number; end: number }[] = [];
   for (const m of text.matchAll(/(?:^|[\s.:;,])#?\s?(\d{1,2})\s?[)\-:.]\s+(?=[A-Z])/g)) {
@@ -100,7 +105,7 @@ export function workNumbered(desc: string): string[] {
     const name = nice((at ? at[1] : part.split(/[.,;:]/)[0]).replace(/\s+(AND|OR|&)$/, "")) || "Item";
     // "#10 Building entrance door": the worker page keeps a place to 30 letters, numbers, spaces and # (cleanSpot).
     const label = `#${k.n} ${name}`.replace(/[^\p{L}\p{N} #'-]/gu, "").replace(/\s+/g, " ");
-    return label.length > 30 ? label.slice(0, 30).replace(/\s+\S*$/, "") : label;
+    return { n: k.n, label: label.length > 30 ? label.slice(0, 30).replace(/\s+\S*$/, "") : label, text: part.trim() };
   });
 }
 

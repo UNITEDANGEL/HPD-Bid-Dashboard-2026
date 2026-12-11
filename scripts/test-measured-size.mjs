@@ -47,7 +47,7 @@ console.log("test-measured-size: OK");
   assert.match(day.items.map(buyText).join("|"), /165 sq ft/, "store list: 150 measured × 1.1");
   const rock = "REPAIR SHEETROCK AT BEDROOM CEILING APPROXIMATELY 20 SQ FT AND PAINT.";
   const before = invoiceMaterials(rock);
-  assert.equal(before.find((r) => r.name === "SHEETROCK").qty, "1", "HPD's size: invoice keeps 1");
+  assert.equal(before.find((r) => r.name === "SHEETROCK").qty, "", "HPD's size: no quantity on the invoice (owner, 11 Dec)");
   const after = invoiceMaterials(rock, { sheetrock: 200, ceiling: 200 });
   assert.match(after.find((r) => r.name === "SHEETROCK").qty, /^\d+ SHEETS$/, "measured: sheets on the invoice");
   assert.match(after.find((r) => r.name === "PAINT").qty, /^\d+ GAL$/, "measured: gallons on the invoice");
