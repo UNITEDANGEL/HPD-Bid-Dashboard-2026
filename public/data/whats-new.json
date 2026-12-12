@@ -5,7 +5,8 @@
       "date": "Dec 11, 2026",
       "title": "🔄 Jobs sent to the worker update by themselves",
       "items": [
-        "🔄 Every job you sent to the worker now updates on your side by itself, even if you sent it yesterday or earlier this week and he's back at it today: his new photos, clock in / out and messages come onto the job card within about a minute, without opening the card. The 🔔 NEW stays until you look."
+        "🔄 Every job you sent to the worker now updates on your side by itself, even if you sent it yesterday or earlier this week and he's back at it today: his new photos, clock in / out and messages come onto the job card within about a minute, without opening the card. The 🔔 NEW stays until you look.",
+        "📍 The 👷 Crew box on a job card now lists HPD's places (like Building entrance door, Public hall) with ✅ before / ✅ after for each, from your worker's photos, so you see at a glance which place still needs a photo. The folded Crew line says it too (\"📍 1 needs a photo\")."
       ]
     },
     {

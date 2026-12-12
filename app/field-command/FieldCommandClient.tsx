@@ -141,7 +141,7 @@ function paperLine(p: Paper, nowMs: number): string {
   const d = daysLeft(p.expires, nowMs);
   return d < 0 ? `ran out ${-d} day${d === -1 ? "" : "s"} ago` : d === 0 ? "runs out today" : `${d} day${d === 1 ? "" : "s"} left`;
 }
-import { crewText, workWhere, workFull } from "../../lib/crew-share";
+import { crewText, workWhere, workFull, workOnePlace, workPlaces, workRooms } from "../../lib/crew-share";
 import { finLine, finOutcome } from "../../lib/fin-line";
 import { workerPacket } from "../../lib/worker-packet";
 import { workerLink, workerListLink } from "../../lib/worker-link";
@@ -6597,6 +6597,16 @@ export default function FieldCommandClient() {
     } catch { /* offline */ }
     return "";
   }
+  // 📍 Plan 10 Dec item 17: the places HPD's job names (the same ones the worker's page asks for, one at a time), each with
+  // whether the worker's before / after photo for it came in. One place (or one room) = no list, like the worker's page.
+  function crewPlaces(job: JobRecord) {
+    const rooms = workRooms(workFull(jobScope(job)));
+    const places = workOnePlace(rooms) ? [] : workPlaces(rooms);
+    if (places.length < 2) return [];
+    const files = workerFiles[jobId(job)] || [];
+    const has = (p: string, side: "before" | "after") => files.some((f) => f.side === side && String(f.where || "").trim().toLowerCase() === p.toLowerCase());
+    return places.map((place) => ({ place, before: has(place, "before"), after: has(place, "after") }));
+  }
   // The whole message for the worker (the share text and the PDF's last page).
   function crewMessage(job: JobRecord) {
     const id = jobId(job);
@@ -10699,10 +10709,25 @@ ${link}`;
                   const onSite = day.length > 0 && day[day.length - 1].clock?.kind === "in";
                   const finished = msgs.some((m) => m.from === "worker" && (m.done || /^HPD job \S+ is done\./.test(m.text)));
                   const unread = chatUnread(id);
-                  const bits = [unread ? `💬 ${unread} new` : msgs.length ? `💬 ${msgs.length}` : "", onSite ? "🕘 on site" : day.length ? "🕘 clocked out" : "", finished ? "🧾 finished" : ""].filter(Boolean);
+                  const placesLeft = (workerFiles[id] || []).length ? crewPlaces(selectedJob).filter((p) => !p.before || !p.after).length : 0;
+                  const bits = [unread ? `💬 ${unread} new` : msgs.length ? `💬 ${msgs.length}` : "", onSite ? "🕘 on site" : day.length ? "🕘 clocked out" : "", finished ? "🧾 finished" : "", placesLeft ? `📍 ${placesLeft} need${placesLeft === 1 ? "s" : ""} a photo` : ""].filter(Boolean);
                   return <button type="button" className={`jc-crew-toggle${crewOpen ? " is-open" : ""}`} data-hpd-smoke="jc-crew-toggle" aria-expanded={crewOpen} onClick={() => setCrewOpen((v) => !v)}><b>👷 Crew</b><span data-hpd-smoke="jc-crew-toggle-sum">{bits.length ? bits.join(" · ") : "Send to your worker · chat · hours"}</span><i aria-hidden="true">{crewOpen ? "▴" : "▾"}</i></button>;
                 })()}
                 <div className="jc-crew-box" data-hpd-smoke="jc-crew-box" hidden={!crewOpen}>
+                {(() => {
+                  // 📍 Plan 10 Dec item 17: HPD's places with ✅ before / ✅ after, so a place missing a photo shows at a glance.
+                  const places = crewPlaces(selectedJob);
+                  if (!places.length) return null;
+                  const left = places.filter((p) => !p.before || !p.after).length;
+                  return (
+                    <div className="jc-crew-places" data-hpd-smoke="jc-crew-places">
+                      <b data-hpd-smoke="jc-crew-places-sum">📍 HPD&apos;s places: {left ? `${left} of ${places.length} still need${left === 1 ? "s" : ""} a photo` : `all ${places.length} have before + after ✅`}</b>
+                      {places.map((p) => (
+                        <p key={p.place} className={p.before && p.after ? "is-done" : ""} data-hpd-smoke="jc-crew-place" data-before={p.before ? "1" : "0"} data-after={p.after ? "1" : "0"}><span>{p.place}</span><i>{p.before ? "✅" : "⬜"} before</i><i>{p.after ? "✅" : "⬜"} after</i></p>
+                      ))}
+                    </div>
+                  );
+                })()}
                 {/* 👷 Send this job to a worker (idea list): the phone's share sheet with the address, the work, the photos
                     HPD needs and the super; the tenant only when ticked. Nothing is sent by the app itself. */}
                 {!isTestJob(id) ? (

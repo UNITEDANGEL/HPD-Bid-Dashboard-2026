@@ -393,6 +393,7 @@ jobs:
             scripts/test-browser-worker-offline.mjs \
             scripts/test-browser-day-money.mjs \
             scripts/test-browser-crew-share.mjs \
+            scripts/test-browser-crew-places.mjs \
             scripts/test-browser-stats.mjs \
             scripts/test-browser-route.mjs \
             scripts/test-browser-next-stop.mjs \

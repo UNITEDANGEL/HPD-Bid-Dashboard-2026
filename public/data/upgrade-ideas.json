@@ -1,7 +1,21 @@
 {
   "note": "Claude's next upgrade ideas, shown in the app (🤖 Claude > 💡 Ideas, or ask the chat \"give me ideas\"). 👍 Do it turns one into a request. Claude keeps this list fresh: take out what was built, add new ones. Plain words, no tenant data. \"plan\" = the next items of docs/MASTER_PLAN.md: the app asks the owner \"✅ Do all\" and sends them as one request (\"(plan) Do all, in order ...\"); when they are live, put the next plan items here with a new id.",
-  "updated": "2026-12-09",
+  "updated": "2026-12-11",
   "ideas": [
+    {
+      "id": "places-skipped-on-card",
+      "icon": "🚫",
+      "kind": "better",
+      "title": "Doors he couldn't do in the places list",
+      "why": "When your worker marks a place as can't do (with the reason), the 📍 places list on the job card shows it as 🚫 with his reason, so you know it's not just a missing photo."
+    },
+    {
+      "id": "places-on-map-pin",
+      "icon": "📍",
+      "kind": "add",
+      "title": "Places missing a photo on the map",
+      "why": "A small orange \"📍 1 place left\" tag on the map pin while your worker is on a job, so you see from the map which job still has a place with no photo."
+    },
     {
       "id": "retake-reason-memory",
       "icon": "🔁",
@@ -691,12 +705,6 @@
     "id": "2026-12-10-a",
     "title": "Next on the plan: every place gets its photos",
     "items": [
-      {
-        "id": "plan-places-on-card",
-        "icon": "📍",
-        "title": "Places on your job card",
-        "why": "In the 👷 Crew box, a short list of HPD's places with ✅ before / ✅ after for each, so you see at a glance if a place is missing a photo."
-      },
       {
         "id": "plan-clockout-places",
         "icon": "🚪",

@@ -1,0 +1,63 @@
+// 📍 Plan 10 Dec item 17: the 👷 Crew box on the job card lists HPD's places (the same ones the worker's page asks for)
+// with ✅ before / ✅ after each, from the worker's photos (faked Drive), and the folded Crew line says how many still
+// need a photo. A job with one place (or one room) shows no list.
+import assert from "node:assert/strict";
+import { chromium } from "playwright";
+import { routePrivate } from "./private-route-for-tests.mjs";
+
+const baseUrl = process.env.BASE_URL || "http://localhost:3000";
+const JOB = "EQ14157"; // HPD's job: building entrance door + public hall
+const ONE = "EQ15239"; // bathroom wash basin + bathroom pipe = one room
+const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
+try {
+  const c = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: "block" });
+  await routePrivate(c);
+  await c.route(/hpd-status-worker\.[^/]+\.workers\.dev/, (r) => r.fulfill({ json: { ok: true, overrides: {}, accepted: [] } }));
+  await c.route(/\/api\/drive\/worker-(chat-boss|hours|spots)$/, (r) => r.fulfill({ json: { messages: [], jobs: [], spots: [], visits: [] } }));
+  const jpg0 = Buffer.from("/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=", "base64");
+  await c.route(/\/api\/drive\/worker-(ticket|list|file|done)/, async (r) => {
+    const a = r.request().url().split("/").pop();
+    const job = JSON.parse(r.request().postData() || "{}").job || "";
+    if (a === "worker-ticket") return r.fulfill({ json: { pass: "1a2.ABCDEFGHIJKLMNOPQRSTUV" } });
+    if (a === "worker-list") {
+      const files = String(job).includes(JOB) || !job ? [
+        { id: "f0000000001", name: `${JOB} BEFORE photo 1.jpg`, mimeType: "image/jpeg", side: "before", done: true, taken: "2026-12-10T15:00:00Z", where: "Building entrance door" },
+        { id: "f0000000002", name: `${JOB} AFTER photo 1.jpg`, mimeType: "image/jpeg", side: "after", done: true, taken: "2026-12-10T17:00:00Z", where: "Building entrance door" },
+        { id: "f0000000003", name: `${JOB} BEFORE photo 2.jpg`, mimeType: "image/jpeg", side: "before", done: true, taken: "2026-12-10T15:10:00Z", where: "Public hall" },
+      ] : [];
+      return r.fulfill({ json: { files, folder: "fold00000001" } });
+    }
+    if (a === "worker-file") return r.fulfill({ body: jpg0, contentType: "image/jpeg" });
+    return r.fulfill({ json: { ok: true } });
+  });
+  const page = await c.newPage();
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto(`${baseUrl}/map/?omo=${JOB}&view=all`, { waitUntil: "load", timeout: 180000 });
+  await page.locator("#fc-job-card").waitFor({ timeout: 60000 });
+  // Folded: the Crew line already says one place still needs a photo.
+  await page.waitForFunction(() => /📍 1 needs a photo/.test(document.querySelector('[data-hpd-smoke="jc-crew-toggle-sum"]')?.textContent || ""), null, { timeout: 30000 });
+  await page.locator('[data-hpd-smoke="jc-crew-toggle"]').click();
+  const box = page.locator('[data-hpd-smoke="jc-crew-places"]');
+  await box.waitFor({ timeout: 10000 });
+  assert.match(await page.locator('[data-hpd-smoke="jc-crew-places-sum"]').innerText(), /1 of 2 still needs a photo/);
+  const rows = await page.locator('[data-hpd-smoke="jc-crew-place"]').evaluateAll((els) => els.map((e) => ({ text: e.textContent, before: e.dataset.before, after: e.dataset.after })));
+  assert.equal(rows.length, 2, "two places for EQ14157");
+  assert.match(rows[0].text, /Building entrance door/);
+  assert.deepEqual([rows[0].before, rows[0].after], ["1", "1"], "door: before + after in");
+  assert.match(rows[1].text, /Public hall.*✅ before.*⬜ after/);
+  assert.deepEqual([rows[1].before, rows[1].after], ["1", "0"], "public hall: no after yet");
+  // Large, clear text on an iPhone: the place names are at least 16px and fit the screen.
+  const look = await box.evaluate((el) => ({ font: parseFloat(getComputedStyle(el.querySelector("p")).fontSize), right: el.getBoundingClientRect().right }));
+  assert.ok(look.font >= 16, `place text ${look.font}px`);
+  assert.ok(look.right <= 390, "list fits the iPhone screen");
+  // One room (bathroom wash basin + bathroom pipe) = the worker's page picks it by itself, so no list here either.
+  await page.goto(`${baseUrl}/map/?omo=${ONE}&view=all`, { waitUntil: "load", timeout: 180000 });
+  await page.locator("#fc-job-card").waitFor({ timeout: 60000 });
+  await page.waitForTimeout(1500);
+  assert.equal(await page.locator('[data-hpd-smoke="jc-crew-places"]').count(), 0, "one room: no places list");
+  assert.deepEqual(errors, [], "no page errors");
+  console.log("crew places: ok");
+} finally {
+  await browser.close();
+}
