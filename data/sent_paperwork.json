@@ -1,6 +1,6 @@
 {
-"generatedAt": "2026-12-11T15:05:47.990140+00:00",
-"since": "2026/11/27",
+"generatedAt": "2026-12-12T04:16:20.105588+00:00",
+"since": "2026/11/28",
 "jobs": {
 "EN04541": [
 {
@@ -19385,6 +19385,14 @@
 "outcome": "",
 "subject": "Re: STOP WORK NOTICES RE:OMO#EQ31394,ER01944,EQ28715,EQ30558,EQ31747",
 "via": "hpd-staff"
+},
+{
+"date": "2026-12-11",
+"to": "\"Lewis, Joy-Ann (HPD)\" <LewisJ@hpd.nyc.gov>",
+"file": "SIGNED - EQ28715 - Work Completed.pdf",
+"outcome": "work_completed",
+"subject": "Fwd: SIGNED - EQ28715 - Work Completed - 2125 PACIFIC STREET, 11233",
+"via": "hpd-staff"
 }
 ],
 "EQ28772": [
@@ -23122,6 +23130,14 @@
 "file": "AFTER-02 - ER11402.jpg",
 "outcome": "work_completed",
 "subject": "Fwd: SIGNED - ER11402 - Work Completed - 2957 DECATUR AVENUE, 10458",
+"via": "hpd-staff"
+},
+{
+"date": "2026-12-11",
+"to": "\"Lewis, Joy-Ann (HPD)\" <LewisJ@hpd.nyc.gov>",
+"file": "Outlook-yewlb2nt.png",
+"outcome": "work_completed",
+"subject": "Re: [EXTERNAL] Fwd: SIGNED - ER11402 - Work Completed - 2957 DECATUR AVENUE, 10458",
 "via": "hpd-staff"
 }
 ]
