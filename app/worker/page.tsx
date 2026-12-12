@@ -103,6 +103,8 @@ export default function WorkerPage() {
   const [doubt, setDoubt] = useState<{ key: string; side: "before" | "after"; file: File; url: string; reason: string; spot: string }[]>([]);
   const [spotAt, setSpotAt] = useState<{ lat: number; lng: number } | null>(null);
   const [clockBusy, setClockBusy] = useState(false);
+  // 🚪 Plan 10 Dec (clock-out check): Clock out with a place still missing its AFTER photo = the page names it first.
+  const [outCheck, setOutCheck] = useState(false);
   const [list, setList] = useState<WorkerListJob[] | null>(null);
   const [listRows, setListRows] = useState<Record<string, { address: string; by: string; where: string; lat?: number; lng?: number }>>({});
   // 🗺 1 Dec idea 5: the day in order (nearest first from where the phone is) and one route button.
@@ -505,6 +507,8 @@ export default function WorkerPage() {
   const hpdRooms = workRooms(job.full || job.work.join("\n"));
   const extra = job.photos.filter((p) => !/before|after/i.test(p));
   const nB = Math.max(items.filter((x) => x.side === "before").length, sentCount.before), nA = Math.max(items.filter((x) => x.side === "after").length, sentCount.after);
+  // 🚪 HPD's places still without an AFTER photo, once the job is started (not on No access); Can't do places don't count.
+  const afterMissing = stage === "noaccess" || !(stage === "work" || stage === "finish" || nB > 0 || (remote || []).length > 0) ? [] : (askPlaces.length ? askPlaces : onePlace ? [onePlace] : []).filter((p) => !shotIn(p, "after") && !skipped(p));
   const step: Stage = finished || nA > 0 || stage === "finish" ? "finish" : stage === "work" ? "work" : stage;
   const big: React.CSSProperties = { display: "block", padding: "16px", borderRadius: 14, fontSize: 20, fontWeight: 700, textAlign: "center", textDecoration: "none", background: "#0a84ff", color: "#fff", border: 0, width: "100%", marginTop: 10 };
   return (
@@ -532,7 +536,23 @@ export default function WorkerPage() {
         {job.pass ? (
           <div data-hpd-smoke="worker-clock" data-state={lastClock || "none"} style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginTop: 10 }}>
             <button type="button" disabled={clockBusy} data-hpd-smoke="worker-clock-in" onClick={() => void clockIt("in")} style={{ ...big, marginTop: 0, fontSize: 18, padding: 14, background: lastClock === "in" ? "#6e6e73" : "#30a14e" }}>{clockBusy ? "…" : lastClock === "in" ? <>{t("🟢 Clocked in")}{clockedFor ? <span data-hpd-smoke="worker-clock-timer" style={{ display: "block", fontSize: 24, fontVariantNumeric: "tabular-nums" }}>⏱ {clockedFor}</span> : null}</> : t("🟢 Clock in: start my time")}</button>
-            <button type="button" disabled={clockBusy || lastClock !== "in"} data-hpd-smoke="worker-clock-out" onClick={() => void clockIt("out")} style={{ ...big, marginTop: 0, fontSize: 18, padding: 14, background: lastClock === "in" ? "#ff453a" : "#6e6e73", opacity: lastClock === "in" ? 1 : 0.6 }}>{t("🔴 Leaving: clock out")}</button>
+            <button type="button" disabled={clockBusy || lastClock !== "in"} data-hpd-smoke="worker-clock-out" onClick={() => { if (afterMissing.length) { setOutCheck(true); setMsg(""); window.setTimeout(() => document.querySelector("[data-hpd-smoke=worker-out-check]")?.scrollIntoView({ block: "center", behavior: "smooth" }), 50); return; } setOutCheck(false); void clockIt("out"); }} style={{ ...big, marginTop: 0, fontSize: 18, padding: 14, background: lastClock === "in" ? "#ff453a" : "#6e6e73", opacity: lastClock === "in" ? 1 : 0.6 }}>{t("🔴 Leaving: clock out")}</button>
+          </div>
+        ) : null}
+        {/* 🚪 Plan 10 Dec (clock-out check): the job was started and one of HPD's places has no AFTER photo (and isn't marked
+            Can't do) = Clock out shows which place first, each with its camera button. He can still clock out (a 2-day job). */}
+        {job.pass && outCheck && lastClock === "in" ? (
+          <div data-hpd-smoke="worker-out-check" data-left={afterMissing.length} style={{ marginTop: 10, padding: 12, borderRadius: 14, border: `3px solid ${afterMissing.length ? "#ff9f0a" : "#30a14e"}`, background: afterMissing.length ? "rgba(255,159,10,.12)" : "rgba(48,161,78,.12)" }}>
+            {afterMissing.length ? <>
+              <b style={{ display: "block", fontSize: 20 }}>{t("🚪 Before you go: no AFTER photo yet for")}</b>
+              <small style={{ display: "block", fontSize: 16, opacity: 0.85, margin: "2px 0 6px" }}>{t("Tap a place to take its AFTER photo now.")}</small>
+              {afterMissing.map((p) => (
+                <label key={p} data-hpd-smoke="worker-out-place" data-place={p} onClick={() => { setSpot(p); setSpotAuto(false); }} style={{ ...big, marginTop: 6, background: "#ff9f0a", color: "#111", fontSize: 20, padding: 14 }}>📷 {p}
+                  <input type="file" accept="image/*" capture="environment" multiple hidden data-hpd-smoke="worker-out-file" onChange={(e) => addFiles("after", e)} />
+                </label>
+              ))}
+            </> : <b style={{ display: "block", fontSize: 20 }} data-hpd-smoke="worker-out-ok">{t("✅ Every place has its after photo.")}</b>}
+            <button type="button" disabled={clockBusy} data-hpd-smoke="worker-out-anyway" onClick={() => { setOutCheck(false); void clockIt("out"); }} style={{ ...big, marginTop: 8, fontSize: 18, padding: 14, background: "#ff453a" }}>{t(afterMissing.length ? "🔴 Clock out anyway" : "🔴 Clock out now")}</button>
           </div>
         ) : null}
         {/* 📷 Plan 9 Dec item 14 (before-photo reminder): clocked in 15 minutes or more and no BEFORE photo yet = a big orange

@@ -3,18 +3,18 @@
   "updated": "2026-12-11",
   "ideas": [
     {
-      "id": "places-skipped-on-card",
-      "icon": "🚫",
-      "kind": "better",
-      "title": "Doors he couldn't do in the places list",
-      "why": "When your worker marks a place as can't do (with the reason), the 📍 places list on the job card shows it as 🚫 with his reason, so you know it's not just a missing photo."
+      "id": "clockout-anyway-alert",
+      "icon": "🚪",
+      "kind": "add",
+      "title": "Alert when he leaves a place without its after photo",
+      "why": "If your worker taps Clock out anyway while a place still has no after photo, your phone alert says which place, so you can call him before he drives away."
     },
     {
-      "id": "places-on-map-pin",
-      "icon": "📍",
+      "id": "places-in-wrapup",
+      "icon": "🌆",
       "kind": "add",
-      "title": "Places missing a photo on the map",
-      "why": "A small orange \"📍 1 place left\" tag on the map pin while your worker is on a job, so you see from the map which job still has a place with no photo."
+      "title": "Places still missing a photo in the evening wrap-up",
+      "why": "The 6 PM wrap-up lists today's jobs where one of HPD's places still has no before or after photo, so nothing is forgotten before the paperwork."
     },
     {
       "id": "retake-reason-memory",
@@ -702,14 +702,20 @@
     }
   ],
   "plan": {
-    "id": "2026-12-10-a",
-    "title": "Next on the plan: every place gets its photos",
+    "id": "2026-12-11-a",
+    "title": "Next on the plan: places on the card and the map",
     "items": [
       {
-        "id": "plan-clockout-places",
-        "icon": "🚪",
-        "title": "Clock-out check for places",
-        "why": "When your worker taps Clock out and one of HPD's places has no after photo, his page says which one first, with the camera button right there."
+        "id": "plan-places-skipped-on-card",
+        "icon": "🚫",
+        "title": "Doors he couldn't do in the places list",
+        "why": "When your worker marks a place as can't do (with the reason), the 📍 places list on the job card shows it as 🚫 with his reason, so you know it's not just a missing photo."
+      },
+      {
+        "id": "plan-places-on-map-pin",
+        "icon": "📍",
+        "title": "Places missing a photo on the map",
+        "why": "A small orange \"📍 1 place left\" tag on the map pin while your worker is on a job, so you see from the map which job still has a place with no photo."
       }
     ]
   }

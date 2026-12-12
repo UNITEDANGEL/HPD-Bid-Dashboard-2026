@@ -390,6 +390,7 @@ jobs:
             scripts/test-browser-affidavit-flow.mjs \
             scripts/test-browser-worker.mjs \
             scripts/test-browser-worker-before-nudge.mjs \
+            scripts/test-browser-worker-out-check.mjs \
             scripts/test-browser-worker-offline.mjs \
             scripts/test-browser-day-money.mjs \
             scripts/test-browser-crew-share.mjs \

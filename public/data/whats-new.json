@@ -5,6 +5,7 @@
       "date": "Dec 11, 2026",
       "title": "🔄 Jobs sent to the worker update by themselves",
       "items": [
+        "🚪 When your worker taps Clock out and one of HPD's places still has no AFTER photo, his page now says which place first (\"Before you go: no AFTER photo yet for Public hallway floor\"), with a big 📷 camera button for it right there. He can still clock out if the job goes on tomorrow. In Spanish too.",
         "🔄 Every job you sent to the worker now updates on your side by itself, even if you sent it yesterday or earlier this week and he's back at it today: his new photos, clock in / out and messages come onto the job card within about a minute, without opening the card. The 🔔 NEW stays until you look.",
         "📍 The 👷 Crew box on a job card now lists HPD's places (like Building entrance door, Public hall) with ✅ before / ✅ after for each, from your worker's photos, so you see at a glance which place still needs a photo. The folded Crew line says it too (\"📍 1 needs a photo\")."
       ]
