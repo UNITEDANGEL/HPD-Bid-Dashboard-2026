@@ -4764,6 +4764,8 @@ export default function FieldCommandClient() {
                 : `<span class="fc-job-dot${finMark ? ` is-${finMark}` : ""}" style="--pin-color:${meta.color}"></span>`)
                 // 📤 / ✅ Sent or done, clearly on the pin (owner, 1 Dec: "if a job has been sent or completed it needs to be clearly marked").
                 + (finMark && (showLabel || lit) && (askedGone || !(lit && (showLabel || /is-glow-(24h|near|stop)/.test(lit.cls)))) ? `<span class="fc-fin-tag is-${finMark}" data-hpd-smoke="fc-fin-tag" data-mark="${finMark}">${finLine(job, finMark, finFu.sentAt, finFu.state === "hpd-closed")}</span>` : "")
+                // 📍 Plan item 20: the worker is here and one of HPD's places still has no before / after photo.
+                + ((() => { const n = here ? placesLeftRef.current.get(jobId(job)) || 0 : 0; return n ? `<span class="fc-places-left${accessAnswerLine(job as Record<string, unknown>, nyToday())?.tag ? " is-low" : ""}" data-hpd-smoke="fc-places-left" data-left="${n}">📍 ${n} place${n === 1 ? "" : "s"} left</span>` : ""; })())
                 // The notice tag only where there's room (10 Nov: "overlapping pins information"): close pins stay lit
                 // without piling their words on each other; zoom in and each gets its tag.
                 + (lit && !askedGone && (showLabel || /is-glow-(24h|near|stop)/.test(lit.cls)) ? `<span class="fc-glow-tag">${lit.tag}</span>` : "")
@@ -6844,6 +6846,23 @@ ${link}`;
     return () => { stop = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [jobs, selectedJobId]);
+  // 📍 Plan item 20 (13 Dec): while the worker is on a job, its map pin says how many of HPD's places still have no photo
+  // (the same count as the job card's 👷 Crew line; a 🚫 Can't do place doesn't count). Only once his photos came in.
+  const placesLeftRef = useRef(new Map<string, number>());
+  useEffect(() => {
+    const next = new Map<string, number>();
+    for (const job of jobs) {
+      const id = jobId(job);
+      if (!id || !(workerFiles[id] || []).length || !onSite(job as Record<string, unknown>)) continue;
+      const n = crewPlaces(job).filter((p) => (!p.before || !p.after) && !p.skip).length;
+      if (n > 0) next.set(id, n);
+    }
+    const key = (m: Map<string, number>) => [...m].sort().join();
+    if (key(next) === key(placesLeftRef.current)) return;
+    placesLeftRef.current = next;
+    renderMarkersRef.current?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [jobs, workerFiles, workerChat]);
 
   async function handleMediaFiles(files: FileList | null, fromPhone = false) {
     if (!selectedJob || !files?.length) return;

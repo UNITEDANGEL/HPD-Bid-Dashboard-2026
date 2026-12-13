@@ -68,6 +68,20 @@ try {
   const hallLook = await hall.evaluate((el) => ({ font: parseFloat(getComputedStyle(el.querySelector("i")).fontSize), right: el.getBoundingClientRect().right }));
   assert.ok(hallLook.font >= 16 && hallLook.right <= 390, JSON.stringify(hallLook));
   await p2.close();
+  // 📍 Plan item 20: the worker is on the job (his Start today) -> its map pin says "📍 1 place left" (the public hall's after).
+  const p3 = await c.newPage();
+  p3.on("pageerror", (e) => errors.push(e.message));
+  await p3.addInitScript((job) => { try { localStorage.setItem("hpd-job-workflow-overrides-v2", JSON.stringify({ [job]: { WorkerStartedAt: new Date(Date.now() - 30 * 60000).toISOString() } })); } catch { /* */ } }, JOB);
+  await p3.goto(`${baseUrl}/map/?omo=${JOB}&view=all`, { waitUntil: "load", timeout: 180000 });
+  await p3.locator("#fc-job-card").waitFor({ timeout: 60000 });
+  const tag = p3.locator('[data-hpd-smoke="fc-places-left"]');
+  await tag.first().waitFor({ state: "attached", timeout: 30000 });
+  assert.equal(await tag.count(), 1, "one pin with places left");
+  assert.equal(await tag.getAttribute("data-left"), "1");
+  assert.match(await tag.textContent(), /📍 1 place left/);
+  // The pins re-draw now and then: read the size off the tag that's on the map at that moment.
+  await p3.waitForFunction(() => parseFloat(getComputedStyle(document.querySelector('[data-hpd-smoke="fc-places-left"]')).fontSize) >= 12, null, { timeout: 10000 });
+  await p3.close();
   // One room (bathroom wash basin + bathroom pipe) = the worker's page picks it by itself, so no list here either.
   await page.goto(`${baseUrl}/map/?omo=${ONE}&view=all`, { waitUntil: "load", timeout: 180000 });
   await page.locator("#fc-job-card").waitFor({ timeout: 60000 });
