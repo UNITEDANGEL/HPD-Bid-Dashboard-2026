@@ -54,6 +54,11 @@ try {
   const label = await chip.getAttribute("aria-label");
   assert.equal(label, `Earned ${money(today)} today, ${money(today + amounts[b])} this week. Tap for the numbers`);
   assert.match(await chip.textContent(), new RegExp(`^💵\\${money(today)}today \\(2 closed\\) · \\${money(today + amounts[b])} week$`));
+  // 🗺 13 Dec (app request 20261212145316): on a phone the chips are ONE slim line, never stacked boxes over the map.
+  const strip = await page.locator('.fc-wx-row').evaluate((row) => ({ h: row.getBoundingClientRect().height, tops: [...row.children].map((c) => Math.round(c.getBoundingClientRect().top)), tall: [...row.children].map((c) => c.getBoundingClientRect().height).filter((h) => h > 40) }));
+  assert.ok(strip.h <= 42, `chip strip is one line (${strip.h}px)`);
+  assert.equal(new Set(strip.tops).size, 1, `all chips on the same line: ${strip.tops}`);
+  assert.deepEqual(strip.tall, [], "no chip wraps its words onto a second line");
   await chip.click();
   // 3 Dec (owner: "I wanna see the stats. I don't want that thing to talk to me"): the numbers open on screen, no chat.
   const sheet = page.locator('[data-hpd-smoke="fc-money-sheet"]');

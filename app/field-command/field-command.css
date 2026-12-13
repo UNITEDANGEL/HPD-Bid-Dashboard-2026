@@ -5930,3 +5930,11 @@ body:not(:has(.fc-notice-chooser.is-on-board)) .fc-package-sheet.fc-board-sheet.
 .cc .cc-box { box-shadow: none; }
 .cc .cc-stream { max-height: calc(100dvh - 400px); min-height: 220px; }
 .fc-summary-body.is-chat > .fc-change-threads { gap: 8px; }
+/* 🗺 A clear middle of the map (app request 20261212145316, 13 Dec): on a phone the Today / 💵 money / 🅿️ chips stay ONE slim line
+   under the boroughs (swipe it sideways when there are more), never stacked into tall boxes over the job pins. */
+@media (max-width: 430px) {
+  .fc-app .fc-wx-row { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; min-width: 0; max-width: 100%; justify-self: stretch; scrollbar-width: none; -webkit-overflow-scrolling: touch; padding-bottom: 2px; }
+  .fc-app .fc-wx-row::-webkit-scrollbar { display: none; }
+  .fc-app .fc-wx-row > button { flex: 0 0 auto; white-space: nowrap; min-height: 34px; padding: 0 10px 0 8px; font-size: 14px; }
+  .fc-app .fc-wx-row > button small { white-space: nowrap; font-size: 11.5px; }
+}

@@ -12,6 +12,8 @@ the owner's tap. Dragon / ForexAgent is a separate program: never mixed in here.
 **Owner rule (12 Nov):** do not build ideas on your own. Build only plan items, or an idea after the owner taps Build. Auto-upgrade stays within the plan.
 ---
 
+## 🗺 13 Dec: a clear middle of the map (app request 20261212145316: "the money count on the map and the job ... in the middle of the map there should be somewhere nice ... look through the whole map")
+1. ✅ On a phone (≤430px) the Today / 💵 money / weather / 📜 papers / 🅿️ chips stay one slim line under the boroughs (sideways swipe when more), each chip one line, no wrapped tall boxes over the pins. Test: test-browser-day-money.mjs (strip ≤42px, all chips on one line).
 ## 📲 13 Dec: the worker's own app and job page in order (app requests 20261212145335, 20261212145354, 20261212145359)
 1. ✅ /worker/ has its own Home Screen app (worker.webmanifest, "My jobs", scope /worker/): his icon never opens the boss's map; opened with no link it shows the job list his phone keeps. Test: test-browser-worker-app.mjs.
 2. ✅ His job page order: building picture, address, 🧭 Navigate, the work, where, then the buttons. Test: test-browser-worker-app.mjs.
