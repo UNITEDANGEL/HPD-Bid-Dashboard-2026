@@ -119,6 +119,9 @@ export default function WorkerPage() {
     // link opened here joins this phone's job list (and a list link adds its jobs to it), so "‹ All my jobs" has them all.
     let stored = "";
     try { stored = localStorage.getItem("hpd-worker-list") || ""; } catch { /* private mode */ }
+    // 📲 13 Dec (owner: "the worker gets his own app icon"): his Home Screen icon opens /worker/ with no link in it, so it
+    // opens the job list this phone keeps.
+    if (window.location.hash.length < 2 && stored.startsWith("#")) history.replaceState(null, "", `/worker/${stored}`);
     const incoming = readWorkerList(window.location.hash);
     const one = incoming ? null : readWorkerHash(window.location.hash);
     const merged = addToWorkerList(stored, incoming || (one?.pass ? [{ id: one.id, pass: one.pass, apt: one.apt, phone: one.tenant?.phone, name: one.tenant?.name }] : []));
@@ -519,12 +522,14 @@ export default function WorkerPage() {
       <header className="ios-navbar"><span className="ios-navbar-eyebrow">{t("Your job")}</span><h1 className="ios-large-title" data-hpd-smoke="worker-id">{job.id}</h1></header>
       {bossPhone ? <p data-hpd-smoke="worker-boss-phone" style={{ margin: "0 16px 8px", padding: "8px 12px", borderRadius: 12, background: "rgba(255, 204, 0, 0.18)", fontSize: 15 }}>👑 Your phone (the boss): opening the link here does not count as the worker.</p> : null}
       <div className="ios-content" style={{ fontSize: 20, lineHeight: 1.45 }}>
-        <p data-hpd-smoke="worker-address"><strong style={{ display: "block", fontSize: 27, lineHeight: 1.2 }}>📍 {job.address ? addr : lookup === "missing" ? t("Address not found: call your boss") : t("Loading the job…")}</strong>{job.by ? <><br /><span data-hpd-smoke="worker-finish-by">{t("⏰ HPD expects it done by")} {byLang(/\(\d+ days? (left|late)\)|due today/.test(job.by) ? job.by : finishByText(job.by, nyDay()))}</span></> : null}</p>
-        {job.where ? <p data-hpd-smoke="worker-where" style={{ padding: "12px 14px", borderRadius: 12, background: "rgba(10,132,255,.12)", fontWeight: 700 }}>{t("🚪 Where:")} {job.where}</p> : null}
-        <a style={big} href={maps} data-hpd-smoke="worker-nav">{t("🧭 Navigate")}</a>
-        {/* 🏢 The building (owner, 2 Dec: "the location of the building ... should be on the Job card, the image"): Google's free
+        {/* 🏢 The building (on top since 13 Dec; owner, 2 Dec: "the location of the building ... should be on the Job card, the image"): Google's free
             Street View of the spot, so the worker knows the front door before getting there. A link, no paid picture. */}
         <WorkerBuilding at={spotAt} label={t("🏢 The building · tap for the 360° view")} seeLabel={t("🏢 See the building (Street View)")} />
+        <p data-hpd-smoke="worker-address"><strong style={{ display: "block", fontSize: 27, lineHeight: 1.2 }}>📍 {job.address ? addr : lookup === "missing" ? t("Address not found: call your boss") : t("Loading the job…")}</strong>{job.by ? <><br /><span data-hpd-smoke="worker-finish-by">{t("⏰ HPD expects it done by")} {byLang(/\(\d+ days? (left|late)\)|due today/.test(job.by) ? job.by : finishByText(job.by, nyDay()))}</span></> : null}</p>
+        <a style={big} href={maps} data-hpd-smoke="worker-nav">{t("🧭 Navigate")}</a>
+        {/* 🧭 13 Dec (owner: "building photo on top ... then what to do and where, then big buttons in order"): after Navigate, the work and the spot. */}
+        {job.work.length ? <><h2>{t("The work")}</h2><ul data-hpd-smoke="worker-work">{job.work.map((w, i) => <li key={i}>{w}</li>)}</ul></> : null}
+        {job.where ? <p data-hpd-smoke="worker-where" style={{ padding: "12px 14px", borderRadius: 12, background: "rgba(10,132,255,.12)", fontWeight: 700 }}>{t("🚪 Where:")} {job.where}</p> : null}
         {job.pass && lastClock !== "in" ? (
           <div data-hpd-smoke="worker-onway" style={{ marginTop: 10, padding: 12, borderRadius: 14, border: "2px solid #ff9f0a", background: "rgba(255,159,10,.1)" }}>
             <b style={{ display: "block", fontSize: 18, marginBottom: 8 }}>{t("🚗 On my way? Tell the tenant:")}</b>
@@ -565,7 +570,6 @@ export default function WorkerPage() {
         ) : null}
         {job.contact ? <a style={{ ...big, background: "#30a14e" }} href={tel(job.contact.phone)} data-hpd-smoke="worker-call-super">{t("📞 Call")} {job.contact.name}{job.contact.note ? ` (${job.contact.note})` : ""}</a> : null}
         {job.tenant?.phone ? <a style={{ ...big, background: "#30a14e" }} href={tel(job.tenant.phone)} data-hpd-smoke="worker-call-tenant">{t("📞 Call tenant")}{job.tenant.name ? ` ${job.tenant.name}` : ""}</a> : null}
-        {job.work.length ? <><h2>{t("The work")}</h2><ul data-hpd-smoke="worker-work">{job.work.map((w, i) => <li key={i}>{w}</li>)}</ul></> : null}
         {job.full ? <details open data-hpd-smoke="worker-full"><summary style={{ fontWeight: 700 }}>{t("📄 HPD's full description")}</summary><p style={{ whiteSpace: "pre-wrap", fontSize: 17 }}>{job.full}</p></details> : null}
         {/* 🛒 3 Dec (plan): the same store list as the boss's job card, so the worker brings the right material without calling. */}
         {(() => { const buy = materialList(job.full || job.work.join(". "), measuredHere); return buy.length ? <details open data-hpd-smoke="worker-buy"><summary style={{ fontWeight: 700 }}>{t("🛒 What to buy")}</summary><small data-hpd-smoke="worker-buy-from">{Object.keys(measuredHere).length ? t("From the size the boss measured, rounded up with 10% extra.") : t("From HPD's sizes (about), rounded up with 10% extra.")}</small><ul style={{ fontSize: 17 }}>{buy.map((b) => <li key={b.item + b.unit}>{buyText(b)}</li>)}</ul></details> : null; })()}
