@@ -4821,6 +4821,23 @@ export default function FieldCommandClient() {
                   })();
                   return;
                 }
+                // 📍 Tap the 📍 tag (plan item 21, 13 Dec): the orange "📍 N places left" tag opens that job card with the 👷 Crew box
+                // open, right at HPD's places list, so the place still missing its photo shows in one tap.
+                if (target?.closest?.(".fc-places-left")) {
+                  pinTapRef.current = true;
+                  setSelectedJob(job);
+                  setCrewOpen(true);
+                  let tries = 0;
+                  const show = () => {
+                    const list = document.querySelector('[data-hpd-smoke="jc-crew-places"]') as HTMLElement | null;
+                    if (!list) { if (++tries < 20) window.setTimeout(show, 150); return; }
+                    list.scrollIntoView({ block: "center", behavior: "smooth" });
+                    list.setAttribute("data-flash", "1");
+                    window.setTimeout(() => list.removeAttribute("data-flash"), 2400);
+                  };
+                  window.setTimeout(show, 200);
+                  return;
+                }
                 if (!big || location.jobs.length > 1) map.setView([location.lat, location.lng], Math.max(17, map.getZoom()));
                 else pinTapRef.current = true;
                 setSelectedJob(job);

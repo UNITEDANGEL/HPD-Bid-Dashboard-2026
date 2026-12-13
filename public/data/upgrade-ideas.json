@@ -713,12 +713,6 @@
     "title": "Next on the plan: places left, from the map to the evening",
     "items": [
       {
-        "id": "plan-places-tag-opens-list",
-        "icon": "📍",
-        "title": "Tap the 📍 tag to see which place",
-        "why": "Tapping the orange \"📍 1 place left\" tag on a map pin opens that job card right at HPD's places list, so you see which place still needs its photo in one tap."
-      },
-      {
         "id": "plan-clockout-anyway-alert",
         "icon": "🚪",
         "title": "Alert when he leaves a place without its after photo",

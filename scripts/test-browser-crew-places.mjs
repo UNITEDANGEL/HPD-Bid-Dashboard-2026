@@ -81,6 +81,12 @@ try {
   assert.match(await tag.textContent(), /📍 1 place left/);
   // The pins re-draw now and then: read the size off the tag that's on the map at that moment.
   await p3.waitForFunction(() => parseFloat(getComputedStyle(document.querySelector('[data-hpd-smoke="fc-places-left"]')).fontSize) >= 12, null, { timeout: 10000 });
+  // 📍 Plan item 21: tapping the tag opens the job card's 👷 Crew box right at HPD's places list.
+  await p3.evaluate(() => document.querySelector('[data-hpd-smoke="fc-places-left"]').dispatchEvent(new MouseEvent("click", { bubbles: true })));
+  const placesList = p3.locator('[data-hpd-smoke="jc-crew-places"]');
+  await placesList.waitFor({ state: "visible", timeout: 15000 });
+  assert.equal(await p3.locator('[data-hpd-smoke="jc-crew-toggle"]').getAttribute("aria-expanded"), "true", "crew box opened by the tag");
+  await p3.waitForFunction(() => { const r = document.querySelector('[data-hpd-smoke="jc-crew-places"]').getBoundingClientRect(); return r.top >= 0 && r.top < innerHeight; }, null, { timeout: 10000 });
   await p3.close();
   // One room (bathroom wash basin + bathroom pipe) = the worker's page picks it by itself, so no list here either.
   await page.goto(`${baseUrl}/map/?omo=${ONE}&view=all`, { waitUntil: "load", timeout: 180000 });
