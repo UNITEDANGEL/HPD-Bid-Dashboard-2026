@@ -5,6 +5,7 @@
       "date": "Dec 13, 2026",
       "title": "📲 Your worker gets his own app icon",
       "items": [
+        "🚫 On the job card, in 👷 Crew → 📍 HPD's places: a place your worker marked Can't do now shows 🚫 with his reason (like \"Refused access\"), not as a missing photo.",
         "🗺 On your phone the Today / 💵 money / 🅿️ street cleaning chips on the map are now one slim line under the boroughs (swipe it sideways if there are more), not tall boxes over your jobs. The middle of the map stays clear for the pins.",
         "📲 When your worker adds his job link to his Home Screen, the icon is HIS app (\"My jobs\"): it opens his own job list, never your map.",
         "🏢 His job page now goes in order: the building picture on top, then the address and 🧭 Navigate, then the work and where, then the buttons (clock in, photos, start, done)."

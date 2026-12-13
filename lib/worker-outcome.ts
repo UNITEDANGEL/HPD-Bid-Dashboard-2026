@@ -31,6 +31,21 @@ export function skipNote(skip: Record<string, string>, note = "") {
   return [list.length ? `Not done: ${list.join("; ")}.` : "", one(note, 200)].filter(Boolean).join(" ");
 }
 
+// 🚫 13 Dec plan: the places the worker marked Can't do, read back from his ⛔ chat lines (newest wins), so the owner's
+// 📍 places list shows them with his reason. Key = the place as skipText wrote it, lower case (40 letters at most).
+export const skipKey = (place: string) => one(place, 40).toLowerCase();
+export function skipsOf(jobId: string, texts: string[]) {
+  const head = `⛔ HPD job ${jobId} · Can't do `;
+  const out: Record<string, string> = {};
+  for (const raw of texts) {
+    const t = String(raw || "");
+    if (!t.startsWith(head)) continue;
+    const m = /^(.+?): (.*?)\.?$/.exec(t.slice(head.length));
+    if (m) out[skipKey(m[1])] = m[2].trim();
+  }
+  return out;
+}
+
 // The outcome a worker's chat line reports, or null.
 export function workerOutcomeOf(text: string) {
   const t = String(text || "");

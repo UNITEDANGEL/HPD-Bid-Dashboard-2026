@@ -1,6 +1,6 @@
 {
   "note": "Claude's next upgrade ideas, shown in the app (🤖 Claude > 💡 Ideas, or ask the chat \"give me ideas\"). 👍 Do it turns one into a request. Claude keeps this list fresh: take out what was built, add new ones. Plain words, no tenant data. \"plan\" = the next items of docs/MASTER_PLAN.md: the app asks the owner \"✅ Do all\" and sends them as one request (\"(plan) Do all, in order ...\"); when they are live, put the next plan items here with a new id.",
-  "updated": "2026-12-11",
+  "updated": "2026-12-13",
   "ideas": [
     {
       "id": "clockout-anyway-alert",
@@ -15,6 +15,20 @@
       "kind": "add",
       "title": "Places still missing a photo in the evening wrap-up",
       "why": "The 6 PM wrap-up lists today's jobs where one of HPD's places still has no before or after photo, so nothing is forgotten before the paperwork."
+    },
+    {
+      "id": "skip-undo-on-card",
+      "icon": "↩",
+      "kind": "better",
+      "title": "When he takes back a Can't do, your card knows",
+      "why": "If your worker taps a 🚫 place again to put it back on his list, your job card drops the 🚫 too, instead of keeping his old reason."
+    },
+    {
+      "id": "skip-proof-photo",
+      "icon": "📷",
+      "kind": "add",
+      "title": "A photo with every Can't do",
+      "why": "When your worker marks a door Can't do (alarm, locked), his page asks for one photo of it, so you have proof for HPD on the partial-work affidavit."
     },
     {
       "id": "retake-reason-memory",
@@ -705,12 +719,6 @@
     "id": "2026-12-11-a",
     "title": "Next on the plan: places on the card and the map",
     "items": [
-      {
-        "id": "plan-places-skipped-on-card",
-        "icon": "🚫",
-        "title": "Doors he couldn't do in the places list",
-        "why": "When your worker marks a place as can't do (with the reason), the 📍 places list on the job card shows it as 🚫 with his reason, so you know it's not just a missing photo."
-      },
       {
         "id": "plan-places-on-map-pin",
         "icon": "📍",

@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { loadLib } from "./daily-report.mjs";
 
-const { WORKER_OUTCOMES, workerOutcomeText, workerOutcomeOf, skipText, skipNote, SKIP_REASONS } = await loadLib("worker-outcome");
+const { WORKER_OUTCOMES, workerOutcomeText, workerOutcomeOf, skipText, skipNote, SKIP_REASONS, skipsOf, skipKey } = await loadLib("worker-outcome");
 assert.deepEqual(WORKER_OUTCOMES.map((o) => o.key), ["no_access", "refused_access", "completed_by_others", "partial_work_completed"]);
 for (const o of WORKER_OUTCOMES) assert.equal(workerOutcomeOf(workerOutcomeText("ER00108", o.key, 1, 0, "  super   not home ")).key, o.key);
 assert.equal(workerOutcomeText("ER00108", "no_access", 1, 0, "super not home"), "🚪 HPD job ER00108 · No access: nobody let me in. Before photos: 1, after: 0. Note: super not home");
@@ -16,4 +16,9 @@ const part = workerOutcomeText("ER07755", "partial_work_completed", 10, 8, skipN
 assert.equal(workerOutcomeOf(part).key, "partial_work_completed");
 assert.ok(part.includes("Note: Not done: #9 Bulkhead door (Alarm on the door); #10 Roof door (Refused access)."), part);
 assert.equal(skipNote({}, " super not home "), "super not home");
+// 🚫 13 Dec plan: the owner's 📍 places list reads the Can't do lines back (newest wins, other jobs ignored).
+const lines = [skipText("ER07755", "#9 Bulkhead door", "Refused access"), skipText("ER07755", "#10  Roof door", "Locked, no key"), skipText("ER07755", "#9 Bulkhead door", "Alarm on the door"), skipText("ER09999", "#1 Front door", "Refused access"), "hello"];
+assert.deepEqual(skipsOf("ER07755", lines), { "#9 bulkhead door": "Alarm on the door", "#10 roof door": "Locked, no key" });
+assert.equal(skipsOf("ER07755", lines)[skipKey("#10 Roof door")], "Locked, no key");
+assert.equal(skipsOf("ER07755", [skipText("ER07755", "Hall: 2nd floor", "")])[skipKey("Hall: 2nd floor")], undefined, "a colon in the place: no crash");
 console.log("PASS worker outcomes: no access / refused / done by others / partial work each round-trip through the chat line; plain chat is not an outcome; Can't do a door + Partial work with the doors not done");

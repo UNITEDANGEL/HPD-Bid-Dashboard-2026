@@ -127,7 +127,7 @@ import NotificationsPanel from "./NotificationsPanel";
 import JobsList, { type JobRow, tenantsToCall } from "./JobsList";
 import FindJob from "./FindJob";
 import { jobSummary, lineText } from "../../lib/job-summary";
-import { workerOutcomeOf, pendingWorkerOutcome } from "../../lib/worker-outcome";
+import { workerOutcomeOf, pendingWorkerOutcome, skipsOf, skipKey } from "../../lib/worker-outcome";
 import { workerMoves, workerNow, agoText, workerWhere } from "../../lib/worker-live";
 import { readScope } from "../../lib/bid-price";
 import { markNudgeSeen, nudgesSeen, omosIn, type ChatCard } from "../../lib/chat-cards";
@@ -6605,7 +6605,9 @@ export default function FieldCommandClient() {
     if (places.length < 2) return [];
     const files = workerFiles[jobId(job)] || [];
     const has = (p: string, side: "before" | "after") => files.some((f) => f.side === side && String(f.where || "").trim().toLowerCase() === p.toLowerCase());
-    return places.map((place) => ({ place, before: has(place, "before"), after: has(place, "after") }));
+    // 🚫 13 Dec plan: a place the worker marked Can't do carries his reason (photos in = done, whatever the old line said).
+    const skips = skipsOf(jobId(job), (workerChat[jobId(job)] || []).filter((m) => m.from === "worker").map((m) => m.text));
+    return places.map((place) => ({ place, before: has(place, "before"), after: has(place, "after"), skip: skips[skipKey(place)] || "" }));
   }
   // The whole message for the worker (the share text and the PDF's last page).
   function crewMessage(job: JobRecord) {
@@ -10709,7 +10711,7 @@ ${link}`;
                   const onSite = day.length > 0 && day[day.length - 1].clock?.kind === "in";
                   const finished = msgs.some((m) => m.from === "worker" && (m.done || /^HPD job \S+ is done\./.test(m.text)));
                   const unread = chatUnread(id);
-                  const placesLeft = (workerFiles[id] || []).length ? crewPlaces(selectedJob).filter((p) => !p.before || !p.after).length : 0;
+                  const placesLeft = (workerFiles[id] || []).length ? crewPlaces(selectedJob).filter((p) => (!p.before || !p.after) && !p.skip).length : 0;
                   const bits = [unread ? `💬 ${unread} new` : msgs.length ? `💬 ${msgs.length}` : "", onSite ? "🕘 on site" : day.length ? "🕘 clocked out" : "", finished ? "🧾 finished" : "", placesLeft ? `📍 ${placesLeft} need${placesLeft === 1 ? "s" : ""} a photo` : ""].filter(Boolean);
                   return <button type="button" className={`jc-crew-toggle${crewOpen ? " is-open" : ""}`} data-hpd-smoke="jc-crew-toggle" aria-expanded={crewOpen} onClick={() => setCrewOpen((v) => !v)}><b>👷 Crew</b><span data-hpd-smoke="jc-crew-toggle-sum">{bits.length ? bits.join(" · ") : "Send to your worker · chat · hours"}</span><i aria-hidden="true">{crewOpen ? "▴" : "▾"}</i></button>;
                 })()}
@@ -10718,11 +10720,15 @@ ${link}`;
                   // 📍 Plan 10 Dec item 17: HPD's places with ✅ before / ✅ after, so a place missing a photo shows at a glance.
                   const places = crewPlaces(selectedJob);
                   if (!places.length) return null;
-                  const left = places.filter((p) => !p.before || !p.after).length;
+                  const cant = (p: { before: boolean; after: boolean; skip: string }) => !!p.skip && !(p.before && p.after);
+                  const left = places.filter((p) => (!p.before || !p.after) && !cant(p)).length;
+                  const nCant = places.filter(cant).length;
                   return (
                     <div className="jc-crew-places" data-hpd-smoke="jc-crew-places">
-                      <b data-hpd-smoke="jc-crew-places-sum">📍 HPD&apos;s places: {left ? `${left} of ${places.length} still need${left === 1 ? "s" : ""} a photo` : `all ${places.length} have before + after ✅`}</b>
-                      {places.map((p) => (
+                      <b data-hpd-smoke="jc-crew-places-sum">📍 HPD&apos;s places: {left ? `${left} of ${places.length} still need${left === 1 ? "s" : ""} a photo` : nCant ? `the rest have before + after ✅` : `all ${places.length} have before + after ✅`}{nCant ? ` · 🚫 ${nCant} he can't do` : ""}</b>
+                      {places.map((p) => cant(p) ? (
+                        <p key={p.place} className="is-skip" data-hpd-smoke="jc-crew-place" data-before={p.before ? "1" : "0"} data-after={p.after ? "1" : "0"} data-skip={p.skip}><span>{p.place}</span><i>🚫 Can&apos;t do: {p.skip || "no reason given"}</i></p>
+                      ) : (
                         <p key={p.place} className={p.before && p.after ? "is-done" : ""} data-hpd-smoke="jc-crew-place" data-before={p.before ? "1" : "0"} data-after={p.after ? "1" : "0"}><span>{p.place}</span><i>{p.before ? "✅" : "⬜"} before</i><i>{p.after ? "✅" : "⬜"} after</i></p>
                       ))}
                     </div>

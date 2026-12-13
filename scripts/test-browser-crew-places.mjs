@@ -51,6 +51,23 @@ try {
   const look = await box.evaluate((el) => ({ font: parseFloat(getComputedStyle(el.querySelector("p")).fontSize), right: el.getBoundingClientRect().right }));
   assert.ok(look.font >= 16, `place text ${look.font}px`);
   assert.ok(look.right <= 390, "list fits the iPhone screen");
+  // 🚫 13 Dec plan: the worker marked the public hall Can't do -> 🚫 with his reason, not "needs a photo".
+  const p2 = await c.newPage();
+  p2.on("pageerror", (e) => errors.push(e.message));
+  await p2.route(/\/api\/drive\/worker-chat-boss$/, (r) => r.fulfill({ json: { messages: [{ at: "2026-12-10T16:00:00Z", from: "worker", text: `⛔ HPD job ${JOB} · Can't do Public hall: Refused access.` }] } }));
+  await p2.goto(`${baseUrl}/map/?omo=${JOB}&view=all`, { waitUntil: "load", timeout: 180000 });
+  await p2.locator("#fc-job-card").waitFor({ timeout: 60000 });
+  await p2.locator('[data-hpd-smoke="jc-crew-toggle"]').click();
+  const hall = p2.locator('[data-hpd-smoke="jc-crew-place"][data-skip]');
+  await hall.waitFor({ timeout: 30000 });
+  assert.match(await hall.innerText(), /Public hall[\s\S]*🚫 Can.t do: Refused access/);
+  assert.equal(await hall.getAttribute("data-skip"), "Refused access");
+  assert.match(await p2.locator('[data-hpd-smoke="jc-crew-places-sum"]').innerText(), /🚫 1 he can't do/);
+  assert.doesNotMatch(await p2.locator('[data-hpd-smoke="jc-crew-places-sum"]').innerText(), /still need/);
+  assert.doesNotMatch(await p2.locator('[data-hpd-smoke="jc-crew-toggle-sum"]').innerText(), /needs a photo/, "a Can't do place is not a missing photo");
+  const hallLook = await hall.evaluate((el) => ({ font: parseFloat(getComputedStyle(el.querySelector("i")).fontSize), right: el.getBoundingClientRect().right }));
+  assert.ok(hallLook.font >= 16 && hallLook.right <= 390, JSON.stringify(hallLook));
+  await p2.close();
   // One room (bathroom wash basin + bathroom pipe) = the worker's page picks it by itself, so no list here either.
   await page.goto(`${baseUrl}/map/?omo=${ONE}&view=all`, { waitUntil: "load", timeout: 180000 });
   await page.locator("#fc-job-card").waitFor({ timeout: 60000 });
