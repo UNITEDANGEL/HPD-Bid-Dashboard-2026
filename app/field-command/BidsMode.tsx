@@ -25,7 +25,7 @@ import { materialList, buyText } from "../../lib/material-list";
 import { loadMeasured, parseMeasured, saveMeasured, withMeasured } from "../../lib/measured-size";
 import { termsIn } from "../../lib/construction-terms";
 import { jobStory } from "../../lib/job-story";
-import { bidDetail, detailSpeech } from "../../lib/bid-detail";
+import { bidDetail, detailSpeech, finishDays } from "../../lib/bid-detail";
 import BidDetail from "./BidDetail";
 import type { ChatCard } from "../../lib/chat-cards";
 import { jobGlyphSvg, jobIcon } from "../../lib/job-icon";
@@ -1561,7 +1561,7 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
               setListCollapsed(true);
               if (Number.isFinite(b.lat) && Number.isFinite(b.lng)) map?.setView?.([b.lat, b.lng], 16);
             }}>🗺 Map</button>
-            <button type="button" className="fc-bid-read" aria-label="Read this bid to me" data-hpd-smoke="fc-bid-read" onClick={() => { const b = selected; window.dispatchEvent(new CustomEvent("hpd-read-aloud", { detail: { title: `Bid ${b.omo}`, go: b.address ? `https://waze.com/ul?q=${encodeURIComponent(`${b.address}${b.borough ? `, ${BORO_NAME[String(b.borough).toUpperCase()] || b.borough}` : ""}, NY`)}&navigate=yes` : undefined, text: `${b.omo}, ${b.address || ""}${b.borough ? `, ${BORO_NAME[String(b.borough).toUpperCase()] || b.borough}` : ""}. Due ${dueLabel(b)}. The work: ${jobSummary(b.description || "").lines.map(lineText).join("; ") || "see HPD's page"}.` } })); }}>🔊</button>
+            <button type="button" className="fc-bid-read" aria-label="Read this bid to me" data-hpd-smoke="fc-bid-read" onClick={() => { const b = selected; window.dispatchEvent(new CustomEvent("hpd-read-aloud", { detail: { title: `Bid ${b.omo}`, go: b.address ? `https://waze.com/ul?q=${encodeURIComponent(`${b.address}${b.borough ? `, ${BORO_NAME[String(b.borough).toUpperCase()] || b.borough}` : ""}, NY`)}&navigate=yes` : undefined, text: `${b.omo}, ${b.address || ""}${b.borough ? `, ${BORO_NAME[String(b.borough).toUpperCase()] || b.borough}` : ""}. The work: ${(bidDetail(b.description || "").sections.length ? detailSpeech(bidDetail(b.description || "")) : jobSummary(b.description || "").lines.map(lineText)).map((l) => l.replace(/[.;:]+$/, "")).join(". ") || "see HPD's page"}. ${finishDays(b)}` } })); }}>🔊</button>
             {!(sitting && !sitting.done) ? (() => {
               const { next, left } = nextInLine(selected.omo);
               return next ? <button type="button" className="fc-bid-next" data-hpd-smoke="fc-bid-next" aria-label={`Next bid: ${next.omo} (${left} left)`} onClick={() => { park(selected.omo); goToBid(next, undefined, true); }}>Next ▶<small>{left} left</small></button> : null;
@@ -1652,7 +1652,7 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
               </div>
             ) : null}
             <section>
-              {selected.itbFile ? <ItbPages pdfUrl={itbPdfUrl(selected.itbFile)} pageCount={selected.pages || 3} descPages={selected.descPages} showDescription={showDesc} readAlong={walk} onPrice={sentLocked ? undefined : goToPrice} onSkip={skipFromDesc} noBid={renderNoBid()} onNoBidOpen={() => setNoBidAsk(true)} skipLabel={skipDescLabel} descChars={(selected.description || "").length} readAll={selected.description ? `${selected.omo}. ${selected.description.replace(/\s+/g, " ").trim()}` : undefined} readSummary={detail?.sections.length ? detailSpeech(detail) : jobSummary(selected.description || "").lines.map(lineText)} summaryDetail={detail?.sections} /> : null}
+              {selected.itbFile ? <ItbPages pdfUrl={itbPdfUrl(selected.itbFile)} pageCount={selected.pages || 3} descPages={selected.descPages} showDescription={showDesc} readAlong={walk} onPrice={sentLocked ? undefined : goToPrice} onSkip={skipFromDesc} noBid={renderNoBid()} onNoBidOpen={() => setNoBidAsk(true)} skipLabel={skipDescLabel} descChars={(selected.description || "").length} readAll={selected.description ? `${selected.omo}. ${selected.description.replace(/\s+/g, " ").trim()}` : undefined} readSummary={detail?.sections.length ? detailSpeech(detail, selected) : jobSummary(selected.description || "").lines.map(lineText)} summaryDetail={detail?.sections} /> : null}
               <button type="button" className="fc-bid-walk" data-hpd-smoke="fc-bid-walk" aria-pressed={walk} onClick={toggleWalk}>{walk ? "🗺 Opening a bid: map first, then HPD's page ✓" : "🗺 Opening a bid: map first, then HPD's page (off)"}</button>
               <div className="fc-bid-desc-head">
                 <button type="button" className="fc-bid-text-toggle" data-hpd-smoke="fc-bid-text-toggle" aria-expanded={showText} onClick={() => setShowText((v) => !v)}>{showText ? "▾ HPD's text" : "▸ Show HPD's text"}</button>

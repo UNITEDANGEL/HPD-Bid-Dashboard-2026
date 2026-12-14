@@ -25,7 +25,12 @@ assert.match(watch, /measure on site/);
 assert.match(sec(d, "hpd")[0], /^Photos before, during and after, sent with the affidavit and invoice \(to smithj@hpd\.nyc\.gov\)\.$/);
 assert.deepEqual(sec(d, "time"), ["Bid due Wed 12/2 by 11:00 AM.", "Work from Fri 12/4 to Fri 12/18: 14 days to finish if you win."]);
 assert.ok(!JSON.stringify(d).includes("555-0100"), "no phone numbers");
-assert.ok(detailSpeech(d).some((t) => /^The work, step by step$/.test(t)), "the voice reads the section names");
+// Owner, 14 Dec: the voice reads only the work, then the days to finish: no watch-outs, leak / risk notes, materials or paperwork.
+const spoken = detailSpeech(d, { workStart: "2026-12-04", workCompletion: "2026-12-18" });
+assert.ok(spoken.includes("Bathroom ceiling & west wall:"), spoken.join(" | "));
+assert.equal(spoken.at(-1), "You have 14 days to finish this job.");
+assert.ok(!spoken.some((t) => /watch out|careful|materials|HPD wants|nothing special|stop the leak first|measure on site|sheetrock, tape/i.test(t)), spoken.join(" | "));
+assert.deepEqual(detailSpeech(d, { workCompletion: "12/23/2026" }).at(-1), "Finish this job by Wed 12/23.");
 
 // ER11221: a list of rooms under one step: each room's size, no extra steps.
 d = bidDetail("DEFECTIVE CEILING AND WALLS IN THE FOYER, LIVINGROOM, BEDROOM, KITCHEN AT APT 4D. DEMO THE DEFECTIVE PLASTER. SCRAPE, TAPE, PLASTER AND APPLY ONE COAT OF MOLD KILLING PRIMER/PAINT AND TWO COATS OF SEMI-GLASS PAINT TO THE ENTIRE CEILING AND WALLS OF ABOVE SURFACES, AS BELLOW: 1. BEDROOM APPROX. 432 SQ.FT. 2. LIVINGROOM APPROX. 480 SQ.FT. 3. FOYER APPROX. 456 SQ.FT. 4. KITCHEN APPROX. 256 SQ.FT.");

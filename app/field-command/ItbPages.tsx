@@ -179,7 +179,7 @@ export default function ItbPages({ pdfUrl, pageCount, descPages, everyPage, titl
   }, [showSummary, summaryBig, pdfUrl]);
   useEffect(() => { setSummaryBig(false); if (summaryRef.current) summaryRef.current.scrollTop = 0; }, [pdfUrl]);
   const canVoice = !!(readAll || readSummary?.length) && canReadAloud();
-  const summaryText = (readSummary || []).join(". ");
+  const summaryText = (readSummary || []).map((l) => l.replace(/[.;:]+$/, "")).join(". ");
   const say = (v: Voice) => {
     const text = v === "all" ? readAll : summaryText;
     if (v === "summary") setShowSummary(true);

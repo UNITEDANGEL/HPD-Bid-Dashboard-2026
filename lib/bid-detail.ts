@@ -266,6 +266,24 @@ export function timeLines(dates: BidDates) {
 }
 
 // What the phone's voice reads: each section's title and lines.
-export function detailSpeech(d: { story: string[]; sections: DetailSection[] }) {
-  return [...d.story, ...d.sections.flatMap((s) => [s.title.replace(/^\S+\s/, ""), ...s.lines])];
+// Owner, 14 Dec: "just give me the description and then at the end tell me how many days I have to finish this job ...
+// no risk, no leak, be careful": only the work, step by step, then the days to finish. No watch-outs, materials,
+// sizes, money or paperwork in the voice (they stay on the screen).
+export function detailSpeech(d: { story: string[]; sections: DetailSection[] }, dates: BidDates = {}) {
+  const steps = (d.sections.find((s) => s.key === "steps") || { lines: [] as string[] }).lines
+    .filter((l) => !/^…and more/.test(l))
+    .map((l) => (l.startsWith("📍") ? `${l.replace(/^📍\s*/, "")}:` : l));
+  const work = steps.length ? steps : d.story.filter((l) => /^(Fix|Where):/.test(l));
+  const days = finishDays(dates);
+  return [...work, ...(days ? [days] : [])];
+}
+
+// "You have 14 days to finish this job." from HPD's work start / completion dates ("" when HPD gave none).
+export function finishDays(dates: BidDates) {
+  const start = toDate(dates.workStart), end = toDate(dates.workCompletion);
+  if (start && end) {
+    const n = Math.round((end.getTime() - start.getTime()) / 86400000);
+    return `You have ${n} day${n === 1 ? "" : "s"} to finish this job.`;
+  }
+  return end ? `Finish this job by ${short(end)}.` : "";
 }

@@ -3,6 +3,13 @@
   "versions": [
     {
       "date": "Dec 14, 2026",
+      "title": "🔊 Bids read out short: the work, then the days",
+      "items": [
+        "🔊 When you're bidding, the 📝 Summary voice (and the 🔊 on a bid) now reads only the job description, room by room, and ends with \"You have N days to finish this job.\" No more watch-outs, leak / risk notes, materials or paperwork in the voice (they're still on the screen)."
+      ]
+    },
+    {
+      "date": "Dec 14, 2026",
       "title": "↩ Your card knows when he takes back a Can't do",
       "items": [
         "↩ If your worker marks a place 🚫 Can't do and then taps ↩ Undo, your chat gets \"Back on the list\" and your job card's 📍 places list drops the 🚫, so it shows that place needs its photo again."
