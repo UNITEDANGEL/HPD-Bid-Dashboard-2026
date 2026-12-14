@@ -592,6 +592,21 @@ console.log("PASS phone alert finder: a different alert per kind: 💰 award (ch
   console.log(`PASS wrap-up names jobs missing After photos: "${w.body}"`);
 }
 
+// 🌆 Plan item 23: places still missing a photo in the evening wrap-up (Clock out anyway today, WorkerClockLeft).
+{
+  const records = {
+    ER09900: { WorkerClockKind: "out", WorkerClockAt: "2026-11-23T20:10:00Z", WorkerClockLeft: "Bathroom · #3 Hopper door" }, // today: named
+    ER09901: { WorkerClockKind: "out", WorkerClockAt: "2026-11-22T20:10:00Z", WorkerClockLeft: "Kitchen" }, // yesterday: left out
+    ER09902: { WorkerClockKind: "out", WorkerClockAt: "2026-11-23T21:00:00Z", WorkerClockLeft: "" }, // every place done: left out
+    ER09903: { WorkerClockKind: "in", WorkerClockAt: "2026-11-23T21:30:00Z", WorkerClockLeft: "Hallway" }, // clocked back in: left out
+  };
+  const w = await eveningWrapup({ conversations: { threads: [] }, bids: [], sent: {}, records, now: Date.parse("2026-11-23T23:30:00Z"), loadLib });
+  assert.match(w.body, /📍 places with no after photo: ER09900 \(Bathroom · #3 Hopper door\)$/, w.body);
+  const none = await eveningWrapup({ conversations: { threads: [] }, bids: [], sent: {}, records: { ER09901: records.ER09901 }, now: Date.parse("2026-11-23T23:30:00Z"), loadLib });
+  assert.doesNotMatch(none.body, /places with no after photo/, "yesterday's clock out is not today's");
+  console.log(`PASS wrap-up names today's places with no after photo: "${w.body}"`);
+}
+
 // 🏁 Work done, not sent (plan item 50): work done or After photos saved 2+ days ago, paperwork not sent to HPD.
 {
   const awards = [

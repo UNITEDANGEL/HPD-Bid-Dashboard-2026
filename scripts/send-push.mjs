@@ -415,6 +415,13 @@ export async function eveningWrapup({ conversations, bids, sent, records = {}, n
       if (late.length) lines.push(`🏁 work done, not sent to HPD: ${late.slice(0, 4).map((c) => `${c.omo} (${c.days}d)`).join(", ")}${late.length > 4 ? ` +${late.length - 4}` : ""}`);
     } catch (e) { console.log(`wrap-up done-not-sent skipped: ${e.message}`); }
   }
+  // 🌆 Places still missing a photo (plan item 23, 13 Dec): today's jobs where the worker tapped Clock out anyway with one
+  // of HPD's places still missing its after photo (WorkerClockLeft on the job's record). OMO numbers and HPD's place
+  // words only ("Bathroom", "#3 Hopper door"), never the tenant.
+  const placesLeft = Object.entries(records || {})
+    .filter(([k, v]) => /^[A-Z]{2}\d{4,6}$/i.test(k.trim()) && v && v.WorkerClockKind === "out" && String(v.WorkerClockLeft || "").trim() && dayOf(v.WorkerClockAt) === today)
+    .sort((a, b) => String(a[1].WorkerClockAt).localeCompare(String(b[1].WorkerClockAt)));
+  if (placesLeft.length) lines.push(`📍 places with no after photo: ${placesLeft.slice(0, 3).map(([k, v]) => `${k.trim().toUpperCase()} (${String(v.WorkerClockLeft).trim().slice(0, 80)})`).join(", ")}${placesLeft.length > 3 ? ` +${placesLeft.length - 3}` : ""}`);
   return {
     key: `w:${today}`, kind: "message",
     title: "🌆 Today's wrap-up",
