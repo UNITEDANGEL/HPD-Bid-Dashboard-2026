@@ -699,12 +699,6 @@
     "title": "Next on the plan: Can't do places and the Today list",
     "items": [
       {
-        "id": "plan-skip-undo-on-card",
-        "icon": "↩",
-        "title": "When he takes back a Can't do, your card knows",
-        "why": "If your worker taps a 🚫 place again to put it back on his list, your job card drops the 🚫 too, instead of keeping his old reason."
-      },
-      {
         "id": "plan-places-left-on-today",
         "icon": "📋",
         "title": "Places left on the Today list",

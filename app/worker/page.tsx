@@ -1,6 +1,6 @@
 "use client";
 
-import { SKIP_REASONS, WORKER_OUTCOMES, skipNote, skipText, workerOutcomeText, type WorkerOutcomeKey } from "../../lib/worker-outcome";
+import { SKIP_REASONS, WORKER_OUTCOMES, skipNote, skipText, unskipText, workerOutcomeText, type WorkerOutcomeKey } from "../../lib/worker-outcome";
 import { useEffect, useRef, useState } from "react";
 import "../ios-app.css";
 import "./worker-glow.css";
@@ -435,7 +435,8 @@ export default function WorkerPage() {
     const next = { ...Object.fromEntries(Object.entries(skip).filter(([k]) => k.toLowerCase() !== r.toLowerCase())), ...(reason ? { [r]: reason } : {}) };
     setSkip(next); setSkipPick(""); setSkipOther("");
     try { const k = key(job.id); const o = JSON.parse(localStorage.getItem(k) || "{}"); localStorage.setItem(k, JSON.stringify({ ...o, skip: next })); } catch { /* private mode */ }
-    if (!reason) { setMsg(`↩ ${r}: ${t("back on the list.")}`); return; }
+    // ↩ 14 Dec plan: taking it back tells the boss too, so his card drops the 🚫 (only if this place was marked Can't do).
+    if (!reason) { const was = !!skipWhy(r); const ok = was && job.pass ? await talk(unskipText(job.id, r)) : false; setMsg(`↩ ${r}: ${t("back on the list.")}${ok ? ` ${t("✓ Your boss sees it in the chat.")}` : ""}`); return; }
     const ok = job.pass ? await talk(skipText(job.id, r, reason)) : false;
     setMsg(`🚫 ${t("Can't do")} ${r}: ${t(reason)}.${ok ? ` ${t("✓ Your boss sees it in the chat.")}` : ""}`);
   }

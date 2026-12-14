@@ -2,6 +2,13 @@
   "note": "Plain-words list of changes, newest first. Add an entry with every change (shown in the app: tap the version at the bottom of the map).",
   "versions": [
     {
+      "date": "Dec 14, 2026",
+      "title": "↩ Your card knows when he takes back a Can't do",
+      "items": [
+        "↩ If your worker marks a place 🚫 Can't do and then taps ↩ Undo, your chat gets \"Back on the list\" and your job card's 📍 places list drops the 🚫, so it shows that place needs its photo again."
+      ]
+    },
+    {
       "date": "Dec 13, 2026",
       "title": "📲 Your worker gets his own app icon",
       "items": [

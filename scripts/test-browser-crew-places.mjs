@@ -68,6 +68,18 @@ try {
   const hallLook = await hall.evaluate((el) => ({ font: parseFloat(getComputedStyle(el.querySelector("i")).fontSize), right: el.getBoundingClientRect().right }));
   assert.ok(hallLook.font >= 16 && hallLook.right <= 390, JSON.stringify(hallLook));
   await p2.close();
+  // ↩ 14 Dec plan: he took the public hall back (↩ Undo on his page) -> the card drops the 🚫, it needs a photo again.
+  const p2b = await c.newPage();
+  p2b.on("pageerror", (e) => errors.push(e.message));
+  await p2b.route(/\/api\/drive\/worker-chat-boss$/, (r) => r.fulfill({ json: { messages: [{ at: "2026-12-10T16:00:00Z", from: "worker", text: `⛔ HPD job ${JOB} · Can't do Public hall: Refused access.` }, { at: "2026-12-10T16:05:00Z", from: "worker", text: `↩ HPD job ${JOB} · Back on the list: Public hall.` }] } }));
+  await p2b.goto(`${baseUrl}/map/?omo=${JOB}&view=all`, { waitUntil: "load", timeout: 180000 });
+  await p2b.locator("#fc-job-card").waitFor({ timeout: 60000 });
+  await p2b.locator('[data-hpd-smoke="jc-crew-toggle"]').click();
+  await p2b.locator('[data-hpd-smoke="jc-crew-places"]').waitFor({ timeout: 10000 });
+  await p2b.waitForTimeout(1500);
+  assert.equal(await p2b.locator('[data-hpd-smoke="jc-crew-place"][data-skip]').count(), 0, "taken back = no 🚫");
+  assert.match(await p2b.locator('[data-hpd-smoke="jc-crew-places-sum"]').innerText(), /1 of 2 still needs a photo/);
+  await p2b.close();
   // 📍 Plan item 20: the worker is on the job (his Start today) -> its map pin says "📍 1 place left" (the public hall's after).
   const p3 = await c.newPage();
   p3.on("pageerror", (e) => errors.push(e.message));
