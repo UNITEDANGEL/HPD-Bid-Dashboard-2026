@@ -218,7 +218,11 @@ try {
   assert.equal(await page.locator('[data-hpd-smoke="worker-room"][data-room="Kitchen"]').getAttribute("data-after"), "0", "Kitchen: before only");
   assert.match(await page.locator('[data-hpd-smoke="worker-rooms-left"]').innerText(), /still need/);
   await page.locator('[data-hpd-smoke="worker-clock-out"]').click();
+  // 🚪 11 Dec: HPD's Bathroom has no after photo yet, so the clock-out check opens first; Clock out anyway still clocks out
+  // and (plan item 22) names the Bathroom for the boss's alert.
+  await page.locator('[data-hpd-smoke="worker-out-anyway"]').click();
   await page.waitForFunction(() => document.querySelector('[data-hpd-smoke="worker-clock"]')?.getAttribute("data-state") === "out", null, { timeout: 15000 });
+  assert.deepEqual(chatLog.find((m) => m.clock?.kind === "out")?.clock.left, ["Bathroom"], "the place with no after photo goes with the clock out");
   // 🌑 A dark photo: shown with the reason; Send anyway sends it, Retake drops it.
   const dark = Buffer.from(await page.evaluate(() => { const c = document.createElement("canvas"); c.width = 400; c.height = 300; const x = c.getContext("2d"); x.fillStyle = "#050505"; x.fillRect(0, 0, 400, 300); return c.toDataURL("image/jpeg", 0.9).split(",")[1]; }), "base64");
   const sentBefore = bodies.length;
