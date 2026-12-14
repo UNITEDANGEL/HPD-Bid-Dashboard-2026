@@ -713,12 +713,6 @@
     "title": "Next on the plan: places left, from the map to the evening",
     "items": [
       {
-        "id": "plan-clockout-anyway-alert",
-        "icon": "🚪",
-        "title": "Alert when he leaves a place without its after photo",
-        "why": "If your worker taps Clock out anyway while a place still has no after photo, your phone alert says which place, so you can call him before he drives away."
-      },
-      {
         "id": "plan-places-in-wrapup",
         "icon": "🌆",
         "title": "Places still missing a photo in the evening wrap-up",

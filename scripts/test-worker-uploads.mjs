@@ -185,6 +185,11 @@ assert.equal(clockEntry({ kind: "out", lat: 40.7, lng: -73.9, dist: 400 }, at).t
 assert.equal(clockEntry({ kind: "in" }, at).text, "🟢 Clocked in at 9:02 AM · place not shared");
 assert.equal(clockEntry({ kind: "in", lat: 999, lng: 0 }, at).clock.lat, undefined, "bad numbers dropped");
 assert.equal(clockEntry({ kind: "lunch" }, at), null);
+// 🚪 Plan item 22: Clock out anyway names the places still missing an after photo (short, cleaned, max 6); clock in never.
+assert.equal(clockEntry({ kind: "out", left: ["Public hallway floor", "#3 Hopper door"] }, at).text, "🔴 Clocked out at 9:02 AM · place not shared · ⚠️ no after photo: Public hallway floor, #3 Hopper door");
+assert.deepEqual(clockEntry({ kind: "out", left: ["Bathroom<script>", "Bathroom script", 5, "x".repeat(80)] }, at).clock.left, ["Bathroom script", "x".repeat(40)]);
+assert.equal(clockEntry({ kind: "in", left: ["Bathroom"] }, at).clock.left, undefined);
+assert.equal(clockEntry({ kind: "out" }, at).clock.left, undefined);
 r = await handleWorkerPublic(say({ "X-HPD-Job": "ER08795", "X-HPD-Pass": pass }, { clock: { kind: "in", lat: 40.66, lng: -73.95, dist: 30 }, text: "ignored with a clock" }), "worker-chat", env, fake, async () => "tok");
 const clocked = (await r.json()).messages.slice(-1)[0];
 assert.equal(clocked.from, "worker");

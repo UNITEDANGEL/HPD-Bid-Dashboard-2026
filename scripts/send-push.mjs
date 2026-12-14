@@ -113,9 +113,11 @@ export function workerClockAlerts(records = {}, now = Date.now()) {
     const far = Number(v.WorkerClockFar) || 0;
     const time = new Date(at).toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" });
     const away = far ? ` · ⚠️ ${far < 1000 ? `${far} m` : `${(far / 1609.34).toFixed(1)} miles`} from the building` : "";
-    const title = kind === "in" ? `🟢 Worker clocked in · ${omo}` : kind === "out" ? `🔴 Worker clocked out · ${omo}` : kind === "done" ? `✅ Worker finished · ${omo}` : kind === "onway" ? `🚗 Worker on the way · ${omo}` : "";
+    // 🚪 13 Dec (plan item 22): he tapped Clock out anyway with HPD's places still missing their after photo.
+    const left = kind === "out" ? String(v.WorkerClockLeft || "").trim().slice(0, 200) : "";
+    const title = left ? `🚪 Left without an after photo · ${omo}` : kind === "in" ? `🟢 Worker clocked in · ${omo}` : kind === "out" ? `🔴 Worker clocked out · ${omo}` : kind === "done" ? `✅ Worker finished · ${omo}` : kind === "onway" ? `🚗 Worker on the way · ${omo}` : "";
     if (!title) continue;
-    const body = kind === "done" ? `At ${time}. Open the job: the finished report, photos and hours are on the card.` : kind === "onway" ? `At ${time}. The tenant was told (when the text service could reach them).` : `At ${time}${away}.`;
+    const body = left ? `At ${time} he clocked out with no after photo for: ${left}${away}. Call him before he drives away.` : kind === "done" ? `At ${time}. Open the job: the finished report, photos and hours are on the card.` : kind === "onway" ? `At ${time}. The tenant was told (when the text service could reach them).` : `At ${time}${away}.`;
     out.push({ key: `wc:${h(`${omo}|${v.WorkerClockAt}|${kind}`)}`, kind: "message", title, body, url: `/map/?view=all&map=1&omo=${omo}`, tag: `wc-${omo}` });
   }
   return out;

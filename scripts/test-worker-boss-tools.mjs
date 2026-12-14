@@ -130,4 +130,8 @@ const wo1 = wo({ ER09354: { WorkerOpenAt: at(10) } }, now);
 assert.deepEqual(wo1.map((a) => [a.title, a.body]), [["👀 Worker opened the job link · ER09354", "At 2:50 PM on his phone."]]);
 assert.equal(wo({ ER09354: { WorkerOpenAt: at(2) } }, now)[0].key, wo1[0].key, "opened again the same day: same key, no new alert");
 assert.equal(wo({ ER09354: { WorkerOpenAt: at(300) } }, now).length, 0, "old open: no alert");
+// 🚪 Plan item 22: Clock out anyway with a place still missing its after photo: the alert names it.
+const lw = workerClockAlerts({ ER09354: { WorkerClockAt: at(5), WorkerClockKind: "out", WorkerClockFar: 0, WorkerClockLeft: "Public hallway floor · #3 Hopper door" }, ER07610: { WorkerClockAt: at(5), WorkerClockKind: "in", WorkerClockLeft: "" } }, now);
+assert.deepEqual(lw.map((a) => a.title), ["🚪 Left without an after photo · ER09354", "🟢 Worker clocked in · ER07610"]);
+assert.equal(lw[0].body, "At 2:55 PM he clocked out with no after photo for: Public hallway floor · #3 Hopper door. Call him before he drives away.");
 console.log("worker boss tools ok");

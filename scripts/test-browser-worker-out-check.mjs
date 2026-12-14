@@ -15,17 +15,18 @@ try {
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   const outs = [];
+  const lefts = [];
   let files = [];
   const chat = () => [{ at: new Date(Date.now() - 60 * 60000).toISOString(), from: "worker", text: "🟢 Clocked in · 20 m", clock: { kind: "in", dist: 20 } }];
   await c.route(/\/api\/drive\/worker-chat$/, (r) => {
     let body = {};
     try { body = JSON.parse(r.request().postData() || "{}"); } catch {}
-    if (body.clock?.kind === "out") outs.push(r.request().headers()["x-hpd-job"]);
+    if (body.clock?.kind === "out") { outs.push(r.request().headers()["x-hpd-job"]); lefts.push(body.clock.left || []); }
     return r.fulfill({ json: { messages: chat(), files } });
   });
   await c.route(/\/api\/drive\/worker-(start|piece)/, (r) => r.request().url().endsWith("worker-start") ? r.fulfill({ json: { session: "https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&upload_id=abc" } }) : r.fulfill({ json: { done: true, id: "f1" } }));
   // The short #o link reads HPD's description from the public job list: these two test jobs are served here.
-  await c.route(/\/data\/COA_Fetcher_2026\.json/, (r) => r.fulfill({ json: ["EQ15301", "EQ15302"].map((OMO) => ({ OMO, BuildingAddress: base.address, JobDescription: full })) }));
+  await c.route(/\/data\/COA_Fetcher_2026\.json/, (r) => r.fulfill({ json: ["EQ15301", "EQ15302", "EQ15303"].map((OMO) => ({ OMO, BuildingAddress: base.address, JobDescription: full })) }));
   await c.route(/googleapis\.com\/upload/, (r) => r.fulfill({ json: { id: "f1" } }));
   const open = async (id) => {
     await page.goto(`${baseUrl}/worker/#j=${b64(JSON.stringify({ ...base, id }))}`, { waitUntil: "load" });
@@ -75,6 +76,24 @@ try {
   await page.waitForTimeout(1500);
   assert.equal(await page.locator('[data-hpd-smoke="worker-out-check"]').count(), 0, "no check before the job starts");
   assert.deepEqual(outs, ["EQ15301", "EQ15302"], "clocked out straight away");
+  assert.deepEqual(lefts, [[], []], "every place had its after photo / job not started: no places named");
+  // 🚪 Plan item 22: he taps Clock out anyway while the hallway floor still has no after photo: the clock out names it,
+  // so the boss's phone alert says which place.
+  files = [
+    { mediaId: "m1", side: "before", where: "Bathroom ceiling", video: false, ok: true },
+    { mediaId: "m2", side: "before", where: "Public hallway floor", video: false, ok: true },
+    { mediaId: "m3", side: "after", where: "Bathroom ceiling", video: false, ok: true },
+  ];
+  await open("EQ15303");
+  await page.waitForTimeout(1000);
+  await page.locator('[data-hpd-smoke="worker-clock-out"]').click();
+  await page.locator('[data-hpd-smoke="worker-out-check"]').waitFor({ timeout: 10000 });
+  assert.match(await page.locator('[data-hpd-smoke="worker-out-anyway"]').innerText(), /Clock out anyway/);
+  await page.locator('[data-hpd-smoke="worker-out-anyway"]').click();
+  await page.waitForFunction(() => !document.querySelector('[data-hpd-smoke="worker-out-check"]'), null, { timeout: 10000 });
+  await page.waitForTimeout(500);
+  assert.deepEqual(outs, ["EQ15301", "EQ15302", "EQ15303"], "clocked out anyway");
+  assert.deepEqual(lefts[2], ["Public hallway floor"], "the place with no after photo goes with the clock out");
   assert.deepEqual(errors, []);
-  console.log("PASS worker clock-out check: names the place with no AFTER photo (English + Spanish), its camera button adds the after photo for that place, then Clock out; not-started job clocks out straight away");
+  console.log("PASS worker clock-out check: names the place with no AFTER photo (English + Spanish), its camera button adds the after photo for that place, then Clock out; not-started job clocks out straight away; Clock out anyway names the place left for the boss's alert");
 } finally { await browser.close(); }

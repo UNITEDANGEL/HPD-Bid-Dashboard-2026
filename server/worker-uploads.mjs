@@ -108,6 +108,16 @@ async function chat({ call, findOne, jobFolder }, job, add) {
 // 🕘 Clock in / out with the place (30 Nov idea list): the worker's phone sends where it is (if the worker allows it) and
 // how far that is from the building; it goes in the job's chat, so the boss sees the time and a map link.
 const num = (v, lo, hi) => (typeof v === "number" && Number.isFinite(v) && v >= lo && v <= hi ? v : null);
+export function leftPlaces(v) {
+  if (!Array.isArray(v)) return [];
+  const out = [];
+  for (const p of v) {
+    const w = typeof p === "string" ? p.replace(/[^\p{L}\p{N} #&/'().,-]/gu, " ").replace(/\s+/g, " ").trim().slice(0, 40) : "";
+    if (w && !out.includes(w)) out.push(w);
+    if (out.length >= 6) break;
+  }
+  return out;
+}
 export function clockEntry(c, at) {
   if (!c || (c.kind !== "in" && c.kind !== "out")) return null;
   const lat = num(c.lat, -90, 90), lng = num(c.lng, -180, 180);
@@ -115,7 +125,10 @@ export function clockEntry(c, at) {
   const dist = place ? num(c.dist, 0, 2e7) : null;
   const time = new Date(at).toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" });
   const where = !place ? "place not shared" : dist === null ? "place shared" : dist <= 150 ? `at the building (${Math.round(dist)} m away)` : dist < 1000 ? `${Math.round(dist)} m from the building` : `${(dist / 1609.34).toFixed(1)} miles from the building`;
-  return { at, from: "worker", text: `${c.kind === "in" ? "🟢 Clocked in" : "🔴 Clocked out"} at ${time} · ${where}`, clock: { kind: c.kind, ...(place || {}), ...(dist !== null ? { dist: Math.round(dist) } : {}) } };
+  // 🚪 13 Dec (plan item 22): "Clock out anyway" with HPD's places still missing their after photo: the place names go
+  // with it (short words from HPD's work description, like "Bathroom" or "#3 Hopper door"), so the boss's alert names them.
+  const left = c.kind === "out" ? leftPlaces(c.left) : [];
+  return { at, from: "worker", text: `${c.kind === "in" ? "🟢 Clocked in" : "🔴 Clocked out"} at ${time} · ${where}${left.length ? ` · ⚠️ no after photo: ${left.join(", ")}` : ""}`, clock: { kind: c.kind, ...(place || {}), ...(dist !== null ? { dist: Math.round(dist) } : {}), ...(left.length ? { left } : {}) } };
 }
 // 👷 Live spot (plan, 2 Dec item 3: "see the worker live on the map while clocked in"): while he is clocked in, his page
 // sends where the phone is every 2 minutes. Only the last spot is kept, on the job's chat file in the OWNER's Google
@@ -366,12 +379,12 @@ export async function stampWorkerOpened(env, fetcher, job, now = new Date()) {
   } catch { return false; }
 }
 
-export async function stampWorkerClock(env, fetcher, job, kind, dist, now = new Date()) {
+export async function stampWorkerClock(env, fetcher, job, kind, dist, now = new Date(), left = []) {
   if (!JOB_ID.test(job) || !["in", "out", "done", "onway"].includes(kind)) return false;
   const worker = String(env?.HPD_STATUS_WORKER_URL || "https://hpd-status-worker.uac525.workers.dev").replace(/\/$/, "");
   const far = Number.isFinite(Number(dist)) && Number(dist) > 150 ? Math.round(Number(dist)) : 0;
   try {
-    const r = await fetcher(`${worker}/override`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: job, merge: true, patch: { WorkerClockAt: now.toISOString(), WorkerClockKind: kind, WorkerClockFar: far } }) });
+    const r = await fetcher(`${worker}/override`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: job, merge: true, patch: { WorkerClockAt: now.toISOString(), WorkerClockKind: kind, WorkerClockFar: far, ...(kind === "out" ? { WorkerClockLeft: leftPlaces(left).join(" · ") } : {}) } }) });
     return r.ok;
   } catch { return false; }
 }
@@ -457,7 +470,7 @@ export async function handleWorkerPublic(request, action, env, fetcher, getAcces
       const text = cleanText(b.text);
       const messages = await chat(drive, job, clock || (text ? { at, from: "worker", text, ...(b.done === true ? { done: true } : {}) } : null));
       if (clock) {
-        await stampWorkerClock(env, fetcher, job, clock.clock.kind, clock.clock.dist);
+        await stampWorkerClock(env, fetcher, job, clock.clock.kind, clock.clock.dist, undefined, clock.clock.left);
         await setSpot(drive, job, clock.clock.kind === "out" ? null : Number.isFinite(clock.clock.lat) ? clock.clock : undefined, at, visitProps(clock.clock.kind, at), { dist: clock.clock.dist, kind: clock.clock.kind }).catch(() => false);
       }
       else if (text && b.done === true) await stampWorkerClock(env, fetcher, job, "done");

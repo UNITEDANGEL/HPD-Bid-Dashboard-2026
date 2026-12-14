@@ -313,12 +313,13 @@ export default function WorkerPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [job?.id, job?.pass]);
   // 🕘 Clock in / out: the phone's place (when the worker allows it) and how far it is from the building.
-  async function clockIt(kind: "in" | "out") {
+  async function clockIt(kind: "in" | "out", left: string[] = []) {
     if (clockBusy) return;
     setClockBusy(true);
     // iPhone: precise first, then the normal location when GPS times out (lib/locate).
     const pos = await getLocation({ preciseMs: 10000, maxAgeMs: 60000 }).catch(() => null);
-    const c: Record<string, unknown> = { kind };
+    // 🚪 Clock out anyway (plan item 22): the places still missing an after photo go too, so the boss's alert names them.
+    const c: Record<string, unknown> = { kind, ...(kind === "out" && left.length ? { left } : {}) };
     if (pos) {
       c.lat = pos.lat; c.lng = pos.lng;
       if (spotAt) c.dist = metersBetween(pos.lat, pos.lng, spotAt.lat, spotAt.lng);
@@ -557,7 +558,7 @@ export default function WorkerPage() {
                 </label>
               ))}
             </> : <b style={{ display: "block", fontSize: 20 }} data-hpd-smoke="worker-out-ok">{t("✅ Every place has its after photo.")}</b>}
-            <button type="button" disabled={clockBusy} data-hpd-smoke="worker-out-anyway" onClick={() => { setOutCheck(false); void clockIt("out"); }} style={{ ...big, marginTop: 8, fontSize: 18, padding: 14, background: "#ff453a" }}>{t(afterMissing.length ? "🔴 Clock out anyway" : "🔴 Clock out now")}</button>
+            <button type="button" disabled={clockBusy} data-hpd-smoke="worker-out-anyway" onClick={() => { setOutCheck(false); void clockIt("out", afterMissing); }} style={{ ...big, marginTop: 8, fontSize: 18, padding: 14, background: "#ff453a" }}>{t(afterMissing.length ? "🔴 Clock out anyway" : "🔴 Clock out now")}</button>
           </div>
         ) : null}
         {/* 📷 Plan 9 Dec item 14 (before-photo reminder): clocked in 15 minutes or more and no BEFORE photo yet = a big orange
