@@ -3,6 +3,23 @@
   "versions": [
     {
       "date": "Dec 14, 2026",
+      "title": "🧭 The job card reacts to every move",
+      "items": [
+        "🧭 At the top of every job card: where the job is (Go · On the way · There · Work · Close out), one big button with the next step, and what happened, newest first.",
+        "🚗 Tap Let's go: directions open and the card writes \"On the way\"; the button turns into 📍 I'm here, then 📷 Before, 📷 After, ✅ Save how it went, 📄 Make the papers.",
+        "✓ Anything new on the job (your tap, a message to the worker, his photos, a call to the tenant) shows \"✓ Logged\" for a few seconds and goes on the job's story."
+      ]
+    },
+    {
+      "date": "Dec 14, 2026",
+      "title": "🙅 No more questions to answer",
+      "items": [
+        "🙅 Claude doesn't leave you questions in Your requests any more: it picks the best option, does it, and tells you what it picked. Tap ✏️ Change it if you want it different.",
+        "✍️ If something truly needs you (like a price only you know), you answer right on the Claude card, not in the board."
+      ]
+    },
+    {
+      "date": "Dec 14, 2026",
       "title": "🔊 Bids read out short: the work, then the days",
       "items": [
         "🔊 When you're bidding, the 📝 Summary voice (and the 🔊 on a bid) now reads only the job description, room by room, and ends with \"You have N days to finish this job.\" No more watch-outs, leak / risk notes, materials or paperwork in the voice (they're still on the screen)."

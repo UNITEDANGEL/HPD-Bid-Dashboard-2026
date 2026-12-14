@@ -129,6 +129,7 @@ import FindJob from "./FindJob";
 import { jobSummary, lineText } from "../../lib/job-summary";
 import { workerOutcomeOf, pendingWorkerOutcome, skipsOf, skipKey } from "../../lib/worker-outcome";
 import { workerMoves, workerNow, agoText, workerWhere } from "../../lib/worker-live";
+import { jobStory, jobFlowStep, FLOW_ROAD } from "../../lib/job-flow";
 import { readScope } from "../../lib/bid-price";
 import { markNudgeSeen, nudgesSeen, omosIn, type ChatCard } from "../../lib/chat-cards";
 import { firstSentence, readAnswerStream, restAfter } from "../../lib/stream-talk";
@@ -5917,7 +5918,7 @@ export default function FieldCommandClient() {
     if (typeof navigator === "undefined" || !navigator.geolocation) return;
     getLocation({ preciseMs: 8000 }).then(
       (fix) => { void placeUserMarker(fix.lat, fix.lng); saveArrivalAt(fix.lat, fix.lng, fix.accuracy); },
-      (kind: LocateFail) => setOutcomeMessage(`Arrived. Time saved; location wasn't available. ${locateHelp(kind)}`),
+      (kind: LocateFail) => { const patch = { FieldVisitHistory: visitHistoryWith(job, "Arrived (no location)", null) }; try { writeSharedWorkflowPatch(id, patch); } catch { /* full */ } mergeWorkflowPatchIntoScreen(id, patch); setOutcomeMessage(`Arrived. Time saved; location wasn't available. ${locateHelp(kind)}`); },
     );
   }
 
@@ -6544,6 +6545,31 @@ export default function FieldCommandClient() {
   // the worker sees on the job link (Drive: HPD Worker Uploads / <job> / chat.json).
   type ChatMsg = { at: string; from: "boss" | "worker"; text: string; done?: boolean; clock?: { kind: "in" | "out"; lat?: number; lng?: number; dist?: number } };
   const [workerChat, setWorkerChat] = useState<Record<string, ChatMsg[]>>({});
+  // 🧭 14 Dec (owner: "if you send a message, or we say okay let's go here, the app needs to react and lap that in"):
+  // whatever is newly written on the open job (your tap, his move, a message) shows "✓ Logged: …" on the card for a few seconds.
+  const [flowToast, setFlowToast] = useState<{ id: string; text: string; at: number } | null>(null);
+  const [storyAll, setStoryAll] = useState("");
+  const flowNewestRef = useRef<{ id: string; key: string } | null>(null);
+  const flowNewest = useMemo(() => {
+    if (!selectedJob) return null;
+    const id = jobId(selectedJob);
+    const row = selectedJob as Record<string, unknown>;
+    const msgs = workerChat[id] || [];
+    const moves = workerMoves({ msgs, files: workerFiles[id] || [], rec: row, sentAt: String(row.WorkerSentAt || "") });
+    const top = jobStory({ history: row.FieldVisitHistory, msgs, moves, max: 1 })[0];
+    return top ? { id, key: top.key, text: `${top.icon} ${top.text}`, at: top.at } : { id, key: "", text: "", at: "" };
+  }, [selectedJob, workerChat, workerFiles]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!flowNewest) return;
+    const prev = flowNewestRef.current;
+    flowNewestRef.current = { id: flowNewest.id, key: flowNewest.key };
+    if (!prev || prev.id !== flowNewest.id || prev.key === flowNewest.key || !flowNewest.key) return;
+    if (Date.now() - Date.parse(flowNewest.at) > 10 * 60000) return;
+    const at = Date.now();
+    setFlowToast({ id: flowNewest.id, text: flowNewest.text, at });
+    const tm = window.setTimeout(() => setFlowToast((x) => (x && x.at === at ? null : x)), 5000);
+    return () => window.clearTimeout(tm);
+  }, [flowNewest]);
   const [chatDraft, setChatDraft] = useState("");
   const [chatBusy, setChatBusy] = useState(false);
   const [chatNote, setChatNote] = useState("");
@@ -9706,7 +9732,7 @@ ${link}`;
                   // One tap answers (owner, 4 Nov: "it should auto know, I need better flow"): Claude decides, or skips it.
                   <span className="fc-claude-ask-quick" data-hpd-smoke="fc-claude-ask-quick">
                     {quickAnswers(lastNote?.text || "").map((q) => <button key={q.label} type="button" data-hpd-smoke={`fc-claude-ask-${q.key}`} onClick={() => void sendChangeAnswer(t, q.text)}>{q.label}</button>)}
-                    <button type="button" data-hpd-smoke="fc-claude-ask-answer" onClick={() => goTo("requests", "")}>✍️ Answer</button>
+                    <button type="button" data-hpd-smoke="fc-claude-ask-answer" onClick={() => { setClaudeTalk(true); setClaudeTalkSent(""); }}>✍️ Answer here</button>
                   </span>
                 ) : null}
                 {state !== "done" ? talkBox : null}
@@ -9804,6 +9830,45 @@ ${link}`;
                 if (!done && !sentAt) return null;
                 const md = (iso: string) => { const t = Date.parse(iso); return Number.isFinite(t) ? new Date(t).toLocaleDateString("en-US", { timeZone: "America/New_York", month: "numeric", day: "numeric" }) : ""; };
                 return <p className={`jc-fin-banner is-${done ? "done" : "sent"}`} data-hpd-smoke="jc-fin-banner" data-mark={done ? "done" : "sent"}>{done ? `✅ DONE · ${fu.status}` : `📤 ${finOutcome(selectedJob) ? `${finOutcome(selectedJob).toUpperCase()} · ` : ""}SENT TO HPD`}{sentAt && md(sentAt) ? ` · paperwork sent ${md(sentAt)}` : ""}{done ? "" : " · waiting for HPD to close it"}</p>;
+              })()}
+              {(() => {
+                // 🧭 The job's road + ONE next step + its story (owner, 14 Dec: "build" the card that reacts to every move).
+                const id = jobId(selectedJob);
+                const row = selectedJob as Record<string, unknown>;
+                const fu = followUpOf(row, followRef.current?.hpd?.[id], followRef.current?.sent?.[id], nyToday());
+                const done = fu.state === "done" || fu.state === "hpd-closed" || jobQueue(selectedJob) === "completed";
+                const sentAt = fu.sentAt || String(value(selectedJob, ["PaperworkSentAt", "PackageEmailedAt"]) || "");
+                const msgs = workerChat[id] || [];
+                const moves = workerMoves({ msgs, files: workerFiles[id] || [], rec: row, sentAt: String(row.WorkerSentAt || "") });
+                const story = jobStory({ history: row.FieldVisitHistory, msgs, moves, max: 30 });
+                const step = jobFlowStep({ row, media: counts, done, sentAt, msgs, workerFinished: moves.some((m) => m.tone === "done"), today: nyToday() });
+                const toChat = () => { setCrewOpen(true); window.setTimeout(() => { document.querySelector('[data-hpd-smoke="jc-chat"]')?.scrollIntoView({ block: "center", behavior: "smooth" }); (document.querySelector('[data-hpd-smoke="jc-chat-input"]') as HTMLTextAreaElement | null)?.focus({ preventScroll: true }); }, 120); };
+                const label = <><span aria-hidden="true">{step.icon}</span> {step.label}</>;
+                const cls = `jc-flow-go is-${step.turn}`;
+                const btn = step.key === "go" ? <a className={cls} data-hpd-smoke="jc-flow-next" data-step={step.key} href={directionsHref(selectedJob)} target="_blank" rel="noreferrer" onClick={() => recordTravel(selectedJob, "Google")}>{label}</a>
+                  : step.key === "papers" ? <a className={cls} data-hpd-smoke="jc-flow-next" data-step={step.key} href={paperworkHref}>{label}</a>
+                  : <button type="button" className={cls} data-hpd-smoke="jc-flow-next" data-step={step.key} disabled={step.key === "paid" || step.key === "done" || (["before", "after"].includes(step.key) && Boolean(mediaBusy))} onClick={() => {
+                      if (step.key === "arrive") markArrived(selectedJob);
+                      else if (step.key === "before" || step.key === "after") requestMediaUpload(step.key);
+                      else if (step.key === "record") document.querySelector('[data-hpd-smoke="jc-steps"]')?.scrollIntoView({ block: "start", behavior: "smooth" });
+                      else if (step.key === "watch" || step.key === "his-reply" || step.key === "check") toChat();
+                    }}>{label}</button>;
+                const when = (iso: string) => { const d = new Date(iso); const sameDay = d.toLocaleDateString("en-CA", { timeZone: "America/New_York" }) === nyToday(); return sameDay ? d.toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" }) : d.toLocaleDateString("en-US", { timeZone: "America/New_York", month: "numeric", day: "numeric" }); };
+                const all = storyAll === id;
+                return (
+                  <div className="jc-flow" data-hpd-smoke="jc-flow" role="group" data-step={step.key} aria-label="Next step and what happened">
+                    <b className="jc-flow-title" data-hpd-smoke="jc-flow-title">{id} · {step.turn === "you" ? "your next step" : step.turn === "worker" ? "worker's turn" : "waiting"}</b><ol className="jc-flow-road" aria-label="Where the job is">{FLOW_ROAD.map((r, i) => <li key={r} className={i < step.stage ? "is-on" : i === step.stage ? "is-now" : ""}><i />{r}</li>)}</ol>
+                    {flowToast && flowToast.id === id ? <p className="jc-flow-toast" role="status" data-hpd-smoke="jc-flow-toast"><b>✓</b> Logged: {flowToast.text}</p> : null}
+                    {btn}
+                    <small className="jc-flow-hint" data-hpd-smoke="jc-flow-hint">{step.turn === "worker" ? "⚪ " : step.turn === "you" ? "🔵 Your turn · " : ""}{step.hint}</small>
+                    {story.length ? (
+                      <ol className="jc-flow-story" data-hpd-smoke="jc-flow-story">
+                        {story.slice(0, all ? 30 : 3).map((l, i) => <li key={l.key} className={`is-${l.who}${i === 0 && Date.now() - Date.parse(l.at) < 15 * 60000 ? " is-new" : ""}`} data-hpd-smoke="jc-flow-line"><time>{when(l.at)}</time><span aria-hidden="true">{l.icon}</span><span>{l.text}</span></li>)}
+                      </ol>
+                    ) : <p className="jc-flow-empty">Nothing yet. Every tap you make on this job shows up here.</p>}
+                    {story.length > 3 ? <button type="button" className="jc-flow-more" data-hpd-smoke="jc-flow-more" onClick={() => setStoryAll(all ? "" : id)}>{all ? "Show less ▴" : `All ${story.length} ▾`}</button> : null}
+                  </div>
+                );
               })()}
               {(() => {
                 // 👷 Worker live (owner, 8 Dec: "let the worker do every move worker does, i need to be notified on real job card
@@ -11485,7 +11550,8 @@ ${link}`;
                               {!m.you ? (
                                 <div className="fc-chat-acts">
                                   <button type="button" data-hpd-smoke="fc-chat-reply" onClick={() => { setChatReplyTo(m.th.id); window.setTimeout(() => (document.querySelector('[data-hpd-smoke="fc-chat-input"]') as HTMLTextAreaElement | null)?.focus(), 50); }}>↩ Reply</button>
-                                  {/^💡/.test(m.text) && !m.th.answers.some((a) => a.at > m.at) ? <button type="button" data-hpd-smoke="fc-chat-yes" onClick={() => void sendChangeAnswer(m.th, `👍 Yes, do it: ${m.text.replace(/^💡\s*/, "").split(String.fromCharCode(10))[0].slice(0, 160)}`)}>👍 Yes, do it</button> : null}
+                                  {/^💡/.test(m.text) && !m.th.answers.some((a) => a.at > m.at) && m.th.status !== "Waiting for you" ? <span className="fc-chat-going" data-hpd-smoke="fc-chat-going">▶ Claude is doing this</span> : null}
+                                  {/^💡/.test(m.text) && !m.th.answers.some((a) => a.at > m.at) && m.th.status === "Waiting for you" ? <button type="button" data-hpd-smoke="fc-chat-yes" onClick={() => void sendChangeAnswer(m.th, `👍 Yes, do it: ${m.text.replace(/^💡\s*/, "").split(String.fromCharCode(10))[0].slice(0, 160)}`)}>👍 Yes, do it</button> : null}
                                   {m.th.status === "Done" && m.th.tryAt && m === msgs.filter((x) => x.th.id === m.th.id && !x.you).slice(-1)[0] ? <a href={m.th.tryAt} data-hpd-smoke="fc-chat-try">▶ Try it</a> : null}
                                 </div>
                               ) : null}
@@ -11542,7 +11608,14 @@ ${link}`;
                         <p>{u.text.replace(/^💡\s*/, "")}</p>
                         {/* 💡 A recommendation (owner, 3 Dec: "give me a recommendation solution box ... so I know what you're thinking"):
                             one tap says yes, or tell Claude what to change. */}
-                        {/^💡/.test(u.text) && !t.answers.some((a) => a.at > u.at) ? (
+                        {/^💡/.test(u.text) && !t.answers.some((a) => a.at > u.at) && t.status !== "Waiting for you" ? (
+                          // 14 Dec (owner: "I don't like the questions ... it should be much more fluid"): Claude goes ahead with its pick;
+                          // nothing to answer, ✏️ only if you want it different.
+                          <div className="fc-change-check" data-hpd-smoke="fc-recommend-going">
+                            <span className="fc-change-going">▶ Claude is doing this, nothing to answer</span>
+                            <button type="button" className="fc-change-again" data-hpd-smoke="fc-recommend-change" onClick={() => { setAnswerFor(t.id); setAnswerText(""); }}>✏️ Change it</button>
+                          </div>
+                        ) : /^💡/.test(u.text) && !t.answers.some((a) => a.at > u.at) ? (
                           <div className="fc-change-check">
                             <button type="button" className="fc-change-works" data-hpd-smoke="fc-recommend-yes" onClick={() => void sendChangeAnswer(t, `👍 Yes, do it: ${u.text.replace(/^💡\s*/, "").split(String.fromCharCode(10))[0].slice(0, 160)}`)}>👍 Yes, do it</button>
                             <button type="button" className="fc-change-again" data-hpd-smoke="fc-recommend-change" onClick={() => { setAnswerFor(t.id); setAnswerText(""); }}>✏️ Change it</button>

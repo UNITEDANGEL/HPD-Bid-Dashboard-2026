@@ -5943,3 +5943,6 @@ body:not(:has(.fc-notice-chooser.is-on-board)) .fc-package-sheet.fc-board-sheet.
 .jc-crew-places[data-flash] { animation: jc-places-flash 0.8s ease-in-out 3; }
 @keyframes jc-places-flash { 50% { background: rgba(255, 159, 10, 0.4); box-shadow: 0 0 0 3px #ea580c; } }
 .fc-places-left.is-low { top: 62px; }
+
+/* ▶ Claude goes ahead with its pick (14 Dec, owner: "no questions, more fluid") */
+.fc-change-going, .fc-chat-going { font-size: 0.82em; font-weight: 700; color: #16a34a; align-self: center; }

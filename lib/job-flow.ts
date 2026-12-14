@@ -1,0 +1,104 @@
+// 🧭 The job card reacts to every move (owner, 14 Dec: "the whole flow for the job card ... if you send a message, or we
+// say okay let's go here, the app needs to react and lap that in"). Two pure helpers for the card's top block:
+//  - jobStory: one list, newest first, of everything that happened on the job (your taps saved in FieldVisitHistory:
+//    on the way, arrived, called / texted the tenant, photos ... plus the worker chat both ways and his moves).
+//  - jobFlowStep: the ONE next step for the big button, and where the job is on its road of 5.
+
+export type StoryWho = "you" | "worker" | "tenant" | "app";
+export type StoryLine = { at: string; icon: string; text: string; who: StoryWho; key: string };
+export type FlowStepKey = "go" | "arrive" | "before" | "after" | "record" | "papers" | "watch" | "his-reply" | "check" | "paid" | "done";
+export type FlowStep = { key: FlowStepKey; icon: string; label: string; hint: string; turn: "you" | "worker" | "wait"; stage: number };
+
+export const FLOW_ROAD = ["Go", "On the way", "There", "Work", "Close out"] as const;
+
+type Hist = { recordedAt?: string; note?: string | null; outcome?: string | null };
+type Msg = { at: string; from: "boss" | "worker"; text: string; clock?: { kind: "in" | "out" } };
+type Move = { at: string; icon: string; text: string; tone?: string };
+
+const t = (iso: string) => { const n = Date.parse(iso || ""); return Number.isFinite(n) ? n : 0; };
+
+export function storyIcon(note: string) {
+  const n = note.toLowerCase();
+  if (/on the way/.test(n)) return "🚗";
+  if (/arrived|at the building/.test(n)) return "📍";
+  if (/called/.test(n)) return "📞";
+  if (/replied/.test(n)) return "📩";
+  if (/text/.test(n)) return "💬";
+  if (/photo|video/.test(n)) return "📷";
+  if (/worker/.test(n)) return "📤";
+  if (/on site|left the building/.test(n)) return "⏱";
+  if (/work|completed|refused|no access/.test(n)) return "✅";
+  return "📝";
+}
+
+const OUTCOME_WORDS: Record<string, string> = {
+  WORK_COMPLETED: "Saved: work completed", PARTIAL_WORK: "Saved: partly done", REFUSED_ACCESS: "Saved: refused access",
+  NO_ACCESS_1_WAITING_72H: "Saved: no access (1st try)", NO_ACCESS_2_COMPLETE: "Saved: no access (2nd try)", WORK_COMPLETED_BY_OTHERS: "Saved: done by others",
+};
+
+export function jobStory(input: { history?: unknown; msgs?: Msg[]; moves?: Move[]; max?: number }): StoryLine[] {
+  const out: StoryLine[] = [];
+  const hist = Array.isArray(input.history) ? (input.history as Hist[]) : [];
+  for (const h of hist) {
+    const at = String(h?.recordedAt || "");
+    if (!t(at)) continue;
+    const outcome = String(h?.outcome || "");
+    const note = String(h?.note || "").trim() || OUTCOME_WORDS[outcome] || (outcome ? `Saved: ${outcome.toLowerCase().replace(/_/g, " ")}` : "");
+    if (!note) continue;
+    const who: StoryWho = /tenant replied/i.test(note) ? "tenant" : "you";
+    out.push({ at, icon: outcome && !h?.note ? "✅" : storyIcon(note), text: note.slice(0, 90), who, key: `h|${at}|${note}` });
+  }
+  for (const m of input.msgs || []) {
+    if (!t(m.at) || m.clock || !String(m.text || "").trim()) continue;
+    const text = String(m.text).replace(/\s+/g, " ").trim();
+    out.push(m.from === "boss"
+      ? { at: m.at, icon: "💬", text: `You → worker: ${text.slice(0, 70)}`, who: "you", key: `m|${m.at}|b` }
+      : { at: m.at, icon: "👷", text: `Worker: ${text.slice(0, 70)}`, who: "worker", key: `m|${m.at}|w` });
+  }
+  for (const mv of input.moves || []) {
+    if (!t(mv.at) || (mv.tone === "msg" && mv.icon === "💬")) continue; // his messages are already in from the chat
+    if (mv.tone === "sent") { out.push({ at: mv.at, icon: "📤", text: "Sent to the worker", who: "you", key: `w|${mv.at}|sent` }); continue; }
+    out.push({ at: mv.at, icon: mv.icon, text: `Worker: ${mv.text}`.slice(0, 90), who: "worker", key: `w|${mv.at}|${mv.text}` });
+  }
+  // Same thing twice within a minute (e.g. a tap saved on two phones) shows once.
+  const seen = new Set<string>();
+  return out.sort((a, b) => t(b.at) - t(a.at)).filter((l) => {
+    const k = `${l.text}|${Math.floor(t(l.at) / 60000)}`;
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  }).slice(0, input.max ?? 30);
+}
+
+const CLOSED = /WORK_COMPLETED|PARTIAL|REFUSED|COMPLETED_BY_OTHERS|NO_ACCESS/;
+
+export function jobFlowStep(input: {
+  row: Record<string, unknown>;
+  media: { before: number; after: number };
+  done?: boolean; sentAt?: string;
+  msgs?: Msg[]; workerFinished?: boolean;
+  today?: string; // NY yyyy-mm-dd: an "on the way" from another day doesn't count
+}): FlowStep {
+  const r = input.row;
+  const s = (k: string) => String(r[k] ?? "").trim();
+  const outcome = s("FieldOutcome").toUpperCase();
+  if (input.done) return { key: "done", icon: "✅", label: "Job closed", hint: "Nothing left to do", turn: "wait", stage: 5 };
+  if (input.sentAt) return { key: "paid", icon: "💵", label: "Waiting for HPD's payment", hint: "The app watches HPD's emails and the payment site", turn: "wait", stage: 4 };
+  if (CLOSED.test(outcome)) return { key: "papers", icon: "📄", label: "Make the papers", hint: "Filled in, signed and notarized for you", turn: "you", stage: 4 };
+  const workerSent = Boolean(s("WorkerSentAt"));
+  const youArrived = Boolean(s("FieldArrivedAt"));
+  if (input.media.after > 0 && (!workerSent || youArrived)) return { key: "record", icon: "✅", label: "Save how it went", hint: "One tap: work completed, no access…", turn: "you", stage: 3 };
+  if (workerSent && !youArrived) {
+    if (input.workerFinished || input.media.after > 0) return { key: "check", icon: "👀", label: "Check his photos", hint: "He's done: look, then save how it went", turn: "you", stage: 3 };
+    const last = (input.msgs || []).filter((m) => !m.clock && String(m.text || "").trim()).slice(-1)[0];
+    if (last?.from === "boss") return { key: "his-reply", icon: "⏳", label: "Waiting for his reply", hint: "His answer shows up here by itself", turn: "worker", stage: 3 };
+    return { key: "watch", icon: "👷", label: "His turn: just watch", hint: "His moves fill in by themselves", turn: "worker", stage: input.media.before > 0 ? 3 : 2 };
+  }
+  if (youArrived) return input.media.before > 0
+    ? { key: "after", icon: "📷", label: "After photos", hint: "When the work is done", turn: "you", stage: 3 }
+    : { key: "before", icon: "📷", label: "Before photos", hint: "Before you start", turn: "you", stage: 2 };
+  const travel = s("TravelStartedAt");
+  const travelDay = travel ? new Date(t(travel)).toLocaleDateString("en-CA", { timeZone: "America/New_York" }) : "";
+  if (travel && (!input.today || travelDay === input.today)) return { key: "arrive", icon: "📍", label: "I'm here", hint: "Pops up by itself when you reach the building", turn: "you", stage: 1 };
+  return { key: "go", icon: "🚗", label: "Let's go", hint: "Opens directions and writes 'On the way' on the job", turn: "you", stage: 0 };
+}

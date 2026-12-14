@@ -13,7 +13,7 @@ const work = "20261203100000", rec = "20261203110000", checked = "20261203090000
 const overrides = {
   "CLAUDE-HEARTBEAT": { at: ago(2), every: 9 },
   [`CHANGE-REQUEST-${work}`]: { at: ago(50), text: "Make the worker card better" },
-  [`CHANGE-REPLY-${work}`]: { status: "Working on it", workingAt: ago(3), updates: [{ at: ago(40), text: "Working on it now." }], steps: [{ text: "Build", done: false }] },
+  [`CHANGE-REPLY-${work}`]: { status: "Working on it", workingAt: ago(3), updates: [{ at: ago(45), text: "💡 Big buttons on his page; I'm building it." }, { at: ago(40), text: "Working on it now." }], steps: [{ text: "Build", done: false }] },
   [`CHANGE-REQUEST-${rec}`]: { at: ago(45), text: "Better way to talk to the worker than WhatsApp?" },
   [`CHANGE-REPLY-${rec}`]: { status: "Waiting for you", workingAt: "", updates: [{ at: ago(30), text: "💡 Put the worker's page on his Home Screen once: new jobs show by themselves and his phone rings when you write.\nNo more links." }], steps: [] },
   [`CHANGE-REQUEST-${checked}`]: { at: ago(300), text: "Bigger notices" },
@@ -52,6 +52,9 @@ try {
   const stream = chat.locator('[data-hpd-smoke="fc-chat-stream"]');
   assert.ok(await stream.evaluate((el) => el.scrollTop + el.clientHeight >= el.scrollHeight - 4 || el.scrollHeight <= el.clientHeight), "opens at the newest message");
   // A new message from the box = a new request.
+  // 14 Dec (owner: "no questions, more fluid"): a 💡 while Claude works says it's doing it; no Yes button to tap.
+  await chat.locator('[data-hpd-smoke="fc-chat-going"]').first().waitFor({ timeout: 15000 });
+  assert.equal(await chat.locator('[data-hpd-smoke="fc-chat-claude"]', { hasText: "Big buttons" }).locator('[data-hpd-smoke="fc-chat-yes"]').count(), 0, "Claude is doing it: nothing to answer");
   await chat.locator('[data-hpd-smoke="fc-chat-input"]').fill("Make the pins bigger");
   await chat.locator('[data-hpd-smoke="fc-chat-send"]').click();
   await page.waitForFunction(() => /Make the pins bigger/.test(document.querySelector('[data-hpd-smoke="fc-chat-stream"]')?.textContent || ""), null, { timeout: 15000 });

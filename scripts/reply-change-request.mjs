@@ -8,7 +8,7 @@
 //     node scripts/reply-change-request.mjs --id <id> --done 2 --update "..."      (step 2 done; --done all = every step)
 //     node scripts/reply-change-request.mjs --id <id> --idle                       (no longer working on it right now)
 //     node scripts/reply-change-request.mjs --id <id> --now "Running the tests"    (the live "Now:" line; also keeps the green light on)
-//     --status "Waiting for you"   (needs the owner's answer: not picked up again until they write)
+//     --status "Waiting for you" --must-ask   (only for a fact only the owner knows; without --must-ask it becomes Working on it)
 //     --try "/map/?view=all&map=1&bids=1"   (with Done: the app's ▶ Try it opens that screen; a path on the site)
 //     Done or Waiting for you sends one phone alert (scripts/claude-alert.mjs); --no-alert leaves it out.
 import fs from "node:fs";
@@ -100,8 +100,13 @@ const text = arg("update");
 // Answered after the last note: back to work unless told otherwise (and the next Done / question alerts again).
 const answered = answeredSince(all, id);
 const reopened = answered && !text;
+// 14 Dec (owner: "I don't like the questions, I have to go into the board and answer them. It should be much more fluid"):
+// Claude doesn't park a request on a question any more. "Waiting for you" turns into "Working on it": pick the best option,
+// do it, and say what was picked (the owner can still tap Change it). Only --must-ask (e.g. a fact only the owner knows) waits.
+let askStatus = arg("status");
+if (askStatus === "Waiting for you" && !flag("must-ask")) { askStatus = "Working on it"; console.log("No questions: set to Working on it. Pick the best option and do it (use --must-ask only for a fact only the owner knows)."); }
 const reply = {
-  status: arg("status") || (steps.length && steps.every((s) => s.done) && !reopened ? "Done" : reopened ? "Working on it" : old.status || "Received"),
+  status: askStatus || (steps.length && steps.every((s) => s.done) && !reopened ? "Done" : reopened ? "Working on it" : old.status || "Received"),
   steps,
   workingAt: flag("idle") ? "" : flag("working") || arg("now") ? new Date().toISOString() : old.workingAt || "",
   // The live line the app shows under "working on it now" with its seconds (owner, 2 Nov: "every second").
