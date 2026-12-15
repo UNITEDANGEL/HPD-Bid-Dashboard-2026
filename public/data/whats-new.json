@@ -3,6 +3,14 @@
   "versions": [
     {
       "date": "Dec 15, 2026",
+      "title": "🎬 The map opens smoothly, no flashing",
+      "items": [
+        "🎬 Opening the app no longer flashes white, navy, black and beige. The map shows its soft paper colour right away, with a calm glowing bar while the jobs load.",
+        "📍 Pins fade in once and the streets fade in under them, one clean map look from the start (no switch from the old orange-road map)."
+      ]
+    },
+    {
+      "date": "Dec 15, 2026",
       "title": "✨ Recommended for you, and a calm Claude button",
       "items": [
         "✨ The Claude page has a Recommended row above the writing box: swipe through what I think should come next, tap Do it and it's on my list. No typing, no questions back.",

@@ -33,7 +33,8 @@ Owner: "a really smooth transaction ... it doesn't need to do all this flickerin
 6. Speed: find the slow screens (map/job card first paint), split the big job-card file, preload the next job.
 Shown 15 Dec as an inline motion demo (flicker vs smooth, row-to-card, recommendation box). Owner: "upgrade it ... like Apple style or something beyond ... I like your recommendation" = build them all, in order.
 Done 15 Dec: ✓ Recommended cards on the Claude page (swipe; Do it = one tap, Not now hides; public/data/claude-recommends.json, 9 cards). ✓ Claude button: calm sparkle instead of the head-shaking face (glows while working, gold = question, dim = off). ✓ Worker dots on the map no longer redrawn on every job-list refresh (no blink).
-Next: 1 no flicker (skeletons + fade), 2 movie-clip moves (View Transitions), 3 next-step box on the job card, 4 instant taps + haptics, 5 Apple look pass, 6 faster open, then worker page redesign and no-signal.
+Done 15 Dec (owner: "go ahead fix the flicker"): ✓ map opening filmed frame by frame. It flashed 4 times (white, navy "Loading jobs...", pins on black, blank beige, then a second map look). Now: dark first paint, then the map paper (#eef0ed) with a soft sheen and a glowing loading bar, pins fade in once, and the clean map fades in over it. The old street map stays hidden and shows only if the clean map is still missing after 8 s or fails.
+Next: 1b no flicker on the job card and lists, 2 movie-clip moves (View Transitions), 3 next-step box on the job card, 4 instant taps + haptics, 5 Apple look pass, 6 faster open, then worker page redesign and no-signal.
 
 ## 🧭 14 Dec: the job card reacts to every move (owner said "build" on the jobflow6/7 pictures)
 1. ✅ Top of every job card: the road (Go · On the way · There · Work · Close out), ONE big next-step button and the job's story (last 3 lines, All ▾ for the rest). lib/job-flow.ts jobFlowStep / jobStory.

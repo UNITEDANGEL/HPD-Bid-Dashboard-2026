@@ -4616,7 +4616,11 @@ export default function FieldCommandClient() {
         /* 24 Nov (owner: "Fix + and - button overlap job card I don't need them I can pinch and zoom"): no + / − zoom buttons on the map; pinch to zoom. */
         mapRef.current = map;
         setRouteMapReady(true);
-        tileLayerRef.current = L.tileLayer(darkTiles ? DARK_TILE_URL : LIGHT_TILE_URL, { maxZoom: 20, maxNativeZoom: darkTiles ? 16 : 19, attribution: 'Tiles &copy; Esri &mdash; Esri, HERE, Garmin, USGS, contributors' }).addTo(map);
+        tileLayerRef.current = L.tileLayer(darkTiles ? DARK_TILE_URL : LIGHT_TILE_URL, { maxZoom: 20, maxNativeZoom: darkTiles ? 16 : 19, attribution: 'Tiles &copy; Esri &mdash; Esri, HERE, Garmin, USGS, contributors', opacity: darkTiles ? 1 : 0 }).addTo(map);
+        // 🎬 One look, no swap (15 Dec): in day mode the old street map waits hidden under the map paper while the clean map
+        // loads; it shows only if the clean map is still not there after 8 seconds (or fails).
+        const rasterBackup = () => { if (mapRef.current === map) tileLayerRef.current?.setOpacity(1); };
+        if (!darkTiles) window.setTimeout(() => { if (vectorLayerRef.current?.getContainer().dataset.ready !== "true") rasterBackup(); }, 8000);
         // Keep raster streets underneath until the vector map is ready, including on unsupported devices.
         import("@maplibre/maplibre-gl-leaflet").then(async ({ maplibreGL }) => {
           const { setWorkerUrl } = await import("maplibre-gl");
@@ -4631,7 +4635,9 @@ export default function FieldCommandClient() {
               pixelRatio: Math.min(window.devicePixelRatio || 1, 2),
             }).addTo(map);
             vectorLayerRef.current = vector;
-            vector.getContainer().style.opacity = darkTilesRef.current ? "0" : "1";
+            // 🎬 No flash (15 Dec): the street map stays hidden until its first picture is ready, then fades in over the
+            // first streets; before, its plain background covered the streets for a moment.
+            vector.getContainer().style.opacity = "0";
             const gl = vector.getMaplibreMap();
             gl.once("style.load", () => {
               for (const layer of gl.getStyle().layers) {
@@ -4663,8 +4669,10 @@ export default function FieldCommandClient() {
             gl.once("load", () => {
               if (mapRef.current !== map || vectorLayerRef.current !== vector) return;
               vector.getContainer().dataset.ready = "true";
-              vector.getContainer().style.opacity = darkTilesRef.current ? "0" : "1";
-              if (!darkTilesRef.current) tileLayerRef.current?.remove();
+              vector.getContainer().classList.add("fc-vector-fade");
+              requestAnimationFrame(() => { if (vectorLayerRef.current === vector) vector.getContainer().style.opacity = darkTilesRef.current ? "0" : "1"; });
+              // The first streets leave only after the new map has faded in over them.
+              window.setTimeout(() => { if (mapRef.current === map && vectorLayerRef.current === vector && !darkTilesRef.current) tileLayerRef.current?.remove(); }, 600);
               map.attributionControl.addAttribution('<a href="https://openfreemap.org/">OpenFreeMap</a> &copy; <a href="https://openmaptiles.org/">OpenMapTiles</a> &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>');
             });
             gl.on("error", (event: { error?: Error }) => {
@@ -4674,13 +4682,15 @@ export default function FieldCommandClient() {
                 vector.getContainer().style.opacity = "0";
                 vector.getContainer().dataset.ready = "false";
                 tileLayerRef.current?.addTo(map);
+                rasterBackup();
               }
             });
           } catch {
             vector?.remove();
             vectorLayerRef.current = null;
+            rasterBackup();
           }
-        }).catch(() => { /* Raster streets remain available if the vector bundle cannot load. */ });
+        }).catch(() => { rasterBackup(); /* Raster streets remain available if the vector bundle cannot load. */ });
         L.control.scale({ position: "bottomright", metric: false, imperial: true }).addTo(map);
 
         map.createPane("boroughLabels");
@@ -4922,7 +4932,7 @@ export default function FieldCommandClient() {
     const useVector = !darkTiles && container?.dataset.ready === "true";
     if (container) container.style.opacity = useVector ? "1" : "0";
     if (useVector) tileLayerRef.current.remove();
-    else tileLayerRef.current.addTo(mapRef.current);
+    else tileLayerRef.current.setOpacity(1).addTo(mapRef.current);
   }, [darkTiles]);
   // The glow follows the picked notice kind and the countdowns.
   useEffect(() => { renderMarkersRef.current?.(); }, [glowKey]);
@@ -9565,7 +9575,10 @@ ${link}`;
           })() : null}
 
           {!jobs.length ? (
-            <p className={`fc-map-hint ${jobsLoadFailed ? "fc-map-hint-warn" : ""}`} role="status">{jobsLoadFailed ? "Couldn't load jobs. Check the connection; retrying." : "Loading jobs..."}</p>
+            jobsLoadFailed ? <p className="fc-map-hint fc-map-hint-warn" role="status">Couldn&apos;t load jobs. Check the connection; retrying.</p> : (
+              // 🎬 No flicker (15 Dec): a calm glowing bar instead of plain "Loading jobs..." text.
+              <p className="fc-map-hint fc-loading-skel" data-hpd-smoke="fc-loading-skel" role="status" aria-label="Loading jobs"><span className="fc-skel-dot" aria-hidden="true" /><span className="fc-skel-line" aria-hidden="true" /><span className="fc-skel-line is-short" aria-hidden="true" /></p>
+            )
           ) : !filteredJobs.length && !jobsOpen ? (
             <p className="fc-map-hint">No jobs match these filters</p>
           ) : null}

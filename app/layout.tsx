@@ -51,7 +51,7 @@ export default function RootLayout({
   children: ReactNode;
 }>) {
   return (
-    <html lang="en" translate="no" className="notranslate">
+    <html lang="en" translate="no" className="notranslate" style={{ background: "#0b1220" }}>
       <head>
         {/* Right after a deploy a page can ask for an app file that isn't published yet (or is gone):
             the map then sat on "Loading jobs..." until reloaded. Reload by itself, at most twice in 5 minutes. */}

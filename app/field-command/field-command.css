@@ -5988,3 +5988,28 @@ body:not(:has(.fc-notice-chooser.is-on-board)) .fc-package-sheet.fc-board-sheet.
 .fc-claude-orb:active .fc-ai-orb-core { transform: scale(.94); }
 @keyframes fc-orb-glow { 0%, 100% { box-shadow: 0 6px 18px rgba(0, 0, 0, .45), 0 0 0 0 rgba(217, 119, 87, 0), inset 0 1px 0 rgba(255, 255, 255, .12); } 50% { box-shadow: 0 6px 18px rgba(0, 0, 0, .45), 0 0 18px 3px rgba(217, 119, 87, .55), inset 0 1px 0 rgba(255, 255, 255, .12); } }
 @media (prefers-reduced-motion: reduce) { .fc-claude-orb.is-working .fc-ai-orb-core { animation: none; } }
+
+/* 🎬 15 Dec, no flicker (owner: "work like a small movie clip"). The map opened in four flashes: white, a navy screen,
+   pins on black, then a blank beige before the streets. Now: the map's own paper colour from the first moment with a soft
+   sheen, the street map fades in over the first streets, pins fade in once, and loading is a calm glowing bar. */
+.fc-map-node:not(.is-dark), .fc-app .fc-map-node:not(.is-dark) { background: #eef0ed; }
+.fc-map-node:not(.is-dark)::before {
+  content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  background: linear-gradient(105deg, transparent 30%, rgba(255, 255, 255, 0.55) 50%, transparent 70%) -100% 0 / 60% 100% no-repeat;
+  animation: fc-paper-sheen 1.6s ease-in-out 0.2s 4;
+}
+@keyframes fc-paper-sheen { to { background-position: 250% 0; } }
+.fc-map-node .leaflet-tile-container img.leaflet-tile { transition: opacity 0.35s ease; }
+.fc-vector-fade, .fc-map-node .leaflet-layer { transition: opacity 0.45s ease; }
+.fc-map-node .leaflet-marker-pane { animation: fc-pins-in 0.5s ease both; }
+@keyframes fc-pins-in { from { opacity: 0; } to { opacity: 1; } }
+.fc-map-hint.fc-loading-skel { display: flex; align-items: center; gap: 8px; width: 168px; height: 34px; padding: 0 14px; background: rgba(255, 255, 255, 0.82); border: 1px solid rgba(0, 0, 0, 0.06); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12); }
+.fc-skel-dot { width: 14px; height: 14px; border-radius: 50%; flex: none; background: #d97757; animation: fc-skel-breathe 1.2s ease-in-out infinite alternate; }
+.fc-skel-line { flex: 1; height: 8px; border-radius: 999px; background: linear-gradient(90deg, #e3e5e2 0%, #f6f7f5 50%, #e3e5e2 100%) 0 0 / 200% 100%; animation: fc-skel-shine 1.2s linear infinite; }
+.fc-skel-line.is-short { flex: 0 0 34px; }
+@keyframes fc-skel-breathe { from { opacity: 0.45; transform: scale(0.85); } to { opacity: 1; transform: scale(1); } }
+@keyframes fc-skel-shine { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .fc-map-node:not(.is-dark)::before, .fc-map-node .leaflet-marker-pane, .fc-skel-dot, .fc-skel-line { animation: none; }
+  .fc-vector-fade, .fc-map-node .leaflet-tile-container img.leaflet-tile { transition: none; }
+}
