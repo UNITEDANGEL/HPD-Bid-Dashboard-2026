@@ -28,6 +28,7 @@ the owner's tap. Dragon / ForexAgent is a separate program: never mixed in here.
 3. ✅ Story = your taps (on the way, arrived, called / texted the tenant, outcome) + the worker chat both ways + his moves (opened, clock, photos), newest first, doubles within a minute shown once.
 4. ✅ "✓ Logged: …" shows on the card for 5 s whenever something new lands on the open job. Arriving without location is written on the story too.
 5. Next: the worker's page as jobflow7 (one button per screen, Job done locked until every item has its photos); HPD's work as a checklist ticked by photos; swipe a story line to undo.
+6. 15 Dec, owner: "make better flow, I need to see exactly what the worker is doing on the job card, linked up to my job card." Mock-up jobflow8 (docs/screens/jobflow8-all.png): his phone on top, your card below, linked per step. A WORKER LIVE strip on your card (on his way / at the building + clock / HPD checklist ticked by his photos / NEEDS YOU only for problems with Reply-Call-Skip / HE'S DONE with Redo one, All good, Close it out). Your reply or Redo pops up on his phone. Waiting for "build".
 
 ## 🙅 14 Dec: no questions to answer in the app (owner in chat: "i dont like the questions i have to go Into the board and answer them. It should be much more fluid")
 1. ✅ Claude no longer parks a request on "Waiting for you": reply-change-request.mjs turns it into Working on it unless --must-ask (only for a fact only the owner knows). The 3 waiting requests (214355, 162555, 115426) were decided and closed.
