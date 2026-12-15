@@ -1,5 +1,5 @@
 {
-"generatedAt": "2026-12-15T08:43:31.629426+00:00",
+"generatedAt": "2026-12-15T19:37:27.908531+00:00",
 "since": "2026/12/01",
 "jobs": {
 "EN04541": [
@@ -21051,6 +21051,22 @@
 "outcome": "",
 "subject": "Re: STOP WORK NOTICES RE:OMO#EQ31394,ER01944,EQ28715,EQ30558,EQ31747",
 "via": "hpd-staff"
+},
+{
+"date": "2026-12-15",
+"to": "\"Lewis, Joy-Ann (HPD)\" <LewisJ@hpd.nyc.gov>",
+"file": "Outlook-n0xjiyif.png",
+"outcome": "",
+"subject": "Re: [EXTERNAL] Fwd: EQ31394_work-completed_3A_package_20260725__videos__after__13-work-completed-After-Work-Evidence-EQ31394_3A_AFTER-WORK-E",
+"via": "hpd-staff"
+},
+{
+"date": "2026-12-15",
+"to": "\"Lewis, Joy-Ann (HPD)\" <LewisJ@hpd.nyc.gov>",
+"file": "EQ31394_work-completed_3A_package_20260725__videos__after__12-work-completed-After-Work-Evidence-EQ31394_3A_AFTER-WORK-E",
+"outcome": "",
+"subject": "Fwd: EQ31394_work-completed_3A_package_20260725__videos__after__13-work-completed-After-Work-Evidence-EQ31394_3A_AFTER-WORK-EVIDENCE_VIDEO_2",
+"via": "hpd-staff"
 }
 ],
 "EQ31423": [
@@ -22986,6 +23002,16 @@
 "file": "VIDEO-2026-11-20-16-19-23.mp4",
 "outcome": "",
 "subject": "OMO No: ER08795 Issuer: JUAN ISIDRO CARVAJAL DIMAS Boro: Brooklyn Bldg Address: 1515, WEST 1 STREET",
+"via": "hpd-staff"
+}
+],
+"ER09245": [
+{
+"date": "2026-12-15",
+"to": "\"Lewis, Joy-Ann (HPD)\" <LewisJ@hpd.nyc.gov>",
+"file": "Outlook-m0n2vpli.png",
+"outcome": "",
+"subject": "Re: OMO#ER09245- STATUS UPDATE REQUEST",
 "via": "hpd-staff"
 }
 ],
