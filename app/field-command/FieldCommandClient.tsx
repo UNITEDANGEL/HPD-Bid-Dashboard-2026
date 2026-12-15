@@ -3953,7 +3953,9 @@ export default function FieldCommandClient() {
     // The map first; the 📋 list is one line to open (10 Nov: "I should see the map and an option to see the list").
     // 1 Dec (owner: "notices its own filter ... one card per notice, nothing overlapping"): a pick shows its cards right
     // under the filter row in the same sheet (the map above shows only those jobs); ▾ Hide folds them to one line.
-    setTrayOpen(true);
+    // 15 Dec (owner: "the notices are overlapping over the map, taking up my space. I can already see them on the map, I
+    // don't need them on the list ... it should be a hidden feature"): the list starts folded to its one line; tap it to open.
+    setTrayOpen(false);
     setBoardOpen(false);
     setBoardWithMap(false);
   };

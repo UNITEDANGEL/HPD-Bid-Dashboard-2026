@@ -63,6 +63,9 @@ try {
   const size = await page.evaluate(() => { const c = document.querySelector('[data-hpd-smoke="fc-notice-chooser"]'); const h = c.querySelector("header"); const r = (e) => e.getBoundingClientRect(); const tops = [h.querySelector("strong"), ...h.querySelectorAll(".fc-notice-mini-btn"), c.querySelector('[data-hpd-smoke="fc-notice-board-open"]')].map((e) => Math.round(r(e).top + r(e).height / 2)); return { box: Math.round(r(c).height), vh: innerHeight, spread: Math.max(...tops) - Math.min(...tops) }; });
   assert.ok(size.spread <= 6, `title, Change, List and Board on one line: ${JSON.stringify(size)}`);
   assert.ok(size.box <= size.vh * 0.42, `the notice box leaves the map room: ${JSON.stringify(size)}`);
+  // 15 Dec: the list starts folded (the notices are on the map); one tap opens it.
+  assert.equal(await tray.locator('[data-hpd-smoke="fc-notice-tray-row"]').count(), 0, "list hidden at first");
+  await tray.locator('[data-hpd-smoke="fc-notice-tray-toggle"]').click();
   const gap = await page.evaluate(() => { const t = document.querySelector('[data-hpd-smoke="fc-notice-tray"]').getBoundingClientRect(); const p = document.querySelector('[data-hpd-smoke="fc-notice-chooser"] .fc-notice-picks').getBoundingClientRect(); const c = document.querySelector('[data-hpd-smoke="fc-notice-chooser"]').getBoundingClientRect(); return { picksBottom: p.bottom, trayTop: t.top, trayBottom: t.bottom, chooserBottom: c.bottom }; });
   assert.ok(gap.picksBottom <= gap.trayTop + 1 && gap.trayBottom <= gap.chooserBottom + 1, `filter row above the cards, both in the sheet: ${JSON.stringify(gap)}`);
   const rows = tray.locator('[data-hpd-smoke="fc-notice-tray-row"]');

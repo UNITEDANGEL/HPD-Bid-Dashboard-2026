@@ -50,7 +50,12 @@ try {
   assert.match(await tray.locator('[data-hpd-smoke="fc-notice-tray-toggle"]').innerText(), /📋 \d+ to do · oldest first/);
   // One Notices sheet (1 Dec, owner: "its own filter like the bids and the jobs ... nothing overlapping"): the cards show
   // right under the filter row, inside the same box (not a second bar); ▾ Hide folds them to one line and ▴ Show opens them.
-  assert.ok(await tray.locator('[data-hpd-smoke="fc-notice-tray-row"]').count() > 0, "cards open under the filter row");
+  // 15 Dec (owner: "the notices are overlapping over the map ... I can already see them on the map, I don't need them on
+  // the list ... a hidden feature"): the list starts folded to one line; one tap opens it.
+  assert.equal(await tray.locator('[data-hpd-smoke="fc-notice-tray-row"]').count(), 0, "list hidden: the notices are on the map");
+  { const h = await chooser.evaluate((e) => e.getBoundingClientRect().height); assert.ok(h <= 844 * 0.25, `the notice box is small, the map has the room (${Math.round(h)} px)`); }
+  await tray.locator('[data-hpd-smoke="fc-notice-tray-toggle"]').click();
+  assert.ok(await tray.locator('[data-hpd-smoke="fc-notice-tray-row"]').count() > 0, "one tap opens the cards under the filter row");
   assert.equal(await chooser.locator('[data-hpd-smoke="fc-notice-tray"]').count(), 1, "the cards are inside the Notices sheet");
   assert.ok(await chooser.locator('[data-hpd-smoke="fc-notice-pick-h24"]').isVisible(), "the filter row stays on screen with the cards");
   const ov = await page.evaluate(() => { const r = (q) => document.querySelector(q).getBoundingClientRect(); const p = r('[data-hpd-smoke="fc-notice-chooser"] .fc-notice-picks'), t = r('[data-hpd-smoke="fc-notice-tray"]'), d = document.querySelector(".fc-dock")?.getBoundingClientRect(); return { picksBottom: p.bottom, trayTop: t.top, trayBottom: t.bottom, dockTop: d ? d.top : 9999 }; });
