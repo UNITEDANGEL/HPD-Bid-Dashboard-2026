@@ -97,6 +97,16 @@ export function workerWhere({ spot, building, files = [], now = Date.now() }: { 
   return { place, room };
 }
 
+// 📶 15 Dec (owner: "Works with no signal ... your card shows N waiting on his phone"): his phone tells the job's shared
+// record how many photos / messages are still kept on it (WorkerWaiting, at WorkerWaitingAt) whenever it reaches the
+// internet, and 0 once they are all in. Older than a day = not shown (the count may be old).
+export function workerWaiting(rec: Record<string, unknown>, now = Date.now()) {
+  const n = Math.round(Number(rec.WorkerWaiting) || 0);
+  const t = ms(rec.WorkerWaitingAt);
+  if (n <= 0 || !t || now - t > 86400000) return "";
+  return `⏳ ${n} waiting on his phone (no signal there): they come in by themselves when he has signal · ${minAgo(t, now)}`;
+}
+
 // What the worker is doing now, in one line, from the newest moves.
 export function workerNow(moves: LiveMove[]) {
   const top = moves[0];

@@ -2,7 +2,7 @@
 // when the chat can't be read; "what he's doing now" in one line.
 import assert from "node:assert/strict";
 import { loadLib } from "./daily-report.mjs";
-const { workerMoves, workerNow, agoText, workerWhere } = await loadLib("worker-live");
+const { workerMoves, workerNow, agoText, workerWhere, workerWaiting } = await loadLib("worker-live");
 
 const T = (h, m = 0) => `2026-12-08T${String(h + 5).padStart(2, "0")}:${String(m).padStart(2, "0")}:00.000Z`; // New York hour
 let moves = workerMoves({ sentAt: T(8) });
@@ -62,5 +62,13 @@ assert.equal(agoText("2026-12-07T21:10:00.000Z", now), "yesterday 4:10 PM");
   assert.equal(w.place, null);
   assert.equal(w.room, "🚪 Working at: 2nd floor · last after photo 10 min ago");
   assert.deepEqual(workerWhere({ files: [{ side: "before", taken: T(7), where: "Kitchen" }], now: n }), { place: null, room: "" }, "older than 3 hours: not now");
+}
+// 📶 15 Dec: "N waiting on his phone" on the card (from the shared record); 0, missing or a day old = nothing.
+{
+  const n = Date.parse(T(12));
+  assert.match(workerWaiting({ WorkerWaiting: 3, WorkerWaitingAt: T(11, 55) }, n), /^⏳ 3 waiting on his phone .* · 5 min ago$/);
+  assert.equal(workerWaiting({ WorkerWaiting: 0, WorkerWaitingAt: T(11, 55) }, n), "");
+  assert.equal(workerWaiting({}, n), "");
+  assert.equal(workerWaiting({ WorkerWaiting: 2, WorkerWaitingAt: "2026-12-06T12:00:00.000Z" }, n), "", "a day old: not shown");
 }
 console.log("PASS worker live: sent → on my way → clocked in → photos (grouped) → messages, newest first; far clock-in, outcome, done; the shared record alone still shows; times in plain words; where he is now and which spot");

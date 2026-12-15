@@ -181,7 +181,11 @@ export default function WorkerPage() {
           out[x.id] = { address: s("BuildingAddress").replace(/,\s*\d{5}$/, ""), by: s("WorkCompletionDate"), where: workWhere(text, x.apt) || "", ...(Number.isFinite(lat) && Number.isFinite(lng) && (lat || lng) ? { lat, lng } : {}) };
         }
         setListRows(out);
-      }).catch(() => { /* the job numbers still show */ });
+        try { localStorage.setItem("hpd-worker-rows", JSON.stringify(out)); } catch { /* private mode / full */ }
+      }).catch(() => {
+        // 📶 15 Dec: no signal: the addresses this phone saw last time (the job numbers still show without them).
+        try { const kept = JSON.parse(localStorage.getItem("hpd-worker-rows") || "null"); if (kept && typeof kept === "object") setListRows(kept); } catch { /* private mode */ }
+      });
       return;
     }
     const j = readWorkerHash(window.location.hash);
@@ -191,23 +195,35 @@ export default function WorkerPage() {
     if (j) { try { const s = JSON.parse(localStorage.getItem(key(j.id)) || "{}"); setDone(s.done || {}); setFinished(!!s.finished); if (["noaccess", "work", "finish"].includes(s.stage)) setStage(s.stage); if (GATES.some((g) => g.key === s.gate)) setGate(s.gate); if (typeof s.gateAt === "string") setGateAt(s.gateAt); setNoPhoto(!!s.noPhoto); if (s.spot) setSpot(cleanSpot(s.spot)); if (s.sent) setSentCount({ before: Number(s.sent.before) || 0, after: Number(s.sent.after) || 0 }); if (Array.isArray(s.retook)) setRetook(s.retook.map(String)); if (s.skip && typeof s.skip === "object") setSkip(Object.fromEntries(Object.entries(s.skip).filter(([p, r]) => p && typeof r === "string").map(([p, r]) => [String(p), String(r)]))); } catch { /* private mode */ } }
     // The short link has only the job number (+ apartment / tenant / super): the address, the work, where it is and HPD's
     // full description come from the site's public job list (no tenant data there).
+    // 📶 15 Dec (owner: "Works with no signal: his job is saved on his phone"): what the job list gave is kept on this phone
+    // (hpd-worker-job-<OMO>), so the job opens with its address and work even with no signal in the basement.
+    type Got = { full?: string; address?: string; apt?: string; by?: string; work?: string[]; where?: string; lat?: number; lng?: number };
+    const fill = (g: Got) => {
+      if (Number.isFinite(g.lat) && Number.isFinite(g.lng) && (g.lat || g.lng)) setSpotAt({ lat: Number(g.lat), lng: Number(g.lng) });
+      setJob((cur) => (cur && j && cur.id === j.id ? { ...cur, full: cur.full || g.full || undefined, address: cur.address || g.address || "", apt: cur.apt || g.apt || undefined,
+        by: cur.by || g.by || undefined, work: cur.work.length ? cur.work : (g.work || []).slice(0, 8),
+        where: cur.where || g.where || undefined } : cur));
+      setLookup("ok");
+    };
+    const savedKey = j ? `hpd-worker-job-${j.id}` : "";
+    let saved: Got | null = null;
+    try { saved = savedKey ? JSON.parse(localStorage.getItem(savedKey) || "null") : null; } catch { /* private mode */ }
+    if (j && (!j.full || !j.address) && saved) fill(saved);
     if (j && (!j.full || !j.address)) {
       void fetch("/data/COA_Fetcher_2026.json").then((r) => r.json()).then((d) => {
         const rows: Record<string, unknown>[] = Array.isArray(d) ? d : d?.jobs || [];
         const row = rows.find((x) => String(x.OMO || "") === j.id);
-        if (!row) { if (!j.address) setLookup("missing"); return; }
+        if (!row) { if (!j.address && !saved) setLookup("missing"); return; }
         const s = (k: string) => String(row[k] || "").trim();
         const lat = Number(row.Latitude ?? row.latitude), lng = Number(row.Longitude ?? row.longitude);
-        if (Number.isFinite(lat) && Number.isFinite(lng) && (lat || lng)) setSpotAt({ lat, lng });
         const text = ["ItbPage3Description", "JobDescription", "Job_Description"].map(s).sort((a, b) => b.length - a.length)[0];
-        const full = workFull(text);
         const apt = j.apt || s("ApartmentUnit") || s("ItbTenantApartment") || undefined;
-        const sum = jobSummary(text);
-        setJob((cur) => (cur && cur.id === j.id ? { ...cur, full: cur.full || full || undefined, address: cur.address || s("BuildingAddress") || s("Location"), apt: cur.apt || apt,
-          by: cur.by || s("WorkCompletionDate") || undefined, work: cur.work.length ? cur.work : sum.lines.map(lineText).slice(0, 8),
-          where: cur.where || workWhere(text, apt) || undefined } : cur));
-        setLookup("ok");
-      }).catch(() => { if (!j.address) setLookup("missing"); });
+        const got: Got = { full: workFull(text) || undefined, address: s("BuildingAddress") || s("Location"), apt, by: s("WorkCompletionDate") || undefined,
+          work: jobSummary(text).lines.map(lineText).slice(0, 8), where: workWhere(text, apt) || undefined,
+          ...(Number.isFinite(lat) && Number.isFinite(lng) && (lat || lng) ? { lat, lng } : {}) };
+        try { localStorage.setItem(savedKey, JSON.stringify(got)); } catch { /* private mode / full */ }
+        fill(got);
+      }).catch(() => { if (!j.address && !saved) setLookup("missing"); });
     }
   }, []);
   // 📏 The size the owner measured on the bid (kept with the job) replaces HPD's in What to buy.
@@ -237,8 +253,8 @@ export default function WorkerPage() {
   }, [askNext]); // eslint-disable-line react-hooks/exhaustive-deps
   // 📤 Each photo / video goes to the job card as soon as it's taken (with the link's pass), in 4 MB pieces, so a video
   // doesn't need a strong signal all at once. Without a pass (an older link) they wait for the WhatsApp button.
-  async function send(x: Item) {
-    if (!job?.pass) return;
+  async function send(x: Item): Promise<boolean> {
+    if (!job?.pass) return false;
     const set = (patch: Partial<Item>) => setItems((all) => all.map((y) => (y.key === x.key ? { ...y, ...patch } : y)));
     set({ state: "sending", pct: 0 });
     const head = { "X-HPD-Job": job.id, "X-HPD-Pass": job.pass };
@@ -246,7 +262,7 @@ export default function WorkerPage() {
     try {
       const r = await fetch("/api/drive/worker-start", { method: "POST", headers: { ...head, "Content-Type": "application/json" }, body: JSON.stringify({ mediaId: x.key, size: x.file.size, mimeType: type, side: x.side, where: x.spot, n: x.n, takenAt: new Date(x.file.lastModified || Date.now()).toISOString(), address: job.address || "", apt: job.apt || "", labeled: !x.video && /\blabeled\b/i.test(x.file.name), ...(announced.current ? {} : { announce: true }), ...(x.side === "after" && !announcedAfter.current ? { afterIn: true } : {}) }) });
       const d = await r.json().catch(() => ({}));
-      if (!r.ok) { set({ state: "failed" }); setMsg(signalProblem(r.status) ? t(NO_SIGNAL) : d.error || "Not sent. Tap ↻ Send again."); return; }
+      if (!r.ok) { set({ state: "failed" }); setMsg(signalProblem(r.status) ? t(NO_SIGNAL) : d.error || "Not sent. Tap ↻ Send again."); return false; }
       announced.current = true;
       if (x.side === "after") announcedAfter.current = true;
       if (!d.done) {
@@ -257,7 +273,7 @@ export default function WorkerPage() {
           const p = await fetch("/api/drive/worker-piece", { method: "POST", headers: { ...head, "Content-Type": "application/octet-stream", "X-HPD-Session": encodeURIComponent(d.session), "X-HPD-Start": String(at), "X-HPD-Total": String(x.file.size) }, body: piece });
           const q = await p.json().catch(() => ({}));
           if (q.done) { at = x.file.size; break; }
-          if (!p.ok || typeof q.saved !== "number") { set({ state: "failed" }); setMsg(signalProblem(p.status) ? t(NO_SIGNAL) : q.error || "Not sent. Tap ↻ Send again."); return; }
+          if (!p.ok || typeof q.saved !== "number") { set({ state: "failed" }); setMsg(signalProblem(p.status) ? t(NO_SIGNAL) : q.error || "Not sent. Tap ↻ Send again."); return false; }
           at = q.saved;
           set({ pct: Math.round((at / x.file.size) * 100) });
         }
@@ -267,7 +283,8 @@ export default function WorkerPage() {
       const fixed = openRetakes.current.filter((m) => m.retake!.side === x.side && m.retake!.video === x.video && (!m.retake!.where || m.retake!.where.toLowerCase() === x.spot.toLowerCase())).slice(0, 1).map((m) => m.at);
       if (fixed.length) setRetook((o) => { const next = [...o, ...fixed].slice(-100); try { const k = key(job.id); const s0 = JSON.parse(localStorage.getItem(k) || "{}"); localStorage.setItem(k, JSON.stringify({ ...s0, retook: next })); } catch { /* private mode */ } return next; });
       setSentCount((c) => { const next = { ...c, [x.side]: c[x.side] + 1 }; try { const k = key(job.id); const o = JSON.parse(localStorage.getItem(k) || "{}"); localStorage.setItem(k, JSON.stringify({ ...o, sent: next })); } catch { /* private mode */ } return next; });
-    } catch { set({ state: "failed" }); setMsg(t(NO_SIGNAL)); }
+      return true;
+    } catch { set({ state: "failed" }); setMsg(t(NO_SIGNAL)); return false; }
   }
   // 💬 Chat with the boss (owner, 26 Nov: "instead of WhatsApp can we communicate ... a chat or an app"): on this page, with
   // the link's pass; the boss answers from the job card. Looks for new messages every 15 seconds while the page is open.
@@ -294,6 +311,8 @@ export default function WorkerPage() {
     if (!job?.pass || flushing.current) return;
     flushing.current = true;
     try {
+      const kept = () => waitingMsgs(job.id).length + itemsNow.current.filter((y) => y.state === "failed").length;
+      if (kept() > 0) await reportWaiting(kept());
       for (const m of waitingMsgs(job.id)) {
         try {
           const r = await fetch("/api/drive/worker-chat", { method: "POST", headers: { "X-HPD-Job": job.id, "X-HPD-Pass": job.pass, "Content-Type": "application/json" }, body: JSON.stringify({ ...(m.text ? { text: m.text } : {}), ...(m.clock ? { clock: m.clock } : {}), ...(m.done ? { done: true } : {}), files: true }) });
@@ -304,8 +323,24 @@ export default function WorkerPage() {
         } catch { break; }
       }
       setWaitMsgs(waitingMsgs(job.id).length);
-      for (const x of itemsNow.current.filter((y) => y.state === "failed")) await send(x);
+      let left = 0;
+      for (const x of itemsNow.current.filter((y) => y.state === "failed")) if (!(await send(x))) left++;
+      await reportWaiting(waitingMsgs(job.id).length + left);
     } finally { flushing.current = false; }
+  }
+  // 📶 15 Dec (owner: "Your card shows N waiting on his phone"): whenever this phone reaches the internet it tells the boss's
+  // job card how many photos / messages are still kept here (0 once all are in). Only when the number changed, so the
+  // shared record isn't written every 20 seconds.
+  async function reportWaiting(n: number) {
+    if (!job?.pass) return;
+    const k = `hpd-worker-waiting-${job.id}`;
+    let last = -1;
+    try { last = Number(localStorage.getItem(k) ?? -1); } catch { /* private mode */ }
+    if (last === n || (last < 0 && n === 0)) return;
+    try {
+      const r = await fetch("/api/drive/worker-chat", { method: "POST", headers: { "X-HPD-Job": job.id, "X-HPD-Pass": job.pass, "Content-Type": "application/json" }, body: JSON.stringify({ waiting: n }) });
+      if (r.ok) { try { localStorage.setItem(k, String(n)); } catch { /* private mode */ } }
+    } catch { /* no signal: the next try */ }
   }
   useEffect(() => {
     if (!job?.pass) return;

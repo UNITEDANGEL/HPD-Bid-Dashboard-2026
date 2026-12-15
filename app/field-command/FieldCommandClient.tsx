@@ -133,7 +133,7 @@ import JobsList, { type JobRow, tenantsToCall } from "./JobsList";
 import FindJob from "./FindJob";
 import { jobSummary, lineText } from "../../lib/job-summary";
 import { workerOutcomeOf, pendingWorkerOutcome, skipsOf, skipKey } from "../../lib/worker-outcome";
-import { workerMoves, workerNow, agoText, workerWhere } from "../../lib/worker-live";
+import { workerMoves, workerNow, agoText, workerWhere, workerWaiting } from "../../lib/worker-live";
 import { jobStory, jobFlowStep, FLOW_ROAD, reviewCount } from "../../lib/job-flow";
 import { readScope } from "../../lib/bid-price";
 import { markNudgeSeen, nudgesSeen, omosIn, type ChatCard } from "../../lib/chat-cards";
@@ -9940,6 +9940,7 @@ ${link}`;
                     <div className="jc-live-head">{isNew ? <span className="jc-live-new" data-hpd-smoke="jc-worker-live-new">🔔 NEW</span> : null}<b data-hpd-smoke="jc-worker-live-now">👷 WORKER · {now.text}</b></div>
                     {where.place ? <p className={`jc-live-where is-${where.place.tone}`} data-hpd-smoke="jc-worker-live-where" data-tone={where.place.tone}>{where.place.text}</p> : null}
                     {where.room ? <p className="jc-live-where is-room" data-hpd-smoke="jc-worker-live-room">{where.room}</p> : null}
+                    {workerWaiting(row) ? <p className="jc-live-where is-stale" data-hpd-smoke="jc-worker-live-waiting" data-n={Math.round(Number(row.WorkerWaiting) || 0)}>{workerWaiting(row)}</p> : null}
                     <p className="jc-live-top" data-hpd-smoke="jc-worker-live-top"><span aria-hidden="true">{top.icon}</span> {top.text} <small>{agoText(top.at)}</small></p>
                     {moves.length > 1 ? <ol className="jc-live-list" data-hpd-smoke="jc-worker-live-list">{moves.slice(1, 7).map((m) => <li key={m.key} className={`is-${m.tone}`}><span aria-hidden="true">{m.icon}</span> {m.text} <small>{agoText(m.at)}</small></li>)}</ol> : null}
                     <div className="jc-live-actions">

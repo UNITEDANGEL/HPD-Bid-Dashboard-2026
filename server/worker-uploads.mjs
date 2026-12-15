@@ -385,6 +385,18 @@ export async function stampWorkerOpened(env, fetcher, job, now = new Date()) {
   } catch { return false; }
 }
 
+// 📶 15 Dec (owner: "photos wait and upload by themselves when signal comes back. Your card shows N waiting on his phone"):
+// the number of photos / messages kept on his phone and the time. Nothing else.
+export async function stampWorkerWaiting(env, fetcher, job, n, now = new Date()) {
+  if (!JOB_ID.test(job)) return false;
+  const count = Math.max(0, Math.min(999, Math.round(Number(n) || 0)));
+  const worker = String(env?.HPD_STATUS_WORKER_URL || "https://hpd-status-worker.uac525.workers.dev").replace(/\/$/, "");
+  try {
+    const r = await fetcher(`${worker}/override`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: job, merge: true, patch: { WorkerWaiting: count, WorkerWaitingAt: now.toISOString() } }) });
+    return r.ok;
+  } catch { return false; }
+}
+
 export async function stampWorkerClock(env, fetcher, job, kind, dist, now = new Date(), left = []) {
   if (!JOB_ID.test(job) || !["in", "out", "done", "onway"].includes(kind)) return false;
   const worker = String(env?.HPD_STATUS_WORKER_URL || "https://hpd-status-worker.uac525.workers.dev").replace(/\/$/, "");
@@ -438,6 +450,8 @@ export async function handleWorkerPublic(request, action, env, fetcher, getAcces
       try { b = JSON.parse(await request.text() || "{}"); } catch { fail("Invalid request.", 400); }
       // 👀 The worker opened the job link (owner, 11 Dec: "how will you know that he opened it from his phone ... sometime I
       // open it also"): the owner's phone (signed in to the app, or marked as the boss's phone) is not counted.
+      // 📶 15 Dec: how many photos / messages still wait on his phone (no signal there): a count only, on the job's shared entry.
+      if (typeof b.waiting === "number" && !b.text && !b.clock && !b.done && !b.spot && !b.onway) return reply({ counted: await stampWorkerWaiting(env, fetcher, job, b.waiting) });
       if (b.opened === true) {
         const boss = b.boss === true || (await isOwner().catch(() => false));
         if (boss) return reply({ counted: false, boss: true });

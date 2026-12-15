@@ -4,7 +4,7 @@
 // Bump this whenever an update must reach phones that are still running an old copy of the app:
 // the new helper replaces the old one and reloads every open copy of the app once.
 const CACHE = "hpd-field-v2";
-const SHELL = ["/map/", "/paperwork/"];
+const SHELL = ["/map/", "/paperwork/", "/worker/"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => Promise.all(SHELL.map((url) => cache.add(url).catch(() => {})))));
@@ -44,7 +44,8 @@ self.addEventListener("fetch", (event) => {
           }
           return response;
         })
-        .catch(() => caches.match(url.pathname).then((hit) => hit || caches.match("/map/")))
+        // 📶 15 Dec: the worker's page (no signal in the basement) opens his own page, never the boss's map.
+        .catch(() => caches.match(url.pathname).then((hit) => hit || caches.match(url.pathname.startsWith("/worker") ? "/worker/" : "/map/")))
     );
     return;
   }

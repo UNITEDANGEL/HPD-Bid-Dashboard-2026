@@ -1,7 +1,7 @@
 // 👷 Worker -> job card (25 Nov): the short pass, the worker's upload (only with a pass, only into that job's folder,
 // labeled BEFORE / AFTER) and the owner's list / download / mark. No network: Google is faked.
 import assert from "node:assert/strict";
-import { makePass, checkPass, handleWorkerPublic, handleWorkerOwner, clockEntry, isWorkerStartText, stampWorkerStarted, spotProps, spotsFrom, awayFar, visitProps, visitsFrom, nearProps } from "../server/worker-uploads.mjs";
+import { makePass, checkPass, handleWorkerPublic, handleWorkerOwner, clockEntry, isWorkerStartText, stampWorkerStarted, stampWorkerWaiting, spotProps, spotsFrom, awayFar, visitProps, visitsFrom, nearProps } from "../server/worker-uploads.mjs";
 
 const env = { HPD_DRIVE_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString("base64url") };
 const pass = await makePass(env, "ER08795");
@@ -330,6 +330,16 @@ assert.ok(!isWorkerStartText("🚪 HPD job ER00186 · No access: nobody let me i
   assert.equal(await stampWorkerStarted({}, async () => ({ ok: true }), "not a job"), false);
 }
 console.log("PASS worker Start stamps the job (merge)");
+// 📶 15 Dec: his phone's "N waiting" count goes on the job's shared entry (merge), a number only.
+{
+  const sent = [];
+  assert.equal(await stampWorkerWaiting({}, async (u, o) => { sent.push(JSON.parse(o.body)); return { ok: true }; }, "ER00186", 3.4, new Date("2026-12-15T17:00:00.000Z")), true);
+  assert.deepEqual(sent[0], { key: "ER00186", merge: true, patch: { WorkerWaiting: 3, WorkerWaitingAt: "2026-12-15T17:00:00.000Z" } });
+  await stampWorkerWaiting({}, async (u, o) => { sent.push(JSON.parse(o.body)); return { ok: true }; }, "ER00186", -2);
+  assert.equal(sent[1].patch.WorkerWaiting, 0);
+  assert.equal(await stampWorkerWaiting({}, async () => ({ ok: true }), "not a job", 1), false);
+}
+console.log("PASS worker waiting count stamps the job (merge)");
 // 🧪 The test job TEST-0001 (owner, 8 Dec: "I'm not able to send the work in my test link"): it gets a pass and its photos upload.
 {
   const tp = await makePass(env, "TEST-0001");

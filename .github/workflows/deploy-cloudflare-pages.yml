@@ -396,6 +396,7 @@ jobs:
             scripts/test-browser-worker-app.mjs \
             scripts/test-browser-motion.mjs \
             scripts/test-browser-worker-offline.mjs \
+            scripts/test-browser-worker-waiting.mjs \
             scripts/test-browser-day-money.mjs \
             scripts/test-browser-crew-share.mjs \
             scripts/test-browser-crew-places.mjs \
