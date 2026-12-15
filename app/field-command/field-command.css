@@ -6153,3 +6153,35 @@ body:not(:has(.fc-notice-chooser.is-on-board)) .fc-package-sheet.fc-board-sheet.
 .fc-app.fc-reference #fc-job-card.fc-job-sheet .jc-btn-google { background: #0064d2 !important; background-image: none !important; color: #fff !important; }
 .fc-app.fc-reference #fc-job-card.fc-job-sheet :is(.fc-outcome-link) { background: transparent !important; color: #007aff !important; border: 0 !important; box-shadow: none !important; }
 
+/* 🍎 15 Dec, "New upgrade is live" in the same light look (it was a dark purple box over the light map): a white card,
+   a soft dim behind it, dark text, one blue Got it. */
+.fc-app .fc-magic-backdrop { background: rgba(0, 0, 0, 0.25) !important; background-image: none !important; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.fc-app .fc-newupdate.is-magic, .fc-app .fc-newupdate { background: #fff !important; background-image: none !important; color: #1c1c1e !important; border: 1px solid rgba(0, 0, 0, 0.06) !important; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25) !important; border-radius: 22px !important; }
+.fc-app .fc-newupdate :is(strong, b, p, li, span, small, div, h3, h4):not(button, button *) { color: #1c1c1e !important; text-shadow: none !important; }
+.fc-app .fc-newupdate :is(small, .fc-magic-hint, [class*="hint"]):not(button *) { color: #6e6e73 !important; }
+.fc-app .fc-newupdate :is(li, .fc-magic-item, [class*="item"]):not(button) { background: #f2f2f7 !important; background-image: none !important; border-color: transparent !important; box-shadow: none !important; }
+.fc-app .fc-newupdate .fc-magic-title { color: #1c1c1e !important; text-shadow: none !important; background: none !important; -webkit-text-fill-color: #1c1c1e !important; }
+.fc-app .fc-newupdate [data-hpd-smoke="fc-plan-card"] { background: #f2f2f7 !important; background-image: none !important; border: 0 !important; box-shadow: none !important; }
+.fc-app .fc-newupdate button { background: rgba(118, 118, 128, 0.12) !important; background-image: none !important; color: #1c1c1e !important; border: 0 !important; box-shadow: none !important; }
+.fc-app .fc-newupdate button[data-hpd-smoke="fc-newupdate-ok"] { background: #007aff !important; color: #fff !important; }
+.fc-app .fc-newupdate button * { color: inherit !important; }
+.fc-app .fc-newupdate *:not(button) { -webkit-text-fill-color: currentColor !important; }
+.fc-app .fc-newupdate .fc-magic-title + * { color: #6e6e73 !important; background: none !important; }
+.fc-app .fc-newupdate [data-hpd-smoke="fc-plan-card"] *:not(button) { background: transparent !important; }
+.fc-app .fc-newupdate [data-hpd-smoke="fc-plan-card"] button:not([data-hpd-smoke="fc-plan-doall"]) { background: transparent !important; }
+
+/* 🍎 15 Dec, Bids and Notices in the same light look: the dark brown bid bars and the navy notice box were dark islands
+   on the light map. Frosted white, dark text, grey secondary buttons; colours kept for meaning (orange Start bidding,
+   red overdue counts and Answer). */
+.fc-app.fc-reference:has(.fc-map-node:not(.is-dark)) :is(.fc-bids-banner, .fc-bids-welcome, .fc-bids-list, .fc-notice-chooser) {
+  background: rgba(255, 255, 255, 0.9) !important; background-image: none !important; color: #1c1c1e !important;
+  border: 1px solid rgba(0, 0, 0, 0.08) !important; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 8px 24px rgba(0, 0, 0, 0.12) !important;
+  -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px);
+}
+.fc-app.fc-reference:has(.fc-map-node:not(.is-dark)) :is(.fc-bids-banner, .fc-bids-welcome, .fc-bids-list, .fc-notice-chooser) :is(b, strong, span, p, small, em, div, h3, h4, li):not(button, a, button *, a *) { color: #1c1c1e !important; text-shadow: none !important; }
+.fc-app.fc-reference:has(.fc-map-node:not(.is-dark)) :is(.fc-bids-banner, .fc-bids-welcome, .fc-bids-list, .fc-notice-chooser) small:not(button *, a *) { color: #6e6e73 !important; }
+.fc-app.fc-reference:has(.fc-map-node:not(.is-dark)) :is(.fc-bids-handle, [data-hpd-smoke="fc-bids-welcome-all"], .fc-notice-pick, [data-hpd-smoke="fc-notice-chooser-close"], .fc-board-open, .fc-bids-banner button) {
+  background: rgba(118, 118, 128, 0.12) !important; background-image: none !important; color: #1c1c1e !important; border: 0 !important; box-shadow: none !important;
+}
+.fc-app.fc-reference:has(.fc-map-node:not(.is-dark)) :is(.fc-bids-handle, [data-hpd-smoke="fc-bids-welcome-all"], .fc-notice-pick, [data-hpd-smoke="fc-notice-chooser-close"], .fc-board-open, .fc-bids-banner button) :is(b, span, small, em, i):not([class*="count"]):not([class*="badge"]) { color: inherit !important; }
+.fc-app.fc-reference:has(.fc-map-node:not(.is-dark)) .fc-notice-pick.is-on, .fc-app.fc-reference:has(.fc-map-node:not(.is-dark)) .fc-notice-pick[aria-pressed="true"] { background: #1c1c1e !important; color: #fff !important; }

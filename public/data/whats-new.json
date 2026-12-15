@@ -3,6 +3,14 @@
   "versions": [
     {
       "date": "Dec 15, 2026",
+      "title": "🍎 Light look: Bids, Notices and the upgrade note",
+      "items": [
+        "🍎 The Bids bars and the Notices box are light now, like the rest of the map. Orange Start bidding and red Answer keep their colour.",
+        "🍎 The \"New upgrade is live\" note is a clean white card with a blue Got it, not a dark purple box."
+      ]
+    },
+    {
+      "date": "Dec 15, 2026",
       "title": "🍎 One light look: map and job card",
       "items": [
         "🍎 No more dark boxes on the light map: Map, Locate, Today, weather, the Talk to Claude bar and the sign-in box are frosted white with dark text, like iPhone Maps.",

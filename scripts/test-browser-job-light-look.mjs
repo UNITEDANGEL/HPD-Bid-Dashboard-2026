@@ -63,8 +63,21 @@ try {
     assert.ok(res.sheet > 0.85, `job card ${n} is light (${res.sheet.toFixed(2)})`);
     assert.deepEqual(res.bad, [], `job card ${n}: easy to read: ${res.bad.join(" | ")}`);
   }
+  // Bids and Notices on the light map: their bars and boxes are light too (colour only on Start bidding / Answer / counts).
+  for (const [open, sel] of [["fc-bids-open", ".fc-bids-banner, .fc-bids-welcome, .fc-bids-list"], ["fc-notices-open", ".fc-notice-chooser"]]) {
+    await page.evaluate(() => { try { localStorage.removeItem("hpd-map-view-v1"); } catch { /* */ } });
+    await page.goto(`${baseUrl}/map/?view=all&map=1`, { waitUntil: "load", timeout: 180000 });
+    await page.waitForFunction(() => document.querySelectorAll(".leaflet-marker-icon").length > 3, null, { timeout: 120000 });
+    await page.waitForTimeout(2500);
+    if (await page.locator('[data-hpd-smoke="fc-newupdate-ok"]').isVisible().catch(() => false)) await page.locator('[data-hpd-smoke="fc-newupdate-ok"]').click();
+    await page.locator(`[data-hpd-smoke="${open}"]`).click();
+    await page.waitForFunction((q) => [...document.querySelectorAll(q)].some((e) => e.getBoundingClientRect().width > 0), sel, { timeout: 30000 });
+    await page.waitForTimeout(1200);
+    const dark = await page.evaluate(([src, q]) => { const lum = eval(src); return [...document.querySelectorAll(q)].filter((e) => e.getBoundingClientRect().width > 0 && lum(getComputedStyle(e).backgroundColor) < 0.8).map((e) => `${e.className}: ${getComputedStyle(e).backgroundColor}`); }, [lumJs, sel]);
+    assert.deepEqual(dark, [], `${open}: light, no dark bars: ${dark.join(" | ")}`);
+  }
   assert.deepEqual(errors, []);
-  console.log("PASS one light look: no dark pieces on the light map, two job cards light all the way down, every line easy to read");
+  console.log("PASS one light look: no dark pieces on the light map, two job cards light all the way down (every line easy to read), Bids and Notices bars light");
 } finally {
   await browser.close();
 }
