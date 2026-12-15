@@ -214,6 +214,13 @@ const ES: Record<string, string> = {
   "Take before video": "Tomar video de antes",
   "Take after photo": "Tomar foto de después",
   "Take after video": "Tomar video de después",
+  "📷 Take the photo of the door": "📷 Toma la foto de la puerta",
+  "✅ Done: your boss has it": "✅ Listo: tu jefe ya lo tiene",
+  "🟢 I'm at the building: clock in": "🟢 Estoy en el edificio: marcar entrada",
+  "📷 Take the BEFORE photo": "📷 Toma la foto de ANTES",
+  "▶ I'm in: start the job": "▶ Entré: empezar el trabajo",
+  "📷 Take the AFTER photo": "📷 Toma la foto de DESPUÉS",
+  "✅ Job done: tell my boss": "✅ Trabajo hecho: avisar a mi jefe",
 };
 
 export function makeT(lang: Lang) {

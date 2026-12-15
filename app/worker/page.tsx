@@ -607,6 +607,38 @@ export default function WorkerPage() {
             Street View of the spot, so the worker knows the front door before getting there. A link, no paid picture. */}
         <WorkerBuilding at={spotAt} label={t("🏢 The building · tap for the 360° view")} seeLabel={t("🏢 See the building (Street View)")} />
         <p data-hpd-smoke="worker-address"><strong style={{ display: "block", fontSize: 27, lineHeight: 1.2 }}>📍 {job.address ? addr : lookup === "missing" ? t("Address not found: call your boss") : t("Loading the job…")}</strong>{job.by ? <><br /><span data-hpd-smoke="worker-finish-by">{t("⏰ HPD expects it done by")} {byLang(/\(\d+ days? (left|late)\)|due today/.test(job.by) ? job.by : finishByText(job.by, nyDay()))}</span></> : null}</p>
+        {/* 👉 15 Dec (app request 20261215160245, owner: "your worker's page, redesigned: clear steps with big buttons"): ONE big
+            button on top always says what to do now, and does it (clock in, before photo of the next place, start, finish,
+            after photo of the next place, job done). Everything below stays as it was. */}
+        {(() => {
+          const press = (sel: string) => (document.querySelector(`[data-hpd-smoke=${sel}]`) as HTMLElement | null)?.click();
+          const keepSpot = (p: string) => { setSpot(p); setSpotAuto(false); try { const k = key(job.id); const o = JSON.parse(localStorage.getItem(k) || "{}"); localStorage.setItem(k, JSON.stringify({ ...o, spot: p })); } catch { /* private mode */ } };
+          const places = (askPlaces.length ? askPlaces : onePlace ? [onePlace] : []).filter((p) => !skipped(p));
+          const beforeNext = places.find((p) => !shotIn(p, "before")) || "";
+          const shoot = (side: "before" | "after", p: string) => {
+            if (p) keepSpot(p);
+            else if (!spot) { setMsg(t("📍 First tap where you are (Kitchen, Bathroom…), then take the photo.")); document.querySelector("[data-hpd-smoke=worker-spots]")?.scrollIntoView({ block: "center", behavior: "smooth" }); return; }
+            press(`worker-photo-file-${side}`);
+          };
+          type Next = { k: string; n: number; label: string; color: string; go?: () => void };
+          const next: Next | null = step === "noaccess" && nB === 0 && !noPhoto ? { k: "door", n: 4, label: t("📷 Take the photo of the door"), color: "#ff453a", go: () => press("worker-noaccess-photo-file") }
+            : finished || outcome || step === "noaccess" ? { k: "done", n: 5, label: t("✅ Done: your boss has it"), color: "#30a14e" }
+            : step === "" && job.pass && lastClock !== "in" && nB === 0 ? { k: "clock", n: 1, label: t("🟢 I'm at the building: clock in"), color: "#30a14e", go: () => press("worker-clock-in") }
+            : step === "" && nB === 0 ? { k: "before", n: 2, label: `${t("📷 Take the BEFORE photo")}${beforeNext ? ` · ${beforeNext}` : ""}`, color: "#ff9f0a", go: () => shoot("before", beforeNext) }
+            : step === "" ? { k: "start", n: 3, label: t("▶ I'm in: start the job"), color: "#30a14e", go: () => press("worker-start") }
+            : step === "work" && beforeNext ? { k: "before", n: 2, label: `${t("📷 Take the BEFORE photo")} · ${beforeNext}`, color: "#ff9f0a", go: () => shoot("before", beforeNext) }
+            : step === "work" ? { k: "finish", n: 3, label: t("🏁 I finished the work: take AFTER photos"), color: "#30a14e", go: () => press("worker-finish") }
+            : nA === 0 || afterMissing.length ? { k: "after", n: 4, label: `${t("📷 Take the AFTER photo")}${afterMissing[0] ? ` · ${afterMissing[0]}` : ""}`, color: "#30a14e", go: () => shoot("after", afterMissing[0] || "") }
+            : { k: "jobdone", n: 5, label: t("✅ Job done: tell my boss"), color: "#ff9f0a", go: () => press("worker-done") };
+          if (!next) return null;
+          return (
+            <div data-hpd-smoke="worker-next" data-next={next.k} style={{ margin: "6px 0 4px", padding: 12, borderRadius: 18, background: "rgba(120,120,128,.12)" }}>
+              <small data-hpd-smoke="worker-next-step" style={{ display: "block", fontSize: 16, fontWeight: 800, opacity: 0.8 }}>{lang === "es" ? `Paso ${next.n} de 5 · ahora:` : `Step ${next.n} of 5 · do this now:`}</small>
+              {next.go ? <button type="button" data-hpd-smoke="worker-next-go" onClick={next.go} style={{ ...big, boxSizing: "border-box", marginTop: 6, background: next.color, color: next.color === "#ff9f0a" ? "#111" : "#fff", fontSize: 24, padding: "20px 14px", borderRadius: 16 }}>{next.label}</button>
+                : <b data-hpd-smoke="worker-next-go" style={{ display: "block", marginTop: 6, fontSize: 24, color: next.color }}>{next.label}</b>}
+            </div>
+          );
+        })()}
         <a style={big} href={maps} data-hpd-smoke="worker-nav">{t("🧭 Navigate")}</a>
         {/* 🧭 13 Dec (owner: "building photo on top ... then what to do and where, then big buttons in order"): after Navigate, the work and the spot. */}
         {job.work.length ? <><h2>{t("The work")}</h2><ul data-hpd-smoke="worker-work">{job.work.map((w, i) => <li key={i}>{w}</li>)}</ul></> : null}
@@ -752,6 +784,13 @@ export default function WorkerPage() {
                         <span style={{ color: a ? "#30a14e" : "#8e8e93", fontWeight: 700 }}>{a ? `✓ ${t("After")} ${a}` : t("After")}</span>
                         {ok ? <span data-hpd-smoke="worker-room-ok">👍{ok}</span> : null}
                       </button>
+                      {/* 📷 15 Dec (worker page redesign): one camera button per HPD item: before until it has one, after once he finished. */}
+                      {(() => { const camSide: "before" | "after" | "" = !b ? "before" : step === "finish" && !a ? "after" : ""; return camSide ? (
+                        <label data-hpd-smoke="worker-room-cam" data-room={r} data-side={camSide} onClick={() => { setSpot(r); setSpotAuto(false); setTyping(false); try { const k = key(job.id); const o = JSON.parse(localStorage.getItem(k) || "{}"); localStorage.setItem(k, JSON.stringify({ ...o, spot: r })); } catch { /* private mode */ } }}
+                          style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", minWidth: 70, borderRadius: 12, fontSize: 24, lineHeight: 1.1, fontWeight: 800, background: camSide === "before" ? "#ff9f0a" : "#30a14e", color: camSide === "before" ? "#111" : "#fff", cursor: "pointer" }}>📷<small style={{ fontSize: 13 }}>{t(camSide === "before" ? "Before" : "After")}</small>
+                          <input type="file" accept="image/*" capture="environment" multiple hidden data-hpd-smoke="worker-room-cam-file" onChange={(e) => addFiles(camSide, e)} />
+                        </label>
+                      ) : null; })()}
                     </>}
                     {why ? <button type="button" data-hpd-smoke="worker-room-unskip" onClick={() => void markSkip(r, "")} style={{ minWidth: 76, borderRadius: 12, border: 0, fontSize: 15, fontWeight: 800, background: "rgba(120,120,128,.2)", color: "inherit" }}>↩ {t("Undo")}</button>
                       : !full(r) ? <button type="button" data-hpd-smoke="worker-room-skip" aria-expanded={skipPick === r} onClick={() => { setSkipPick(skipPick === r ? "" : r); setSkipOther(""); }} style={{ minWidth: 76, borderRadius: 12, border: skipPick === r ? "2px solid #ff453a" : 0, fontSize: 15, fontWeight: 800, background: "rgba(255,69,58,.14)", color: "#ff453a" }}>🚫 {t("Can't do")}</button> : null}

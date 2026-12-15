@@ -392,6 +392,7 @@ jobs:
             scripts/test-browser-affidavit-flow.mjs \
             scripts/test-browser-worker.mjs \
             scripts/test-browser-worker-before-nudge.mjs \
+            scripts/test-browser-worker-next.mjs \
             scripts/test-browser-worker-out-check.mjs \
             scripts/test-browser-worker-app.mjs \
             scripts/test-browser-motion.mjs \
