@@ -1,23 +1,53 @@
 {
-  "updated": "2026-12-03",
+  "updated": "2026-12-15",
   "items": [
     {
-      "id": "r-20261203-worker-app",
+      "id": "r-20261215-no-flicker",
+      "icon": "🎬",
+      "title": "No more flicker anywhere",
+      "why": "While something loads you see quiet grey shapes of the screen, then it fades in once. Nothing goes blank or draws twice; the old screen stays until the new one is ready."
+    },
+    {
+      "id": "r-20261215-movie-moves",
+      "icon": "🎞",
+      "title": "Screens move like a movie clip",
+      "why": "Tap a job and its row grows into the job card; panels slide up from the bottom and glide back down. One smooth timing everywhere, like an iPhone."
+    },
+    {
+      "id": "r-20261215-next-box",
+      "icon": "💡",
+      "title": "Next-step box on every job card",
+      "why": "The top of the job card shows the 2 or 3 things to do next (check his work, notice due, ready to invoice), each one tap. Ready instantly, made from what's already on your phone."
+    },
+    {
+      "id": "r-20261215-instant-taps",
+      "icon": "👆",
+      "title": "Every tap answers at once",
+      "why": "Buttons react the moment you touch them (a soft press and a tiny vibration where the phone allows it), and the saving happens behind."
+    },
+    {
+      "id": "r-20261215-apple-look",
+      "icon": "🍎",
+      "title": "Apple-style look",
+      "why": "The iPhone's own font, frosted-glass top and bottom bars, fewer colors and emojis on the cards, the same text sizes everywhere, and photos and the map that never make the page jump."
+    },
+    {
+      "id": "r-20261215-faster-open",
+      "icon": "⚡",
+      "title": "The app opens faster",
+      "why": "Find the slowest screens (the map and the first look at a job card), load the job card in pieces, and get the next job ready before you tap it."
+    },
+    {
+      "id": "r-20261215-worker-page",
       "icon": "👷",
-      "title": "The worker gets his own app icon: no more WhatsApp links",
-      "why": "Send the worker one link one time; he adds it to his Home Screen with his name. After that every job you give him shows up there by itself with a phone alert, his photos come straight to your job card, and your app never opens on top of his."
+      "title": "Your worker's page, redesigned",
+      "why": "His page in clear steps with big buttons, the building photo on top and one camera button per item (the 6-screen mock-up from Dec 15)."
     },
     {
-      "id": "r-20261203-worker-card-order",
-      "icon": "🏢",
-      "title": "Worker's job card in clear steps, building photo on top",
-      "why": "When he opens a job: the building picture and address with Navigate first, then what to do and where (from the HPD description), then big buttons in order: I'm here, Before photos, then Start the job / No access / Refused, After photos, Done. You see each step on your card as he taps it."
-    },
-    {
-      "id": "r-20261203-photo-place",
-      "icon": "📸",
-      "title": "Photos marked with the place from the description",
-      "why": "If the work is in two places (for example the bulkhead and the 2nd floor), the camera asks 'Where are you now?' with those two buttons, so every before and after photo is marked with its place for the package."
+      "id": "r-20261215-no-signal",
+      "icon": "📶",
+      "title": "Works with no signal",
+      "why": "His job is saved on his phone; photos wait and upload by themselves when signal comes back. Your card shows \"N waiting on his phone\" so you know."
     }
   ]
 }

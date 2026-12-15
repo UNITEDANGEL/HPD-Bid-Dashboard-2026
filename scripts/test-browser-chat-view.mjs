@@ -86,6 +86,25 @@ try {
     return out;
   });
   assert.deepEqual(low, [], `easy to read: ${low.join(" | ")}`);
+  // ✨ 15 Dec (owner: "a recommendation box in the Claude ... I like your recommendation"): Recommended cards right above
+  // the writing box, swiped sideways; Do it sends it to Claude in one tap (no typing, no questions), Not now hides it.
+  // (Hidden while you're answering one of my messages, so the box stays clear: cancel that reply first.)
+  if (await wn.locator('[data-hpd-smoke="fc-chat-replying"]').count()) await wn.locator('[aria-label="Cancel the reply"]').click();
+  const recs = wn.locator('[data-hpd-smoke="fc-chat-recs"]');
+  await recs.waitFor({ timeout: 15000 });
+  const cards = recs.locator('[data-hpd-smoke="fc-chat-rec"]');
+  assert.ok(await cards.count() >= 3, "several recommendations");
+  { const row = await recs.locator(".cc-recs-row").evaluate((e) => ({ sw: e.scrollWidth, cw: e.clientWidth, snap: getComputedStyle(e).scrollSnapType })); assert.ok(row.sw > row.cw && /x/.test(row.snap), `cards swipe sideways ${JSON.stringify(row)}`); }
+  { const b = await recs.boundingBox(); const box = await wn.locator('[data-hpd-smoke="fc-chat-box"]').boundingBox(); assert.ok(b && box && b.y < box.y, "right above the writing box"); }
+  const firstId = await cards.first().getAttribute("data-id");
+  await cards.first().locator('[data-hpd-smoke="fc-chat-rec-do"]').click();
+  await recs.locator(`[data-id="${firstId}"] [data-hpd-smoke="fc-chat-rec-sent"]`).waitFor({ timeout: 10000 });
+  await page.waitForFunction(() => true);
+  assert.ok(posts.some((p) => /^CHANGE-REQUEST-/.test(p.key) && /^\(recommend\) /.test(p.patch?.text || "")), "Do it went to Claude");
+  const secondId = await cards.nth(1).getAttribute("data-id");
+  await cards.nth(1).locator('[data-hpd-smoke="fc-chat-rec-skip"]').click();
+  await recs.locator(`[data-id="${secondId}"]`).waitFor({ state: "detached", timeout: 5000 });
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/claude-recs.png` });
   // Ideas and plan come back with one tap.
   await wn.locator('[data-hpd-smoke="fc-chat-more"]').click();
   await wn.locator('[data-hpd-smoke="fc-ideas"]').waitFor({ state: "visible", timeout: 5000 });

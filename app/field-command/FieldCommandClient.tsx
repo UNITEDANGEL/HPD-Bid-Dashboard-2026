@@ -2149,7 +2149,8 @@ export default function FieldCommandClient() {
   const [recommends, setRecommends] = useState<Recommend[]>([]);
   const [recommendsPicked, setRecommendsPicked] = useState<Record<string, string>>({});
   useEffect(() => { try { setRecommendsPicked(JSON.parse(localStorage.getItem("hpd-recommends-picked") || "{}")); } catch { /* private mode */ } }, []);
-  useEffect(() => { if (!whatsNewOpen) return; void fetch("/data/claude-recommends.json", { cache: "no-cache" }).then((r) => (r.ok ? r.json() : null)).then((d) => setRecommends(Array.isArray(d?.items) ? d.items : [])).catch(() => {}); }, [whatsNewOpen]);
+  const requestsOpenForRecs = chatView; // the Claude page shows the cards too (15 Dec)
+  useEffect(() => { if (!whatsNewOpen && !requestsOpenForRecs) return; void fetch("/data/claude-recommends.json", { cache: "no-cache" }).then((r) => (r.ok ? r.json() : null)).then((d) => setRecommends(Array.isArray(d?.items) ? d.items : [])).catch(() => {}); }, [whatsNewOpen, requestsOpenForRecs]);
   const pickRecommend = async (x: Recommend, how: "do" | "skip") => {
     const next = { ...recommendsPicked, [x.id]: how };
     setRecommendsPicked(next);
@@ -5025,6 +5026,7 @@ export default function FieldCommandClient() {
   // clocked in, kept in your Google Drive), read every minute while the map is open; grey after 15 minutes without news.
   const [workerSpots, setWorkerSpots] = useState<WorkerSpot[]>([]);
   const workerSpotLayerRef = useRef<any>(null); // eslint-disable-line @typescript-eslint/no-explicit-any
+  const workerDrawnRef = useRef("");
   // 🧭 Your worker's day (plan 8 Dec): today's clock in / out per job, joined in order by a thin dashed line.
   const [workerVisits, setWorkerVisits] = useState<WorkerVisit[]>([]);
   const workerTrailLayerRef = useRef<any>(null); // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -5050,9 +5052,14 @@ export default function FieldCommandClient() {
     void import("leaflet").then((m) => {
       const L = (m as any).default || m; // eslint-disable-line @typescript-eslint/no-explicit-any
       if (!live || mapRef.current !== map) return;
+      const trail = dayTrail(workerVisits, workerSpots, (omo) => { const j = jobsRef.current.find((x) => jobId(x) === omo); return j ? jobLatLng(j) : null; });
+      // 🎬 15 Dec (owner: "no flickering"): the job list refreshes several times while the app opens; redraw the dots
+      // only when what they show changed, so they don't blink off and on.
+      const drawn = JSON.stringify([trail, workerSpots.map((s) => [s.job, s.lat, s.lng, workerSpotHtml(s)])]);
+      if (drawn === workerDrawnRef.current && map.hasLayer(workerSpotLayerRef.current || workerTrailLayerRef.current || L.layerGroup())) return;
+      workerDrawnRef.current = drawn;
       workerSpotLayerRef.current?.remove();
       workerTrailLayerRef.current?.remove();
-      const trail = dayTrail(workerVisits, workerSpots, (omo) => { const j = jobsRef.current.find((x) => jobId(x) === omo); return j ? jobLatLng(j) : null; });
       workerTrailLayerRef.current = trail.stops.length ? L.layerGroup([
         ...(trail.line.length ? [L.polyline(trail.line, { color: "#ff9f0a", weight: 3, opacity: 0.85, dashArray: "6 8", interactive: false, className: "fc-worker-trail" })] : []),
         ...trail.stops.map((s) => L.marker([s.lat, s.lng], { icon: L.divIcon({ className: "fc-worker-stop-marker", html: trailStopHtml(s), iconSize: [0, 0], iconAnchor: [0, 0] }), interactive: false, keyboard: false, zIndexOffset: 2300 })),
@@ -9362,7 +9369,7 @@ ${link}`;
                       }}
                       onPointerUp={() => window.clearTimeout(holdTimerRef.current)}
                       onPointerLeave={() => window.clearTimeout(holdTimerRef.current)} aria-label={`Claude: ${mode === "ask" ? "needs your answer" : mode === "working" ? `working now${claudeNow?.text ? `: ${claudeNow.text}` : ""}` : mode === "on" ? "on, ready for a request" : "off right now"}. ${asks ? "Claude has a question. " : ""}Tap to ask Claude, hold to talk`} onClick={() => { if (holdingRef.current || Date.now() - holdEndedRef.current < 800) return; unlockChime(); if (orbOpensAsk()) { goTo("requests", ""); return; } setAgentFromDock(true); startAgentChat(true); }}>
-                      <span className="fc-ai-orb-core" aria-hidden="true"><HelperFace key={orbBack} mode={orbHappy ? "happy" : mode === "working" ? "working" : mode === "ask" ? "ask" : boardUrgent.some((r) => r.dueAt && hoursLeft(r, Date.now()) < 0) ? "worried" : orbNight ? "sleep" : mode === "off" ? "off" : wonToday ? "proud" : "idle"} size={56} className={orbBack && Date.now() - orbBack < 1500 ? "is-back" : ""} outfit={robotOutfit({ happy: orbHappy, sleep: !orbHappy && mode !== "working" && mode !== "ask" && orbNight, wx: wxChip })} arms={orbHappy ? "thumbs" : orbSay || orbTap ? "wave" : ""} />{goal.total > 0 ? <svg className={`fc-goal-ring${goal.sent >= goal.total ? " is-full" : ""}`} viewBox="0 0 100 100" data-hpd-smoke="fc-goal-ring" data-sent={goal.sent} data-total={goal.total}><circle className="is-track" cx="50" cy="50" r="46" /><circle className="is-done" cx="50" cy="50" r="46" strokeDasharray={`${(289 * Math.min(1, goal.sent / goal.total)).toFixed(1)} 289`} /></svg> : null}{asks ? <b className="fc-claude-orb-badge is-ask" data-hpd-smoke="fc-claude-orb-ask">{asks} question{asks === 1 ? "" : "s"}</b> : autoUpgrade ? <b className="fc-claude-orb-badge is-auto" data-hpd-smoke="fc-claude-orb-auto">🔁</b> : null}</span><span className="fc-fab-label" data-hpd-smoke="fc-claude-label">{mode === "working" || claudeCount !== null ? `Claude${claudeCount !== null ? ` ${claudeCount[0]}/${claudeCount[1]}` : " …"}` : "Claude"}</span>{sideCount && !asks ? <b className="fc-claude-orb-count" data-hpd-smoke="fc-claude-orb-count" aria-label={`${sideCount} new`}>{sideCount}</b> : null}
+                      <span className="fc-ai-orb-core" aria-hidden="true">{/* ✨ 15 Dec (owner: "just shaking his head ... very slow ... I don't like this"): a calm sparkle instead of the moving face; it glows softly while I work, a small gold dot when I have a question, dims when I'm off. */}<svg className="fc-orb-mark" data-hpd-smoke="fc-orb-mark" data-mode={orbHappy ? "happy" : mode === "working" ? "working" : mode === "ask" ? "ask" : mode === "off" ? "off" : "idle"} viewBox="0 0 24 24" width="34" height="34"><path d="M12 2.5l2.1 6.4 6.4 2.1-6.4 2.1L12 19.5l-2.1-6.4L3.5 11l6.4-2.1z" fill="currentColor" /><path className="fc-orb-mark-small" d="M19 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z" fill="currentColor" /></svg>{goal.total > 0 ? <svg className={`fc-goal-ring${goal.sent >= goal.total ? " is-full" : ""}`} viewBox="0 0 100 100" data-hpd-smoke="fc-goal-ring" data-sent={goal.sent} data-total={goal.total}><circle className="is-track" cx="50" cy="50" r="46" /><circle className="is-done" cx="50" cy="50" r="46" strokeDasharray={`${(289 * Math.min(1, goal.sent / goal.total)).toFixed(1)} 289`} /></svg> : null}{asks ? <b className="fc-claude-orb-badge is-ask" data-hpd-smoke="fc-claude-orb-ask">{asks} question{asks === 1 ? "" : "s"}</b> : autoUpgrade ? <b className="fc-claude-orb-badge is-auto" data-hpd-smoke="fc-claude-orb-auto">🔁</b> : null}</span><span className="fc-fab-label" data-hpd-smoke="fc-claude-label">{mode === "working" || claudeCount !== null ? `Claude${claudeCount !== null ? ` ${claudeCount[0]}/${claudeCount[1]}` : " …"}` : "Claude"}</span>{sideCount && !asks ? <b className="fc-claude-orb-count" data-hpd-smoke="fc-claude-orb-count" aria-label={`${sideCount} new`}>{sideCount}</b> : null}
                     </button>
                     {(() => {
                       // % of Claude's tasks: requests from the last 24 h plus any still open (7 days); Done = 100, else steps done.
@@ -11526,7 +11533,9 @@ ${link}`;
                       onClearVideo={() => setChangeVideo(null)}
                       shot={<ScreenshotMarker key={changeShotKey} onChange={setChangeShot} />}
                       hasShot={Boolean(changeShot)}
-                      notes={[changeStatus, changeVideoNote]} />;
+                      notes={[changeStatus, changeVideoNote]}
+                      recs={recommends.filter((x) => recommendsPicked[x.id] !== "skip").map((x) => ({ ...x, sent: recommendsPicked[x.id] === "do" }))}
+                      onRec={(id, how) => { const x = recommends.find((r) => r.id === id); if (x) void pickRecommend(x, how); }} />;
                   })() : null}
                   {reqTab === "chat" && !chatView ? (() => {
                     const fmt = (iso: string) => new Date(iso).toLocaleString("en-US", { month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" });

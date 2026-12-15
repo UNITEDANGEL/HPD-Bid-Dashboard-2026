@@ -31,7 +31,9 @@ Owner: "a really smooth transaction ... it doesn't need to do all this flickerin
 4. Instant taps: buttons answer at once (optimistic), the save happens behind; haptic tick on iPhone/Android where allowed.
 5. Premium look pass: one font scale, fewer colors/emojis on the card, steady spacing, no layout jumps (fixed sizes for photos and maps).
 6. Speed: find the slow screens (map/job card first paint), split the big job-card file, preload the next job.
-Shown 15 Dec as an inline motion demo (flicker vs smooth, row-to-card, recommendation box). Not built yet.
+Shown 15 Dec as an inline motion demo (flicker vs smooth, row-to-card, recommendation box). Owner: "upgrade it ... like Apple style or something beyond ... I like your recommendation" = build them all, in order.
+Done 15 Dec: ✓ Recommended cards on the Claude page (swipe; Do it = one tap, Not now hides; public/data/claude-recommends.json, 9 cards). ✓ Claude button: calm sparkle instead of the head-shaking face (glows while working, gold = question, dim = off). ✓ Worker dots on the map no longer redrawn on every job-list refresh (no blink).
+Next: 1 no flicker (skeletons + fade), 2 movie-clip moves (View Transitions), 3 next-step box on the job card, 4 instant taps + haptics, 5 Apple look pass, 6 faster open, then worker page redesign and no-signal.
 
 ## 🧭 14 Dec: the job card reacts to every move (owner said "build" on the jobflow6/7 pictures)
 1. ✅ Top of every job card: the road (Go · On the way · There · Work · Close out), ONE big next-step button and the job's story (last 3 lines, All ▾ for the rest). lib/job-flow.ts jobFlowStep / jobStory.

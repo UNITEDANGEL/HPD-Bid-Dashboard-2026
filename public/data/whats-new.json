@@ -3,6 +3,15 @@
   "versions": [
     {
       "date": "Dec 15, 2026",
+      "title": "✨ Recommended for you, and a calm Claude button",
+      "items": [
+        "✨ The Claude page has a Recommended row above the writing box: swipe through what I think should come next, tap Do it and it's on my list. No typing, no questions back.",
+        "✨ The Claude button in the bottom bar is a calm sparkle now, not the moving face. It glows softly while I work, turns gold when I have a question, and dims when I'm off.",
+        "👷 Your worker's dot on the map no longer blinks while the app opens."
+      ]
+    },
+    {
+      "date": "Dec 15, 2026",
       "title": "🔔 Your worker's phone rings for a new job",
       "items": [
         "🔔 Your worker's My jobs page has a \"Ring my phone for new jobs\" button. Once he taps it, his phone gets an alert each time you send him a job with 👷 Send to a worker.",

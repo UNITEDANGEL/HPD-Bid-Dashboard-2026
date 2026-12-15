@@ -30,7 +30,7 @@ try {
   await page.waitForFunction(() => document.querySelector('[data-hpd-smoke="fc-claude-orb"]')?.getAttribute("data-mode") === "working", null, { timeout: 20000 });
   assert.equal(await page.locator('[data-hpd-smoke="fc-ai-orb"]').count(), 0, "one AI: the chat bar");
   assert.match(await orb.innerText(), /Claude …/);
-  assert.equal(await orb.locator('[data-hpd-smoke="fc-face"]').getAttribute("data-mode"), "working", "the face on the button works (head moving)");
+  assert.equal(await orb.locator('[data-hpd-smoke="fc-orb-mark"]').getAttribute("data-mode"), "working", "the sparkle on the button glows while Claude works (15 Dec: no moving face)");
   // One slim live line first (more room on the map); tap it for the whole card.
   const slim = page.locator('[data-hpd-smoke="fc-claude-live"][data-slim="1"]');
   // A message on the map (e.g. Friday afternoon's "📊 Your week") hides the live line by design: close it first.

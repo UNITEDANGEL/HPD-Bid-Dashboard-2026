@@ -63,6 +63,8 @@ export default function ClaudeChatView(props: {
   shot: ReactNode;
   hasShot: boolean;
   notes: string[];
+  recs?: { id: string; icon: string; title: string; why: string; sent: boolean }[];
+  onRec?: (id: string, how: "do" | "skip") => void;
 }) {
   const { threads, repliesSeen, status, endRef } = props;
   const [draft, setDraft] = useState("");
@@ -165,6 +167,29 @@ export default function ClaudeChatView(props: {
         })}
         <div ref={endRef} />
       </div>
+
+      {/* ✨ 15 Dec (owner: "we need a recommendation box in the Claude ... I like your recommendation"): what I think should
+          come next, as cards you swipe; one tap sends it, no typing and no questions back. */}
+      {!draft && !replyTh && props.recs?.length ? (
+        <section className="cc-recs" data-hpd-smoke="fc-chat-recs" aria-label="Recommended upgrades">
+          <header><Spark /><b>Recommended</b><small>{props.recs.filter((r) => !r.sent).length} to pick · swipe</small></header>
+          <div className="cc-recs-row">
+            {props.recs.map((r) => (
+              <article key={r.id} className={`cc-rec${r.sent ? " is-sent" : ""}`} data-hpd-smoke="fc-chat-rec" data-id={r.id}>
+                <span className="cc-rec-icon" aria-hidden="true">{r.icon}</span>
+                <b>{r.title}</b>
+                <p>{r.why}</p>
+                {r.sent ? <small className="cc-rec-sent" data-hpd-smoke="fc-chat-rec-sent">✓ On my list</small> : (
+                  <div className="cc-rec-do">
+                    <button type="button" className="cc-rec-yes" data-hpd-smoke="fc-chat-rec-do" onClick={() => props.onRec?.(r.id, "do")}>Do it</button>
+                    <button type="button" className="cc-rec-no" data-hpd-smoke="fc-chat-rec-skip" aria-label={`Not now: ${r.title}`} onClick={() => props.onRec?.(r.id, "skip")}>Not now</button>
+                  </div>
+                )}
+              </article>
+            ))}
+          </div>
+        </section>
+      ) : null}
 
       {!draft && !replyTh ? (
         <div className="cc-sugg" data-hpd-smoke="fc-chat-sugg">

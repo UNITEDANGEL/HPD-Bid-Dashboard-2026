@@ -23,14 +23,18 @@ try {
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto(`${baseUrl}/map/?view=all&map=1`, { waitUntil: "load", timeout: 180000 });
-  await page.waitForFunction(() => document.querySelectorAll('[data-hpd-smoke="fc-worker-live"]').length === 2, null, { timeout: 120000 });
+  // Both dots drawn AND settled full size: the map's opening zoom hides the markers for a moment after they are added
+  // (0 px tall during the zoom), so a size read in that moment says 0. Wait for the zoom to finish.
+  await page.waitForFunction(() => { const d = [...document.querySelectorAll('[data-hpd-smoke="fc-worker-live"]')]; return d.length === 2 && d.every((e) => e.getBoundingClientRect().height >= 36) && !document.querySelector('.leaflet-zoom-anim'); }, null, { timeout: 120000 });
+  // Read the sizes once they stay put for half a second (one quiet moment, not the instant the page loads).
+  await page.waitForFunction(() => { const h = [...document.querySelectorAll('[data-hpd-smoke="fc-worker-live"]')].map((e) => e.getBoundingClientRect().height).join(); const w = window; if (w.__dotH !== h) { w.__dotH = h; w.__dotAt = performance.now(); } return performance.now() - w.__dotAt > 500 && !h.split(",").some((x) => +x < 36); }, null, { timeout: 30000, polling: 100 });
   const dots = await page.locator('[data-hpd-smoke="fc-worker-live"]').evaluateAll((els) => els.map((e) => ({ omo: e.getAttribute("data-omo"), text: e.textContent, stale: e.classList.contains("is-stale"), h: e.getBoundingClientRect().height })));
   const fresh = dots.find((d) => d.omo === a.OMO), old = dots.find((d) => d.omo === b.OMO);
   assert.equal(fresh.text, `👷${a.OMO} · 3 min ago`, JSON.stringify(dots));
   assert.equal(fresh.stale, false);
   assert.equal(old.text, `👷${b.OMO} · 40 min ago`);
   assert.equal(old.stale, true, "40 minutes without news: grey");
-  assert.ok(fresh.h >= 36, "big enough to see on the phone");
+  assert.ok(fresh.h >= 36, `big enough to see on the phone ${JSON.stringify(dots)}`);
   assert.ok(calls >= 1);
   // 🧭 The day's line: two time tags in order and one dashed line from the first job to his live dot.
   await page.waitForFunction(() => document.querySelectorAll('[data-hpd-smoke="fc-worker-stop"]').length === 2, null, { timeout: 60000 });

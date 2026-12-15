@@ -32,7 +32,7 @@ try {
   // 1) Good news comes in: a jump and a smile.
   await page.evaluate(() => window.dispatchEvent(new CustomEvent("hpd-notify", { detail: { kind: "claude", go: "requests", title: "✅ Claude finished your request", text: "Try it" } })));
   await page.waitForFunction(() => document.querySelector('[data-hpd-smoke="fc-claude-orb"]')?.getAttribute("data-tap") === "1", null, { timeout: 3000 });
-  assert.equal(await orb.locator('[data-hpd-smoke="fc-face"]').getAttribute("data-mode"), "happy", "it smiles");
+  assert.equal(await orb.locator('[data-hpd-smoke="fc-orb-mark"]').getAttribute("data-mode"), "happy", "the sparkle turns green (15 Dec: no face on the button)");
   await page.waitForFunction(() => !document.querySelector('[data-hpd-smoke="fc-claude-orb"]')?.getAttribute("data-tap"), null, { timeout: 4000 });
   await page.locator('[data-hpd-smoke="fc-ping-close"], [data-hpd-smoke="fc-hpd-ping-close"]').first().click({ timeout: 2000 }).catch(() => {});
 
@@ -49,9 +49,7 @@ try {
   assert.equal(await page.evaluate(() => window.__listening), false, "stopped when let go");
   await page.locator('[data-hpd-smoke="fc-agent-close"]').click();
 
-  // 3) 👀 The eyes look toward a tap on the map.
-  await page.evaluate(() => document.dispatchEvent(new PointerEvent("pointerdown", { clientX: 30, clientY: 300, bubbles: true })));
-  await page.waitForFunction(() => /translate\(-/.test(document.querySelector('[data-hpd-smoke="fc-claude-orb"] .fc-face-look')?.getAttribute("style") || ""), null, { timeout: 3000 });
+  // 3) (15 Dec: the eyes that followed your taps went with the face on the button.)
   // 4) A quick tap: the magic. Sparkles burst out, the big face rises and greets you by name and time of day.
   // ("what do I have today" above was the day's brief; a fresh morning for the greeting.)
   await page.evaluate(() => { localStorage.removeItem("hpd-said-v1"); localStorage.setItem("hpd-helper-talk", "1"); window.__hear = ""; window.__said = []; if (window.speechSynthesis) window.speechSynthesis.speak = (u) => { window.__said.push(u.text); setTimeout(() => u.onend?.(), 30); }; });
@@ -97,9 +95,7 @@ try {
   assert.equal(await chatFace.getAttribute("data-color"), "green");
   await page.locator('[data-hpd-smoke="fc-agent-close"]').click();
   // (At night it wears its nightcap instead, and a party hat for good news: the color stays.)
-  const orbFace = orb.locator('[data-hpd-smoke="fc-face"]');
-  assert.equal(await orbFace.getAttribute("data-color"), "green", "the 🤖 button wears it too");
-  if (!/pajamas|party/.test((await orbFace.getAttribute("data-outfit")) || "")) assert.equal(await orbFace.getAttribute("data-hat"), "hardhat", "the 🤖 button wears it too");
+  // (15 Dec: the button shows a calm sparkle, not the dressed face; the helper's chat keeps the look you picked.)
 
   // 6) 📣 Read it to me: the job card's 🔊 opens the helper and says the job out loud.
   const JOB = "ER06362";

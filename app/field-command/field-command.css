@@ -5948,3 +5948,43 @@ body:not(:has(.fc-notice-chooser.is-on-board)) .fc-package-sheet.fc-board-sheet.
 
 /* ▶ Claude goes ahead with its pick (14 Dec, owner: "no questions, more fluid") */
 .fc-change-going, .fc-chat-going { font-size: 0.82em; font-weight: 700; color: #16a34a; align-self: center; }
+/* ✨ Recommended cards on the Claude page (15 Dec, owner: "a recommendation box ... Apple style ... smooth, like a small
+   movie clip"): cards you swipe, they slide in one after another, a soft press when tapped, nothing blinks. */
+.cc-recs { display: grid; gap: 8px; animation: cc-rise .45s cubic-bezier(.2, .8, .2, 1) both; }
+.cc-recs > header { display: flex; align-items: center; gap: 6px; color: var(--cc-ink); font-size: 15px; }
+.cc-recs > header .cc-spark { width: 16px; height: 16px; color: var(--cc-accent); }
+.cc-recs > header small { margin-left: auto; color: var(--cc-mute); font-size: 12px; }
+.cc-recs-row { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding: 2px 2px 6px; -webkit-overflow-scrolling: touch; }
+.cc-recs-row::-webkit-scrollbar { display: none; }
+.cc-rec { flex: 0 0 min(78%, 300px); scroll-snap-align: start; display: grid; gap: 6px; align-content: start; padding: 14px; border-radius: 18px; background: var(--cc-panel); border: 1px solid var(--cc-line); box-shadow: 0 6px 18px rgba(0, 0, 0, .22); animation: cc-rise .5s cubic-bezier(.2, .8, .2, 1) both; transition: transform .2s cubic-bezier(.2, .8, .2, 1), opacity .3s ease; }
+.cc-rec:nth-child(2) { animation-delay: .06s; } .cc-rec:nth-child(3) { animation-delay: .12s; } .cc-rec:nth-child(4) { animation-delay: .18s; } .cc-rec:nth-child(n+5) { animation-delay: .24s; }
+.cc-rec:active { transform: scale(.98); }
+.cc-rec-icon { font-size: 24px; line-height: 1; }
+.cc-rec b { font-size: 15px; line-height: 1.3; font-weight: 650; }
+.cc-rec p { margin: 0; color: var(--cc-mute); font-size: 13px; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.cc-rec-do { display: flex; gap: 8px; margin-top: 4px; }
+.cc-rec-do button { flex: 1; min-height: 40px; border-radius: 12px; font-size: 14px; font-weight: 600; transition: transform .15s ease, background .2s ease; }
+.cc-rec-do button:active { transform: scale(.96); }
+.cc-rec-yes { background: var(--cc-accent); color: #1f1e1c; border: 0; }
+.cc-rec-no { background: transparent; color: var(--cc-mute); border: 1px solid var(--cc-line); }
+.cc-rec.is-sent { opacity: .72; }
+.cc-rec-sent { color: #7fd99a; font-size: 13px; font-weight: 600; margin-top: 4px; }
+@keyframes cc-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .cc-recs, .cc-rec { animation: none; } }
+/* ✨ 15 Dec: the Claude button, calm (owner: "just shaking his head ... very slow ... I don't like this"; "Apple style").
+   One sparkle on a deep glass circle, no spinning ring; while I work it glows slowly, a gold sparkle when I have a
+   question, dimmed when I'm off. A soft press when tapped. */
+.fc-dock .fc-claude-orb .fc-ai-orb-core, .fc-claude-orb .fc-ai-orb-core { background: #1c1b22; border: 1px solid rgba(255, 255, 255, .18); color: #f4efe6; box-shadow: 0 6px 18px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 255, 255, .12); animation: none; transition: transform .2s cubic-bezier(.2, .8, .2, 1), box-shadow .6s ease, background .6s ease; }
+.fc-claude-orb .fc-ai-orb-core::before { display: none; }
+.fc-orb-mark { width: 30px; height: 30px; color: #f4efe6; transition: color .6s ease, opacity .6s ease, transform .4s cubic-bezier(.2, .8, .2, 1); }
+.fc-orb-mark-small { opacity: .7; }
+.fc-claude-orb.is-working .fc-ai-orb-core { background: #1c1b22; animation: fc-orb-glow 2.8s ease-in-out infinite; }
+.fc-claude-orb.is-working .fc-orb-mark { color: #f0b48e; }
+.fc-claude-orb.is-ask .fc-ai-orb-core { background: #1c1b22; }
+.fc-orb-mark[data-mode="ask"] { color: #ffd60a; }
+.fc-orb-mark[data-mode="happy"] { color: #30d158; transform: scale(1.12); }
+.fc-claude-orb.is-off .fc-ai-orb-core { background: #1c1b22; }
+.fc-orb-mark[data-mode="off"] { opacity: .45; }
+.fc-claude-orb:active .fc-ai-orb-core { transform: scale(.94); }
+@keyframes fc-orb-glow { 0%, 100% { box-shadow: 0 6px 18px rgba(0, 0, 0, .45), 0 0 0 0 rgba(217, 119, 87, 0), inset 0 1px 0 rgba(255, 255, 255, .12); } 50% { box-shadow: 0 6px 18px rgba(0, 0, 0, .45), 0 0 18px 3px rgba(217, 119, 87, .55), inset 0 1px 0 rgba(255, 255, 255, .12); } }
+@media (prefers-reduced-motion: reduce) { .fc-claude-orb.is-working .fc-ai-orb-core { animation: none; } }
