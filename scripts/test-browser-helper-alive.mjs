@@ -32,7 +32,7 @@ try {
   // 1) Good news comes in: a jump and a smile.
   await page.evaluate(() => window.dispatchEvent(new CustomEvent("hpd-notify", { detail: { kind: "claude", go: "requests", title: "✅ Claude finished your request", text: "Try it" } })));
   await page.waitForFunction(() => document.querySelector('[data-hpd-smoke="fc-claude-orb"]')?.getAttribute("data-tap") === "1", null, { timeout: 3000 });
-  assert.equal(await orb.locator('[data-hpd-smoke="fc-orb-mark"]').getAttribute("data-mode"), "happy", "the sparkle turns green (15 Dec: no face on the button)");
+  assert.equal(await orb.locator('[data-hpd-smoke="fc-face"]').getAttribute("data-mode"), "happy", "the guy on the button is happy");
   await page.waitForFunction(() => !document.querySelector('[data-hpd-smoke="fc-claude-orb"]')?.getAttribute("data-tap"), null, { timeout: 4000 });
   await page.locator('[data-hpd-smoke="fc-ping-close"], [data-hpd-smoke="fc-hpd-ping-close"]').first().click({ timeout: 2000 }).catch(() => {});
 

@@ -4,6 +4,7 @@
 // text, Claude's in-between progress notes folded into one "› N steps" line, a spinning star while Claude works, and the
 // writing box at the bottom with ＋ (picture, screen video, something's not working), 🎤 and ↑ send.
 import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
+import { findSameRequest, taskLine, taskTitle } from "../../lib/request-match";
 
 export type ChatThread = {
   id: string; at: string; text: string; status: string;
@@ -73,6 +74,9 @@ export default function ClaudeChatView(props: {
   const [plus, setPlus] = useState(false);
   const [shotOpen, setShotOpen] = useState(false);
   const [listening, setListening] = useState(false);
+  // 🧠 Already on the list (owner, 15 Dec: "if something duplicate comes up, say we're already doing this"): the task a new
+  // message repeats, shown before it is sent.
+  const [same, setSame] = useState<ChatThread | null>(null);
   const taRef = useRef<HTMLTextAreaElement | null>(null);
   const ordered = useMemo(() => [...threads].sort((a, b) => lastAt(a).localeCompare(lastAt(b))).slice(-40), [threads]);
   const replyTh = threads.find((t) => t.id === replyTo) || null;
@@ -81,11 +85,15 @@ export default function ClaudeChatView(props: {
   useEffect(() => { const ta = taRef.current; if (!ta) return; ta.style.height = "auto"; ta.style.height = `${Math.min(ta.scrollHeight, 140)}px`; }, [draft]);
 
   const focusBox = () => window.setTimeout(() => taRef.current?.focus(), 50);
-  const send = async () => {
+  const send = async (how: "check" | "new" | "add" = "check") => {
     const v = draft.trim();
     if ((!v && !props.video) || sending) return;
+    const repeat = how === "check" && !replyTh && v ? findSameRequest(v, threads)?.task || null : null;
+    if (repeat) { setSame(repeat); return; }
+    const to = how === "add" && same ? same : replyTh;
+    setSame(null);
     setSending(true);
-    try { await props.onSend(v, replyTh); setDraft(""); setReplyTo(""); setShotOpen(false); } finally { setSending(false); }
+    try { await props.onSend(v, to); setDraft(""); setReplyTo(""); setShotOpen(false); } finally { setSending(false); }
     window.setTimeout(() => { const box = endRef.current?.parentElement; if (box) box.scrollTop = box.scrollHeight; }, 300);
   };
   const talk = () => {
@@ -170,7 +178,7 @@ export default function ClaudeChatView(props: {
 
       {/* ✨ 15 Dec (owner: "we need a recommendation box in the Claude ... I like your recommendation"): what I think should
           come next, as cards you swipe; one tap sends it, no typing and no questions back. */}
-      {!draft && !replyTh && props.recs?.length ? (
+      {!draft && props.recs?.length ? (
         <section className="cc-recs" data-hpd-smoke="fc-chat-recs" aria-label="Recommended upgrades">
           <header><Spark /><b>Recommended</b><small>{props.recs.filter((r) => !r.sent).length} to pick · swipe</small></header>
           <div className="cc-recs-row">
@@ -208,11 +216,22 @@ export default function ClaudeChatView(props: {
             <button type="button" data-hpd-smoke="fc-chat-plus-broken" onClick={() => { setPlus(false); void props.onBroken(draft).then((ok) => { if (ok) setDraft(""); }); }}><span>🐞</span><b>Something&apos;s not working<small>Sends your last taps so I see what broke</small></b></button>
           </div>
         ) : null}
+        {same && draft.trim() ? (() => { const l = taskLine(same); return (
+          <div className="cc-same" data-hpd-smoke="fc-chat-same" role="status">
+            <b>🧠 Already on my list</b>
+            <p>&ldquo;{taskTitle(same.text).slice(0, 90)}&rdquo;</p>
+            <small className={`is-${l.tone}`}>{l.icon} {l.line}</small>
+            <div className="cc-same-do">
+              <button type="button" className="cc-rec-yes" data-hpd-smoke="fc-chat-same-add" onClick={() => void send("add")}>Add to that one</button>
+              <button type="button" className="cc-rec-no" data-hpd-smoke="fc-chat-same-new" onClick={() => void send("new")}>Send as new</button>
+            </div>
+          </div>
+        ); })() : null}
         <div className="cc-box">
           {replyTh ? <small className="cc-replying" data-hpd-smoke="fc-chat-replying">↩ Answering: {clean(replyTh.text).slice(0, 50)}{replyTh.text.length > 50 ? "…" : ""} <button type="button" aria-label="Cancel the reply" onClick={() => setReplyTo("")}>✕</button></small> : null}
           <div className={shotOpen || props.hasShot ? "cc-shot" : "cc-shot is-hidden"}>{props.shot}</div>
           {props.video ? <small className="cc-att" data-hpd-smoke="fc-ask-change-video-picked">🎥 {props.video.name} · {props.video.mb} MB <button type="button" aria-label="Remove the video" onClick={props.onClearVideo}>✕</button></small> : null}
-          <textarea ref={taRef} rows={1} data-hpd-smoke="fc-chat-input" aria-label="Message to Claude" placeholder={replyTh ? "Your answer…" : "Reply to Claude…"} value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && window.matchMedia("(pointer: fine)").matches) { e.preventDefault(); void send(); } }} />
+          <textarea ref={taRef} rows={1} data-hpd-smoke="fc-chat-input" aria-label="Message to Claude" placeholder={replyTh ? "Your answer…" : "Reply to Claude…"} value={draft} onChange={(e) => { setDraft(e.target.value); setSame(null); }} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && window.matchMedia("(pointer: fine)").matches) { e.preventDefault(); void send(); } }} />
           <div className="cc-row">
             <button type="button" className="cc-rnd" aria-label="Add a picture, video or report" aria-expanded={plus} data-hpd-smoke="fc-chat-plus" onClick={() => setPlus((v) => !v)}>＋</button>
             <span className="cc-sp" />

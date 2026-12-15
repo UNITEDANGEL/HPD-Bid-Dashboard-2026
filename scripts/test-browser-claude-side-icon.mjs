@@ -36,20 +36,31 @@ try {
   assert.equal(await page.locator('[data-hpd-smoke="fc-orb-say"]').count(), 0, "no bubble pops up by itself");
   assert.equal(await orb.count(), 1, "one Claude button");
   assert.equal(await orb.getAttribute("data-mode"), "working", "the middle Claude shows it is working");
-  // ✨ 15 Dec (owner: "just shaking his head ... I don't like this"): a calm sparkle replaced the mascot face on the button.
-  assert.equal(await orb.locator('[data-hpd-smoke="fc-face"]').count(), 0, "no moving face on the button");
-  assert.equal(await orb.locator('[data-hpd-smoke="fc-orb-mark"]').getAttribute("data-mode"), "working");
-  // The % of Claude's tasks sits on the middle button; tap = the small list, tap again = closed.
+  // 🧑 15 Dec (owner: "Claude is just a star ... what happened with the guy?"): the guy is back, calm (no head shaking),
+  // and the word under him says what is going on.
+  const face = orb.locator('[data-hpd-smoke="fc-face"]');
+  assert.equal(await face.getAttribute("data-mode"), "working");
+  assert.match(await face.getAttribute("class"), /fc-face-calm/);
+  const headMoves = await face.evaluate((f) => getComputedStyle(f.querySelector(".fc-face-head") || f).animationName);
+  assert.equal(headMoves, "none", "his head does not shake");
+  assert.match(await page.locator('[data-hpd-smoke="fc-claude-label"]').innerText(), /^Working/);
+  // 🧠 Claude's tasks in plain words (owner: "what's the one for 39%? I don't like that"): no %, tap = one line per task.
   const pct = page.locator('[data-hpd-smoke="fc-claude-pct"]');
   await pct.waitFor({ state: "visible", timeout: 30000 });
-  assert.match(await pct.innerText(), /^75%/, "two tasks: 100% and 50% -> 75%");
+  assert.equal(await pct.innerText(), "🔨 1", "one being done now");
+  assert.doesNotMatch(await pct.innerText(), /%/);
   await pct.click();
   const tasks = page.locator('[data-hpd-smoke="fc-claude-tasks"]');
   await tasks.waitFor({ state: "visible" });
-  assert.match(await tasks.innerText(), /1 of 2 done/);
+  assert.match(await tasks.innerText(), /1 doing now · 1 done/);
+  assert.doesNotMatch(await tasks.innerText(), /%/, "no percent anywhere");
   assert.equal(await page.locator('[data-hpd-smoke="fc-claude-task"]').count(), 2);
+  const rows = await page.locator('[data-hpd-smoke="fc-claude-task"]').allInnerTexts();
+  assert.match(rows[0], /Test task two\s+🔨 Doing now · step 3 of 4/, rows[0]);
+  assert.match(rows[1], /Test task one\s+✅ Done today/, rows[1]);
   const bx = await tasks.boundingBox();
   assert.ok(bx && bx.x >= 0 && bx.x + bx.width <= 390 && bx.y >= 0, "the list fits on the iPhone screen");
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/claude-tasks.png` });
   await pct.click();
   assert.equal(await tasks.count(), 0, "tap again closes it");
   await pct.click();
@@ -67,7 +78,7 @@ try {
   await page.waitForFunction(() => document.activeElement?.getAttribute("data-hpd-smoke") === "fc-ask-change-text", null, { timeout: 5000 });
   assert.equal(await page.locator('[data-hpd-smoke="fc-agent-type-input"]').count(), 0, "not the AI chat");
   assert.deepEqual(errors, []);
-  console.log("PASS one Claude: % of tasks on the middle button opens / closes the list, no side icon, strip, bottom text bar or pop-up bubble, tapping Claude opens Ask for a change with the cursor in the box");
+  console.log("PASS one Claude: the calm guy, his word, the plain task list (no %) on the middle button opens / closes the list, no side icon, strip, bottom text bar or pop-up bubble, tapping Claude opens Ask for a change with the cursor in the box");
 } finally {
   await browser.close();
 }

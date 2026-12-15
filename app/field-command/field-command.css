@@ -6013,3 +6013,74 @@ body:not(:has(.fc-notice-chooser.is-on-board)) .fc-package-sheet.fc-board-sheet.
   .fc-map-node:not(.is-dark)::before, .fc-map-node .leaflet-marker-pane, .fc-skel-dot, .fc-skel-line { animation: none; }
   .fc-vector-fade, .fc-map-node .leaflet-tile-container img.leaflet-tile { transition: none; }
 }
+
+/* 🍎 15 Dec, one light Apple look for the Claude chat (owner: "colors not mismatching, dark with light ... make it nice
+   and neat ... Apple style ... the whole chat with Claude needs to be bigger on my iPhone, it looks tiny").
+   Light grey page, white cards, near-black text, one Claude orange; iPhone text sizes (17-19 px), 44 px buttons. */
+.fc-app .fc-summary-sheet.fc-whatsnew-sheet.is-chat-sheet:not(.fc-board-sheet) { background: #f2f2f7 !important; color: #1c1c1e; border-color: rgba(0, 0, 0, 0.08) !important; box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.18) !important; }
+.fc-app .fc-summary-sheet.fc-whatsnew-sheet.is-chat-sheet:not(.fc-board-sheet)::before, .fc-app .fc-summary-sheet.fc-whatsnew-sheet.is-chat-sheet:not(.fc-board-sheet)::after { display: none !important; }
+.fc-app .fc-summary-sheet.fc-whatsnew-sheet.is-chat-sheet:not(.fc-board-sheet) > header { background: rgba(249, 249, 251, 0.86) !important; -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); border-bottom: 1px solid rgba(0, 0, 0, 0.08) !important; color: #1c1c1e !important; }
+.fc-app .fc-summary-sheet.fc-whatsnew-sheet.is-chat-sheet:not(.fc-board-sheet) > header strong { color: #1c1c1e !important; font-size: 19px; font-weight: 700; letter-spacing: -0.01em; }
+.fc-app .fc-summary-sheet.fc-whatsnew-sheet.is-chat-sheet:not(.fc-board-sheet) > header button { background: transparent !important; border: 0 !important; box-shadow: none !important; color: #b4532a !important; font-size: 17px !important; font-weight: 600; min-height: 44px; padding: 0 8px !important; }
+.fc-app .fc-summary-sheet.fc-whatsnew-sheet.is-chat-sheet:not(.fc-board-sheet) .fc-summary-body { background: transparent !important; color: #1c1c1e; }
+.fc-app .fc-summary-sheet.fc-whatsnew-sheet.is-chat-sheet:not(.fc-board-sheet) .fc-chat-more-btn { background: #fff !important; color: #1c1c1e !important; border: 1px solid rgba(0, 0, 0, 0.08) !important; box-shadow: none !important; border-radius: 12px; font-size: 16px !important; min-height: 44px; }
+.fc-summary-body.is-chat .fc-req-tabs button { background: #fff; border: 1px solid rgba(0, 0, 0, 0.1); color: #1c1c1e; font-size: 16px; padding: 8px 14px; }
+.fc-summary-body.is-chat .fc-req-tabs button.is-on { background: #1c1c1e; color: #fff; border-color: #1c1c1e; }
+.fc-summary-body.is-chat .fc-change-thread + .fc-change-thread { border-top-color: rgba(0, 0, 0, 0.08) !important; }
+.fc-app .fc-summary-sheet.fc-whatsnew-sheet.is-chat-sheet:not(.fc-board-sheet) .fc-change-thread, .fc-app .fc-summary-sheet.fc-whatsnew-sheet.is-chat-sheet:not(.fc-board-sheet) .fc-change-ask, .fc-app .fc-summary-sheet.fc-whatsnew-sheet.is-chat-sheet:not(.fc-board-sheet) .fc-change-update p { color: #1c1c1e !important; }
+
+.cc { --cc-bg: #ffffff; --cc-panel: #f2f2f7; --cc-line: rgba(60, 60, 67, 0.16); --cc-ink: #1c1c1e; --cc-mute: #6e6e73; --cc-accent: #b4532a; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; }
+.cc-status { font-size: 15px; }
+.cc-status.is-work { color: #b4532a; }
+.cc-stream { box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06); border-color: rgba(0, 0, 0, 0.06); padding: 10px 14px 16px; }
+.cc-me > p { background: #e9e9eb; border: 0; font-size: 18px; line-height: 1.42; padding: 11px 15px; }
+.cc-body > p { font-size: 18px; line-height: 1.5; }
+.cc-me > small, .cc-body > small, .cc-day { font-size: 13px; }
+.cc-av { width: 32px; height: 32px; font-size: 17px; color: #fff; }
+.cc-chip.is-done { background: rgba(52, 199, 89, 0.16); color: #1d7a3a; }
+.cc-chip.is-work { background: rgba(180, 83, 42, 0.12); color: #9a4321; }
+.cc-chip.is-ask { background: rgba(255, 204, 0, 0.22); color: #7a5a00; }
+.cc-chip.is-seen { background: #e9e9eb; color: #3a3a3c; }
+.cc-chip { font-size: 13px; padding: 3px 9px; }
+.cc-new, .cc-replying, .cc-att { color: #b4532a; }
+.cc-steps summary, .cc-steps ol { font-size: 16px; }
+.cc-steps ol { color: #3a3a3c; }
+.cc-acts button, .cc-acts a { background: #fff; font-size: 16px; min-height: 44px; padding: 8px 14px; }
+.cc-acts .cc-go { color: #fff; }
+.cc-shimmer { background-image: linear-gradient(90deg, #8e8e93 0%, #d1d1d6 50%, #8e8e93 100%); }
+.cc-sugg button { background: #fff; font-size: 16px; padding: 9px 14px; min-height: 40px; }
+.cc-box { background: #fff; border-color: rgba(0, 0, 0, 0.1); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06); }
+.cc-box textarea, .cc .cc-box textarea { font-size: 18px; min-height: 30px; }
+.cc .cc-rnd, .cc-rnd { width: 44px; height: 44px; min-width: 44px; min-height: 44px; font-size: 22px; }
+.cc-send { color: #fff; }
+.cc-send:disabled { background: #d1d1d6; color: #fff; }
+.cc-replying button, .cc-att button { background: #e9e9eb; }
+.cc-plus { background: #fff; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15); }
+.cc-plus button { font-size: 17px; }
+.cc-note { font-size: 14px; }
+.cc-recs > header { font-size: 18px; font-weight: 700; }
+.cc-recs > header small { font-size: 14px; font-weight: 400; }
+.cc-rec { background: #fff; border: 1px solid rgba(0, 0, 0, 0.06); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06), 0 8px 24px rgba(0, 0, 0, 0.06); padding: 16px; }
+.cc-rec b { font-size: 17px; }
+.cc-rec p { font-size: 15px; }
+.cc-rec-do button { min-height: 44px; font-size: 16px; }
+.cc-rec-yes { color: #fff; }
+.cc-rec-sent { color: #1d7a3a; font-size: 15px; }
+/* 🧠 Already on my list: the task a new message repeats, before it is sent. */
+.cc-same { background: #fff; border: 1px solid rgba(0, 0, 0, 0.08); border-left: 4px solid #b4532a; border-radius: 16px; padding: 12px 14px; display: grid; gap: 4px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08); animation: cc-rise .35s cubic-bezier(.2, .8, .2, 1) both; }
+.cc-same b { font-size: 17px; color: #1c1c1e; }
+.cc-same p { margin: 0; font-size: 16px; color: #3a3a3c; }
+.cc-same small { font-size: 15px; color: #6e6e73; }
+.cc-same small.is-work { color: #9a4321; } .cc-same small.is-done { color: #1d7a3a; } .cc-same small.is-ask { color: #7a5a00; }
+.cc-same-do { display: flex; gap: 8px; margin-top: 6px; }
+.cc-same-do button { flex: 1; min-height: 44px; border-radius: 12px; font-size: 16px; font-weight: 600; }
+/* 🧑 The guy on the Claude button, calm: only the eyes blink (no head shaking, waving or bobbing). */
+.fc-claude-orb .fc-face.fc-face-calm, .fc-claude-orb .fc-face.fc-face-calm *:not(.fc-face-eyes) { animation: none !important; }
+/* 🧠 Claude's tasks: one plain line under each task, colour by what is going on; no % anywhere. */
+.fc-dock .fc-claude-pct { min-width: 52px; font-size: 15px; }
+.fc-claude-tasks-head small { flex: 1; font-size: 13px; font-weight: 600; color: #6e6e73; }
+.fc-claude-tasks li button { flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; text-align: left; padding: 8px 4px; }
+.fc-claude-tasks li button > span { font-size: 15px; font-weight: 700; color: #1c1c1e; }
+.fc-claude-tasks li em { font-size: 14px; font-weight: 600; color: #6e6e73; white-space: normal; }
+.fc-claude-tasks li em.is-done { color: #1d7a3a; } .fc-claude-tasks li em.is-work { color: #9a4321; } .fc-claude-tasks li em.is-ask { color: #7a5a00; }
+.cc .cc-rec-do .cc-rec-yes, .cc .cc-same-do .cc-rec-yes { color: #fff !important; background: #b4532a; }

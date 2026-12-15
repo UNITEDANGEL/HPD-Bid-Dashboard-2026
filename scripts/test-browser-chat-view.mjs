@@ -67,6 +67,29 @@ try {
   await page.waitForFunction(() => true);
   for (let i = 0; i < 50 && !posts.some((p) => /^CHANGE-REQUEST-/.test(p.key) && p.patch?.text === "Make the bell bigger"); i++) await page.waitForTimeout(100);
   assert.ok(posts.some((p) => /^CHANGE-REQUEST-/.test(p.key) && p.patch?.text === "Make the bell bigger"), "↑ sent the request");
+  // 🧠 Already on my list (owner, 15 Dec: "if something duplicate comes up, say we're already doing this"): a message that
+  // repeats a task on the list is not sent as new; it says which task and how it's going, Add to that one / Send as new.
+  const nReq = posts.filter((p) => /^CHANGE-REQUEST-/.test(p.key)).length;
+  await wn.locator('[data-hpd-smoke="fc-chat-input"]').fill("newer request for the job card please");
+  await wn.locator('[data-hpd-smoke="fc-chat-send"]').click();
+  const same = wn.locator('[data-hpd-smoke="fc-chat-same"]');
+  await same.waitFor({ timeout: 5000 });
+  assert.match(await same.innerText(), /Already on my list[\s\S]*Newer request about the job card/);
+  assert.equal(posts.filter((p) => /^CHANGE-REQUEST-/.test(p.key)).length, nReq, "not sent as a new request");
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/claude-same.png` });
+  await same.locator('[data-hpd-smoke="fc-chat-same-add"]').click();
+  await same.waitFor({ state: "detached", timeout: 10000 });
+  assert.equal(await wn.locator('[data-hpd-smoke="fc-chat-input"]').inputValue(), "", "sent, added to that task");
+  assert.equal(posts.filter((p) => /^CHANGE-REQUEST-/.test(p.key)).length, nReq, "added to the task, still no new request");
+  // 🍎 One light look, iPhone sizes (owner: "colors not mismatching ... the chat with Claude needs to be bigger, it looks tiny").
+  const look = await page.evaluate(() => {
+    const lum = (s) => { const [r, g, b] = (s.match(/[\d.]+/g) || []).map(Number); return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255; };
+    const sheet = document.querySelector('[data-hpd-smoke="fc-whatsnew"]');
+    const bubble = document.querySelector('[data-hpd-smoke="fc-chat-stream"] .cc-me > p, [data-hpd-smoke="fc-chat-stream"] .cc-body > p');
+    return { sheet: lum(getComputedStyle(sheet).backgroundColor), stream: lum(getComputedStyle(document.querySelector('[data-hpd-smoke="fc-chat-stream"]')).backgroundColor), header: lum(getComputedStyle(sheet.querySelector("header")).backgroundColor), font: parseFloat(getComputedStyle(bubble).fontSize), input: parseFloat(getComputedStyle(document.querySelector('[data-hpd-smoke="fc-chat-input"]')).fontSize), send: document.querySelector('[data-hpd-smoke="fc-chat-send"]').getBoundingClientRect().height };
+  });
+  assert.ok(look.sheet > 0.85 && look.stream > 0.85 && look.header > 0.85, `light all the way, no dark bars ${JSON.stringify(look)}`);
+  assert.ok(look.font >= 18 && look.input >= 18 && look.send >= 44, `iPhone sizes ${JSON.stringify(look)}`);
   await wn.locator('[data-hpd-smoke="fc-chat-reply"]').first().click();
   await wn.locator('[data-hpd-smoke="fc-chat-replying"]').waitFor({ timeout: 5000 });
   // 8 Dec (owner: "some boxes here I cannot see they are too light on text color"): the tabs, bubbles and Reply buttons
@@ -88,10 +111,11 @@ try {
   assert.deepEqual(low, [], `easy to read: ${low.join(" | ")}`);
   // ✨ 15 Dec (owner: "a recommendation box in the Claude ... I like your recommendation"): Recommended cards right above
   // the writing box, swiped sideways; Do it sends it to Claude in one tap (no typing, no questions), Not now hides it.
-  // (Hidden while you're answering one of my messages, so the box stays clear: cancel that reply first.)
-  if (await wn.locator('[data-hpd-smoke="fc-chat-replying"]').count()) await wn.locator('[aria-label="Cancel the reply"]').click();
+  // (15 Dec, owner: "keep recommendation in the chat"): they stay there even while you answer one of my messages.
   const recs = wn.locator('[data-hpd-smoke="fc-chat-recs"]');
   await recs.waitFor({ timeout: 15000 });
+  assert.equal(await wn.locator('[data-hpd-smoke="fc-chat-replying"]').count(), 1, "still answering, the cards are there");
+  await wn.locator('[aria-label="Cancel the reply"]').click();
   const cards = recs.locator('[data-hpd-smoke="fc-chat-rec"]');
   assert.ok(await cards.count() >= 3, "several recommendations");
   { const row = await recs.locator(".cc-recs-row").evaluate((e) => ({ sw: e.scrollWidth, cw: e.clientWidth, snap: getComputedStyle(e).scrollSnapType })); assert.ok(row.sw > row.cw && /x/.test(row.snap), `cards swipe sideways ${JSON.stringify(row)}`); }

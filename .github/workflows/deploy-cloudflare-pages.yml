@@ -106,6 +106,7 @@ jobs:
           node scripts/test-drive-full-backup.mjs
           node scripts/test-drive-videos.mjs
           node scripts/test-worker-uploads.mjs
+          node scripts/test-request-match.mjs
           node scripts/test-worker-spot.mjs
           node scripts/test-worker-no-access-counter.mjs
           node scripts/test-worker-boss-tools.mjs
