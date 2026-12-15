@@ -6084,3 +6084,72 @@ body:not(:has(.fc-notice-chooser.is-on-board)) .fc-package-sheet.fc-board-sheet.
 .fc-claude-tasks li em { font-size: 14px; font-weight: 600; color: #6e6e73; white-space: normal; }
 .fc-claude-tasks li em.is-done { color: #1d7a3a; } .fc-claude-tasks li em.is-work { color: #9a4321; } .fc-claude-tasks li em.is-ask { color: #7a5a00; }
 .cc .cc-rec-do .cc-rec-yes, .cc .cc-same-do .cc-rec-yes { color: #fff !important; background: #b4532a; }
+
+/* 🍎 15 Dec, one light look on the map (owner: "make sure the colors are not mismatching, dark with light ... make it nice
+   and neat like Apple style ... anything that doesn't look right, auto correct it"). On the light map every floating piece
+   is frosted white glass with dark text and one blue accent, like iPhone Maps; the dark map keeps its dark pieces. */
+.fc-app.fc-reference:has(.fc-map-node:not(.is-dark)) {
+  --ap-glass: rgba(255, 255, 255, 0.82); --ap-line: rgba(0, 0, 0, 0.08); --ap-ink: #1c1c1e; --ap-mute: #6e6e73; --ap-blue: #007aff;
+  --ap-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 6px 18px rgba(0, 0, 0, 0.1);
+  background: #eef0ed !important;
+}
+.fc-app.fc-reference:has(.fc-map-node:not(.is-dark)) :is(.fc-map-controls .fc-map-fab, .fc-won-chip, .fc-wx-chip, .fc-side-tab, .fc-route-toggle, .fc-chatbar) {
+  background: var(--ap-glass) !important; background-image: none !important; color: var(--ap-ink) !important;
+  border: 1px solid var(--ap-line) !important; box-shadow: var(--ap-shadow) !important;
+  -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px);
+}
+.fc-app.fc-reference:has(.fc-map-node:not(.is-dark)) .fc-map-controls .fc-map-fab svg { background: transparent !important; color: var(--ap-blue) !important; fill: currentColor; box-shadow: none !important; }
+.fc-app.fc-reference:has(.fc-map-node:not(.is-dark)) .fc-map-controls .fc-map-fab :is(span, small, b) { color: var(--ap-ink) !important; text-shadow: none !important; }
+.fc-app.fc-reference:has(.fc-map-node:not(.is-dark)) :is(.fc-won-chip, .fc-wx-chip) :is(small, b, span) { color: inherit !important; }
+.fc-app.fc-reference:has(.fc-map-node:not(.is-dark)) :is(.fc-won-chip, .fc-wx-chip) small { color: var(--ap-mute) !important; }
+.fc-app.fc-reference:has(.fc-map-node:not(.is-dark)) .fc-side-tab { color: var(--ap-blue) !important; }
+.fc-app.fc-reference:has(.fc-map-node:not(.is-dark)) .fc-route-toggle { border-width: 0 0 1px !important; }
+.fc-app.fc-reference:has(.fc-map-node:not(.is-dark)) .fc-chatbar :is(input, textarea) { color: var(--ap-ink) !important; background: transparent !important; }
+.fc-app.fc-reference:has(.fc-map-node:not(.is-dark)) .fc-chatbar :is(input, textarea)::placeholder { color: var(--ap-mute) !important; }
+.fc-app.fc-reference:has(.fc-map-node:not(.is-dark)) .fc-chatbar button { background: rgba(118, 118, 128, 0.12) !important; background-image: none !important; color: var(--ap-ink) !important; border: 0 !important; box-shadow: none !important; }
+.fc-app.fc-reference:has(.fc-map-node:not(.is-dark)) .fc-signin-bar { background: var(--ap-glass) !important; background-image: none !important; color: var(--ap-ink) !important; border: 1px solid var(--ap-line) !important; box-shadow: var(--ap-shadow) !important; -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); }
+.fc-app.fc-reference:has(.fc-map-node:not(.is-dark)) .fc-signin-bar :is(p, span, b, strong, small) { color: var(--ap-ink) !important; }
+.fc-app.fc-reference:has(.fc-map-node:not(.is-dark)) .fc-signin-bar :is(button, a) { background: var(--ap-blue) !important; background-image: none !important; color: #fff !important; border: 0 !important; box-shadow: none !important; }
+.fc-app.fc-reference:has(.fc-map-node:not(.is-dark)) .fc-ai-orb-core { background: #fff !important; background-image: none !important; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.14) !important; border-color: var(--ap-line) !important; }
+.fc-app.fc-reference:has(.fc-map-node:not(.is-dark)) .fc-dock-btn[data-hpd-smoke="fc-more-open"] svg { background: #fff !important; background-image: none !important; color: var(--ap-ink) !important; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.14) !important; }
+.fc-app.fc-reference:has(.fc-map-node:not(.is-dark)) .fc-dock .fc-fab-label { color: var(--ap-ink) !important; text-shadow: 0 0 6px rgba(255, 255, 255, 0.9) !important; }
+.fc-app.fc-reference:has(.fc-map-node:not(.is-dark)) .leaflet-control-scale-line { background: rgba(255, 255, 255, 0.8) !important; color: var(--ap-ink) !important; border-color: rgba(0, 0, 0, 0.35) !important; }
+
+/* 🍎 15 Dec, the job card in one light look (owner: "in the job card ... dark with light ... it shouldn't be like that. Make
+   it nice and neat"): light grey sheet, white rounded boxes, near-black text, grey for small print, colours only for meaning. */
+.fc-app.fc-reference #fc-job-card.fc-job-sheet { background: #f2f2f7 !important; background-image: none !important; color: #1c1c1e !important; border-color: rgba(0, 0, 0, 0.08) !important; box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.18) !important; }
+.fc-app.fc-reference #fc-job-card.fc-job-sheet::before, .fc-app.fc-reference #fc-job-card.fc-job-sheet::after { background-image: none !important; }
+.fc-app.fc-reference #fc-job-card.fc-job-sheet :is(.jc-job-sum, .jc-job-more, .jc-notes, .jc-info, .jc-key-dates, .jc-hero-photo.is-empty) { background: #fff !important; background-image: none !important; color: #1c1c1e !important; border: 1px solid rgba(0, 0, 0, 0.06) !important; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04) !important; }
+.fc-app.fc-reference #fc-job-card.fc-job-sheet .jc-key-dates li.is-todo { background: #f2f2f7 !important; color: #3a3a3c !important; border-color: transparent !important; }
+.fc-app.fc-reference #fc-job-card.fc-job-sheet .jc-key-dates li.is-done { background: rgba(52, 199, 89, 0.14) !important; color: #1d7a3a !important; border-color: transparent !important; }
+.fc-app.fc-reference #fc-job-card.fc-job-sheet :is(.fc-job-read, .fc-job-sheet-close) { background: rgba(118, 118, 128, 0.14) !important; background-image: none !important; color: #1c1c1e !important; border: 0 !important; box-shadow: none !important; }
+.fc-app.fc-reference #fc-job-card.fc-job-sheet [data-hpd-smoke="jc-note-input"] { background: #fff !important; color: #1c1c1e !important; border: 1px solid rgba(0, 0, 0, 0.14) !important; }
+.fc-app.fc-reference #fc-job-card.fc-job-sheet .jc-hero-photo.is-empty :is(.jc-hero-count, [data-hpd-smoke="jc-hero-photo-take"]) { background: rgba(118, 118, 128, 0.14) !important; color: #1c1c1e !important; border: 0 !important; }
+.fc-app.fc-reference #fc-job-card.fc-job-sheet .jc-hero-photo.is-empty :is(p, span, small, b) { color: #3a3a3c !important; }
+.fc-app.fc-reference #fc-job-card.fc-job-sheet :is(h1, h2, h3, h4, h5, strong, b, p, li, summary, span, dd, label, em, div, td, th, figcaption):not(button, a, button *, a *) { color: #1c1c1e !important; text-shadow: none !important; }
+.fc-app.fc-reference #fc-job-card.fc-job-sheet :is(small, dt, .jc-flow-empty, .jc-note-empty, .jc-flow-road li):not(button *, a *) { color: #6e6e73 !important; }
+.fc-app.fc-reference #fc-job-card.fc-job-sheet :is(.jc-priority, .is-overdue strong, [class*="overdue"] strong) { color: #c62828 !important; }
+.fc-app.fc-reference #fc-job-card.fc-job-sheet .jc-key-dates li.is-done :is(b, small, span) { color: #1d7a3a !important; }
+.fc-app.fc-reference #fc-job-card.fc-job-sheet .jc-hello-both { background: #0064d2 !important; color: #fff !important; }
+.fc-app.fc-reference #fc-job-card.fc-job-sheet dd .jc-priority, .fc-app.fc-reference #fc-job-card.fc-job-sheet .jc-priority { color: #c62828 !important; }
+.fc-app.fc-reference #fc-job-card.fc-job-sheet .jc-stage { background-color: #f2f2f7 !important; border: 1px dashed rgba(60, 60, 67, 0.3) !important; }
+.fc-app.fc-reference #fc-job-card.fc-job-sheet .jc-stage:not(:has(img)) b { color: #1c1c1e !important; text-shadow: none !important; }
+.fc-app.fc-reference #fc-job-card.fc-job-sheet .jc-stage:not(:has(img)) small { color: #6e6e73 !important; }
+.fc-app.fc-reference #fc-job-card.fc-job-sheet .jc-dollars-btn :is(strong, span) { color: #1c1c1e !important; }
+.fc-app.fc-reference #fc-job-card.fc-job-sheet .jc-assistant button { background: rgba(118, 118, 128, 0.12) !important; color: #1c1c1e !important; border: 0 !important; }
+.fc-app.fc-reference #fc-job-card.fc-job-sheet [data-hpd-smoke="jc-cost-photo"] { background: rgba(118, 118, 128, 0.12) !important; color: #1c1c1e !important; }
+.fc-app.fc-reference #fc-job-card.fc-job-sheet .jc-priority { color: #c62828 !important; }
+.fc-app.fc-reference #fc-job-card.fc-job-sheet .jc-hpd-notice { background: #f2f2f7 !important; color: #1c1c1e !important; border: 0 !important; border-left: 4px solid #8e8e93 !important; }
+.fc-app.fc-reference #fc-job-card.fc-job-sheet .jc-hpd-notice :is(div, span, b, strong, small) { color: inherit !important; }
+.fc-app.fc-reference #fc-job-card.fc-job-sheet .jc-hpd-notice.is-open { background: rgba(255, 59, 48, 0.1) !important; color: #9b1c13 !important; border-left-color: #ff3b30 !important; }
+.fc-app.fc-reference #fc-job-card.fc-job-sheet .jc-hpd-notice.is-rejected { background: rgba(255, 59, 48, 0.14) !important; color: #9b1c13 !important; border-left-color: #c62828 !important; }
+.fc-app.fc-reference #fc-job-card.fc-job-sheet .jc-hpd-notice a { color: #0064d2 !important; }
+.fc-app.fc-reference #fc-job-card.fc-job-sheet :is(.jc-dates-line, .jc-doc, .fc-job-details-toggle) { background: #fff !important; background-image: none !important; color: #1c1c1e !important; border: 1px solid rgba(0, 0, 0, 0.06) !important; box-shadow: none !important; }
+.fc-app.fc-reference #fc-job-card.fc-job-sheet :is(.jc-dates-line, .jc-doc, .fc-job-details-toggle) :is(b, span, strong) { color: #1c1c1e !important; }
+.fc-app.fc-reference #fc-job-card.fc-job-sheet :is(.jc-dates-line, .jc-doc) small { color: #6e6e73 !important; }
+.fc-app.fc-reference #fc-job-card.fc-job-sheet :is(.jc-dates-line i, .jc-doc i) { color: #007aff !important; }
+.fc-app.fc-reference #fc-job-card.fc-job-sheet .jc-dates-line strong[data-hpd-smoke="jc-dates-left"] { color: #c62828 !important; }
+.fc-app.fc-reference #fc-job-card.fc-job-sheet :is(.jc-read-all, .jc-read, [data-hpd-smoke="jc-description-stop"], .jc-step-choices button) { background: rgba(118, 118, 128, 0.12) !important; background-image: none !important; color: #1c1c1e !important; border: 0 !important; box-shadow: none !important; }
+.fc-app.fc-reference #fc-job-card.fc-job-sheet .jc-btn-google { background: #0064d2 !important; background-image: none !important; color: #fff !important; }
+.fc-app.fc-reference #fc-job-card.fc-job-sheet :is(.fc-outcome-link) { background: transparent !important; color: #007aff !important; border: 0 !important; box-shadow: none !important; }
+

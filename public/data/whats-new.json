@@ -3,6 +3,14 @@
   "versions": [
     {
       "date": "Dec 15, 2026",
+      "title": "🍎 One light look: map and job card",
+      "items": [
+        "🍎 No more dark boxes on the light map: Map, Locate, Today, weather, the Talk to Claude bar and the sign-in box are frosted white with dark text, like iPhone Maps.",
+        "🍎 The job card is light all the way down: white boxes on light grey, dark easy-to-read text, and colour only where it means something (green Let's go, red overdue, blue links)."
+      ]
+    },
+    {
+      "date": "Dec 15, 2026",
       "title": "🎬 Smoother app: no flicker, smooth moves, instant taps",
       "items": [
         "🎬 Tap a pin or a job row and it grows into the job card; close it and the card glides back down. One calm iPhone-like timing everywhere.",
