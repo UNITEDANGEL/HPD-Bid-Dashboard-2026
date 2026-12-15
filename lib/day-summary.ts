@@ -45,7 +45,9 @@ export function daySummary(jobs: Job[], get: { id: (job: Job) => string; address
     const todays = history.filter((entry) => entry && day(entry.recordedAt) === today);
     const outcome = str(job, "FieldOutcome", "fieldOutcome");
     const arrived = [str(job, "FieldArrivedAt", "fieldArrivedAt"), ...todays.filter((e) => /^arrived/i.test(String(e.note || "")) && !e.outcome).map((e) => String(e.recordedAt))].find((v) => day(v) === today) || "";
-    const workedToday = Boolean(arrived) || todays.length > 0 || day(str(job, "TravelStartedAt")) === today;
+    // 👷 Plan item 25 (15 Dec): the worker tapped Start on his page today = this job is on the Today list too.
+    const workerStarted = day(str(job, "WorkerStartedAt")) === today ? str(job, "WorkerStartedAt") : "";
+    const workedToday = Boolean(arrived) || todays.length > 0 || day(str(job, "TravelStartedAt")) === today || Boolean(workerStarted);
     const booking = (Array.isArray(job.AppointmentHistory) ? job.AppointmentHistory : []).some((a) => a && day((a as Record<string, unknown>).updatedAt) === today);
     const emailedToday = day(str(job, "PackageEmailedAt")) === today;
 
@@ -55,6 +57,7 @@ export function daySummary(jobs: Job[], get: { id: (job: Job) => string; address
         const feet = todays.find((e) => /^arrived/i.test(String(e.note || "")) && e.feetFromJob !== undefined)?.feetFromJob;
         parts.push(`arrived ${clock(arrived)}${feet !== undefined ? ` (${feet} ft from the building)` : ""}`);
       }
+      if (workerStarted && !arrived) parts.push(`👷 worker started ${clock(workerStarted)}`);
       const finalToday = todays.filter((e) => e.outcome && FIELD_OUTCOMES[String(e.outcome)]).pop();
       if (finalToday) parts.push(`${FIELD_OUTCOMES[String(finalToday.outcome)]}${finalToday.note ? ` (${finalToday.note})` : ""}`);
       else if (todays.length || arrived) parts.push(outcome && FIELD_OUTCOMES[outcome] ? FIELD_OUTCOMES[outcome] : "no outcome saved yet");
@@ -70,7 +73,7 @@ export function daySummary(jobs: Job[], get: { id: (job: Job) => string; address
       if (emailedToday) { counts.emailed += 1; parts.push("package emailed"); }
       if (workedToday) counts.visited += 1;
       // In the order things happened: the first thing recorded on this job today.
-      const times = [arrived, str(job, "TravelStartedAt"), ...todays.map((e) => String(e.recordedAt)), str(job, "PackageEmailedAt"),
+      const times = [arrived, workerStarted, str(job, "TravelStartedAt"), ...todays.map((e) => String(e.recordedAt)), str(job, "PackageEmailedAt"),
         ...((Array.isArray(job.AppointmentHistory) ? job.AppointmentHistory : []) as Record<string, unknown>[]).map((a) => String(a?.updatedAt || ""))]
         .filter((v) => day(v) === today).map((v) => Date.parse(v));
       visitedAt.set(visited.length, times.length ? Math.min(...times) : Infinity);

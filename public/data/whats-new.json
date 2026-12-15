@@ -3,6 +3,14 @@
   "versions": [
     {
       "date": "Dec 14, 2026",
+      "title": "📍 Places left on the Today list",
+      "items": [
+        "📍 The Today summary and the 🏆 Today list show the orange \"📍 1 place left\" tag next to a job your worker is on, same as the map pin, so you don't have to look for it on the map.",
+        "👷 A job your worker tapped Start on today is on the Today summary too, with the time he started."
+      ]
+    },
+    {
+      "date": "Dec 14, 2026",
       "title": "🧭 The job card reacts to every move",
       "items": [
         "🧭 At the top of every job card: where the job is (Go · On the way · There · Work · Close out), one big button with the next step, and what happened, newest first.",

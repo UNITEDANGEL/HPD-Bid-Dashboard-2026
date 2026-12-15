@@ -47,5 +47,10 @@ assert.doesNotMatch(s.text, /ER7/, "untouched jobs aren't listed");
 assert.deepEqual(daySummary([...jobs].reverse(), { id: (j) => j.OMO, address: (j) => j.Address }, now).visited.map((r) => r.id), ["ER1", "ER2", "ER3", "ER5"], "order comes from the times, not the list");
 const empty = daySummary([], { id: (j) => j.OMO, address: (j) => j.Address }, now);
 assert.match(empty.text, /- nothing recorded today[^]*- none[^]*- nothing due/);
+// 👷 Plan item 25: the worker tapped Start on his page today -> the job is on the Today list.
+const ws = daySummary([{ OMO: "ER8", Address: "8 RIVER RD", WorkerStartedAt: at("08:05") }, { OMO: "ER9", Address: "9 OLD", WorkerStartedAt: "2026-10-05T12:00:00Z" }], { id: (j) => j.OMO, address: (j) => j.Address }, now);
+assert.deepEqual(ws.visited.map((r) => r.id), ["ER8"], "started today = listed; yesterday's start isn't");
+assert.match(ws.visited[0].text, /👷 worker started 8:05/);
+assert.equal(ws.counts.visited, 1);
 fs.rmSync(dir, { recursive: true, force: true });
 console.log("PASS day summary: today's visits (arrival time, distance, outcome, 2nd-try date, bookings, emails), close-outs, tomorrow");

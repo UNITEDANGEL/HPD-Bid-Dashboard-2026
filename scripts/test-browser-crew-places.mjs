@@ -99,6 +99,20 @@ try {
   await placesList.waitFor({ state: "visible", timeout: 15000 });
   assert.equal(await p3.locator('[data-hpd-smoke="jc-crew-toggle"]').getAttribute("aria-expanded"), "true", "crew box opened by the tag");
   await p3.waitForFunction(() => { const r = document.querySelector('[data-hpd-smoke="jc-crew-places"]').getBoundingClientRect(); return r.top >= 0 && r.top < innerHeight; }, null, { timeout: 10000 });
+  // 📋 Plan item 25: the Today summary lists the job he started, with the same "📍 1 place left" tag.
+  await p3.evaluate(() => document.querySelector('#fc-job-card [aria-label="Close"], #fc-job-card .fc-close')?.dispatchEvent(new MouseEvent("click", { bubbles: true })));
+  const menuButton = p3.locator('[aria-label="Show map controls"], [aria-label*="menu" i]').first();
+  const summaryEntry = p3.locator('[data-hpd-smoke="fc-summary-open"]');
+  for (let i = 0; i < 3 && !(await summaryEntry.isVisible().catch(() => false)); i += 1) { await menuButton.click({ force: true }).catch(() => {}); await p3.waitForTimeout(500); }
+  await summaryEntry.evaluate((el) => el.click());
+  const rowTag = p3.locator('[data-hpd-smoke="fc-today-places-left"]');
+  await rowTag.first().waitFor({ timeout: 15000 });
+  assert.equal(await rowTag.count(), 1, "one Today row with places left");
+  assert.equal(await rowTag.getAttribute("data-left"), "1");
+  assert.match(await rowTag.textContent(), /📍 1 place left/);
+  assert.match(await rowTag.locator("xpath=..").innerText(), new RegExp(`${JOB}[\\s\\S]*👷 worker started`));
+  const rowLook = await rowTag.evaluate((el) => ({ font: parseFloat(getComputedStyle(el).fontSize), bg: getComputedStyle(el).backgroundColor, right: el.getBoundingClientRect().right }));
+  assert.ok(rowLook.font >= 13 && rowLook.bg === "rgb(234, 88, 12)" && rowLook.right <= 400, JSON.stringify(rowLook));
   await p3.close();
   // One room (bathroom wash basin + bathroom pipe) = the worker's page picks it by itself, so no list here either.
   await page.goto(`${baseUrl}/map/?omo=${ONE}&view=all`, { waitUntil: "load", timeout: 180000 });

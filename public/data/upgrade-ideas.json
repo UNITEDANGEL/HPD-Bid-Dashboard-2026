@@ -3,6 +3,20 @@
   "updated": "2026-12-13",
   "ideas": [
     {
+      "id": "today-row-tap-places",
+      "icon": "📋",
+      "kind": "better",
+      "title": "Tap the 📍 tag in Today to see the place",
+      "why": "Tapping the orange 📍 tag on a Today summary row opens that job card right at HPD's places list, like the map pin does."
+    },
+    {
+      "id": "today-worker-on-site-count",
+      "icon": "👷",
+      "kind": "add",
+      "title": "\"On site now\" at the top of Today",
+      "why": "The Today summary's counts show \"👷 1 on site now\", so you see at a glance whether your worker is working right now."
+    },
+    {
       "id": "clockout-left-on-card",
       "icon": "🚪",
       "kind": "add",
@@ -698,12 +712,6 @@
     "id": "2026-12-14-a",
     "title": "Next on the plan: Can't do places and the Today list",
     "items": [
-      {
-        "id": "plan-places-left-on-today",
-        "icon": "📋",
-        "title": "Places left on the Today list",
-        "why": "Each job in your Today list says \"📍 1 place left\" too while your worker is there, so you don't have to look for the pin on the map."
-      },
       {
         "id": "plan-skip-proof-photo",
         "icon": "📷",

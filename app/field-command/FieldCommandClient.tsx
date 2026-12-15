@@ -12906,7 +12906,7 @@ ${link}`;
           <div className="fc-money-sheet fc-won-sheet" role="dialog" aria-label="Today" data-hpd-smoke="fc-won-sheet">
             <header><b>🏆 Today · {new Date().toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })}</b><button type="button" aria-label="Close" data-hpd-smoke="fc-won-close" onClick={() => setWonOpen(false)}>✕</button></header>
             <p className={`fc-won-hero${won.length ? " is-won" : ""}`} data-hpd-smoke="fc-won-hero">{won.length ? <>🎉 You won {won.length} job{won.length === 1 ? "" : "s"} today{wonSum ? ` · ${dollars(wonSum)}` : ""}</> : "No award yet today"}</p>
-            {won.length ? <ul className="fc-money-jobs" data-hpd-smoke="fc-won-list">{won.map((j) => <li key={jobId(j)}><button type="button" data-hpd-smoke="fc-won-job" onClick={() => { setWonOpen(false); setSelectedJob(j); }}><b>🏆 {jobId(j)}</b><span>{jobAddress(j).replace(/,\s*\d{5}$/, "")}</span><b>{jobAwardAmount(j) ? dollars(jobAwardAmount(j)) : ""}</b></button></li>)}</ul> : null}
+            {won.length ? <ul className="fc-money-jobs" data-hpd-smoke="fc-won-list">{won.map((j) => <li key={jobId(j)}><button type="button" data-hpd-smoke="fc-won-job" onClick={() => { setWonOpen(false); setSelectedJob(j); }}><b>🏆 {jobId(j)}</b><span>{jobAddress(j).replace(/,\s*\d{5}$/, "")}</span>{(() => { const n = placesLeftRef.current.get(jobId(j)) || 0; return n ? <em className="fc-places-left-row" data-hpd-smoke="fc-today-places-left" data-left={n}>📍 {n} place{n === 1 ? "" : "s"} left</em> : null; })()}<b>{jobAwardAmount(j) ? dollars(jobAwardAmount(j)) : ""}</b></button></li>)}</ul> : null}
             <div className="fc-money-tiles fc-won-tiles">
               <p data-hpd-smoke="fc-won-closed"><small>Closed today</small><b>{moneyNow.todayJobs.length}</b><span>{dollars(moneyNow.today)}</span></p>
               <p data-hpd-smoke="fc-won-bids"><small>Bids sent</small><b>{bidsSent}</b><span>today</span></p>
@@ -13252,7 +13252,7 @@ ${link}`;
                 <h3>{title} <small>({rows.length})</small></h3>
                 {rows.length ? rows.map((row, index) => (
                   <button type="button" key={`${row.id}-${index}`} onClick={() => { const job = jobs.find((j) => jobId(j) === row.id); setSummaryOpen(false); if (job) openIssueJob(job); }}>
-                    <b>{row.id}</b> <span>{row.address}</span><small>{row.text}</small>
+                    <b>{row.id}</b> <span>{row.address}</span>{(() => { const n = placesLeftRef.current.get(row.id) || 0; return n ? <em className="fc-places-left-row" data-hpd-smoke="fc-today-places-left" data-left={n}>📍 {n} place{n === 1 ? "" : "s"} left</em> : null; })()}<small>{row.text}</small>
                   </button>
                 )) : <p>{none}</p>}
               </section>
