@@ -438,7 +438,7 @@ export default function WorkerPage() {
     // ↩ 14 Dec plan: taking it back tells the boss too, so his card drops the 🚫 (only if this place was marked Can't do).
     if (!reason) { const was = !!skipWhy(r); const ok = was && job.pass ? await talk(unskipText(job.id, r)) : false; setMsg(`↩ ${r}: ${t("back on the list.")}${ok ? ` ${t("✓ Your boss sees it in the chat.")}` : ""}`); return; }
     const ok = job.pass ? await talk(skipText(job.id, r, reason)) : false;
-    setMsg(`🚫 ${t("Can't do")} ${r}: ${t(reason)}.${ok ? ` ${t("✓ Your boss sees it in the chat.")}` : ""}`);
+    setMsg(`🚫 ${t("Can't do")} ${r}: ${t(reason)}.${ok ? ` ${t("✓ Your boss sees it in the chat.")}` : ""} ${t("📷 Now take 1 photo of it (proof for HPD).")}`);
   }
   // ▶ The job's steps (owner, 2 Dec: "being at the location is visiting, not starting ... he might have no access, then ask
   // him to take a picture; when he starts the job, the before pictures; when he says finish, the after pictures").
@@ -672,6 +672,12 @@ export default function WorkerPage() {
                     {why ? <button type="button" data-hpd-smoke="worker-room-unskip" onClick={() => void markSkip(r, "")} style={{ minWidth: 76, borderRadius: 12, border: 0, fontSize: 15, fontWeight: 800, background: "rgba(120,120,128,.2)", color: "inherit" }}>↩ {t("Undo")}</button>
                       : !full(r) ? <button type="button" data-hpd-smoke="worker-room-skip" aria-expanded={skipPick === r} onClick={() => { setSkipPick(skipPick === r ? "" : r); setSkipOther(""); }} style={{ minWidth: 76, borderRadius: 12, border: skipPick === r ? "2px solid #ff453a" : 0, fontSize: 15, fontWeight: 800, background: "rgba(255,69,58,.14)", color: "#ff453a" }}>🚫 {t("Can't do")}</button> : null}
                     </div>
+                    {/* 📷 Plan 14 Dec: a Can't do place asks for one photo of it (the alarm, the lock): proof for HPD's partial-work affidavit. */}
+                    {why ? (b + a ? <small data-hpd-smoke="worker-skip-proof-ok" style={{ display: "block", margin: "2px 0 0 4px", fontSize: 15, fontWeight: 700, color: "#30a14e" }}>✓ {t("Photo of it sent")} ({b + a})</small> : (
+                      <label data-hpd-smoke="worker-skip-proof" data-room={r} onClick={() => { setSpot(r); setSpotAuto(false); }} style={{ ...big, marginTop: 6, background: "#ff9f0a", color: "#111", fontSize: 19, padding: 12 }}>📷 {t("Take 1 photo of it (proof for HPD)")}
+                        <input type="file" accept="image/*" capture="environment" multiple hidden data-hpd-smoke="worker-skip-proof-file" onChange={(e) => addFiles("before", e)} />
+                      </label>
+                    )) : null}
                     {skipPick === r ? (
                       <div data-hpd-smoke="worker-skip-reasons" style={{ margin: "6px 0 10px", padding: 10, borderRadius: 12, border: "2px solid #ff453a" }}>
                         <b style={{ display: "block", fontSize: 18, marginBottom: 6 }}>{t("Why can't you do it?")} ({r})</b>

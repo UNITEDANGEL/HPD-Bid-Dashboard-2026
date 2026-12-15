@@ -10828,7 +10828,7 @@ ${link}`;
                     <div className="jc-crew-places" data-hpd-smoke="jc-crew-places">
                       <b data-hpd-smoke="jc-crew-places-sum">📍 HPD&apos;s places: {left ? `${left} of ${places.length} still need${left === 1 ? "s" : ""} a photo` : nCant ? `the rest have before + after ✅` : `all ${places.length} have before + after ✅`}{nCant ? ` · 🚫 ${nCant} he can't do` : ""}</b>
                       {places.map((p) => cant(p) ? (
-                        <p key={p.place} className="is-skip" data-hpd-smoke="jc-crew-place" data-before={p.before ? "1" : "0"} data-after={p.after ? "1" : "0"} data-skip={p.skip}><span>{p.place}</span><i>🚫 Can&apos;t do: {p.skip || "no reason given"}</i></p>
+                        <p key={p.place} className="is-skip" data-hpd-smoke="jc-crew-place" data-before={p.before ? "1" : "0"} data-after={p.after ? "1" : "0"} data-skip={p.skip}><span>{p.place}</span><i>🚫 Can&apos;t do: {p.skip || "no reason given"}</i><i data-hpd-smoke="jc-crew-place-proof" data-proof={p.before || p.after ? "1" : "0"}>{p.before || p.after ? "📷 photo of it ✅" : "📷 no photo of it yet"}</i></p>
                       ) : (
                         <p key={p.place} className={p.before && p.after ? "is-done" : ""} data-hpd-smoke="jc-crew-place" data-before={p.before ? "1" : "0"} data-after={p.after ? "1" : "0"}><span>{p.place}</span><i>{p.before ? "✅" : "⬜"} before</i><i>{p.after ? "✅" : "⬜"} after</i></p>
                       ))}

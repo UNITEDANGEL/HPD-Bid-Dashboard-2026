@@ -3,6 +3,13 @@
   "updated": "2026-12-13",
   "ideas": [
     {
+      "id": "skip-proof-retake",
+      "icon": "🔁",
+      "kind": "better",
+      "title": "Ask for a better Can't do photo",
+      "why": "On your job card, a 🔁 next to \"📷 photo of it ✅\" asks your worker to retake the proof photo when the alarm or lock doesn't show."
+    },
+    {
       "id": "today-row-tap-places",
       "icon": "📋",
       "kind": "better",
@@ -709,14 +716,20 @@
     }
   ],
   "plan": {
-    "id": "2026-12-14-a",
-    "title": "Next on the plan: Can't do places and the Today list",
+    "id": "2026-12-14-b",
+    "title": "Next on the plan: the worker's alerts and the Can't do proof",
     "items": [
       {
-        "id": "plan-skip-proof-photo",
-        "icon": "📷",
-        "title": "A photo with every Can't do",
-        "why": "When your worker marks a door Can't do (alarm, locked), his page asks for one photo of it, so you have proof for HPD on the partial-work affidavit."
+        "id": "plan-worker-new-job-alert",
+        "icon": "🔔",
+        "title": "A phone alert for your worker's new job",
+        "why": "When you send your worker a new job, his phone rings with an alert from his My jobs icon, so he doesn't miss it."
+      },
+      {
+        "id": "plan-skip-proof-package",
+        "icon": "📄",
+        "title": "The Can't do photo in the partial-work package",
+        "why": "The proof photo of each 🚫 place goes on the affidavit's photo pages with the place and the reason under it."
       }
     ]
   }

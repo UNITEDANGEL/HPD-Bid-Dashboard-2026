@@ -388,6 +388,14 @@ try {
     assert.equal(await row("#1 Hopper door").locator('[data-hpd-smoke="worker-room"]').getAttribute("data-skip"), "Alarm on the door");
     await page.waitForFunction(() => document.querySelector('[data-hpd-smoke="worker-msg"]')?.textContent?.includes("Your boss sees it"), null, { timeout: 10000 });
     assert.ok(chatLog.some((m) => m.text === "⛔ HPD job EQ15294 · Can't do #1 Hopper door: Alarm on the door."), "boss gets the door and the reason");
+    // 📷 Plan 14 Dec: the Can't do door asks for one photo of it (proof for HPD), marked with that door.
+    assert.match(await page.locator('[data-hpd-smoke="worker-msg"]').innerText(), /Now take 1 photo of it/);
+    const proof = row("#1 Hopper door").locator('[data-hpd-smoke="worker-skip-proof"]');
+    assert.match(await proof.innerText(), /Take 1 photo of it \(proof for HPD\)/);
+    assert.equal(await row("#2 Stair a bulkhead door").locator('[data-hpd-smoke="worker-skip-proof"]').count(), 0, "only the Can't do door asks for proof");
+    await proof.dispatchEvent("click");
+    await row("#1 Hopper door").locator('[data-hpd-smoke="worker-skip-proof-file"]').setInputFiles({ name: "alarm.jpg", mimeType: "image/jpeg", buffer: Buffer.from("x") });
+    await page.waitForFunction(() => /BEFORE \(#1 Hopper door\) added/.test(document.querySelector('[data-hpd-smoke="worker-msg"]')?.textContent || ""), null, { timeout: 10000 });
     // Own words, then Undo puts the door back on the list.
     await row("#2 Stair a bulkhead door").locator('[data-hpd-smoke="worker-room-skip"]').click();
     await page.locator('[data-hpd-smoke="worker-skip-other"]').fill("Tenant dog in the hall");

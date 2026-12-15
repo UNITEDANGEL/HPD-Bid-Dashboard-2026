@@ -62,6 +62,10 @@ try {
   await hall.waitFor({ timeout: 30000 });
   assert.match(await hall.innerText(), /Public hall[\s\S]*🚫 Can.t do: Refused access/);
   assert.equal(await hall.getAttribute("data-skip"), "Refused access");
+  // 📷 14 Dec plan: the 🚫 line says whether his proof photo of that place came in.
+  const hasPhoto = (await hall.getAttribute("data-before")) === "1" || (await hall.getAttribute("data-after")) === "1";
+  assert.equal(await hall.locator('[data-hpd-smoke="jc-crew-place-proof"]').getAttribute("data-proof"), hasPhoto ? "1" : "0");
+  assert.match(await hall.locator('[data-hpd-smoke="jc-crew-place-proof"]').innerText(), hasPhoto ? /📷 photo of it ✅/ : /📷 no photo of it yet/);
   assert.match(await p2.locator('[data-hpd-smoke="jc-crew-places-sum"]').innerText(), /🚫 1 he can't do/);
   assert.doesNotMatch(await p2.locator('[data-hpd-smoke="jc-crew-places-sum"]').innerText(), /still need/);
   assert.doesNotMatch(await p2.locator('[data-hpd-smoke="jc-crew-toggle-sum"]').innerText(), /needs a photo/, "a Can't do place is not a missing photo");
