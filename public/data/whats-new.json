@@ -3,6 +3,15 @@
   "versions": [
     {
       "date": "Dec 15, 2026",
+      "title": "🍎 Calmer Notices map and a light alarm",
+      "items": [
+        "⏰ The urgent alarm is a white card with its red frame. Answer now stays red.",
+        "🏷️ The 72h / late tags on the map are light and never pile on top of each other. Zoom in to see the ones hidden by a neighbour.",
+        "📋 With Notices open, the box at the bottom is just two short lines, so the map has the room. Change or the red line opens more."
+      ]
+    },
+    {
+      "date": "Dec 15, 2026",
       "title": "👷 Your worker's page: one big next-step button",
       "items": [
         "👉 On top of his page one big button always says what to do now, and does it: clock in, the BEFORE photo of the next place, start, I finished, the AFTER photo of the next place, Job done. \"Step 2 of 5\" above it.",

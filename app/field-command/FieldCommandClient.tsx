@@ -4891,6 +4891,20 @@ export default function FieldCommandClient() {
             });
           });
           focusElement?.classList.add("is-focus");
+          // 15 Dec (owner: the "72h · late" tags piled on top of each other over the pins): one tag per spot. A tag that
+          // would cover one already shown is hidden (its pin stays lit; zoom in and it shows). STOP WORK, then late / 24 h first.
+          requestAnimationFrame(() => {
+            const tags = [...(map.getContainer() as HTMLElement).querySelectorAll<HTMLElement>(".leaflet-marker-icon .fc-glow-tag")];
+            tags.forEach((t) => t.classList.remove("is-crowded"));
+            const rank = (t: HTMLElement) => { const c = t.closest(".leaflet-marker-icon")?.className || ""; return /is-glow-stop/.test(c) ? 0 : /is-glow-(late|24h)/.test(c) ? 1 : 2; };
+            const kept: DOMRect[] = [];
+            for (const t of tags.sort((x, y) => rank(x) - rank(y))) {
+              const r = t.getBoundingClientRect();
+              if (!r.width) continue;
+              if (kept.some((k) => r.left < k.right + 4 && r.right > k.left - 4 && r.top < k.bottom + 2 && r.bottom > k.top - 2)) { t.classList.add("is-crowded"); continue; }
+              kept.push(r);
+            }
+          });
         };
 
         // Recompute visible labels after movement; retain individual dots for crowded jobs.

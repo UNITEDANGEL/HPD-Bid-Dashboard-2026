@@ -6185,3 +6185,25 @@ body:not(:has(.fc-notice-chooser.is-on-board)) .fc-package-sheet.fc-board-sheet.
 }
 .fc-app.fc-reference:has(.fc-map-node:not(.is-dark)) :is(.fc-bids-handle, [data-hpd-smoke="fc-bids-welcome-all"], .fc-notice-pick, [data-hpd-smoke="fc-notice-chooser-close"], .fc-board-open, .fc-bids-banner button) :is(b, span, small, em, i):not([class*="count"]):not([class*="badge"]) { color: inherit !important; }
 .fc-app.fc-reference:has(.fc-map-node:not(.is-dark)) .fc-notice-pick.is-on, .fc-app.fc-reference:has(.fc-map-node:not(.is-dark)) .fc-notice-pick[aria-pressed="true"] { background: #1c1c1e !important; color: #fff !important; }
+
+/* 🍎 15 Dec (owner: "make the alarm light too, keep the red frame"; "look at the screen ... I don't like this"):
+   the urgent alarm is a white card with its red frame and glow; the map tags are light pills and never pile up
+   (is-crowded hides one that would cover another); the folded Notices box is two short lines (the filter chips
+   come back with Change ▴ or when the list is open); the Board button sits straight. */
+.fc-critical { background: rgba(0, 0, 0, 0.35) !important; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.fc-critical-box { background: #fff !important; background-image: none !important; color: #1c1c1e !important; border: 3px solid #ef4444 !important; }
+.fc-critical-box b { color: #1c1c1e !important; }
+.fc-critical-box p { color: #b91c1c !important; }
+.fc-critical-box small { color: #b91c1c !important; }
+.fc-critical-box button { background: rgba(118, 118, 128, 0.12) !important; color: #1c1c1e !important; }
+.fc-critical-box button.is-go { background: #dc2626 !important; color: #fff !important; }
+.fc-critical-box button.is-armed { background: #1d7a3a !important; color: #fff !important; }
+.fc-glow-tag.is-crowded { display: none !important; }
+.fc-app.fc-reference:has(.fc-map-node:not(.is-dark)) .fc-glow-tag { background: rgba(255, 255, 255, 0.95) !important; color: #1c1c1e !important; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25); text-shadow: none !important; }
+.fc-app.fc-reference:has(.fc-map-node:not(.is-dark)) :is(.is-glow-24h, .is-glow-late, .is-glow-stop) .fc-glow-tag { color: #b91c1c !important; }
+.fc-notice-chooser.is-mini:has(.fc-notice-tray:not(.is-open)) .fc-notice-picks { display: none !important; }
+.fc-notice-chooser.is-mini .fc-board-open { display: inline-flex !important; align-items: center; gap: 4px; }
+.fc-notice-chooser.is-mini .fc-board-open span { font-size: 18px !important; }
+.fc-notice-chooser.is-mini .fc-board-open b { font-size: 14px !important; }
+.fc-notice-chooser.is-mini .fc-board-open small { display: none !important; }
+body:has(.fc-notice-chooser) :is(.fc-pc-where, .fc-map-hint-warn) { display: none !important; }

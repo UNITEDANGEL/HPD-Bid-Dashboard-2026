@@ -76,8 +76,20 @@ try {
     const dark = await page.evaluate(([src, q]) => { const lum = eval(src); return [...document.querySelectorAll(q)].filter((e) => e.getBoundingClientRect().width > 0 && lum(getComputedStyle(e).backgroundColor) < 0.8).map((e) => `${e.className}: ${getComputedStyle(e).backgroundColor}`); }, [lumJs, sel]);
     assert.deepEqual(dark, [], `${open}: light, no dark bars: ${dark.join(" | ")}`);
   }
+  // 15 Dec (owner: "look at the screen ... I don't like this"): with Notices open the box is two short lines (no
+  // filter chips while the list is folded), no two tags on the map cover each other, and the tags are light.
+  {
+    const box = await page.locator('[data-hpd-smoke="fc-notice-chooser"]').evaluate((e) => e.getBoundingClientRect().height);
+    assert.ok(box <= 140, `folded Notices box is small (${Math.round(box)} px)`);
+    assert.equal(await page.locator('[data-hpd-smoke="fc-notice-chooser"] .fc-notice-picks').isVisible(), false, "no chip row while folded");
+    await page.locator('[data-hpd-smoke="fc-notice-tray-toggle"]').click();
+    assert.ok(await page.locator('[data-hpd-smoke="fc-notice-chooser"] .fc-notice-picks').isVisible(), "chips come back with the list");
+    await page.locator('[data-hpd-smoke="fc-notice-tray-toggle"]').click();
+    const tags = await page.evaluate(([src]) => { const lum = eval(src); const rs = [...document.querySelectorAll(".leaflet-marker-icon .fc-glow-tag")].filter((t) => getComputedStyle(t).display !== "none").map((t) => ({ r: t.getBoundingClientRect(), bg: lum(getComputedStyle(t).backgroundColor) })).filter((x) => x.r.width); let hits = 0; for (let i = 0; i < rs.length; i++) for (let j = i + 1; j < rs.length; j++) { const a = rs[i].r, b = rs[j].r; if (a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top) hits++; } return { n: rs.length, hits, dark: rs.filter((x) => x.bg < 0.8).length }; }, [lumJs]);
+    assert.ok(tags.n > 0 && tags.hits === 0 && tags.dark === 0, `tags light, none on top of another: ${JSON.stringify(tags)}`);
+  }
   assert.deepEqual(errors, []);
-  console.log("PASS one light look: no dark pieces on the light map, two job cards light all the way down (every line easy to read), Bids and Notices bars light");
+  console.log("PASS one light look: Notices box two lines, tags never pile up, no dark pieces on the light map, two job cards light all the way down (every line easy to read), Bids and Notices bars light");
 } finally {
   await browser.close();
 }
