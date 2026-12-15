@@ -91,6 +91,11 @@ for (const [mid, where] of [["w-5", "kitchen"], ["w-6", "Kitchen"], ["w-7", "Bat
 assert.deepEqual(files.filter((f) => ["w-5", "w-6", "w-7"].includes(f.appProperties.hpdMediaId)).map((f) => [f.name, f.appProperties.hpdWhere]),
   [["ER08795 BEFORE Kitchen photo 1 2026-11-20.jpg", "Kitchen"], ["ER08795 BEFORE Kitchen photo 2 2026-11-20.jpg", "Kitchen"], ["ER08795 BEFORE Bathroomscript photo 1 2026-11-20.jpg", "Bathroomscript"]]);
 for (const mid of ["w-5", "w-6", "w-7"]) files.splice(files.findIndex((f) => f.appProperties.hpdMediaId === mid), 1);
+// 📁 15 Dec (owner: "work order, address, location like the kitchen, apt number ... the date, not the time"): the item,
+// the date, the apartment and the address in the name (zip code off).
+r = await handleWorkerPublic(up({ "X-HPD-Job": "ER08795", "X-HPD-Pass": pass }, { ...photo, mediaId: "w-8", n: 1, where: "4th room from north window upper sash", apt: "apt 3g", address: "123 Main St, Bronx, 10451" }), "worker-start", env, fake, async () => "tok");
+assert.equal(files.find((f) => f.appProperties.hpdMediaId === "w-8").name, "ER08795 BEFORE 4th room from north window upper sash photo 1 2026-11-20 - Apt 3G - 123 Main St, Bronx.jpg");
+files.splice(files.findIndex((f) => f.appProperties.hpdMediaId === "w-8"), 1);
 files.splice(files.findIndex((f) => f.appProperties.hpdMediaId === "w-3"), 1);
 files.splice(files.findIndex((f) => f.appProperties.hpdMediaId === "w-4"), 1);
 
@@ -154,6 +159,10 @@ assert.equal(asked.from, "boss");
 assert.match(asked.text, /^🔁 Please take this again: BEFORE photo\. Too dark, lights on$/);
 assert.deepEqual(asked.retake, { side: "before", where: "", video: false });
 assert.equal(files.find((f) => f.id === list[0].id).trashed, true, "in Drive's trash (can come back for 30 days)");
+// ⭕ 15 Dec: a redo carries the boss's circled photo (a small JPEG only); anything else is dropped.
+r = await handleWorkerOwner(own({ jobId: "ER08795", fileId: list[1].id, note: "Show the whole window", mark: "data:image/jpeg;base64,/9j/AAAA" }), "worker-retake", {}, fake, env, async () => {});
+assert.equal((await r.json()).messages.slice(-1)[0].retake.mark, "data:image/jpeg;base64,/9j/AAAA");
+files.find((f) => f.id === list[1].id).trashed = false;
 r = await handleWorkerOwner(own({ jobId: "ER08795" }), "worker-list", {}, fake, env, async () => {});
 assert.ok(!(await r.json()).files.some((f) => f.id === list[0].id), "no longer listed");
 r = await handleWorkerOwner(own({ jobId: "ER08795", fileId: job.id }), "worker-retake", {}, fake, env, async () => {});

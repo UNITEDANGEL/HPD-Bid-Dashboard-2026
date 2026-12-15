@@ -10,6 +10,33 @@
       ]
     },
     {
+      "date": "Dec 15, 2026",
+      "title": "👀 Check his work, approve, done",
+      "items": [
+        "👀 \"Check his work\" on the job card shows your worker's photos item by item: BEFORE above AFTER, clear and medium size. Tap a photo for full screen; videos play right there.",
+        "✅ Approve locks the item (his page shows Boss OK) and opens the next one.",
+        "↩ Redo: tap the photo to circle the spot, tap a reason or type it, Send. His phone buzzes and shows your circled photo; one tap opens his camera for that item.",
+        "📄 When every item is approved: Job done, make the papers & invoice. Until then the job card's big button says \"Check his work (N left)\"."
+      ]
+    },
+    {
+      "date": "Dec 15, 2026",
+      "title": "📷 Sharper photos",
+      "items": [
+        "📷 Photos are now saved much sharper (3000 px instead of 1600 px, higher quality). Before, even the email package only had the small copy to send.",
+        "📧 The email package still fits the 25 MB email by itself: few photos go out near full quality, many photos step down only as much as needed."
+      ]
+    },
+    {
+      "date": "Dec 15, 2026",
+      "title": "🏷 Every photo labeled with the exact item",
+      "items": [
+        "🏷 The app reads HPD's description item by item: \"#1 Bathroom glass pane\", \"#2 Living room glass pane\", \"Apt 6B entrance door\", \"4th room from north window upper sash\". BLDG and STY become building and story.",
+        "📁 Your worker's photos are named with the work order, BEFORE or AFTER, the item, the number, the date, the apartment and the address.",
+        "📁 Your own photos get the address in the name too."
+      ]
+    },
+    {
       "date": "Dec 14, 2026",
       "title": "📷 A photo with every Can't do",
       "items": [

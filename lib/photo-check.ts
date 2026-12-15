@@ -36,7 +36,9 @@ export async function checkPhoto(dataUrl: string): Promise<PhotoJudgement | null
     const w0 = img.naturalWidth, h0 = img.naturalHeight;
     if (!w0 || !h0) return null;
     // The middle of the photo, between the stamp bands.
-    const top = Math.round(h0 * 0.16), bottom = Math.round(h0 * 0.8);
+    // 15 Dec: the bottom band grew (bigger OMO / LOCATION / ADDRESS / DATE lines, ~16% of the WIDTH), so the bands are
+    // measured from the width too; a wide photo's band is taller than 20% of its height.
+    const top = Math.round(Math.max(h0 * 0.16, w0 * 0.12)), bottom = Math.max(top + 8, Math.round(Math.min(h0 * 0.8, h0 - w0 * 0.17)));
     const scale = SIDE / Math.max(w0, bottom - top);
     const w = Math.max(8, Math.round(w0 * scale)), h = Math.max(8, Math.round((bottom - top) * scale));
     const canvas = document.createElement("canvas");

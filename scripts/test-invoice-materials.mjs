@@ -42,7 +42,7 @@ assert.doesNotMatch(find(/^LATCH SET/), /#6|#7/, "#6 is a passage set, #7 a mort
 assert.match(find(/^PASSAGE LATCH SET/), /#6 /);
 assert.match(find(/^MORTISE LATCH SET/), /#7 /);
 assert.match(find(/^SELF CLOSING HINGES/), /#7 /);
-assert.match(find(/^PUSH BAR/), /#8 1ST STY REAR YARD DOOR/, "PUS HBAR read as a push bar");
+assert.match(find(/^PUSH BAR/), /#8 1ST STORY REAR YARD DOOR/, "PUS HBAR read as a push bar (STY reads as STORY, 15 Dec)");
 assert.equal(rows.findIndex((r) => r.name === "SCREWS") > rows.findIndex((r) => /PUSH BAR/.test(r.name)), true, "job's own materials first");
 
 // Items 9 and 10 of ER07755: the passage latch sets are counted as doors.

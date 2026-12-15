@@ -32,6 +32,7 @@ import { loadConversations, reloadConversations, loadNotices, loadPrivate, loadS
 import ItbPages, { pagePictures } from "./ItbPages";
 import MediaViewer from "./MediaViewer";
 import WorkerPhotos from "./WorkerPhotos";
+import WorkerReview from "./WorkerReview";
 import EmailSheet, { type EmailJob } from "./EmailSheet";
 import { ERP_COPIES, VT_LEWIS, emailPeople, firstName, workOrderContacts } from "../../lib/email-people";
 import { vtAsks } from "../../lib/vt-asks";
@@ -129,7 +130,7 @@ import FindJob from "./FindJob";
 import { jobSummary, lineText } from "../../lib/job-summary";
 import { workerOutcomeOf, pendingWorkerOutcome, skipsOf, skipKey } from "../../lib/worker-outcome";
 import { workerMoves, workerNow, agoText, workerWhere } from "../../lib/worker-live";
-import { jobStory, jobFlowStep, FLOW_ROAD } from "../../lib/job-flow";
+import { jobStory, jobFlowStep, FLOW_ROAD, reviewCount } from "../../lib/job-flow";
 import { readScope } from "../../lib/bid-price";
 import { markNudgeSeen, nudgesSeen, omosIn, type ChatCard } from "../../lib/chat-cards";
 import { firstSentence, readAnswerStream, restAfter } from "../../lib/stream-talk";
@@ -6540,6 +6541,7 @@ export default function FieldCommandClient() {
   // 26 Nov (owner: "they automatically save for me" in Google): the job's folder in Drive where the worker's files are saved.
   const [workerFolder, setWorkerFolder] = useState<Record<string, string>>({});
   const [workerCount, setWorkerCount] = useState<Record<string, number>>({});
+  const [reviewFor, setReviewFor] = useState(""); // 👀 15 Dec: the job whose worker photos you are checking item by item
   const [workerFiles, setWorkerFiles] = useState<Record<string, { id: string; side: "before" | "after"; taken?: string; where?: string; ok?: boolean; mime?: string; name?: string }[]>>({});
   // 💬 Chat with the worker (owner, 26 Nov: "instead of WhatsApp can we communicate ... a chat or an app"): the same chat
   // the worker sees on the job link (Drive: HPD Worker Uploads / <job> / chat.json).
@@ -6589,8 +6591,9 @@ export default function FieldCommandClient() {
     } catch { setChatNote("No connection? Try again."); return false; }
   }
   // 🔁 Ask the worker to retake one of his photos (from 👁 See and, 9 Dec, the 🔁 Retake under each photo in 📸 From your worker).
-  async function workerRetake(jid: string, fileId: string, note: string) {
-    const r = await fetch("/api/drive/worker-retake", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ jobId: jid, fileId, note }) }).catch(() => null);
+  // 15 Dec: with your circle on the photo (mark: a small JPEG his link shows in red).
+  async function workerRetake(jid: string, fileId: string, note: string, mark = "") {
+    const r = await fetch("/api/drive/worker-retake", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ jobId: jid, fileId, note, ...(mark ? { mark } : {}) }) }).catch(() => null);
     if (!r?.ok) return false;
     const d = await r.json().catch(() => ({}));
     if (Array.isArray(d.messages)) { setWorkerChat((o) => ({ ...o, [jid]: d.messages })); chatSeenNow(jid); }
@@ -9841,7 +9844,7 @@ ${link}`;
                 const msgs = workerChat[id] || [];
                 const moves = workerMoves({ msgs, files: workerFiles[id] || [], rec: row, sentAt: String(row.WorkerSentAt || "") });
                 const story = jobStory({ history: row.FieldVisitHistory, msgs, moves, max: 30 });
-                const step = jobFlowStep({ row, media: counts, done, sentAt, msgs, workerFinished: moves.some((m) => m.tone === "done"), today: nyToday() });
+                const step = jobFlowStep({ row, media: counts, done, sentAt, msgs, workerFinished: moves.some((m) => m.tone === "done"), today: nyToday(), review: reviewCount(workerFiles[id] || []) });
                 const toChat = () => { setCrewOpen(true); window.setTimeout(() => { document.querySelector('[data-hpd-smoke="jc-chat"]')?.scrollIntoView({ block: "center", behavior: "smooth" }); (document.querySelector('[data-hpd-smoke="jc-chat-input"]') as HTMLTextAreaElement | null)?.focus({ preventScroll: true }); }, 120); };
                 const label = <><span aria-hidden="true">{step.icon}</span> {step.label}</>;
                 const cls = `jc-flow-go is-${step.turn}`;
@@ -9851,6 +9854,7 @@ ${link}`;
                       if (step.key === "arrive") markArrived(selectedJob);
                       else if (step.key === "before" || step.key === "after") requestMediaUpload(step.key);
                       else if (step.key === "record") document.querySelector('[data-hpd-smoke="jc-steps"]')?.scrollIntoView({ block: "start", behavior: "smooth" });
+                      else if (step.key === "check" && (workerFiles[id] || []).length) setReviewFor(id);
                       else if (step.key === "watch" || step.key === "his-reply" || step.key === "check") toChat();
                     }}>{label}</button>;
                 const when = (iso: string) => { const d = new Date(iso); const sameDay = d.toLocaleDateString("en-CA", { timeZone: "America/New_York" }) === nyToday(); return sameDay ? d.toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" }) : d.toLocaleDateString("en-US", { timeZone: "America/New_York", month: "numeric", day: "numeric" }); };
@@ -10883,6 +10887,10 @@ ${link}`;
                     </div>
                     <div className="jc-crew-in" data-hpd-smoke="jc-crew-in">
                       <b>📥 Photos from your worker</b>
+                      {(workerFiles[id] || []).length ? (() => { const rc = reviewCount(workerFiles[id] || []); return (
+                        <button type="button" className="jc-email jc-crew-check" data-hpd-smoke="jc-crew-check" data-left={rc.total - rc.approved} onClick={() => setReviewFor(id)}>
+                          {rc.approved === rc.total ? `✅ All ${rc.total} approved 🔒 · see them` : `👀 Check his work: ${rc.total - rc.approved} of ${rc.total} to approve`}
+                        </button>); })() : null}
                       <small>What your worker sends from the link comes here by itself, as Before / After (photos and videos), and goes in the affidavit package.</small>
                       {workerPulled[id] ? <small data-hpd-smoke="jc-crew-in-pulled">{workerPulled[id]}</small> : null}
                       <WorkerPhotos jobId={id} files={workerFiles[id] || []} onApprove={async (fileId, ok) => {
@@ -12822,6 +12830,14 @@ ${link}`;
         );
       })() : null}
       {emailFor ? <EmailSheet people={emailList} job={emailFor.job} vt={!!emailFor.vt} visitDate={emailFor.visitDate || ""} line={emailFor.line || "touch"} onClose={() => setEmailFor(null)} onSent={(line) => setOutcomeMessage(`✉️ ${line}`)} /> : null}
+      {reviewFor ? <WorkerReview jobId={reviewFor} files={workerFiles[reviewFor] || []} papersHref={paperworkNextHref(reviewFor, "WORK_COMPLETED")} onClose={() => setReviewFor("")}
+        onApprove={async (fileId, ok) => {
+          const r = await fetch("/api/drive/worker-ok", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ jobId: reviewFor, fileId, ok }) }).catch(() => null);
+          if (!r?.ok) return false;
+          setWorkerFiles((o) => ({ ...o, [reviewFor]: (o[reviewFor] || []).map((f) => (f.id === fileId ? { ...f, ok } : f)) }));
+          return true;
+        }}
+        onRetake={async (fileId, note, mark) => { const ok = await workerRetake(reviewFor, fileId, note, mark); if (ok && selectedJob && jobId(selectedJob) === reviewFor) void refreshMediaCounts(selectedJob); return ok; }} /> : null}
       {mediaView ? <MediaViewer jobId={mediaView.id} kind={mediaView.kind} onClose={() => setMediaView(null)} workerFiles={workerFiles[mediaView.id] || []}
         onRetake={(fileId, note) => workerRetake(mediaView.id, fileId, note)}
         onApprove={async (fileId, ok) => {

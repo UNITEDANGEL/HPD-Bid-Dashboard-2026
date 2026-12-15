@@ -39,7 +39,7 @@ type Item = { key: string; side: "before" | "after"; file: File; url: string; vi
 // 📍 Where in the apartment / building the photo is taken (owner, 25 Nov: "are we able to label the location where the picture
 // is taken? Then you can do the numbering"): the worker taps one before taking photos; it is on the photo and in its name.
 const SPOTS = ["Kitchen", "Bathroom", "Bedroom", "Living room", "Hallway", "Ceiling", "Window", "Door", "Stairs", "Basement", "Boiler room", "Roof", "Outside"];
-const cleanSpot = (v: string) => { const t = String(v || "").replace(/[^\p{L}\p{N} #'-]/gu, "").replace(/\s+/g, " ").trim().slice(0, 30); return t ? t[0].toUpperCase() + t.slice(1) : ""; };
+const cleanSpot = (v: string) => { const t = String(v || "").replace(/[^\p{L}\p{N} #'-]/gu, "").replace(/\s+/g, " ").trim().slice(0, 48); return t ? t[0].toUpperCase() + t.slice(1) : ""; };
 
 function metersBetween(a: number, b: number, c: number, d: number) {
   const r = Math.PI / 180, dLat = (c - a) * r, dLng = (d - b) * r;
@@ -88,7 +88,7 @@ export default function WorkerPage() {
   const [spotAuto, setSpotAuto] = useState(false);
   const [spotOpen, setSpotOpen] = useState(false);
   const [typing, setTyping] = useState(false);
-  type Retake = { side: "before" | "after"; where: string; video: boolean };
+  type Retake = { side: "before" | "after"; where: string; video: boolean; mark?: string };
   const [chat, setChat] = useState<{ at: string; from: "boss" | "worker"; text: string; retake?: Retake; clock?: { kind: "in" | "out" } }[]>([]);
   // 🔁 28 Nov (owner: "delete any photo that the worker sent and ask him to retake it"): the boss's retake requests (from the
   // chat) stay on top in red until a new photo / video for that side and spot is sent from this phone.
@@ -240,7 +240,7 @@ export default function WorkerPage() {
     const head = { "X-HPD-Job": job.id, "X-HPD-Pass": job.pass };
     const type = x.file.type || (x.video ? "video/mp4" : "image/jpeg");
     try {
-      const r = await fetch("/api/drive/worker-start", { method: "POST", headers: { ...head, "Content-Type": "application/json" }, body: JSON.stringify({ mediaId: x.key, size: x.file.size, mimeType: type, side: x.side, where: x.spot, n: x.n, takenAt: new Date(x.file.lastModified || Date.now()).toISOString(), labeled: !x.video && /\blabeled\b/i.test(x.file.name), ...(announced.current ? {} : { announce: true }), ...(x.side === "after" && !announcedAfter.current ? { afterIn: true } : {}) }) });
+      const r = await fetch("/api/drive/worker-start", { method: "POST", headers: { ...head, "Content-Type": "application/json" }, body: JSON.stringify({ mediaId: x.key, size: x.file.size, mimeType: type, side: x.side, where: x.spot, n: x.n, takenAt: new Date(x.file.lastModified || Date.now()).toISOString(), address: job.address || "", apt: job.apt || "", labeled: !x.video && /\blabeled\b/i.test(x.file.name), ...(announced.current ? {} : { announce: true }), ...(x.side === "after" && !announcedAfter.current ? { afterIn: true } : {}) }) });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) { set({ state: "failed" }); setMsg(signalProblem(r.status) ? t(NO_SIGNAL) : d.error || "Not sent. Tap ↻ Send again."); return; }
       announced.current = true;
@@ -417,6 +417,15 @@ export default function WorkerPage() {
   }, [job?.id, job?.pass, spotMode, spotAt]);
   const retakes = chat.filter((m) => m.from === "boss" && m.retake && !retook.includes(m.at));
   const openRetakes = useRef(retakes);
+  // 📳 A new redo from the boss: the phone buzzes and the page goes to the red box (his camera is one tap away).
+  const seenRetakes = useRef(-1);
+  useEffect(() => {
+    if (seenRetakes.current >= 0 && retakes.length > seenRetakes.current) {
+      try { navigator.vibrate?.([200, 100, 200]); } catch { /* not on iPhone */ }
+      window.setTimeout(() => document.querySelector('[data-hpd-smoke="worker-retake"]')?.scrollIntoView({ block: "start", behavior: "smooth" }), 50);
+    }
+    seenRetakes.current = retakes.length;
+  }, [retakes.length]);
   openRetakes.current = retakes;
   // 🏷 The label printed on each photo (owner, 25 Nov): OMO, where in the building (from HPD's description: apartment /
   // bathroom / public hallway...), the address and the day it was taken.
@@ -658,13 +667,18 @@ export default function WorkerPage() {
           </section>
         ) : null}
         {retakes.map((m) => (
-          <div key={m.at} data-hpd-smoke="worker-retake" data-side={m.retake!.side} style={{ margin: "8px 0", padding: 12, borderRadius: 14, background: "rgba(255,69,58,.16)", border: "2px solid #ff453a" }}>
+          <div key={m.at} data-hpd-smoke="worker-retake" data-side={m.retake!.side} style={{ scrollMarginTop: 130, margin: "8px 0", padding: 12, borderRadius: 14, background: "rgba(255,69,58,.16)", border: "2px solid #ff453a" }}>
             <p style={{ margin: 0, fontWeight: 800 }}>{m.text}</p>
-            <button type="button" data-hpd-smoke="worker-retake-go" style={{ ...big, background: "#ff453a", fontSize: 18, padding: 12 }} onClick={() => {
+            {/* ⭕ 15 Dec (owner: "tell him where to take the picture ... his app should automatically go there"): the boss's
+                photo with a red circle on the spot, and ONE tap opens the camera for that item (the spot is set first). */}
+            {m.retake!.mark ? <img src={m.retake!.mark} alt={t("Where your boss wants the new photo")} data-hpd-smoke="worker-retake-mark" style={{ display: "block", width: "100%", maxHeight: 260, objectFit: "contain", borderRadius: 10, margin: "8px 0", background: "#000" }} /> : null}
+            <label data-hpd-smoke="worker-retake-go" style={{ ...big, display: "block", textAlign: "center", boxSizing: "border-box", background: "#ff453a", fontSize: 18, padding: 12, cursor: "pointer" }} onClick={() => {
               if (m.retake!.where) { setSpot(m.retake!.where); try { const k = key(job.id); const o = JSON.parse(localStorage.getItem(k) || "{}"); localStorage.setItem(k, JSON.stringify({ ...o, spot: m.retake!.where })); } catch { /* private mode */ } }
               setMsg(`🔁 Now take the ${m.retake!.side.toUpperCase()} ${m.retake!.video ? "video" : "photo"} again${m.retake!.where ? ` (${m.retake!.where})` : ""}.`);
               document.querySelector(`[data-hpd-smoke=worker-side-${m.retake!.side}]`)?.scrollIntoView({ block: "center", behavior: "smooth" });
-            }}>{t("🔁 Take it again")}{m.retake!.where ? ` · ${m.retake!.where}` : ""}</button>
+            }}>{t(m.retake!.video ? "🎥 Take it again" : "📷 Take it again")}{m.retake!.where ? ` · ${m.retake!.where}` : ""}
+              <input type="file" accept={m.retake!.video ? "video/*" : "image/*"} capture="environment" hidden data-hpd-smoke="worker-retake-file" onChange={(e) => addFiles(m.retake!.side, e)} />
+            </label>
           </div>
         ))}
         <p style={{ opacity: 0.75, marginTop: 0, fontSize: 17 }}>{t("Same spot before and after, lights on. Take as many photos and videos as you need.")}{extra.length ? ` ${t("Also:")} ${extra.join(", ")}.` : ""}</p>

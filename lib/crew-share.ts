@@ -62,16 +62,32 @@ export function crewText(j: CrewJob, cardLink = "") {
 // 📍 The rooms / spots HPD's description names (owner, 26 Nov: "the description tells you where you are ... the kitchen
 // window, add it in the list"): "AT BUILDING ENTRANCE DOOR. AT PUBLIC HALL 1ST STORY" -> "Building entrance door",
 // "Public hall 1st story"; "WASH BASIN IN THE BATHROOM" -> "Bathroom wash basin"; "AT BEDROOM:" -> "Bedroom".
-const ROOM = "KITCHEN|BATHROOM|BEDROOM|LIVING ROOM|DINING ROOM|FOYER|HALLWAY|PUBLIC HALL(?:WAY)?|HALL|LOBBY|VESTIBULE|CORRIDOR|STAIR(?:S|CASE|WELL)?|ROOF|BASEMENT|CELLAR|BOILER ROOM|CLOSET|ENTRANCE|COURTYARD|YARD|FIRE ESCAPE";
-const FIX = "WINDOWS?|DOORS?|CEILING|WALLS?|FLOOR(?:ING)?|SINK|WASH BASIN|BASIN|TUB|BATHTUB|SHOWER|TOILET|RADIATORS?|OUTLETS?|LIGHT(?:ING)?|FIXTURES?|CABINETS?|STOVE|RANGE|REFRIGERATOR|FAUCET|TILES?|PIPES?|BELL|INTERCOM|SMOKE DETECTOR|CARBON MONOXIDE DETECTOR";
-const nice = (v: string) => { const t = v.toLowerCase().replace(/\s+/g, " ").trim(); const cut = t.length > 30 ? t.slice(0, 30).replace(/\s+\S*$/, "").replace(/\s+(and|or|&|to|the|of|at|in)$/, "") : t; return cut ? cut[0].toUpperCase() + cut.slice(1) : ""; };
+// 15 Dec (owner: "label those pictures ... the glass pane in the kitchen ... the upper sash, the lower sash ... very detailed"):
+// "4th room from north", "2nd window from south", laundry / recycle / compactor rooms, window sash, glass pane, counterbalance.
+const SIDE = "(?:NORTH|SOUTH|EAST|WEST)";
+const ROOM = `\\d{1,2}(?:ST|ND|RD|TH) (?:ROOM|BEDROOM|BATHROOM|WINDOW|DOOR) FROM (?:THE )?${SIDE}|ROOM ${SIDE} \\d{1,2}|LAUNDRY ROOM|RECYCLE ROOM|COMPACTOR (?:CLOSET|ROOM)|KITCHEN|BATHROOM|BEDROOM|LIVING ROOM|DINING ROOM|FOYER|HALLWAY|PUBLIC HALL(?:WAY)?|HALL|LOBBY|VESTIBULE|CORRIDOR|STAIR(?:S|CASE|WELL)?|ROOF|BASEMENT|CELLAR|BOILER ROOM|CLOSET|ENTRANCE|COURTYARD|YARD|FIRE ESCAPE`;
+const FIX = "GLASS PANES?|WINDOW GUARDS?|(?:UPPER |LOWER )?SASH(?:ES)?|COUNTER ?BALANCES?|WINDOWS?|DOORS?|CEILING|WALLS?|FLOOR(?:ING)?|SINK|WASH BASIN|BASIN|TUB|BATHTUB|SHOWER|TOILET|RADIATORS?|OUTLETS?|LIGHT(?:ING)?|FIXTURES?|CABINETS?|STOVE|RANGE|REFRIGERATOR|FAUCET|TILES?|PIPES?|BELL|INTERCOM|SMOKE DETECTOR|CARBON MONOXIDE DETECTOR";
+// Photo labels up to 48 letters (15 Dec: "4th room from north window upper sash" must fit; was 30).
+export const SPOT_MAX = 48;
+// HPD's short forms and words broken by its line ends: "BLDG" -> building, "STY" -> story, "IST" -> 1st, "LIVINGROOM".
+export function tidyHpd(t: string) {
+  return t.replace(/\bBLDG\b\.?/g, "BUILDING").replace(/\bB(?:UU|LU)I?LDING\b/g, "BUILDING").replace(/\bSTY\b\.?/g, "STORY").replace(/\bIST\b/g, "1ST")
+    .replace(/\bLIVINGROOM\b/g, "LIVING ROOM").replace(/\bBATH ROOM\b/g, "BATHROOM").replace(/\bBED ROOM\b/g, "BEDROOM").replace(/\bCOUNTERBALANCE/g, "COUNTER BALANCE")
+    .replace(/\b(APT|APARTMENT)\s*#\s*/g, "$1 ").replace(/\bT HE\b/g, "THE");
+}
+const nice = (v: string) => { const t = v.toLowerCase().replace(/\s+/g, " ").replace(/[\s/&,-]+$/, "").replace(/\bapt ([0-9a-z-]+)/g, (_m, n: string) => `apt ${n.toUpperCase()}`).trim(); const cut = t.length > SPOT_MAX ? t.slice(0, SPOT_MAX).replace(/\s+\S*$/, "").replace(/\s+(and|or|&|to|the|of|at|in)$/, "") : t; return cut ? cut[0].toUpperCase() + cut.slice(1) : ""; };
 export function workRooms(desc: string): string[] {
-  const text = String(desc || "").replace(/\r?\n/g, " ").split(/CONTRACTOR MUST|NOTE\s*\d*\s*[:-]/i)[0].replace(/\s+/g, " ").toUpperCase();
+  const text = tidyHpd(String(desc || "").replace(/\r?\n/g, " ").split(/CONTRACTOR MUST|NOTE\s*\d*\s*[:-]/i)[0].replace(/\s+/g, " ").toUpperCase());
   const listed = workNumbered(text);
   if (listed.length > 1) return listed;
   const out: string[] = [];
   const add = (v: string) => { const n = nice(v); if (n && n.length > 2 && !out.some((o) => o.toLowerCase() === n.toLowerCase())) out.push(n); };
-  for (const m of text.matchAll(/\bAT\s+(?:THE\s+)?([A-Z0-9 /&-]+?)(?=[.:;,]|\bLOCATED\b|\bAT\b|\bIN PROPER\b|$)/g)) {
+  // "MAKE APT 6B DOOR SELF CLOSE", "AT APT#1B ENTRANCE DOOR": the apartment's own door, with its number.
+  for (const m of text.matchAll(/\b(?:APT|APARTMENT)\s+([0-9]{1,4}[A-Z]?|[A-Z]{1,2}-?[0-9]{0,4})\s+(ENTRANCE\s+)?DOOR\b/g)) add(`Apt ${m[1]} entrance door`);
+  // "UPPER SASH COUNTER BALANCE AT WINDOW IN THE 4TH ROOM FROM NORTH" -> "4th room from north window upper sash".
+  const sash = text.match(/\b(UPPER|LOWER) SASH/);
+  for (const m of text.matchAll(new RegExp(`\\bWINDOWS?\\s+(?:IN|OF|AT|ON)\\s+(?:THE\\s+)?(${ROOM})\\b`, "g"))) add(`${m[1]} window${sash ? ` ${sash[1]} sash` : ""}`);
+  for (const m of text.matchAll(/\bAT\s+(?:THE\s+)?([A-Z0-9 /&-]+?)(?=[.:;,/]|\bLOCATED\b|\bLOCATION\b|\bAT\b|\bIN PROPER\b|$)/g)) {
     const v = m[1].trim().replace(/\s+(AND|OR|&)$/, "");
     if (/\b(IN THE|LEADING|FROM)\b/.test(v)) continue;
     if (/^(APT|APARTMENT)\b/.test(v) || /^\d/.test(v) || /^(LEAST|ALL|EACH|ONCE|NO|A|AN)\b/.test(v) || v.split(" ").length > 6) continue;
@@ -92,9 +108,10 @@ export function workNumbered(desc: string): string[] {
 
 // The same numbered list with each item's own words (the invoice reads its materials item by item, 11 Dec).
 export function workNumberedItems(desc: string): { n: number; label: string; text: string }[] {
-  const text = String(desc || "").replace(/\s+/g, " ").toUpperCase();
+  const text = tidyHpd(String(desc || "").replace(/\s+/g, " ").toUpperCase());
   const marks: { n: number; at: number; end: number }[] = [];
-  for (const m of text.matchAll(/(?:^|[\s.:;,])#?\s?(\d{1,2})\s?[)\-:.]\s+(?=[A-Z])/g)) {
+  // "1.REPLACE THE BROKEN GLASS PANE" (no space after the number) counts too.
+  for (const m of text.matchAll(/(?:^|[\s.:;,])#?\s?(\d{1,2})\s?[)\-:.]\s*(?=[A-Z]{2})/g)) {
     if (Number(m[1]) !== marks.length + 1) continue; // 1, 2, 3 … in order (a repeated "8)" stays inside item 8)
     marks.push({ n: Number(m[1]), at: m.index!, end: m.index! + m[0].length });
   }
@@ -102,10 +119,18 @@ export function workNumberedItems(desc: string): { n: number; label: string; tex
   return marks.slice(0, 20).map((k, i) => {
     const part = text.slice(k.end, marks[i + 1]?.at ?? text.length);
     const at = part.match(/^\s*(?:AT|LOCATED AT)\s+:?\s*(?:THE\s+)?([A-Z0-9 /&'-]+?)(?=\s*(?:\.{1,}|,|;|:|\bLOCATED\b|\bMAKE\b|\bREPLACE\b|\bINSTALL\b|\bREPAIR\b|$))/);
-    const name = nice((at ? at[1] : part.split(/[.,;:]/)[0]).replace(/\s+(AND|OR|&)$/, "")) || "Item";
-    // "#10 Building entrance door": the worker page keeps a place to 30 letters, numbers, spaces and # (cleanSpot).
+    // An item that starts with the work ("REPLACE THE BROKEN GLASS PANE AT BATHROOM") is named by the thing and the room:
+    // "Bathroom glass pane"; "REPAIR ... AT 2ND WINDOW FROM SOUTH" -> "2nd window from south".
+    let raw = at ? at[1] : "";
+    if (!raw || /^\s*(?:REPAIR|REPLACE|INSTALL|MAKE|PROVIDE|REMOVE|SUPPLY|PROPERLY|TRACE)\b/.test(part)) {
+      const fr = part.match(new RegExp(`\\b(${FIX})\\s+(?:IN|OF|AT|ON)\\s+(?:THE\\s+)?(${ROOM})\\b`));
+      const spot = part.match(new RegExp(`\\b(\\d{1,2}(?:ST|ND|RD|TH) (?:ROOM|BEDROOM|BATHROOM|WINDOW|DOOR) FROM (?:THE )?${SIDE})`));
+      raw = fr ? `${fr[2]} ${fr[1]}` : spot ? spot[1] : raw;
+    }
+    const name = nice((raw || part.split(/[.,;:]/)[0]).replace(/\s+(AND|OR|&)$/, "")) || "Item";
+    // "#10 Building entrance door": the worker page keeps a place to SPOT_MAX letters, numbers, spaces and # (cleanSpot).
     const label = `#${k.n} ${name}`.replace(/[^\p{L}\p{N} #'-]/gu, "").replace(/\s+/g, " ");
-    return { n: k.n, label: label.length > 30 ? label.slice(0, 30).replace(/\s+\S*$/, "") : label, text: part.trim() };
+    return { n: k.n, label: label.length > SPOT_MAX ? label.slice(0, SPOT_MAX).replace(/\s+\S*$/, "") : label, text: part.trim() };
   });
 }
 

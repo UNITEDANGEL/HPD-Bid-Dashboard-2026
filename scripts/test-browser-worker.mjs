@@ -171,9 +171,12 @@ try {
   assert.equal(await page.locator('[data-hpd-smoke="worker-chat-input"]').inputValue(), "", "box empties after sending");
   assert.match(chatLog.slice(-1)[0].text, /I'm here, door is open/);
   // 🔁 28 Nov: the boss asks for a retake: a red box on top; "Take it again" picks the spot and goes to that side.
-  chatLog.push({ at: "2026-11-28T14:00:00.000Z", from: "boss", text: "🔁 Please take this again: BEFORE photo · Kitchen. Too dark", retake: { side: "before", where: "Kitchen", video: false } });
+  chatLog.push({ at: "2026-11-28T14:00:00.000Z", from: "boss", text: "🔁 Please take this again: BEFORE photo · Kitchen. Too dark", retake: { side: "before", where: "Kitchen", video: false, mark: `data:image/jpeg;base64,${jpg.toString("base64")}` } });
   await page.locator('[data-hpd-smoke="worker-retake"]').waitFor({ timeout: 25000 });
   assert.match(await page.locator('[data-hpd-smoke="worker-retake"]').innerText(), /Please take this again: BEFORE photo · Kitchen\. Too dark/);
+  // ⭕ 15 Dec: the boss's circled photo shows in the red box; the button is the camera for that item.
+  assert.equal(await page.locator('[data-hpd-smoke="worker-retake-mark"]').count(), 1);
+  assert.equal(await page.locator('[data-hpd-smoke="worker-retake-file"]').getAttribute("capture"), "environment");
   await page.locator('[data-hpd-smoke="worker-retake-go"]').click();
   assert.match(await page.locator('[data-hpd-smoke="worker-spot-now"]').innerText(), /Taking photos in: Kitchen/);
   await page.locator('[data-hpd-smoke="worker-photo-file-before"]').setInputFiles({ name: "IMG_2.jpg", mimeType: "image/jpeg", buffer: jpg });

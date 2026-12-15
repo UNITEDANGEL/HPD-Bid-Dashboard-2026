@@ -26,6 +26,23 @@ const { assertEmailPackageSize, emailMediaCopies, fitEmailVideos, emailPhotoBudg
   assert.equal((await emailMediaCopies(big, 2000000))[0].dataUrl, 'data:image/jpeg;size:1800000', 'steps down until it fits');
   assert.equal(emailPhotoBudget(big), 16000000);
   assert.equal(emailPhotoBudget([...big, { mediaType: 'video' }]), 8000000, 'photos leave room for videos');
+  // 📧 15 Dec (owner: "if the worker takes 4 before and 4 after images and 2 before videos and 2 after videos, they should
+  // all fit, automatically"): photos are now saved sharper (3000 px), so the email steps them down by itself and the
+  // videos share what is left; all 12 go, and the package stays under the 18 MB (= 25 MB email) limit.
+  compact = side => `data:image/jpeg;size:${Math.round(3000000 * (side / 4032) ** 2)}`;
+  const eightPhotos = Array.from({ length: 8 }, (_, i) => ({ name: `p${i}.jpg`, mediaType: 'image', dataUrl: 'size:3200000' }));
+  const fourVideos = Array.from({ length: 4 }, (_, i) => ({ name: `v${i}.mp4`, mediaType: 'video', dataUrl: 'size:25000000' }));
+  const mix = [...eightPhotos, ...fourVideos];
+  const photoCopies = await emailMediaCopies(mix);
+  const photoBytes = photoCopies.filter(r => r.mediaType === 'image').reduce((n, r) => n + Number(r.dataUrl.match(/size:(\d+)/)[1]), 0);
+  assert.ok(photoBytes <= emailPhotoBudget(mix), `8 photos stepped down to fit (${photoBytes})`);
+  const docs = 1500000; // affidavit, invoice, before/after PDF
+  const fitted = await fitEmailVideos(photoCopies, docs, () => {}, async (row, budget) => ({ ...row, dataUrl: `size:${budget}` }));
+  const total = fitted.reduce((n, r) => n + Number(r.dataUrl.match(/size:(\d+)/)[1]), docs);
+  assert.equal(fitted.length, 12, 'all 8 photos and 4 videos are in the email');
+  assert.ok(!fitted.leftOut, 'no video left out');
+  assert.ok(total <= 18000000, `whole package fits: ${total}`);
+  assertEmailPackageSize(total);
   compact = 'original';
   let calls = 0;
   await fitEmailVideos(rows, 0, () => {}, async () => { calls++; });

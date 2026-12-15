@@ -63,6 +63,11 @@ const STORE_NAME = "photos";
 const MAX_IMAGE_SIDE = 1600;
 const MAX_VIDEO_SIDE = 960;
 const JPEG_QUALITY = 0.76;
+// 📷 15 Dec (owner: "I need a better quality in the images ... that I can still send in the email, about 25 MB"): photos
+// were saved at 1600 px / 76%, so even the email's best step (4032 px) only had 1600 px to give. Now 3000 px / 88% (a 12 MP
+// phone photo keeps ~3.5x the detail); the email package still steps down only as far as the 25 MB email needs.
+const PHOTO_SIDE = 3000;
+const PHOTO_QUALITY = 0.88;
 const MAX_VIDEO_BYTES = 90 * 1024 * 1024;
 const MAX_STAMPED_VIDEO_SECONDS = 120;
 const VIDEO_STAMP_FPS = 24;
@@ -200,7 +205,7 @@ function cleanFilePart(value: string, fallback = "field") {
     .toUpperCase()
     .replace(/[^A-Z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")
-    .slice(0, 44);
+    .slice(0, 64);
   return cleaned || fallback;
 }
 
@@ -208,6 +213,7 @@ function fileTimestamp(value: string) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return cleanFilePart(value || new Date().toISOString(), "DATE");
   const pad = (part: number) => String(part).padStart(2, "0");
+  // The date only (15 Dec, owner: "the date, not the time").
   return `${date.getFullYear()}${pad(date.getMonth() + 1)}${pad(date.getDate())}`;
 }
 
@@ -237,6 +243,8 @@ function evidenceFileName(meta: EvidenceStampMeta, mediaType: FieldMediaType, mi
   return [
     cleanFilePart(meta.jobId, "OMO"),
     cleanFilePart(location, "LOCATION"),
+    // The address too when the place is a room ("KITCHEN_123-MAIN-ST-4B"), 15 Dec.
+    ...(meta.location && meta.address && !meta.location.toLowerCase().includes(meta.address.toLowerCase().slice(0, 8)) ? [cleanFilePart(meta.address.replace(/,\s*\d{5}$/, ""), "ADDRESS")] : []),
     cleanFilePart(label, "EVIDENCE"),
     mediaType === "video" ? "VIDEO" : "PHOTO",
     fileTimestamp(meta.capturedAt),
@@ -394,7 +402,9 @@ function stampEvidenceImage(canvas: HTMLCanvasElement, context: CanvasRenderingC
   const stageLabel = stampStageTitle(meta.kind, meta.label);
   const topSize = Math.max(24, Math.round(width * 0.052));
   const subSize = Math.max(12, Math.round(width * 0.021));
-  const lineSize = Math.max(13, Math.round(width * 0.021));
+  // 15 Dec (owner: "displayed on the image ... so they can look and say this is the image of this location"): the four
+  // OMO / LOCATION / ADDRESS / DATE lines ~30% bigger (2.1% -> 2.7% of the width) so they read in the PDF and the email.
+  const lineSize = Math.max(14, Math.round(width * 0.027));
   const pad = Math.max(12, Math.round(width * 0.02));
   const textWidth = width - pad * 2;
   const topHeight = topSize + subSize + pad * 1.75;
@@ -754,7 +764,7 @@ async function processImageEvidence(file: File, stampMeta: EvidenceStampMeta, mi
 
   try {
     decoded = await decodeImageEvidence(file, original);
-    const scale = Math.min(1, MAX_IMAGE_SIDE / Math.max(decoded.width, decoded.height));
+    const scale = Math.min(1, PHOTO_SIDE / Math.max(decoded.width, decoded.height));
     const width = Math.max(1, Math.round(decoded.width * scale));
     const height = Math.max(1, Math.round(decoded.height * scale));
     const canvas = document.createElement("canvas");
@@ -764,7 +774,7 @@ async function processImageEvidence(file: File, stampMeta: EvidenceStampMeta, mi
     if (!context) throw new Error("Could not create image label canvas.");
     context.drawImage(decoded.source, 0, 0, width, height);
     stampEvidenceImage(canvas, context, stampMeta);
-    const dataUrl = canvas.toDataURL("image/jpeg", JPEG_QUALITY);
+    const dataUrl = canvas.toDataURL("image/jpeg", PHOTO_QUALITY);
     return {
       dataUrl,
       type: "image/jpeg",
@@ -846,7 +856,7 @@ export async function redateFieldEvidence(jobId: string, kind: FieldMediaKind, d
     };
     const next: FieldMedia = { ...media, capturedAt, originalCapturedAt: media.originalCapturedAt || media.capturedAt };
     if (media.mediaType === "image" && media.stamped !== false) {
-      next.dataUrl = await restampDataUrl(media.dataUrl, meta, JPEG_QUALITY);
+      next.dataUrl = await restampDataUrl(media.dataUrl, meta, PHOTO_QUALITY);
       next.size = Math.round((next.dataUrl.length * 3) / 4);
     }
     if (media.mediaType === "video" && media.posterDataUrl) {

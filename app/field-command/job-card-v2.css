@@ -1283,3 +1283,51 @@
 .fc-job-sheet .jc-flow .jc-flow-go{font-weight:800;font-size:18px;font-family:inherit;line-height:1.2}
 .jc-flow-road li{white-space:nowrap;font-size:10px}
 .fc-job-sheet .jc-flow .jc-flow-go:not(:disabled):not(.is-wait){color:#fff}
+
+/* 👀 15 Dec: check his work, item by item (WorkerReview). Before above after, medium size; Approve locks; Redo circles the spot. */
+.jc-review{position:fixed;inset:0;z-index:4000;background:rgba(2,6,23,.72);display:flex;align-items:stretch;justify-content:center}
+.jc-review-box{background:#f8fafc;color:#0f172a;width:min(560px,100%);height:100%;overflow-y:auto;padding:max(12px,env(safe-area-inset-top)) 14px calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
+.jc-review-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.jc-review-dots{display:flex;gap:5px;flex-wrap:wrap}
+.jc-review-dots i{width:22px;height:6px;border-radius:3px;background:#cbd5e1;cursor:pointer}
+.jc-review-dots i.is-ok{background:#16a34a}.jc-review-dots i.is-on{outline:2px solid #2563eb;outline-offset:1px}
+.jc-review-x{border:0;background:#e2e8f0;border-radius:50%;width:36px;height:36px;font-size:16px;font-weight:800;color:#0f172a}
+.jc-review-title{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.jc-review-title b{font-size:20px;font-weight:800;letter-spacing:-.01em}
+.jc-review-title small{color:#64748b;font-weight:700;white-space:nowrap}
+.jc-review-media{position:relative;height:32vh;min-height:190px;border-radius:14px;overflow:hidden;background:#0f172a;display:flex;align-items:center;justify-content:center}
+.jc-review-media img,.jc-review-media video{width:100%;height:100%;object-fit:contain;display:block}
+.jc-review-media p{color:#cbd5e1;font-weight:700;font-size:14px}
+.jc-review-media.is-empty{background:#e2e8f0}.jc-review-media.is-empty p{color:#64748b}
+.jc-review-media.is-marking{outline:3px solid #ef4444}
+.jc-review-tag{position:absolute;left:8px;top:8px;z-index:2;background:rgba(15,23,42,.8);color:#fff;font-size:12px;font-weight:800;border-radius:8px;padding:3px 8px}
+.jc-review-time{position:absolute;right:8px;top:8px;z-index:2;background:rgba(255,255,255,.88);color:#0f172a;font-size:11px;font-weight:800;border-radius:8px;padding:3px 7px}
+.jc-review-lock{position:absolute;right:8px;bottom:8px;z-index:2;font-size:18px}
+.jc-review-hint{position:absolute;left:8px;bottom:8px;z-index:2;background:rgba(15,23,42,.75);color:#fff;font-size:11px;font-weight:700;border-radius:8px;padding:3px 7px}
+.jc-review-pick{position:absolute;right:8px;bottom:8px;z-index:3;display:flex;gap:4px}
+.jc-review-pick button{border:0;border-radius:8px;width:26px;height:26px;font-weight:800;background:rgba(255,255,255,.85);color:#0f172a}
+.jc-review-pick button.is-on{background:#2563eb;color:#fff}
+.jc-review-ring{position:absolute;z-index:2;width:22%;aspect-ratio:1;transform:translate(-50%,-50%);border:4px solid #ef4444;border-radius:50%;box-shadow:0 0 0 3px rgba(255,255,255,.8);pointer-events:none}
+.jc-review-btns{display:flex;gap:8px;align-items:center}
+.jc-review-btns button,.jc-review-done{flex:1;border-radius:16px;padding:14px 8px;font-size:17px;font-weight:800;border:0;text-align:center}
+.jc-review-yes{background:#16a34a;color:#fff;box-shadow:0 10px 20px -12px rgba(22,163,74,.9)}
+.jc-review-no{background:#fff;color:#b91c1c;border:2px solid #fecaca !important}
+.jc-review-send{background:#dc2626;color:#fff}
+.jc-review-done{background:#dcfce7;color:#15803d}
+.jc-review-redo{background:#fff;border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:8px;box-shadow:0 6px 18px -10px rgba(15,23,42,.3)}
+.jc-review-redo input{border:1.5px solid #cbd5e1;border-radius:10px;padding:10px;font-size:15px}
+.jc-review-which{display:flex;gap:6px}
+.jc-review-which button{flex:1;border:1.5px solid #cbd5e1;background:#fff;border-radius:10px;padding:8px;font-weight:800}
+.jc-review-which button.is-on{background:#fee2e2;border-color:#ef4444;color:#b91c1c}
+.jc-review-said{color:#334155;font-weight:700}
+.jc-review-nav{display:flex;justify-content:space-between}
+.jc-review-nav button{border:0;background:none;color:#2563eb;font-weight:800;font-size:15px;padding:6px}
+.jc-review-nav button:disabled{color:#cbd5e1}
+.jc-review-left{color:#64748b;text-align:center;font-weight:700}
+.jc-review-all{background:#dcfce7;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px;text-align:center}
+.jc-review-all b{color:#15803d;font-size:17px}
+.jc-review-all a{background:#16a34a;color:#fff;border-radius:14px;padding:13px;font-weight:800;text-decoration:none}
+.jc-review-zoom{position:fixed;inset:0;z-index:4100;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;touch-action:pinch-zoom;overflow:auto}
+.jc-review-zoom img{max-width:100%;max-height:92vh;object-fit:contain}
+.jc-review-zoom small{color:#cbd5e1;padding:8px}
+.jc-crew-check{background:#2563eb !important;color:#fff !important;font-weight:800}

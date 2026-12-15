@@ -23,7 +23,13 @@ const ten = ["REPLACE 2ND STY HOPPER CHUTE", ...doors.map((d, i) => `${i + 1}) A
 const places = workRooms(ten);
 assert.equal(places.length, 10, "10 doors = 10 places");
 assert.deepEqual([places[0], places[1], places[9]], ["#1 Hopper door", "#2 Stair a bulkhead door", "#10 Building entrance door"]);
-assert.ok(places.every((p) => p.length <= 30 && /^#\d+ [A-Z0-9]/.test(p)), "short labels the worker page keeps");
+assert.ok(places.every((p) => p.length <= 48 && /^#\d+ [A-Z0-9]/.test(p)), "short labels the worker page keeps");
 assert.ok(ten.length > 1500 && workFull(ten).includes("10) AT BUILDING ENTRANCE DOOR"), "the last door is not cut off");
 assert.ok(workRooms("REPAIR THE CEILING AT THE BATHROOM. PATCH THE 1ST STY HALLWAY WALL. TOTAL DOORS = (1) REMOVE DEBRIS").every((p) => !p.startsWith("#")), "no numbered list = rooms as before");
+// 📷 15 Dec (owner: "label those pictures ... glass pane in the kitchen ... upper sash, lower sash ... very detailed"): real HPD jobs.
+assert.deepEqual(workRooms("GLASS WINDOW REPAIR AT APT 3: GLASS WINDOWS 1.REPLACE THE BROKEN GLASS PANE AT BATHROOM WITH N EW PRIV ACY GLASS PANE, RESTORE WINDOW. 2.REPLACE THE BROKEN GLASS PANE AT LIVINGROOM WITH NEW GLASS PANE. TOTAL WINDOWS: 2"), ["#1 Bathroom glass pane", "#2 Living room glass pane"]);
+assert.ok(workRooms("AT APT#3G 3RD STORY, AT 4TH ROOM FROM NORTH PROPERLY MAKE ALL NECESSARY REPAIRS TO WINDOW AND REPLACE WITH NEW THE BROKEN UPPER SASH COUNTER BALANCE AT WINDOW IN T HE 4TH ROOM FROM NORTH").includes("4th room from north window upper sash"));
+assert.deepEqual(workRooms("MAKE APT 6B DOOR SELF CLOSE AND LATCH AT APT 6B: MAKE ALL NECESSARY ADJUSTMENTS"), ["Apt 6B entrance door"]);
+assert.ok(workRooms("REPLACE DEFECTIVE DOOR CLOSER AT BLDG ENTRANCE DOOR. TOTAL DOORS= 1")[0] === "Building entrance door", "BLDG -> Building");
+assert.ok(workRooms("LOCATION : AT BUILDING LAUNDRY ROOM DOOR LOCATION: AT BUILDING LAUNDRY ROOM DOOR")[0] === "Building laundry room door");
 console.log("PASS work where: public hallway / bulkhead / apartment rooms / apt only / unknown; full description without the banner, prices or phone numbers; numbered items (10 doors) = 10 places");

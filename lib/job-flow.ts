@@ -77,6 +77,7 @@ export function jobFlowStep(input: {
   media: { before: number; after: number };
   done?: boolean; sentAt?: string;
   msgs?: Msg[]; workerFinished?: boolean;
+  review?: { total: number; approved: number }; // his items (reviewItems): you approve each one before the papers
   today?: string; // NY yyyy-mm-dd: an "on the way" from another day doesn't count
 }): FlowStep {
   const r = input.row;
@@ -84,6 +85,13 @@ export function jobFlowStep(input: {
   const outcome = s("FieldOutcome").toUpperCase();
   if (input.done) return { key: "done", icon: "✅", label: "Job closed", hint: "Nothing left to do", turn: "wait", stage: 5 };
   if (input.sentAt) return { key: "paid", icon: "💵", label: "Waiting for HPD's payment", hint: "The app watches HPD's emails and the payment site", turn: "wait", stage: 4 };
+  // ✅ 15 Dec (owner: "I hit approve and that gets locked in ... until I approve, then job done, then invoice"): his items
+  // wait for your approval before the papers.
+  const rv = input.review;
+  if (rv && rv.total > 0 && rv.approved < rv.total && s("WorkerSentAt")) {
+    const left = rv.total - rv.approved;
+    return { key: "check", icon: "👀", label: `Check his work (${left} left)`, hint: `${rv.approved} of ${rv.total} approved 🔒 · the papers wait for the rest`, turn: "you", stage: 3 };
+  }
   if (CLOSED.test(outcome)) return { key: "papers", icon: "📄", label: "Make the papers", hint: "Filled in, signed and notarized for you", turn: "you", stage: 4 };
   const workerSent = Boolean(s("WorkerSentAt"));
   const youArrived = Boolean(s("FieldArrivedAt"));
@@ -102,3 +110,24 @@ export function jobFlowStep(input: {
   if (travel && (!input.today || travelDay === input.today)) return { key: "arrive", icon: "📍", label: "I'm here", hint: "Pops up by itself when you reach the building", turn: "you", stage: 1 };
   return { key: "go", icon: "🚗", label: "Let's go", hint: "Opens directions and writes 'On the way' on the job", turn: "you", stage: 0 };
 }
+
+// 👀 15 Dec (owner: "see the before and after pictures nice and clear ... hit approve and it gets locked in"): his photos and
+// videos grouped by the item he took them for (the place his page asked: "#1 Bathroom glass pane"), before and after
+// together. An item is approved when every one of its files carries your 👍 (Drive hpdOk, the same mark his page shows).
+export type ReviewFile = { id: string; side: "before" | "after"; taken?: string; where?: string; mime?: string; name?: string; ok?: boolean };
+export type ReviewItem = { key: string; where: string; before: ReviewFile[]; after: ReviewFile[]; approved: boolean };
+export function reviewItems(files: ReviewFile[]): ReviewItem[] {
+  const byKey = new Map<string, ReviewItem>();
+  const newest = (a: ReviewFile, b: ReviewFile) => (Date.parse(b.taken || "") || 0) - (Date.parse(a.taken || "") || 0);
+  for (const f of files) {
+    const where = String(f.where || "").trim();
+    const key = where.toLowerCase() || "-";
+    const it = byKey.get(key) || { key, where: where || "His photos", before: [], after: [], approved: false };
+    (f.side === "after" ? it.after : it.before).push(f);
+    byKey.set(key, it);
+  }
+  const num = (w: string) => { const m = w.match(/^#(\d+)/); return m ? Number(m[1]) : 999; };
+  return [...byKey.values()].map((it) => ({ ...it, before: it.before.sort(newest), after: it.after.sort(newest), approved: [...it.before, ...it.after].every((f) => f.ok) }))
+    .sort((a, b) => num(a.where) - num(b.where) || a.where.localeCompare(b.where));
+}
+export const reviewCount = (files: ReviewFile[]) => { const items = reviewItems(files); return { total: items.length, approved: items.filter((i) => i.approved).length }; };

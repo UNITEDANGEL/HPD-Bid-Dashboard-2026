@@ -92,6 +92,9 @@ async function chat({ call, findOne, jobFolder }, job, add) {
   }
   if (!add) return messages;
   messages = [...messages, add].slice(-200);
+  // ⭕ Circled photos are kept on the newest 6 redo requests only, so the chat stays light for his phone.
+  let marks = 0;
+  messages = messages.slice().reverse().map((m) => (m && m.retake && m.retake.mark && ++marks > 6 ? { ...m, retake: { ...m.retake, mark: undefined } } : m)).reverse();
   let fileId = id;
   if (!fileId) {
     const c = await call(`${DRIVE}/files?fields=id`, { method: "POST", headers: { "Content-Type": "application/json" },
@@ -279,12 +282,15 @@ export async function handleWorkerOwner(request, action, authHeaders, fetcher, e
         if (!t.ok) fail(`Could not delete it (HTTP ${t.status}).`);
       }
       const side = m.appProperties?.hpdSide === "after" ? "after" : "before";
-      const where = cleanText(m.appProperties?.hpdWhere || "").slice(0, 30);
+      const where = cleanText(m.appProperties?.hpdWhere || "").slice(0, 48);
       const video = /\bvideo\b/i.test(m.name || "");
       const note = cleanText(body.note).slice(0, 300);
       const what = `${side === "after" ? "AFTER" : "BEFORE"} ${video ? "video" : "photo"}${where ? ` · ${where}` : ""}`;
       const text = `🔁 Please take this again: ${what}.${note ? ` ${note}` : ""}`;
-      return reply({ messages: await chat(drive, job, { at: new Date().toISOString(), from: "boss", text, retake: { side, where, video } }) });
+      // ⭕ 15 Dec (owner: "tell him where to take the picture"): the photo with your red circle, small (a 640 px JPEG), so his
+      // link shows exactly where to look. Only a JPEG picture, at most ~150 KB.
+      const mark = typeof body.mark === "string" && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(body.mark) && body.mark.length <= 200000 ? body.mark : "";
+      return reply({ messages: await chat(drive, job, { at: new Date().toISOString(), from: "boss", text, retake: { side, where, video, ...(mark ? { mark } : {}) } }) });
     }
     // ⏱ 30 Nov idea 3: the week's clock in / out from every job's chat (for paying the worker). Time, kind and meters only.
     if (action === "worker-hours") {
@@ -499,7 +505,7 @@ export async function handleWorkerPublic(request, action, env, fetcher, getAcces
     // Numbering counts what is already in the job's folder (owner, 25 Nov: "is photo numbering good"): a fresh opening of
     // the worker link no longer starts again at 1, so there are never two "BEFORE photo 1" files.
     // 📍 Where it was taken (Kitchen, Bathroom…): in the name and numbered per spot.
-    const spotRaw = String(body.where || "").replace(/[^\p{L}\p{N} #'-]/gu, "").replace(/\s+/g, " ").trim().slice(0, 30);
+    const spotRaw = String(body.where || "").replace(/[^\p{L}\p{N} #'-]/gu, "").replace(/\s+/g, " ").trim().slice(0, 48);
     const spot = spotRaw ? spotRaw[0].toUpperCase() + spotRaw.slice(1) : "";
     const label = `${job} ${side === "after" ? "AFTER" : "BEFORE"} ${spot ? `${spot} ` : ""}${mime.startsWith("video/") ? "video" : "photo"} `;
     let n = Math.max(1, Math.min(999, Number(body.n) || 1));
@@ -517,7 +523,13 @@ export async function handleWorkerPublic(request, action, env, fetcher, getAcces
     const day = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(taken);
     // 25 Nov: "labeled" = the worker's phone already printed OMO / location / address / date on the photo (not printed twice).
     const labeled = body.labeled === true && !mime.startsWith("video/") ? " labeled" : "";
-    const name = `${label}${n} ${day}${labeled}.${ext}`;
+    // 📷 15 Dec (owner: "in the file name ... work order number, address, location like the kitchen, apt number ... everything
+    // detailed"): "EQ24929 AFTER 4th room from north window upper sash photo 2 2026-12-15 - Apt 3G - 123 Main St.jpg".
+    // The job, side, place and number stay first (the numbering above and the app read them); the date (not the time, owner), apartment and address follow.
+    const clean = (v, max) => String(v || "").replace(/,\s*\d{5}$/, "").replace(/[^\p{L}\p{N} #'.,-]/gu, "").replace(/\s+/g, " ").trim().slice(0, max);
+    const aptRaw = clean(String(body.apt || "").replace(/^apt\.?\s*/i, ""), 12);
+    const where = [aptRaw ? `Apt ${aptRaw.toUpperCase()}` : "", clean(body.address, 60)].filter(Boolean).join(" - ");
+    const name = `${label}${n} ${day}${where ? ` - ${where}` : ""}${labeled}.${ext}`;
     const start = await call(`${UPLOAD}?uploadType=resumable&fields=id`, { method: "POST",
       headers: { "Content-Type": "application/json; charset=UTF-8", "X-Upload-Content-Type": mime, "X-Upload-Content-Length": String(size) },
       body: JSON.stringify({ name, parents: [dir], appProperties: { hpdKind: FILE_KIND, hpdMediaId: mediaId, hpdSide: side, hpdJob: job, hpdTaken: taken.toISOString(), ...(spot ? { hpdWhere: spot } : {}) } }) });

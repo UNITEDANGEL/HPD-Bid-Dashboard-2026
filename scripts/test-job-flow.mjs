@@ -1,7 +1,7 @@
 // 🧭 The job card reacts to every move (14 Dec): the ONE next step for the big button, and the job's story newest first.
 import assert from "node:assert/strict";
 import { loadLib } from "./daily-report.mjs";
-const { jobFlowStep, jobStory, storyIcon } = await loadLib("job-flow");
+const { jobFlowStep, jobStory, storyIcon, reviewItems, reviewCount } = await loadLib("job-flow");
 
 const T = (h, m = 0) => `2026-12-14T${String(h + 5).padStart(2, "0")}:${String(m).padStart(2, "0")}:00.000Z`; // New York hour
 const today = "2026-12-14";
@@ -56,4 +56,24 @@ assert.equal(story.find((l) => /sending photo/.test(l.text)).who, "worker");
 assert.equal(jobStory({ history: "x" }).length, 0, "no history: empty");
 assert.equal(storyIcon("Texted the tenant: coming at 10"), "💬");
 assert.equal(storyIcon("The tenant replied"), "📩");
+// 👀 15 Dec: his photos grouped by item (before + after together), numbered items first; approved = every file 👍.
+const files = [
+  { id: "a", side: "after", where: "#2 Living room glass pane", taken: T(11), ok: true },
+  { id: "b", side: "before", where: "#2 Living room glass pane", taken: T(9), ok: true },
+  { id: "c", side: "before", where: "#1 Bathroom glass pane", taken: T(9, 5) },
+  { id: "d", side: "after", where: "#1 Bathroom glass pane", taken: T(10, 40), ok: true },
+  { id: "e", side: "after", where: "#1 Bathroom glass pane", taken: T(10, 50) },
+];
+const items = reviewItems(files);
+assert.deepEqual(items.map((i) => i.where), ["#1 Bathroom glass pane", "#2 Living room glass pane"]);
+assert.deepEqual(items[0].after.map((f) => f.id), ["e", "d"], "newest after first");
+assert.deepEqual(items.map((i) => i.approved), [false, true]);
+assert.deepEqual(reviewCount(files), { total: 2, approved: 1 });
+assert.equal(reviewItems([{ id: "x", side: "before" }])[0].where, "His photos", "no place = one item");
+// The papers wait until every item is approved (owner: "until I approve ... then job done, then invoice").
+const sentW = { WorkerSentAt: T(8), FieldOutcome: "WORK_COMPLETED" };
+const s1 = step(sentW, { before: 2, after: 3 }, { review: { total: 2, approved: 1 } });
+assert.equal(s1.key, "check"); assert.equal(s1.label, "Check his work (1 left)");
+assert.equal(step(sentW, { before: 2, after: 3 }, { review: { total: 2, approved: 2 } }).key, "papers", "all approved: make the papers");
+assert.equal(step({ FieldOutcome: "WORK_COMPLETED" }, { before: 3, after: 2 }, { review: { total: 2, approved: 0 } }).key, "papers", "your own job (not sent to a worker): no gate");
 console.log("PASS job flow: go → I'm here → before → after → save → papers → payment; worker turn / his reply / check; story newest first, both sides of the chat, no doubles");
