@@ -37,20 +37,22 @@ function deviceName() {
 }
 
 // Called from a tap (iPhone only asks for permission after a tap).
-export async function turnOnPush(fetcher: typeof fetch = fetch): Promise<{ ok: boolean; message: string }> {
+// role "worker": the worker's My jobs icon (13 Dec plan item 4), which gets only his new-job alerts.
+export async function turnOnPush(fetcher: typeof fetch = fetch, role: "" | "worker" = ""): Promise<{ ok: boolean; message: string }> {
   const state = await pushState();
-  if (state === "need-home-screen") return { ok: false, message: "On the iPhone, alerts work in the app on your Home Screen: in Safari tap Share → Add to Home Screen, open HPD Field from the icon, then tap this again." };
+  if (state === "need-home-screen") return { ok: false, message: "On the iPhone, alerts work in the app on your Home Screen: in Safari tap Share → Add to Home Screen, open the app from its icon, then tap this again." };
   if (state === "unsupported") return { ok: false, message: "This browser can't show phone alerts." };
-  if (state === "blocked") return { ok: false, message: "Alerts are blocked for this app: Settings → Notifications → HPD Field → Allow Notifications, then tap this again." };
+  if (state === "blocked") return { ok: false, message: "Alerts are blocked for this app: Settings → Notifications → this app → Allow Notifications, then tap this again." };
   const permission = await Notification.requestPermission();
   if (permission !== "granted") return { ok: false, message: "Alerts were not allowed. Tap again and choose Allow." };
   const reg = (await navigator.serviceWorker.getRegistration("/")) || (await navigator.serviceWorker.register("/sw.js", { scope: "/" }));
   await navigator.serviceWorker.ready;
   const sub = (await reg.pushManager.getSubscription()) || (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(PUSH_PUBLIC_KEY) }));
-  const r = await fetcher("/api/drive/push-subscribe", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ subscription: sub.toJSON(), device: deviceName() }) });
+  const r = await fetcher("/api/drive/push-subscribe", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ subscription: sub.toJSON(), device: deviceName(), ...(role ? { role } : {}) }) });
   const d = await r.json().catch(() => ({}));
   if (!r.ok || !d.ok) return { ok: false, message: `Couldn't turn alerts on: ${d.error || `HTTP ${r.status}`}` };
   try { localStorage.setItem(ON_KEY, "1"); localStorage.setItem("hpd-push-reg", JSON.stringify({ endpoint: sub.toJSON().endpoint, at: Date.now() })); } catch { /* private mode */ }
+  if (role === "worker") return { ok: true, message: "🔔 Alerts are on: your phone rings when your boss sends you a new job." };
   return { ok: true, message: "🔔 Phone alerts are on: wins (cha-ching), notices, requests, rejections, messages, new invitations and deadlines — even with the app closed (checked every 10 minutes)." };
 }
 
@@ -90,7 +92,7 @@ export function reportPush(step: string, detail: Record<string, unknown> = {}) {
   } catch { /* nothing to report */ }
 }
 
-export async function autoRegisterPush(fetcher: typeof fetch = fetch): Promise<"registered" | "fresh" | "needs-allow" | "unsupported" | "failed"> {
+export async function autoRegisterPush(fetcher: typeof fetch = fetch, role: "" | "worker" = ""): Promise<"registered" | "fresh" | "needs-allow" | "unsupported" | "failed"> {
   if (typeof window === "undefined" || !("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) { reportPush("unsupported"); return "unsupported"; }
   if (Notification.permission !== "granted") { reportPush(Notification.permission === "default" ? "needs-allow" : "blocked"); return Notification.permission === "default" ? "needs-allow" : "unsupported"; }
   let stage = "start";
@@ -108,7 +110,7 @@ export async function autoRegisterPush(fetcher: typeof fetch = fetch): Promise<"
     // said "On" but the server never got it).
     const has = await serverHasPhone(String(json.endpoint), fetcher);
     if (last.endpoint === json.endpoint && Date.now() - (last.at || 0) < 86400000 && has !== false) { try { localStorage.setItem(ON_KEY, "1"); } catch { /* private mode */ } reportPush("fresh", { onServer: has }); return "fresh"; }
-    const r = await fetcher("/api/drive/push-subscribe", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ subscription: json, device: deviceName() }) });
+    const r = await fetcher("/api/drive/push-subscribe", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ subscription: json, device: deviceName(), ...(role ? { role } : {}) }) });
     if (!r.ok) { const t = await r.text().catch(() => ""); reportPush("server refused", { status: r.status, answer: t.slice(0, 200), host: new URL(String(json.endpoint)).host }); return "failed"; }
     reportPush("registered", { host: new URL(String(json.endpoint)).host });
     try { localStorage.setItem(REG_KEY, JSON.stringify({ endpoint: json.endpoint, at: Date.now() })); localStorage.setItem(ON_KEY, "1"); } catch { /* private mode */ }

@@ -123,6 +123,23 @@ export function workerClockAlerts(records = {}, now = Date.now()) {
   return out;
 }
 
+// 🔔 A new job for the worker (plan 13 Dec item 4): when the boss sends him a job (WorkerSentAt on the job's shared
+// entry), the worker's own phone rings (only phones that turned alerts on from his My jobs icon: role "worker").
+// OMO number only: the tenant stays in the boss's message. Only the last 3 hours, so an old one never rings late.
+export function workerJobAlerts(records = {}, now = Date.now()) {
+  const out = [];
+  for (const [k, v] of Object.entries(records || {})) {
+    const omo = k.trim().toUpperCase();
+    if (!/^[A-Z]{2}\d{5,6}$/.test(omo)) continue;
+    const at = Date.parse(v?.WorkerSentAt || "");
+    if (!Number.isFinite(at) || now - at > 3 * 3600000 || at - now > 600000) continue;
+    out.push({ key: `wj:${h(`${omo}|${v.WorkerSentAt}`)}`, kind: "worker", for: "worker", title: `🔔 New job · ${omo} (Trabajo nuevo)`, body: "Your boss sent you a new job. Tap here, then open the link in your boss's message.", url: `/worker/?new=${omo}`, tag: `wj-${omo}` });
+  }
+  return out;
+}
+// Who gets an alert: the worker's phone only his new jobs; every other phone everything else.
+export const alertFor = (alert, sub) => (sub.role === "worker" ? alert.for === "worker" : alert.for !== "worker");
+
 // What is new since last time: [{ key, title, body, url, tag }].
 export async function findAlerts({ conversations, bids, sent, requests, now = Date.now(), loadLib, records = {}, pip = null, payments = null, addresses = {}, descriptions = {}, market = null, awards = null, closed = null }) {
   const out = [];
@@ -299,6 +316,7 @@ export async function findAlerts({ conversations, bids, sent, requests, now = Da
   // 🔔 Your worker clocked in / out or tapped Job done (30 Nov idea 2), from the job's shared entry (kind, time, meters
   // from the building only when far). Only the last 3 hours, so an old one never rings late.
   for (const a of workerClockAlerts(records, now)) out.push(a);
+  for (const a of workerJobAlerts(records, now)) out.push(a);
   // 💵 Friday money report (owner, 22 Oct "next upgrade"): once each Friday from 2 PM, what HPD owes and what holds it up.
   const cash = await moneyReport({ pip, payments, requests, sent, now, loadLib });
   if (cash) out.push(cash);
@@ -717,18 +735,18 @@ async function main() {
   if (direct?.ok) overrides = (await direct.json()).subs || {};
   else { const res = await fetch(`${WORKER}/overrides`, { cache: "no-store" }); overrides = res.ok ? (await res.json()).overrides || {} : {}; }
   const subs = Object.entries(overrides).filter(([key, v]) => key.startsWith("PUSH-") && v?.enc && !v.off && !nextState.dead.includes(key)).map(([key, v]) => {
-    try { return { key, full: v.signedIn === true, sub: JSON.parse(openSealed(Buffer.from(v.enc, "base64"), k).toString("utf8")) }; } catch { return null; }
+    try { return { key, full: v.signedIn === true, role: v.role === "worker" ? "worker" : "", sub: JSON.parse(openSealed(Buffer.from(v.enc, "base64"), k).toString("utf8")) }; } catch { return null; }
   }).filter(Boolean);
-  // Several new things: one alert each (up to 5), then one "and N more".
-  const list = fresh.length > 6 ? [...fresh.slice(0, 5), { key: "more", title: `🔔 ${fresh.length - 5} more updates`, body: "Open HPD Field to see them.", url: "/map/?view=all&map=1", tag: "more" }] : fresh;
-  console.log(`Phone alerts: ${fresh.length} new, ${subs.length} phone(s).`);
-  if (DRY) { for (const a of list) console.log(` - ${a.title} | ${a.body}`); return; }
+  // Several new things: one alert each (up to 5), then one "and N more". The worker's phone gets only his new jobs.
+  const listFor = (role) => { const mine = fresh.filter((a) => alertFor(a, { role })); return mine.length > 6 ? [...mine.slice(0, 5), { key: "more", title: `🔔 ${mine.length - 5} more updates`, body: "Open HPD Field to see them.", url: "/map/?view=all&map=1", tag: "more" }] : mine; };
+  console.log(`Phone alerts: ${fresh.length} new, ${subs.length} phone(s) (${subs.filter((s) => s.role === "worker").length} worker).`);
+  if (DRY) { for (const a of fresh) console.log(` - ${a.for === "worker" ? "[worker] " : ""}${a.title} | ${a.body}`); return; }
   const webpush = (await import("web-push")).default;
   webpush.setVapidDetails(SITE, PUSH_PUBLIC_KEY, priv);
-  for (const { key, sub, full } of subs) {
-    for (const a of list) {
+  for (const { key, sub, full, role } of subs) {
+    for (const a of listFor(role)) {
       try {
-        await webpush.sendNotification(sub, JSON.stringify({ title: a.title, body: full ? a.body : "Open HPD Field to see it.", url: a.url, tag: a.tag, kind: a.kind || "message" }), { TTL: 6 * 3600, urgency: a.kind === "urgent" || a.kind === "notice" || a.kind === "rejection" || a.kind === "award" ? "high" : "normal" });
+        await webpush.sendNotification(sub, JSON.stringify({ title: a.title, body: full || a.for === "worker" ? a.body : "Open HPD Field to see it.", url: a.url, tag: a.tag, kind: a.kind || "message" }), { TTL: 6 * 3600, urgency: a.kind === "urgent" || a.kind === "notice" || a.kind === "rejection" || a.kind === "award" ? "high" : "normal" });
       } catch (e) {
         if (e.statusCode === 404 || e.statusCode === 410) { nextState.dead.push(key); console.log(`${key}: phone turned alerts off (removed)`); break; }
         console.log(`${key}: not sent (${e.statusCode || e.message})`);

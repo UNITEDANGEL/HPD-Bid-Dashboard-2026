@@ -717,14 +717,8 @@
   ],
   "plan": {
     "id": "2026-12-14-b",
-    "title": "Next on the plan: the worker's alerts and the Can't do proof",
+    "title": "Next on the plan: the Can't do proof",
     "items": [
-      {
-        "id": "plan-worker-new-job-alert",
-        "icon": "🔔",
-        "title": "A phone alert for your worker's new job",
-        "why": "When you send your worker a new job, his phone rings with an alert from his My jobs icon, so he doesn't miss it."
-      },
       {
         "id": "plan-skip-proof-package",
         "icon": "📄",

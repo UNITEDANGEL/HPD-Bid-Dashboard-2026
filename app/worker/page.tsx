@@ -20,6 +20,7 @@ import { WorkerBuilding } from "./WorkerBuilding";
 import { photoChecklist } from "../../lib/photo-checklist";
 import { getLocation } from "../../lib/locate";
 import { dropMedia, dropMsg, keepMedia, keepMsg, signalProblem, waitingMedia, waitingMsgs } from "../../lib/worker-outbox";
+import { autoRegisterPush, pushState, turnOnPush, type PushState } from "../../lib/push";
 
 const tel = (p: string) => `tel:${String(p).replace(/[^\d+]/g, "")}`;
 const key = (id: string) => `hpd-worker-${id}`;
@@ -113,6 +114,27 @@ export default function WorkerPage() {
   // 🚗 1 Dec idea 1: On my way.
   const [wayBusy, setWayBusy] = useState(false);
   const [listHash, setListHash] = useState("");
+  // 🔔 13 Dec plan item 4: his phone rings when the boss sends him a new job (alerts turned on from his My jobs icon;
+  // never on the boss's own phone). ?new=<OMO> = he tapped that alert.
+  const [alertState, setAlertState] = useState<PushState | "boss" | "">("");
+  const [alertMsg, setAlertMsg] = useState("");
+  const [alertBusy, setAlertBusy] = useState(false);
+  const [newJob, setNewJob] = useState("");
+  useEffect(() => {
+    let boss = false;
+    try { boss = localStorage.getItem("hpd-boss-phone") === "1"; } catch { /* private mode */ }
+    if (boss) { setAlertState("boss"); return; }
+    void pushState().then((st) => { setAlertState(st); if (st === "on" || (typeof Notification !== "undefined" && Notification.permission === "granted")) void autoRegisterPush(fetch, "worker"); });
+  }, []);
+  const alertsBox = alertState === "" || alertState === "boss" || alertState === "unsupported" ? null : (
+    <div data-hpd-smoke="worker-alerts" data-state={alertState} style={{ margin: "0 0 12px", padding: 12, borderRadius: 14, background: alertState === "on" ? "rgba(48,161,78,.15)" : "rgba(10,132,255,.12)" }}>
+      {alertState === "on"
+        ? <p style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>{t("🔔 Alerts on: your phone rings when your boss sends you a new job.")}</p>
+        : <button type="button" disabled={alertBusy} data-hpd-smoke="worker-alerts-on" onClick={async () => { setAlertBusy(true); try { const r = await turnOnPush(fetch, "worker"); setAlertMsg(r.ok ? "" : r.message); setAlertState(r.ok ? "on" : await pushState()); } catch (e) { setAlertMsg(String((e as Error)?.message || e)); } setAlertBusy(false); }} style={{ display: "block", width: "100%", padding: 14, borderRadius: 14, border: 0, background: "#0a84ff", color: "#fff", fontSize: 20, fontWeight: 700 }}>{alertBusy ? t("Turning on…") : t("🔔 Ring my phone for new jobs")}</button>}
+      {alertMsg ? <p data-hpd-smoke="worker-alerts-msg" style={{ margin: "8px 0 0", fontSize: 16 }}>{alertMsg}</p> : null}
+    </div>
+  );
+  const newJobBox = newJob ? <p data-hpd-smoke="worker-new-job" style={{ margin: "0 0 12px", padding: 12, borderRadius: 14, background: "rgba(255,159,10,.18)", fontSize: 19, fontWeight: 700 }}>🆕 {newJob}: {t("your boss sent you this job. Open his message and tap the link in it.")}</p> : null;
 
   useEffect(() => {
     // 30 Nov (owner: "once the Worker clicks on the link, the job should be automatically added to the list"): every job
@@ -121,6 +143,13 @@ export default function WorkerPage() {
     try { stored = localStorage.getItem("hpd-worker-list") || ""; } catch { /* private mode */ }
     // 📲 13 Dec (owner: "the worker gets his own app icon"): his Home Screen icon opens /worker/ with no link in it, so it
     // opens the job list this phone keeps.
+    // 🔔 He tapped the New job alert (/worker/?new=<OMO>): the job opens if this phone already has its link, otherwise
+    // his list (or this page) says to open the boss's message.
+    const fresh = (new URLSearchParams(window.location.search).get("new") || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 10);
+    let freshLink = "";
+    try { freshLink = fresh ? localStorage.getItem(`hpd-worker-link-${fresh}`) || "" : ""; } catch { /* private mode */ }
+    if (fresh && freshLink.startsWith("#")) history.replaceState(null, "", `/worker/${freshLink}`);
+    else if (fresh) setNewJob(fresh);
     if (window.location.hash.length < 2 && stored.startsWith("#")) history.replaceState(null, "", `/worker/${stored}`);
     const incoming = readWorkerList(window.location.hash);
     const one = incoming ? null : readWorkerHash(window.location.hash);
@@ -459,6 +488,8 @@ export default function WorkerPage() {
       <div className="ios-statusbar-spacer" />
       <header className="ios-navbar">{langBtn}<span className="ios-navbar-eyebrow">{t("Your jobs")}</span><h1 className="ios-large-title">{list.length} {t(list.length === 1 ? "job" : "jobs")}</h1></header>
       <div className="ios-content" style={{ fontSize: 20, lineHeight: 1.45 }}>
+        {newJobBox}
+        {alertsBox}
         <p style={{ fontSize: 17, opacity: 0.8, marginTop: 0 }}>{t("Tap a job to see the work and send its before and after photos.")}</p>
         {(() => {
           // 🗺 1 Dec idea 5: nearest first from where the phone is (straight-line), then one route button for the open jobs.
@@ -504,7 +535,7 @@ export default function WorkerPage() {
       <header className="ios-navbar"><h1 className="ios-large-title">Worker</h1></header>
       <div className="ios-content">{cut
         ? <p style={{ fontSize: 20, lineHeight: 1.4 }} data-hpd-smoke="worker-cut">{t("⚠️ This link got cut off on the way, so the job can't show. Ask your boss to send it again.")}</p>
-        : <p style={{ fontSize: 20, lineHeight: 1.4 }}>{t("Open the link your boss sent you. It shows the job: the address, the work and the photos to take.")}</p>}</div>
+        : <p style={{ fontSize: 20, lineHeight: 1.4 }}>{t("Open the link your boss sent you. It shows the job: the address, the work and the photos to take.")}</p>}{newJobBox}{alertsBox}</div>
     </main>
   );
   const addr = `${job.address.replace(/,\s*\d{5}$/, "")}${job.apt ? `, apt ${job.apt.replace(/^apt\.?\s*/i, "")}` : ""}`;

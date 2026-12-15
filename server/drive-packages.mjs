@@ -589,8 +589,10 @@ export async function handlePushSubscribe(request, env, fetcher = fetch, signedI
   const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(endpoint)));
   const id = [...digest.slice(0, 8)].map((b) => b.toString(16).padStart(2, "0")).join("");
   const device = String(body?.device || "").replace(/[^A-Za-z0-9 ._()-]/g, "").slice(0, 40) || "phone";
+  // 🔔 The worker's My jobs icon (13 Dec plan item 4) gets only his new-job alerts; a signed-in phone is always the boss's.
+  const role = body?.role === "worker" && !signedIn ? "worker" : "owner";
   const worker = String(env?.HPD_STATUS_WORKER_URL || "https://hpd-status-worker.uac525.workers.dev").replace(/\/$/, "");
-  const saved = await fetcher(`${worker}/override`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: `PUSH-${id}`, patch: { enc: btoa(bin), device, signedIn: !!signedIn, at: new Date().toISOString(), off: body?.off === true } }) });
+  const saved = await fetcher(`${worker}/override`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: `PUSH-${id}`, patch: { enc: btoa(bin), device, signedIn: !!signedIn, role, at: new Date().toISOString(), off: body?.off === true } }) });
   if (!saved.ok) return reply({ error: `Couldn't save the phone (HTTP ${saved.status}).` }, 503);
-  return reply({ ok: true, id, off: body?.off === true, signedIn: !!signedIn });
+  return reply({ ok: true, id, off: body?.off === true, signedIn: !!signedIn, role });
 }

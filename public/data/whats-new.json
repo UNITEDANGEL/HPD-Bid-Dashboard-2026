@@ -2,6 +2,14 @@
   "note": "Plain-words list of changes, newest first. Add an entry with every change (shown in the app: tap the version at the bottom of the map).",
   "versions": [
     {
+      "date": "Dec 15, 2026",
+      "title": "🔔 Your worker's phone rings for a new job",
+      "items": [
+        "🔔 Your worker's My jobs page has a \"Ring my phone for new jobs\" button. Once he taps it, his phone gets an alert each time you send him a job with 👷 Send to a worker.",
+        "👷 His phone gets only his new jobs (job number only), never your alerts. Tapping the alert opens the job, or tells him to open your message and tap the link."
+      ]
+    },
+    {
       "date": "Dec 14, 2026",
       "title": "📷 A photo with every Can't do",
       "items": [
