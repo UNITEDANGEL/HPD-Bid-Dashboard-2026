@@ -1,0 +1,72 @@
+/* 15 Dec, owner: "a really smooth transaction ... it doesn't need to do all this flickering ... like a small movie
+   clip ... very premium ... like an iPhone". One timing for the whole app, the job card's grow / glide, grey loading
+   shapes, the instant soft press, frosted bars and photo spaces that never jump. Used by the map and the worker page. */
+:root {
+  --fc-ease: cubic-bezier(0.32, 0.72, 0, 1); /* the iPhone's own sheet curve */
+  --fc-dur: 0.36s;
+  --fc-dur-fast: 0.2s;
+}
+
+/* ---- Movie-clip moves (View Transitions; motion.ts smoothChange) ---- */
+::view-transition-group(*) { animation-duration: var(--fc-dur); animation-timing-function: var(--fc-ease); }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: var(--fc-dur-fast); }
+#fc-job-card { view-transition-name: fc-job-hero; }
+/* The tapped row grows into the card: the row melts away fast, the card is drawn at its final size and opens with it. */
+::view-transition-old(fc-job-hero) { animation: fc-vt-melt 0.16s ease-out both; }
+::view-transition-new(fc-job-hero) { height: 100%; object-fit: cover; object-position: 50% 0; animation: fc-vt-show 0.26s ease-out both; }
+/* Opened with no row to grow from (a link, the helper): it slides up from the bottom. Closed: it glides back down. */
+::view-transition-new(fc-job-hero):only-child { animation: fc-vt-up var(--fc-dur) var(--fc-ease) both; }
+::view-transition-old(fc-job-hero):only-child,
+::view-transition-old(fc-sheet-out):only-child { animation: fc-vt-down 0.3s var(--fc-ease) both; }
+@keyframes fc-vt-melt { to { opacity: 0; } }
+@keyframes fc-vt-show { from { opacity: 0; } }
+@keyframes fc-vt-up { from { transform: translateY(42%); opacity: 0; } }
+@keyframes fc-vt-down { to { transform: translateY(70%); opacity: 0; } }
+
+/* Panels slide up from the bottom with the same timing everywhere. */
+.fc-app .fc-more-sheet,
+.fc-app .fc-job-sheet,
+.fc-app .fc-claude-live { animation-duration: var(--fc-dur); animation-timing-function: var(--fc-ease); }
+.fc-app .fc-job-sheet { animation: fc-vt-up var(--fc-dur) var(--fc-ease) both; }
+/* When the View Transition already moves the card, the CSS slide would play twice. */
+html:active-view-transition .fc-app .fc-job-sheet { animation: none; }
+
+/* ---- No flicker: grey shapes while loading, then one fade in ---- */
+.fc-skel { display: grid; gap: 12px; padding: 6px 0; }
+.fc-skel-row { display: grid; grid-template-columns: 40px 1fr; gap: 12px; align-items: center; }
+.fc-skel-row > span { display: grid; gap: 7px; }
+.fc-skel-dot, .fc-skel-row b, .fc-skel-photo { display: block; border-radius: 9px; background: linear-gradient(90deg, rgba(148, 163, 184, 0.13) 25%, rgba(148, 163, 184, 0.24) 50%, rgba(148, 163, 184, 0.13) 75%); background-size: 300% 100%; animation: fc-skel-glow 1.6s ease-in-out infinite; }
+.fc-skel-dot { width: 40px; height: 40px; border-radius: 12px; }
+.fc-skel-row b { height: 12px; }
+.fc-skel-row b + b { height: 10px; opacity: 0.75; }
+.fc-skel-photo { width: 100%; height: 150px; border-radius: 14px; }
+.fc-skel-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.ios-app .fc-skel-dot, .ios-app .fc-skel-row b, .ios-app .fc-skel-photo { background-color: rgba(120, 120, 128, 0.12); }
+@keyframes fc-skel-glow { 0% { background-position: 100% 0; } 100% { background-position: 0 0; } }
+.fc-fade-once { animation: fc-vt-show 0.32s var(--fc-ease) both; }
+
+/* ---- Every tap answers at once: soft press the moment the finger lands, gentle spring back ---- */
+/* .fc-app buttons already press in at once (scale .95, field-command.css); the worker page gets the same. No added
+   transition here: it would replace the buttons' own colour transitions. */
+.fc-app button, .fc-app a, .fc-app [role="button"], .ios-app button, .ios-app a { -webkit-tap-highlight-color: transparent; }
+.ios-app button:active:not(:disabled), .ios-app a:active { scale: 0.96; }
+/* The hidden switch that gives the iPhone's tick (motion.ts tapTick). */
+.fc-tick { position: fixed; left: -9999px; top: 0; width: 1px; height: 1px; overflow: hidden; opacity: 0; pointer-events: none; }
+
+/* ---- Apple-style look ---- */
+.fc-app, .ios-app { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; }
+/* Frosted glass top bar (the map shows soft through it when it scrolls under). */
+.fc-app .fc-topbar { background: rgba(10, 14, 24, 0.72); -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%); border-bottom-color: rgba(255, 255, 255, 0.08); }
+.fc-app .fc-dock-btn { -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%); }
+/* The job card: a calm, still edge instead of the moving rainbow line. */
+.fc-app .fc-job-sheet::before { animation: none !important; background: linear-gradient(90deg, transparent, rgba(165, 180, 252, 0.55), transparent) !important; }
+/* Photos keep their space before they load, so the page never jumps. */
+.fc-bid-sheet .jc-hero-photo:not(.is-empty) { min-height: 200px; background: rgba(148, 163, 184, 0.12); }
+.fc-bid-sheet .jc-hero-photo img { height: 200px; max-height: none; }
+.fc-app img[loading="lazy"] { background: rgba(148, 163, 184, 0.1); }
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+  .fc-app .fc-job-sheet, .fc-fade-once, .fc-skel-dot, .fc-skel-row b, .fc-skel-photo { animation: none !important; }
+  .fc-app button:active, .ios-app button:active, .ios-app a:active { scale: none; }
+}

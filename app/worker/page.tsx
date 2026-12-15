@@ -4,6 +4,9 @@ import { SKIP_REASONS, WORKER_OUTCOMES, skipNote, skipText, unskipText, workerOu
 import { useEffect, useRef, useState } from "react";
 import "../ios-app.css";
 import "./worker-glow.css";
+import "../field-command/motion.css";
+import Skeleton from "../field-command/Skeleton";
+import { installTapFeel } from "../field-command/motion";
 import { addToWorkerList, readWorkerHash, readWorkerList, workerHashCut, workerJobHash, type WorkerJob, type WorkerListJob } from "../../lib/worker-link";
 import { workFull, workOnePlace, workPlaces, workRooms, workWhere } from "../../lib/crew-share";
 import { jobSummary, lineText } from "../../lib/job-summary";
@@ -50,6 +53,7 @@ function metersBetween(a: number, b: number, c: number, d: number) {
 export default function WorkerPage() {
   const [job, setJob] = useState<WorkerJob | null>(null);
   const [ready, setReady] = useState(false);
+  useEffect(() => installTapFeel(), []); // 15 Dec: every tap answers at once (soft press + tiny tick)
   const [done, setDone] = useState<Record<string, boolean>>({});
   const [finished, setFinished] = useState(false);
   const [stage, setStage] = useState<Stage>("");
@@ -491,7 +495,7 @@ export default function WorkerPage() {
   // Opening a job from the list (or going back) only changes the # part: start the page fresh for it.
   const savedLink = (id: string) => { try { const h = localStorage.getItem(`hpd-worker-link-${id}`) || ""; return /^#o=/.test(h) ? h : ""; } catch { return ""; } };
   const go = (e: React.MouseEvent<HTMLAnchorElement>) => { e.preventDefault(); window.location.hash = new URL(e.currentTarget.href).hash; window.location.reload(); };
-  if (!ready) return <main className="ios-app" />;
+  if (!ready) return <main className="ios-app" data-hpd-smoke="worker-loading"><Skeleton rows={4} photo label="Opening your jobs" /></main>;
   if (list) return (
     <main className="ios-app" data-hpd-smoke="worker-list">
       <div className="ios-statusbar-spacer" />

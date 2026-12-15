@@ -6,6 +6,7 @@
 // backup (no whole video read into memory); an older video loads only when tapped.
 
 import { useEffect, useState } from "react";
+import Skeleton from "./Skeleton";
 import { deleteFieldMedia, listFieldEvidenceLite, readFieldMedia, type FieldMediaLite } from "../../lib/field-photo-store";
 import { pairPhotos } from "../../lib/photo-pairs";
 import { inOrder, moveTo, readOrder, saveOrder } from "../../lib/photo-order";
@@ -114,7 +115,7 @@ export default function MediaViewer({ jobId, kind, onClose, workerFiles = [], on
       ) : null}
       {said ? <p className="fc-media-said" role="status" data-hpd-smoke="fc-media-said">{said}</p> : null}
       <div className="fc-media-viewer-body">
-        {items === null ? <p>Loading…</p> : tab === "pairs" ? (!pairs.length ? <p>No before/after photos on this phone yet.</p> : (
+        {items === null ? <Skeleton rows={2} photo label="Loading photos" /> : tab === "pairs" ? (!pairs.length ? <p>No before/after photos on this phone yet.</p> : (
           <ol className="fc-media-pairs" data-hpd-smoke="fc-media-pairs">
             {pairs.map((pr, i) => (
               <li key={i} data-hpd-smoke="fc-media-pair">

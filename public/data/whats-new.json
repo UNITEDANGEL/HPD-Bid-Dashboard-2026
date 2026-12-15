@@ -3,6 +3,17 @@
   "versions": [
     {
       "date": "Dec 15, 2026",
+      "title": "🎬 Smoother app: no flicker, smooth moves, instant taps",
+      "items": [
+        "🎬 Tap a pin or a job row and it grows into the job card; close it and the card glides back down. One calm iPhone-like timing everywhere.",
+        "🩶 While something loads you see quiet grey shapes, not a blank screen or a \"Loading…\" line. Your worker's page does the same when it opens.",
+        "👆 Every button presses in the moment you touch it, with a tiny buzz on phones that allow it (Android; iPhone with iOS 18 or newer).",
+        "🍏 Frosted-glass top bar, smoother letters, a calm still edge on the job card instead of the moving rainbow line, and bid photos keep their space so the page doesn't jump.",
+        "♿ If your phone is set to Reduce motion, the app skips the moves and changes at once."
+      ]
+    },
+    {
+      "date": "Dec 15, 2026",
       "title": "🧑 The guy is back, and Claude knows every task",
       "items": [
         "🧑 The guy is back on the Claude button, calm (no head shaking). The word under him tells you what's going on: Working, 1 question, or Done ✓.",

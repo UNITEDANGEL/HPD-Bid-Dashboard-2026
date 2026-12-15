@@ -15,6 +15,7 @@ import { HPD_STATUS_WORKER_URL } from "../../lib/paperwork";
 import { autoResendPlan, lineOf } from "../../lib/bid-records";
 import { bidHistory, currentRecord, earlierRounds, FAX_LINES, MAX_BATCH, sendBatchBidFax, type FaxLine, bidResult, bidsToCheck, checkBidFax, faxState, mergeServerBidsAndKeep, readBidRecords, readSession, saveSession, SESSION_KEY, todaySummary, withLog, type BiddingSession, saveBidRecord, sendBidFax, sendNoBidFax, winRate, type BidRecord } from "../../lib/bid-records";
 import "./bids.css";
+import Skeleton from "./Skeleton";
 import BuildingFacts from "./BuildingFacts";
 import { BuildingHero } from "./BuildingPhoto";
 import ItbPages, { pagePictures } from "./ItbPages";
@@ -2264,7 +2265,7 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
             </button>
           ) : null}
           {tab === "open" ? (
-            bids === null ? <p>Loading invitations…</p> : shownBids.length ? (
+            bids === null ? <Skeleton rows={4} label="Loading invitations" /> : shownBids.length ? (
               <ol>{shownBids.map((bid) => {
                 const due = dueWhen(bid);
                 const b = badge(currentRecord(bid, records));

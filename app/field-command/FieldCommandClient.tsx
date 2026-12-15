@@ -30,6 +30,9 @@ import { lockedMessage, paperworkLock } from "../../lib/paperwork-lock";
 import { jobStages, nextStep } from "../../lib/job-stages";
 import { loadConversations, reloadConversations, loadNotices, loadPrivate, loadSearchIndex, noticePdfUrl, privateDocUrl, withPrivate, type HpdThread, type NoticeEmail } from "../../lib/private-data";
 import ItbPages, { pagePictures } from "./ItbPages";
+import { installTapFeel, smoothChange } from "./motion";
+import Skeleton from "./Skeleton";
+import "./motion.css";
 import MediaViewer from "./MediaViewer";
 import WorkerPhotos from "./WorkerPhotos";
 import WorkerReview from "./WorkerReview";
@@ -1447,7 +1450,7 @@ export default function FieldCommandClient() {
         <h4>{title}{list.length ? ` (${list.filter((t) => t.waiting).length} waiting on you)` : ""}</h4>
         {note ? <p className="fc-follow-note">{note}</p> : null}
         {threads === null ? <p className="fc-follow-note" data-hpd-smoke="fc-conversations-signin">Your emails with HPD are private. <a href="/storage/">Sign in with Google</a> on this phone to see them here.</p>
-          : threads === undefined ? <p className="fc-follow-note">Loading…</p>
+          : threads === undefined ? <Skeleton rows={3} label="Loading the emails" />
           : !list.length ? <p className="fc-follow-note">None.</p>
           : (
             <>
@@ -1849,7 +1852,27 @@ export default function FieldCommandClient() {
       reportVoice("mic on");
     } catch { reportVoice("error start failed"); setListening(false); if (convoRef.current) { convoRef.current = false; setConvo(false); setAgent((a) => (a ? { ...a, reply: `${a.reply}\n\n(Tap 💬 to answer.)` } : a)); } }
   }
-  const [selectedJob, setSelectedJob] = useState<JobRecord | null>(null);
+  const [selectedJob, setSelectedJobNow] = useState<JobRecord | null>(null);
+  // 15 Dec (owner: "like a small movie clip"): opening, switching and closing the job card is one smooth move (the tapped
+  // row or pin grows into the card, it glides back down on close; motion.ts). A refresh of the same open job stays instant.
+  // Several calls in a row (close then open) end on the last one.
+  const wantJobRef = useRef<JobRecord | null>(null);
+  const jobMovePending = useRef(false);
+  if (!jobMovePending.current) wantJobRef.current = selectedJob;
+  const setSelectedJob = (next: JobRecord | null | ((prev: JobRecord | null) => JobRecord | null)) => {
+    if (typeof next === "function") {
+      if (jobMovePending.current) wantJobRef.current = next(wantJobRef.current);
+      else setSelectedJobNow(next);
+      return;
+    }
+    const was = wantJobRef.current;
+    wantJobRef.current = next;
+    if (jobMovePending.current) return;
+    if ((was ? jobId(was) : "") === (next ? jobId(next) : "")) { setSelectedJobNow(next); return; }
+    jobMovePending.current = true;
+    smoothChange(() => { jobMovePending.current = false; setSelectedJobNow(wantJobRef.current); }, next !== null);
+  };
+  useEffect(() => installTapFeel(), []);
   const [currentJob,setCurrentJob] = useState<CurrentJob|null>(null);
   const currentJobRef=useRef<CurrentJob|null>(null);
   const resumeInitialized=useRef(false);
@@ -11481,7 +11504,7 @@ ${link}`;
                   </div>
                 );
               })()}
-              {ideas === null ? <p className="fc-follow-note">Loading ideas…</p> : !openIdeas().length ? <p className="fc-follow-note">You picked them all. Ask for more below.</p> : (
+              {ideas === null ? <Skeleton rows={4} label="Loading ideas" /> : !openIdeas().length ? <p className="fc-follow-note">You picked them all. Ask for more below.</p> : (
                 <ol className="fc-idea-list">
                   {openIdeas().slice(0, ideasAll ? 60 : 6).map((x0) => { const x = withEdit(x0); return (
                     <li key={x.id} className="fc-idea" data-hpd-smoke="fc-idea" data-id={x.id}>
@@ -11717,7 +11740,7 @@ ${link}`;
               </section>
             ) : null}
             {planNote ? <p className="fc-follow-note" data-hpd-smoke="fc-plan-note" role="status">{planNote}</p> : null}
-            {whatsNew === null ? <p className="fc-follow-note">Couldn&apos;t load the list of changes.</p> : !whatsNew ? <p className="fc-follow-note">Loading…</p> : whatsNew.map((v) => (
+            {whatsNew === null ? <p className="fc-follow-note">Couldn&apos;t load the list of changes.</p> : !whatsNew ? <Skeleton rows={3} label="Loading the changes" /> : whatsNew.map((v) => (
               <section key={v.date + v.title} className="fc-whatsnew-day" data-hpd-smoke="fc-whatsnew-day">
                 <h4>{v.date} · {v.title}</h4>
                 <ul>{v.items.map((i) => <li key={i}>{i}</li>)}</ul>
@@ -11819,7 +11842,7 @@ ${link}`;
           </header>
           <div className="fc-summary-body">
             {noticeMail === null ? <p className="fc-follow-note" data-hpd-smoke="fc-notice-signin">HPD&apos;s notices are private (they name people and addresses). <a href="/storage/">Sign in with Google</a> on this phone to see them here.</p>
-              : noticeMail === undefined ? <p className="fc-follow-note">Loading HPD&apos;s notice…</p>
+              : noticeMail === undefined ? <Skeleton rows={2} label="Loading HPD's notice" />
               : !noticeMail[noticeView]?.length ? <p className="fc-follow-note">This notice hasn&apos;t been read from your email yet. <a href={`https://mail.google.com/mail/u/0/#search/${encodeURIComponent(noticeView)}`} target="_blank" rel="noreferrer">Open it in Gmail ↗</a></p>
               : noticeMail[noticeView].map((m, i) => (
                 <article key={i} className="fc-notice-mail" data-hpd-smoke="fc-notice-mail">

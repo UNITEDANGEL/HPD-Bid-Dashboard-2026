@@ -101,6 +101,9 @@ try {
   // With a job card open: "read me this job".
   await page.locator('[data-hpd-smoke="fc-agent-close"]').click();
   // A job from the Jobs list (a map pin can be a spot with several jobs, which opens a chooser instead).
+  // The saved job's package opens by itself 6 s after Saved (on purpose): on a slow machine that can be now. Close it.
+  await page.waitForTimeout(6500);
+  if (await page.locator('[data-hpd-smoke="fc-package-sheet-back"]').count()) await page.locator('[data-hpd-smoke="fc-package-sheet-back"]').click();
   await page.locator('[data-hpd-smoke="fc-jobs-open"]').click();
   await page.locator('[data-hpd-smoke="fc-jobs-row"] button').first().click();
   await page.locator("#fc-job-card").waitFor({ timeout: 20000 });

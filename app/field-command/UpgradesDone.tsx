@@ -5,6 +5,7 @@
 // your own. 📋 Copy all puts the whole list on the clipboard. Your edits are kept on this phone (localStorage).
 
 import { useEffect, useMemo, useState } from "react";
+import Skeleton from "./Skeleton";
 
 type Version = { date: string; title?: string; items: string[] };
 type Edits = { text: Record<string, string>; removed: Record<string, string>; added: { id: string; date: string; text: string }[] };
@@ -122,7 +123,7 @@ export default function UpgradesDone({ versions, onClose, onAskChange }: { versi
           </div>
         ) : null}
         {note ? <p className="fc-follow-note" role="status" data-hpd-smoke="fc-upgrades-note">{note}</p> : null}
-        {versions === undefined ? <p className="fc-follow-note">Loading…</p> : null}
+        {versions === undefined ? <Skeleton rows={3} label="Loading" /> : null}
         {q ? <p className="fc-follow-note" data-hpd-smoke="fc-upgrades-found">{found ? `${found} found for “${find.trim()}”.` : `Nothing found for “${find.trim()}”.`}</p> : null}
         {/* Two What's new entries can share a day: key by day + title so React never mixes their items up. */}
         {shown.map((d, n) => (
