@@ -6154,3 +6154,25 @@ body:has(.fc-notice-chooser) :is(.fc-pc-where, .fc-map-hint-warn) { display: non
 #fc-job-card.is-lean:has([data-hpd-smoke="fc-prio-outcomes"]) [data-hpd-smoke="jc-affidavit-only"]:not(:has(.is-changing)) { display: none !important; }
 .jc-hpd-bar { margin-top: 52px !important; }
 .jc-flow .jc-sum-line { color: #334155 !important; }
+
+/* 📜 16 Dec (owner: "the timeline ... I'm not able to see it clearly ... it needs to have exactly what happened"): a real
+   timeline: a line down the side, a heading per day, the time, an icon, what happened and who (HPD red, worker blue). */
+#fc-job-card .jc-flow-story { position: relative; gap: 2px !important; margin-top: 10px !important; padding-left: 14px !important; }
+#fc-job-card .jc-flow-story::before { content: ""; position: absolute; left: 5px; top: 6px; bottom: 6px; width: 2px; border-radius: 1px; background: #cbd5e1; }
+#fc-job-card .jc-flow-story li.jc-tl-day { display: block; margin: 8px 0 2px -14px; padding: 0 0 0 14px; font: 900 12.5px system-ui, sans-serif; letter-spacing: .02em; text-transform: uppercase; color: #475569; background: none; }
+#fc-job-card .jc-flow-story li[data-hpd-smoke="jc-flow-line"] { position: relative; grid-template-columns: 62px 22px 1fr !important; align-items: start !important; padding: 6px 8px !important; font-size: 14.5px !important; line-height: 1.35; color: #0f172a !important; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; }
+#fc-job-card .jc-flow-story li[data-hpd-smoke="jc-flow-line"]::before { content: ""; position: absolute; left: -13px; top: 12px; width: 10px; height: 10px; border-radius: 50%; background: #94a3b8; box-shadow: 0 0 0 2px #fff; }
+#fc-job-card .jc-flow-story li time { color: #64748b !important; font-size: 12px !important; padding-top: 2px; }
+#fc-job-card .jc-flow-story li .jc-tl-who { font-style: normal; font: 800 11px system-ui, sans-serif; padding: 1px 6px; border-radius: 8px; background: #e2e8f0; color: #334155; white-space: nowrap; }
+#fc-job-card .jc-flow-story li.is-worker { background: #eff6ff; border-color: #bfdbfe; }
+#fc-job-card .jc-flow-story li.is-worker::before { background: #2563eb; }
+#fc-job-card .jc-flow-story li.is-worker .jc-tl-who { background: #dbeafe; color: #1d4ed8; }
+#fc-job-card .jc-flow-story li.is-hpd { background: #fef2f2; border-color: #fecaca; }
+#fc-job-card .jc-flow-story li.is-hpd::before { background: #dc2626; }
+#fc-job-card .jc-flow-story li.is-hpd .jc-tl-who { background: #fee2e2; color: #b91c1c; }
+#fc-job-card .jc-flow-story li.is-app { background: #fffbeb; border-color: #fde68a; font-weight: 800; }
+#fc-job-card .jc-flow-story li.is-app::before { background: #d97706; }
+#fc-job-card .jc-flow-story li.is-job::before { background: #16a34a; }
+#fc-job-card .jc-flow-story li.is-job .jc-tl-who { background: #dcfce7; color: #15803d; }
+#fc-job-card .jc-flow-story li.is-new { background: #fef9c3 !important; }
+#fc-job-card .jc-flow-more { font-weight: 800; }

@@ -134,7 +134,7 @@ import FindJob from "./FindJob";
 import { jobSummary, lineText } from "../../lib/job-summary";
 import { workerOutcomeOf, pendingWorkerOutcome, skipsOf, skipKey } from "../../lib/worker-outcome";
 import { workerMoves, workerNow, agoText, workerWhere, workerWaiting } from "../../lib/worker-live";
-import { jobStory, jobFlowStep, FLOW_ROAD, reviewCount, descMismatch } from "../../lib/job-flow";
+import { jobStory, jobFlowStep, FLOW_ROAD, reviewCount, descMismatch, jobTimeline } from "../../lib/job-flow";
 import { readScope } from "../../lib/bid-price";
 import { markNudgeSeen, nudgesSeen, omosIn, type ChatCard } from "../../lib/chat-cards";
 import { firstSentence, readAnswerStream, restAfter } from "../../lib/stream-talk";
@@ -6629,6 +6629,17 @@ export default function FieldCommandClient() {
   // whatever is newly written on the open job (your tap, his move, a message) shows "✓ Logged: …" on the card for a few seconds.
   const [flowToast, setFlowToast] = useState<{ id: string; text: string; at: number } | null>(null);
   const [storyAll, setStoryAll] = useState("");
+  // 16 Dec (owner, ER00255: "since his work is already done, why does he still have the priority being asked? That should
+  // not be there ... that should be in the timeline"): the visit happened (the worker said done, or found the description
+  // doesn't match), so HPD's ask moves into the timeline and the next step says what to send.
+  const visitDoneRef = useRef<(job: JobRecord) => boolean>(() => false);
+  visitDoneRef.current = (job: JobRecord) => {
+    const omo = jobId(job);
+    const rec = job as Record<string, unknown>;
+    const msgs = workerChat[omo] || [];
+    if (descMismatch({ msgs, row: rec })) return true;
+    return workerMoves({ msgs, files: workerFiles[omo] || [], rec, sentAt: String(rec.WorkerSentAt || "") }).some((m) => m.tone === "done");
+  };
   // 🗂 16 Dec (job-card idea 4, owner: "DO ALL 6"): the card shows what matters; languages, costs, profit and the building
   // picture count wait under "More". Test browsers keep everything open (their checks tap those parts).
   const [cardMore, setCardMore] = useState(false);
@@ -9928,6 +9939,7 @@ ${link}`;
                 const omo = jobId(selectedJob);
                 const fu = followUpOf(selectedJob as Record<string, unknown>, followRef.current?.hpd?.[omo], followRef.current?.sent?.[omo], nyToday());
                 if (fu.state === "done" || fu.state === "hpd-closed" || fu.sentAt || value(selectedJob, ["PaperworkSentAt", "PackageEmailedAt"])) return null;
+                if (visitDoneRef.current(selectedJob)) return null;
                 const it = prioByOmo.get(omo);
                 const asked = it ? undefined : followReport.hpdAsked.find((r) => r.omo === omo);
                 if (!it && !asked) return null;
@@ -9960,7 +9972,11 @@ ${link}`;
                 const sentAt = fu.sentAt || String(value(selectedJob, ["PaperworkSentAt", "PackageEmailedAt"]) || "");
                 const msgs = workerChat[id] || [];
                 const moves = workerMoves({ msgs, files: workerFiles[id] || [], rec: row, sentAt: String(row.WorkerSentAt || "") });
-                const story = jobStory({ history: row.FieldVisitHistory, msgs, moves, max: 30 });
+                // 📜 16 Dec: the whole job, award to today, with HPD's ask in it (owner: "that should be in the timeline").
+                const itT = prioByOmo.get(id);
+                const askT = itT ? { at: itT.askedAt, who: itT.who, what: itT.title } : (() => { const a = followReport.hpdAsked.find((r) => r.omo === id); return a ? { at: a.askedAt, who: a.askedBy, what: a.askedFor } : null; })();
+                const hpdRec = followRef.current?.hpd?.[id] as { closedReason?: string; closedAt?: string } | undefined;
+                const story = jobTimeline({ row, msgs, moves, hpdAsk: askT, sentAt, closed: done && hpdRec?.closedReason ? { reason: hpdRec.closedReason, at: hpdRec.closedAt } : null });
                 const step = jobFlowStep({ row, media: counts, done, sentAt, msgs, workerFinished: moves.some((m) => m.tone === "done"), today: nyToday(), review: reviewCount(workerFiles[id] || []) });
                 const toChat = () => { setCrewOpen(true); window.setTimeout(() => { document.querySelector('[data-hpd-smoke="jc-chat"]')?.scrollIntoView({ block: "center", behavior: "smooth" }); (document.querySelector('[data-hpd-smoke="jc-chat-input"]') as HTMLTextAreaElement | null)?.focus({ preventScroll: true }); }, 120); };
                 const label = <><span aria-hidden="true">{step.icon}</span> {step.label}</>;
@@ -10015,10 +10031,18 @@ ${link}`;
                     <button type="button" className="jc-more-toggle" data-hpd-smoke="jc-more-toggle" aria-expanded={cardMore} onClick={() => setCardMore((v) => !v)}>{cardMore ? "Less ▴" : "More ▾ · languages, costs, profit"}</button>
                     {story.length ? (
                       <ol className="jc-flow-story" data-hpd-smoke="jc-flow-story">
-                        {story.slice(0, all ? 30 : 3).map((l, i) => <li key={l.key} className={`is-${l.who}${i === 0 && Date.now() - Date.parse(l.at) < 15 * 60000 ? " is-new" : ""}`} data-hpd-smoke="jc-flow-line"><time>{when(l.at)}</time><span aria-hidden="true">{l.icon}</span><span>{l.text}</span></li>)}
+                        {story.slice(0, all ? 200 : 6).flatMap((l, i, arr) => {
+                          // 📜 16 Dec: one heading per day, then each thing that happened with its time and who did it.
+                          const dayOf = (iso: string) => new Date(iso).toLocaleDateString("en-US", { timeZone: "America/New_York", weekday: "short", month: "numeric", day: "numeric", year: new Date(iso).getFullYear() === new Date().getFullYear() ? undefined : "2-digit" });
+                          const d = dayOf(l.at);
+                          const head = i === 0 || dayOf(arr[i - 1].at) !== d ? [<li key={`d|${d}|${i}`} className="jc-tl-day" data-hpd-smoke="jc-tl-day">{d === dayOf(new Date().toISOString()) ? `Today · ${d}` : d}</li>] : [];
+                          const tm = /T12:00:00\.000Z$/.test(l.at) ? "" : new Date(l.at).toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" });
+                          const whoWord = l.who === "worker" ? "Worker" : l.who === "hpd" ? "HPD" : l.who === "tenant" ? "Tenant" : l.who === "job" ? "Job" : l.who === "app" ? "App" : "You";
+                          return [...head, <li key={l.key} className={`is-${l.who}${i === 0 && Date.now() - Date.parse(l.at) < 15 * 60000 ? " is-new" : ""}`} data-hpd-smoke="jc-flow-line" data-who={l.who}><time>{tm || "·"}</time><span aria-hidden="true">{l.icon}</span><span>{l.text.replace(/^(Worker|You → worker): /, (m) => (m.startsWith("You") ? "To worker: " : ""))} <em className="jc-tl-who">{whoWord}</em></span></li>];
+                        })}
                       </ol>
                     ) : <p className="jc-flow-empty">Nothing yet. Every tap you make on this job shows up here.</p>}
-                    {story.length > 3 ? <button type="button" className="jc-flow-more" data-hpd-smoke="jc-flow-more" onClick={() => setStoryAll(all ? "" : id)}>{all ? "Show less ▴" : `All ${story.length} ▾`}</button> : null}
+                    {story.length > 6 ? <button type="button" className="jc-flow-more" data-hpd-smoke="jc-flow-more" onClick={() => setStoryAll(all ? "" : id)}>{all ? "Show less ▴" : `The whole job: all ${story.length} ▾`}</button> : null}
                   </div>
                 );
               })()}
@@ -10064,6 +10088,7 @@ ${link}`;
                 // 🔥 Lewis / Gafur wrote and nothing went back yet (10 Nov: status update requests too).
                 const vt = !it && !rj && !asked ? vtAsks(threads, handledMap, (followRef.current?.sent || {}) as Record<string, { sentAt?: string }>).find((a) => a.omo === omo) : undefined;
                 if (!it && !rj && !asked && !vt) return null;
+                if (!rj && visitDoneRef.current(selectedJob)) return null; // 16 Dec: the visit happened: the ask is in the timeline
                 const due = it ? dueText(it.dueAt) : "";
                 // 🚪 16 Dec: description doesn't match → No access is the one (owner, ER00255).
                 const mm = descMismatch({ msgs: workerChat[omo] || [], row: selectedJob as Record<string, unknown> });

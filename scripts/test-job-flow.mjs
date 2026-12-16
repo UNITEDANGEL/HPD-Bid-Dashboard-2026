@@ -1,7 +1,7 @@
 // 🧭 The job card reacts to every move (14 Dec): the ONE next step for the big button, and the job's story newest first.
 import assert from "node:assert/strict";
 import { loadLib } from "./daily-report.mjs";
-const { jobFlowStep, jobStory, storyIcon, reviewItems, reviewCount, descMismatch } = await loadLib("job-flow");
+const { jobFlowStep, jobStory, storyIcon, reviewItems, reviewCount, descMismatch, jobTimeline } = await loadLib("job-flow");
 
 const T = (h, m = 0) => `2026-12-14T${String(h + 5).padStart(2, "0")}:${String(m).padStart(2, "0")}:00.000Z`; // New York hour
 const today = "2026-12-14";
@@ -88,5 +88,19 @@ assert.equal(step({ FieldOutcome: "WORK_COMPLETED" }, { before: 3, after: 2 }, {
   assert.equal(descMismatch({ row: { FieldVisitHistory: [{ recordedAt: T(9), note: "Description does not match" }] } }).at, T(9), "a saved note counts too");
   assert.equal(step({ FieldOutcome: "NO_ACCESS_2_COMPLETE" }, none, { msgs: mm }).key, "papers", "already saved as closed: make the papers");
   assert.equal(step({}, none, { msgs: mm, sentAt: T(12) }).key, "paid", "already sent: nothing more");
+}
+// 📜 16 Dec (owner, ER00255: HPD's ask "should be in the timeline"; "it needs to have exactly what happened with this job").
+{
+  const msgs = [{ at: "2026-12-03T21:45:00.000Z", from: "worker", text: "Started" }, { at: "2026-12-03T21:50:00.000Z", from: "boss", text: "Description does not match step is 6 x 36 not 11x36" }];
+  const tl = jobTimeline({ row: { AwardDate: "2026-07-08", WorkCompletionDate: "2026-07-19" }, msgs, hpdAsk: { at: "2026-11-26T15:00:00.000Z", who: "J. Lewis", what: "status" }, now: Date.parse("2026-12-16T15:00:00Z") });
+  const texts = tl.map((l) => `${l.icon} ${l.text}`);
+  assert.equal(texts[0], "⚠️ Description doesn't match → this job goes as No access", "newest first: the flag");
+  assert.ok(texts.includes("🔥 HPD asked (J. Lewis): status"), texts.join(" | "));
+  assert.equal(texts.at(-1), "🏆 Job awarded", "the award is the oldest");
+  assert.ok(texts.includes("⏰ HPD's finish date passed"));
+  assert.deepEqual(tl.map((l) => l.who).filter((w) => w === "hpd").length, 1);
+  assert.ok(Date.parse(tl[0].at) >= Date.parse(tl[1].at), "newest first");
+  const future = jobTimeline({ row: { WorkCompletionDate: "2027-01-30" }, now: Date.parse("2026-12-16T15:00:00Z") });
+  assert.equal(future.length, 0, "a finish date still ahead isn't in the past timeline");
 }
 console.log("PASS job flow: go → I'm here → before → after → save → papers → payment; worker turn / his reply / check; story newest first, both sides of the chat, no doubles");

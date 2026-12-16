@@ -4,7 +4,7 @@
 //    on the way, arrived, called / texted the tenant, photos ... plus the worker chat both ways and his moves).
 //  - jobFlowStep: the ONE next step for the big button, and where the job is on its road of 5.
 
-export type StoryWho = "you" | "worker" | "tenant" | "app";
+export type StoryWho = "you" | "worker" | "tenant" | "app" | "hpd" | "job";
 export type StoryLine = { at: string; icon: string; text: string; who: StoryWho; key: string };
 export type FlowStepKey = "go" | "arrive" | "before" | "after" | "record" | "papers" | "watch" | "his-reply" | "check" | "paid" | "done" | "noaccess";
 export type FlowStep = { key: FlowStepKey; icon: string; label: string; hint: string; turn: "you" | "worker" | "wait"; stage: number };
@@ -83,6 +83,33 @@ export function descMismatch(input: { msgs?: Msg[]; row?: Record<string, unknown
   for (const k of ["FieldNotes", "Notes", "VisitNotes", "WorkerNote"]) { const v = String(input.row?.[k] ?? ""); if (MISMATCH.test(v)) hits.push({ at: "", text: v.replace(/\s+/g, " ").trim() }); }
   if (!hits.length) return null;
   return hits.sort((a, b) => t(a.at) - t(b.at))[0];
+}
+
+// 📜 16 Dec (owner, ER00255: "the timeline ... I'm not able to see it clearly ... it needs to have exactly what happened
+// with this job"; HPD's ask "should be in the timeline"): the whole job from the award to today, newest first: the award
+// and HPD's finish date, HPD asking (who and what), your taps, the worker's moves and chat, the description flag, papers
+// sent and HPD closing it.
+export function jobTimeline(input: {
+  row: Record<string, unknown>; msgs?: Msg[]; moves?: Move[];
+  hpdAsk?: { at: string; who?: string; what?: string } | null;
+  sentAt?: string; closed?: { reason?: string; at?: string } | null; now?: number;
+}): StoryLine[] {
+  const r = input.row;
+  const s = (k: string) => String(r[k] ?? "").trim();
+  const out = jobStory({ history: r.FieldVisitHistory, msgs: input.msgs, moves: input.moves, max: 200 });
+  const now = input.now ?? Date.now();
+  const day = (v: string) => { const m = v.match(/^(\d{4})-(\d{2})-(\d{2})/) || v.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})/); if (!m) return ""; const iso = m[0].includes("/") ? `${m[3].length === 2 ? `20${m[3]}` : m[3]}-${m[1].padStart(2, "0")}-${m[2].padStart(2, "0")}` : m[0]; return `${iso}T12:00:00.000Z`; };
+  const add = (at: string, icon: string, text: string, who: StoryWho) => { if (t(at)) out.push({ at, icon, text, who, key: `x|${at}|${text}` }); };
+  add(day(s("AwardDate")), "🏆", "Job awarded", "job");
+  const finish = day(s("WorkCompletionDate") || s("MaturityDate"));
+  if (finish && t(finish) <= now) add(finish, "⏰", "HPD's finish date passed", "job");
+  if (input.hpdAsk?.at) add(input.hpdAsk.at, "🔥", `HPD asked${input.hpdAsk.who ? ` (${input.hpdAsk.who})` : ""}${input.hpdAsk.what ? `: ${input.hpdAsk.what}` : " about this job"}`, "hpd");
+  const mm = descMismatch({ msgs: input.msgs, row: r });
+  if (mm?.at) add(new Date(t(mm.at) + 1000).toISOString(), "⚠️", "Description doesn't match → this job goes as No access", "app");
+  if (input.sentAt) add(input.sentAt, "📤", "Paperwork sent to HPD", "you");
+  if (input.closed?.at) add(input.closed.at, "✅", `HPD closed it${input.closed.reason ? `: ${input.closed.reason}` : ""}`, "hpd");
+  const seen = new Set<string>();
+  return out.sort((a, b) => t(b.at) - t(a.at)).filter((l) => { const k = `${l.text}|${Math.floor(t(l.at) / 60000)}`; if (seen.has(k)) return false; seen.add(k); return true; });
 }
 
 export function jobFlowStep(input: {

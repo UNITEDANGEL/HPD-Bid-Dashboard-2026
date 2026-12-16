@@ -5,6 +5,8 @@
       "date": "Dec 16, 2026",
       "title": "🧭 A clearer job card",
       "items": [
+        "📜 The job's timeline shows the whole job, from the award to today, one heading per day: HPD's question, the worker's moves and messages, the description flag, papers sent. HPD in red, the worker in blue.",
+        "✅ Once the visit happened, HPD's question moves into the timeline. The big HPD box leaves the card, and the next step says what to send.",
         "🔥 A red bar first when HPD is waiting: who asked, how many days ago, nothing sent yet, and ✉ Answer.",
         "🧾 One line under the title tells the story: address · days late · the worker · HPD asking.",
         "📷 Before / After buttons on top when there are photos.",
