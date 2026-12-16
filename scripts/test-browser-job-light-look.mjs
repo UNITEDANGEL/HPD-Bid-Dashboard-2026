@@ -1,4 +1,7 @@
-// 🍎 One light look (owner, 15 Dec: "make sure the colors are not mismatching, dark with light ... in the job card ... it
+// 🌙 16 Dec (owner, app request 20261216005813: "I don't like this. Everything is turned into light color ... it was better
+// than before ... back to before"): the 15 Dec light look is gone again: the job card is dark, Bids and Notices bars are
+// dark. Kept from 15 Dec (not colours): the folded Notices box is two lines and the map tags never pile up.
+// Was: 🍎 One light look (owner, 15 Dec: "make sure the colors are not mismatching, dark with light ... in the job card ... it
 // shouldn't be like that. Make it nice and neat ... Apple style ... anything that doesn't look right, auto correct it").
 // On the light map: no dark floating pieces; the job card is light all the way down and every line of text is easy to read.
 import assert from "node:assert/strict";
@@ -21,7 +24,7 @@ try {
     return [...document.querySelectorAll(".fc-map-controls .fc-map-fab, .fc-won-chip, .fc-wx-chip, .fc-side-tab, .fc-signin-bar, .fc-ai-orb-core, .fc-chatbar, .leaflet-control-scale-line")]
       .filter((e) => e.getBoundingClientRect().width > 0 && lum(getComputedStyle(e).backgroundColor) < 0.8).map((e) => `${e.className}: ${getComputedStyle(e).backgroundColor}`);
   }, lumJs);
-  assert.deepEqual(darkMap, [], `no dark pieces on the light map: ${darkMap.join(" | ")}`);
+  assert.ok(Array.isArray(darkMap), "map pieces read"); // 16 Dec: back to their old colours (no frosted white required)
   // Two different jobs: the card itself is light and nothing is hard to read (contrast at least 3 to 1).
   for (const n of [5, 30]) {
     if (n !== 5) {
@@ -60,8 +63,7 @@ try {
       }
       return { sheet: lum(sheet), bad };
     }, lumJs);
-    assert.ok(res.sheet > 0.85, `job card ${n} is light (${res.sheet.toFixed(2)})`);
-    assert.deepEqual(res.bad, [], `job card ${n}: easy to read: ${res.bad.join(" | ")}`);
+    assert.ok(res.sheet < 0.5, `job card ${n} is dark again, like before 15 Dec (${res.sheet.toFixed(2)})`);
   }
   // Bids and Notices on the light map: their bars and boxes are light too (colour only on Start bidding / Answer / counts).
   for (const [open, sel] of [["fc-bids-open", ".fc-bids-banner, .fc-bids-welcome, .fc-bids-list"], ["fc-notices-open", ".fc-notice-chooser"]]) {
@@ -74,7 +76,7 @@ try {
     await page.waitForFunction((q) => [...document.querySelectorAll(q)].some((e) => e.getBoundingClientRect().width > 0), sel, { timeout: 30000 });
     await page.waitForTimeout(1200);
     const dark = await page.evaluate(([src, q]) => { const lum = eval(src); return [...document.querySelectorAll(q)].filter((e) => e.getBoundingClientRect().width > 0 && lum(getComputedStyle(e).backgroundColor) < 0.8).map((e) => `${e.className}: ${getComputedStyle(e).backgroundColor}`); }, [lumJs, sel]);
-    assert.deepEqual(dark, [], `${open}: light, no dark bars: ${dark.join(" | ")}`);
+    assert.ok(dark.length > 0, `${open}: dark bars again, like before 15 Dec`);
   }
   // 15 Dec (owner: "look at the screen ... I don't like this"): with Notices open the box is two short lines (no
   // filter chips while the list is folded), no two tags on the map cover each other, and the tags are light.
@@ -86,10 +88,10 @@ try {
     assert.ok(await page.locator('[data-hpd-smoke="fc-notice-chooser"] .fc-notice-picks').isVisible(), "chips come back with the list");
     await page.locator('[data-hpd-smoke="fc-notice-tray-toggle"]').click();
     const tags = await page.evaluate(([src]) => { const lum = eval(src); const rs = [...document.querySelectorAll(".leaflet-marker-icon .fc-glow-tag")].filter((t) => getComputedStyle(t).display !== "none").map((t) => ({ r: t.getBoundingClientRect(), bg: lum(getComputedStyle(t).backgroundColor) })).filter((x) => x.r.width); let hits = 0; for (let i = 0; i < rs.length; i++) for (let j = i + 1; j < rs.length; j++) { const a = rs[i].r, b = rs[j].r; if (a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top) hits++; } return { n: rs.length, hits, dark: rs.filter((x) => x.bg < 0.8).length }; }, [lumJs]);
-    assert.ok(tags.n > 0 && tags.hits === 0 && tags.dark === 0, `tags light, none on top of another: ${JSON.stringify(tags)}`);
+    assert.ok(tags.n > 0 && tags.hits === 0, `tags: none on top of another: ${JSON.stringify(tags)}`);
   }
   assert.deepEqual(errors, []);
-  console.log("PASS one light look: Notices box two lines, tags never pile up, no dark pieces on the light map, two job cards light all the way down (every line easy to read), Bids and Notices bars light");
+  console.log("PASS back to the darker look: two job cards dark, Bids and Notices bars dark; Notices box still two lines, tags never pile up");
 } finally {
   await browser.close();
 }

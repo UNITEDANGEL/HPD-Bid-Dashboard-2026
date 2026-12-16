@@ -32,6 +32,7 @@ const { visitRecordText } = require(path.join(root, 'lib/visit-record.ts'));
 const { checkPaperwork } = require(path.join(root, 'lib/paperwork-check.ts'));
 const bestPhotoLib = require(path.join(root, 'lib/best-photos.ts')); // 📄 30 Nov: room by room, 👍 first
 const pairLib = require(path.join(root, 'lib/before-after-pdf.ts')); // 🖼 1 Dec: before / after side by side
+const workerOutcomeLib = loadTs(path.join(root, 'lib/worker-outcome.ts')); // 📷 16 Dec: Can't do places
 const photoDateLib = require(path.join(root, 'lib/photo-date-match.ts')); // 📅 3 Dec: photos print the affidavit date
 const output = path.join(root, 'output/pdf/complete-package-test');
 fs.mkdirSync(output, { recursive: true });
@@ -45,7 +46,7 @@ async function run(outcome, awardDate, broken = false) {
     emailMediaCopies: async rows => rows,
     affidavitPhotoDays: photoDateLib.affidavitPhotoDays, redatePhotoCopies: async rows => rows, // no canvas here
     bestPhotos: bestPhotoLib.bestPhotos, readGood: () => new Set(), readOnlyGood: () => false, packageLeftOutRef: { current: 0 },
-    beforeAfterPairs: pairLib.beforeAfterPairs, readOrder: () => [], beforeAfterPdf: pairLib.beforeAfterPdf, compactImageDataUrl: async (d) => d,
+    beforeAfterPairs: pairLib.beforeAfterPairs, readOrder: () => [], beforeAfterPdf: pairLib.beforeAfterPdf, compactImageDataUrl: async (d) => d, cantDoPhotos: pairLib.cantDoPhotos, skipsFromNote: workerOutcomeLib.skipsFromNote, skipsOf: workerOutcomeLib.skipsOf, loadJobNotes: () => [], // 📷 16 Dec: no Can't do here
     fitEmailVideos: async rows => rows,
     packageBusyRef: { current: false }, setPackageBusy() {},
     assertEmailPackageSize: size => assert.ok(size > 0 && size <= 18000000),

@@ -44,14 +44,6 @@ try {
   const headMoves = await face.evaluate((f) => getComputedStyle(f.querySelector(".fc-face-head") || f).animationName);
   assert.equal(headMoves, "none", "his head does not shake");
   assert.match(await page.locator('[data-hpd-smoke="fc-claude-label"]').innerText(), /^Working/);
-  // 🍎 One light look on the light map (owner, 15 Dec: "colors not mismatching, dark with light"): the floating pieces are
-  // frosted white, none dark.
-  const darkBits = await page.evaluate(() => {
-    const lum = (s) => { const [r, g, b] = (s.match(/[\d.]+/g) || []).map(Number); return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255; };
-    return [...document.querySelectorAll('.fc-map-controls .fc-map-fab, .fc-won-chip, .fc-wx-chip, .fc-side-tab, .fc-signin-bar, .fc-ai-orb-core, .leaflet-control-scale-line')]
-      .filter((e) => e.getBoundingClientRect().width > 0 && lum(getComputedStyle(e).backgroundColor) < 0.8).map((e) => `${e.className}: ${getComputedStyle(e).backgroundColor}`);
-  });
-  assert.deepEqual(darkBits, [], `no dark pieces on the light map: ${darkBits.join(' | ')}`);
   // 🧠 Claude's tasks in plain words (owner: "what's the one for 39%? I don't like that"): no %, tap = one line per task.
   const pct = page.locator('[data-hpd-smoke="fc-claude-pct"]');
   await pct.waitFor({ state: "visible", timeout: 30000 });

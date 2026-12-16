@@ -26,7 +26,8 @@ import { isTestJob, withTestJob } from "../../lib/test-job";
 import { isJunkDescription } from "../../lib/description-quality";
 import { emailMediaCopies, fitEmailVideos, assertEmailPackageSize } from "../../lib/email-package";
 import { bestPhotos, readGood, readOnlyGood } from "../../lib/best-photos";
-import { beforeAfterPairs, beforeAfterPdf } from "../../lib/before-after-pdf";
+import { beforeAfterPairs, beforeAfterPdf, cantDoPhotos } from "../../lib/before-after-pdf";
+import { skipsFromNote, skipsOf } from "../../lib/worker-outcome";
 import { readOrder } from "../../lib/photo-order";
 import { bytesToDataUrl, saveFieldPacket } from "../../lib/field-packet-store";
 import { type FieldMedia, compactImageDataUrl, dataUrlToBytes, listFieldEvidence, redatePhotoCopies } from "../../lib/field-photo-store";
@@ -779,6 +780,20 @@ function lastFieldNote(jobId: string, workDay = "") {
     const notes = loadJobNotes(jobId).filter((n) => n.text && !/^☎️/.test(n.text) && String(n.at || "").slice(0, 10) >= from);
     return notes.length ? notes[notes.length - 1].text.trim().toUpperCase().slice(0, 400) : "";
   } catch { return ""; }
+}
+
+// 📷 16 Dec plan (item 27): the places the worker marked 🚫 Can't do, with his reason: from his ⛔ chat lines (newest wins,
+// ↩ Undo drops one) and from a "Not done: …" note (his Job done note, or the package's text). Read only; no chat line is sent.
+async function cantDoSkips(jobId: string, texts: string[]) {
+  const out: Record<string, string> = {};
+  for (const t of texts) Object.assign(out, skipsFromNote(t));
+  try {
+    const r = await fetch("/api/drive/worker-chat-boss", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ jobId }) });
+    const d = r.ok ? await r.json().catch(() => ({})) : {};
+    const lines = Array.isArray(d.messages) ? d.messages.filter((m: { from?: string }) => m?.from === "worker").map((m: { text?: string }) => String(m?.text || "")) : [];
+    Object.assign(out, skipsOf(jobId, lines));
+  } catch { /* not signed in to Google / no signal: the notes still count */ }
+  return out;
 }
 
 function hasWorkDescription(form: PackageForm) {
@@ -3010,8 +3025,12 @@ export default function PaperworkPage() {
       // at a glance. Small copies of the photos; left out when the email would get too big.
       let pairsEntry: PackageFileEntry | null = null;
       try {
-        const pairBytes = await beforeAfterPdf(beforeAfterPairs(includedMedia, readGood(jobId), 8, photoOrder), { jobId: pdf.jobId, address: [packageForm.address, packageForm.borough].filter(Boolean).join(", ") }, (d) => compactImageDataUrl(d, 1100, 0.66));
-        if (pairBytes && pairBytes.byteLength < 2_500_000) pairsEntry = { path: `BEFORE-AFTER-${pdf.jobId}.pdf`, bytes: pairBytes, mimeType: "application/pdf", label: "Before and after side by side", section: "pairs" };
+        // 📷 16 Dec plan: plus one page per 🚫 Can't do place with its proof photo, the place and the reason.
+        const cantDo = /work_completed/.test(activeOutcome)
+          ? cantDoPhotos(includedMedia, await cantDoSkips(jobId, [packageForm.partialReason, packageForm.partialWorkDone, packageForm.notes, ...loadJobNotes(jobId).map((n) => String(n.text || ""))]), readGood(jobId), photoOrder)
+          : [];
+        const pairBytes = await beforeAfterPdf(beforeAfterPairs(includedMedia, readGood(jobId), 8, photoOrder), { jobId: pdf.jobId, address: [packageForm.address, packageForm.borough].filter(Boolean).join(", ") }, (d) => compactImageDataUrl(d, 1100, 0.66), cantDo);
+        if (pairBytes && pairBytes.byteLength < 2_500_000) pairsEntry = { path: `BEFORE-AFTER-${pdf.jobId}.pdf`, bytes: pairBytes, mimeType: "application/pdf", label: cantDo.length ? `Before and after side by side + ${cantDo.length} Can't do proof photo${cantDo.length === 1 ? "" : "s"}` : "Before and after side by side", section: "pairs" };
       } catch { /* the single photos are still in the package */ }
       if (pairsEntry && packageEntriesSize([pdfEntry, manifestEntry, ...mediaEntries, pairsEntry]) > 17_500_000) pairsEntry = null;
       const folderEntries: PackageFileEntry[] = [pdfEntry, ...(pairsEntry ? [pairsEntry] : []), manifestEntry, ...(visitRecordEntry ? [visitRecordEntry] : []), ...mediaEntries];

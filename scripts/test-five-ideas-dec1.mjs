@@ -69,6 +69,24 @@ assert.equal(doc.getPageCount(), 1);
 assert.deepEqual(doc.getPage(0).getSize(), { width: 792, height: 612 }, "landscape: both photos big");
 assert.equal(await beforeAfterPdf([], { jobId: "ER09354" }), null);
 
+// 📷 16 Dec plan: each 🚫 Can't do place's proof photo gets its own page with the place and the reason; a place with both
+// a Before and an After was done after all (no page); a place with no photo gets no page.
+const { cantDoPhotos } = await load("before-after-pdf");
+const { skipsFromNote } = await load("worker-outcome");
+const doors = [
+  { id: "d9", kind: "before", mediaType: "image", capturedAt: at(5), location: "#9 BULKHEAD DOOR · Building", dataUrl: png },
+  { id: "d3b", kind: "before", mediaType: "image", capturedAt: at(6), location: "#3 FRONT DOOR · Building", dataUrl: png },
+  { id: "d3a", kind: "after", mediaType: "image", capturedAt: at(50), location: "#3 FRONT DOOR · Building", dataUrl: png },
+];
+const skips = skipsFromNote("NOT DONE: #9 BULKHEAD DOOR (ALARM ON THE DOOR); #3 Front door (Locked, no key); #10 Roof door (Refused access). Back Monday.");
+assert.deepEqual(skips, { "#9 bulkhead door": "ALARM ON THE DOOR", "#3 front door": "Locked, no key", "#10 roof door": "Refused access" }, "read back from the note");
+assert.deepEqual(skipsFromNote("All done"), {});
+const cant = cantDoPhotos(doors, skips);
+assert.deepEqual(cant.map((c) => [c.room, c.reason, c.photo.id]), [["#9 BULKHEAD DOOR", "ALARM ON THE DOOR", "d9"]], "only the place with its proof photo");
+const withCant = await PDFDocument.load(await beforeAfterPdf(pairs, { jobId: "ER07755" }, undefined, cant));
+assert.equal(withCant.getPageCount(), 2, "side by side + 1 Can't do page");
+assert.equal((await PDFDocument.load(await beforeAfterPdf([], { jobId: "ER07755" }, undefined, cant))).getPageCount(), 1, "Can't do alone still makes the PDF");
+
 // 🌙 YES / NO answers, and the line on the job card / the pin tag.
 const { accessAnswer, accessAnswerLine } = await load("access-answer");
 for (const [t, want] of [["YES", "yes"], ["Yes I'll be home", "yes"], ["Sí", "yes"], ["ok", "yes"], ["No", "no"], ["nobody home tomorrow", "no"], ["what time?", null], ["Thursday 10am works", null]]) assert.equal(accessAnswer(t), want, t);

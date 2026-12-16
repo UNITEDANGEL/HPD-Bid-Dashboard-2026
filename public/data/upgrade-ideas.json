@@ -716,14 +716,20 @@
     }
   ],
   "plan": {
-    "id": "2026-12-14-b",
-    "title": "Next on the plan: the Can't do proof",
+    "id": "2026-12-15-c",
+    "title": "Next on the plan: the partial-work package",
     "items": [
       {
-        "id": "plan-skip-proof-package",
-        "icon": "📄",
-        "title": "The Can't do photo in the partial-work package",
-        "why": "The proof photo of each 🚫 place goes on the affidavit's photo pages with the place and the reason under it."
+        "id": "plan-skip-reason-fill",
+        "icon": "🚫",
+        "title": "The partial-work reason fills itself",
+        "why": "When the package's \"why partial\" box is empty, it writes your worker's Can't do places with his reasons, so you don't type them."
+      },
+      {
+        "id": "plan-skip-review-lines",
+        "icon": "📋",
+        "title": "See the Can't do pages before you send",
+        "why": "The package review screen shows one 🚫 line per place (place, reason, photo ✅ or missing), so you know HPD gets the proof."
       }
     ]
   }

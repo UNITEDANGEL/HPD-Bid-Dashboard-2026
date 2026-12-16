@@ -51,6 +51,19 @@ export function skipsOf(jobId: string, texts: string[]) {
   return out;
 }
 
+// 📷 16 Dec plan: the same places read back from a "Not done: #9 Bulkhead door (Alarm on the door); #10 Roof door (Refused
+// access)." note (skipNote, also when the package's text has it in capitals), for the partial-work package.
+export function skipsFromNote(note: string) {
+  const out: Record<string, string> = {};
+  const m = /not done:\s*(.+?)(?:\.\s|\.?$)/i.exec(String(note || "").replace(/\s+/g, " "));
+  if (!m) return out;
+  for (const part of m[1].split(";")) {
+    const p = /^\s*(.+?)\s*\(([^()]*)\)\s*$/.exec(part);
+    if (p) out[skipKey(p[1])] = p[2].trim();
+  }
+  return out;
+}
+
 // The outcome a worker's chat line reports, or null.
 export function workerOutcomeOf(text: string) {
   const t = String(text || "");

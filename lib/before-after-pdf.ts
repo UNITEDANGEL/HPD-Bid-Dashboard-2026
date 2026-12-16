@@ -24,13 +24,33 @@ export function beforeAfterPairs<T extends Row>(rows: T[], good: Set<string>, ma
   return out;
 }
 
+// 📷 16 Dec plan (item 27): the proof photo of each 🚫 Can't do place (the worker's photo of the alarm / the lock, saved with
+// that place) gets its own page in the same PDF, with the place and the reason under it. skips = skipsOf / skipsFromNote
+// (key = the place, lower case). A place that has both a Before and an After was done after all: no Can't do page.
+export type CantDo<T> = { room: string; reason: string; photo: T };
+export function cantDoPhotos<T extends Row>(rows: T[], skips: Record<string, string>, good: Set<string> = new Set(), order: { before?: string[]; after?: string[] } = {}, max = 8): CantDo<T>[] {
+  const keys = Object.keys(skips || {}).filter(Boolean);
+  if (!keys.length) return [];
+  const ordered = bestPhotos(rows.filter((r) => r.mediaType === "image" && (r.kind === "before" || r.kind === "after")), good, false, order);
+  const keyOf = (r: T) => roomOf(r.location).slice(0, 40).trim();
+  const out: CantDo<T>[] = [];
+  for (const k of keys) {
+    const mine = ordered.filter((r) => keyOf(r) === k);
+    if (!mine.length || (mine.some((r) => r.kind === "before") && mine.some((r) => r.kind === "after"))) continue;
+    const label = String(mine[0].location || "").split(" · ")[0].trim();
+    out.push({ room: label || k, reason: String(skips[k] || "").trim() || "No reason given", photo: mine[0] });
+    if (out.length >= max) break;
+  }
+  return out;
+}
+
 // pdf-lib's built-in font only has plain letters: anything else (emoji, accents it can't draw) is left out.
 const plain = (s: string) => String(s || "").normalize("NFKD").replace(/[^\x20-\x7E]/g, "").replace(/\s+/g, " ").trim();
 const bytesOf = (dataUrl: string) => { const b = atob(dataUrl.slice(dataUrl.indexOf(",") + 1)); const out = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) out[i] = b.charCodeAt(i); return out; };
 const day = (iso: string) => { const t = Date.parse(iso); return Number.isFinite(t) ? new Date(t).toLocaleDateString("en-US", { timeZone: "America/New_York", month: "numeric", day: "numeric", year: "numeric" }) : ""; };
 
-export async function beforeAfterPdf<T extends Row>(pairs: Pair<T>[], info: { jobId: string; address?: string }, shrink: (dataUrl: string) => Promise<string> = async (d) => d): Promise<Uint8Array | null> {
-  if (!pairs.length) return null;
+export async function beforeAfterPdf<T extends Row>(pairs: Pair<T>[], info: { jobId: string; address?: string }, shrink: (dataUrl: string) => Promise<string> = async (d) => d, cantDo: CantDo<T>[] = []): Promise<Uint8Array | null> {
+  if (!pairs.length && !cantDo.length) return null;
   const doc = await PDFDocument.create();
   doc.setTitle(`${info.jobId} before and after`);
   const bold = await doc.embedFont(StandardFonts.HelveticaBold);
@@ -59,6 +79,26 @@ export async function beforeAfterPdf<T extends Row>(pairs: Pair<T>[], info: { jo
       const w = im.width * k, h = im.height * k;
       page.drawImage(im, { x: x + (BOX_W - w) / 2, y: top - 26 - h - ((BOX_H - 26) - h) / 2, width: w, height: h });
     });
+  }
+  // 🚫 One page per Can't do place: the place on top, its proof photo, and "CAN'T DO: <reason>" in a red bar under it.
+  for (const c of cantDo) {
+    let im = null;
+    try {
+      const d = await shrink(c.photo.dataUrl);
+      im = /^data:image\/png/i.test(d) ? await doc.embedPng(bytesOf(d)) : /^data:image\/jpe?g/i.test(d) ? await doc.embedJpg(bytesOf(d)) : null;
+    } catch { im = null; }
+    if (!im) continue;
+    const page = doc.addPage([W, H]);
+    pages++;
+    page.drawText(plain(`${info.jobId}${info.address ? ` - ${info.address}` : ""}`).slice(0, 110), { x: M, y: H - M - 12, size: 11, font, color: rgb(0.25, 0.25, 0.3) });
+    page.drawText(plain(c.room.toUpperCase()).slice(0, 60) || "PHOTO", { x: M, y: H - M - 36, size: 20, font: bold, color: rgb(0.05, 0.05, 0.1) });
+    const top = H - M - 50, barH = 44, photoH = top - M - barH - 8, photoW = W - 2 * M;
+    const k = Math.min(photoW / im.width, photoH / im.height);
+    const w = im.width * k, h = im.height * k;
+    page.drawImage(im, { x: M + (photoW - w) / 2, y: M + barH + 8 + (photoH - h) / 2, width: w, height: h });
+    page.drawRectangle({ x: M, y: M, width: photoW, height: barH, color: rgb(0.75, 0.1, 0.1) });
+    page.drawText(plain(`CAN'T DO: ${c.reason.toUpperCase()}`).slice(0, 70), { x: M + 10, y: M + 24, size: 16, font: bold, color: rgb(1, 1, 1) });
+    page.drawText(plain(`Proof photo${day(c.photo.capturedAt) ? ` taken ${day(c.photo.capturedAt)}` : ""}`), { x: M + 10, y: M + 8, size: 10, font, color: rgb(1, 1, 1) });
   }
   return pages ? doc.save() : null;
 }
