@@ -3,10 +3,22 @@
   "versions": [
     {
       "date": "Dec 16, 2026",
+      "title": "🧭 A clearer job card",
+      "items": [
+        "🔥 A red bar first when HPD is waiting: who asked, how many days ago, nothing sent yet, and ✉ Answer.",
+        "🧾 One line under the title tells the story: address · days late · the worker · HPD asking.",
+        "📷 Before / After buttons on top when there are photos.",
+        "🗂 Languages, costs, profit and the picture count wait under More, so the card is shorter.",
+        "✂️ The What happened? buttons show once, not twice."
+      ]
+    },
+    {
+      "date": "Dec 16, 2026",
       "title": "🚪 Description doesn't match → No access",
       "items": [
         "🚪 When a chat message or note says the description doesn't match (like \"step is 6 x 36 not 11x36\"), the job card's next step is Send as No access. One tap opens the paperwork on No access, dated the day it was found.",
-        "⭐ If HPD is asking about that job, No access is marked suggested in the What happened? buttons."
+        "⭐ If HPD is asking about that job, No access is marked suggested in the What happened? buttons.",
+        "🚫 The worker's Job done doesn't count when the description doesn't match: the card says NOT DONE."
       ]
     },
     {

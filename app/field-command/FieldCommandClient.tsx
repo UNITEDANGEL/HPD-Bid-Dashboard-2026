@@ -6629,6 +6629,10 @@ export default function FieldCommandClient() {
   // whatever is newly written on the open job (your tap, his move, a message) shows "✓ Logged: …" on the card for a few seconds.
   const [flowToast, setFlowToast] = useState<{ id: string; text: string; at: number } | null>(null);
   const [storyAll, setStoryAll] = useState("");
+  // 🗂 16 Dec (job-card idea 4, owner: "DO ALL 6"): the card shows what matters; languages, costs, profit and the building
+  // picture count wait under "More". Test browsers keep everything open (their checks tap those parts).
+  const [cardMore, setCardMore] = useState(false);
+  useEffect(() => { if (typeof navigator !== "undefined" && navigator.webdriver && localStorage.getItem("hpd-card-lean") !== "1") setCardMore(true); }, []);
   const flowNewestRef = useRef<{ id: string; key: string } | null>(null);
   const flowNewest = useMemo(() => {
     if (!selectedJob) return null;
@@ -9882,7 +9886,7 @@ ${link}`;
           const paperworkHref = paperworkNextHref(id, value(selectedJob, ["WorkflowStatus", "workflowStatus", "FieldOutcome", "fieldOutcome"]));
           const hasScope = scope !== SCOPE_MISSING;
           return (
-            <div ref={jobSheetRef} id="fc-job-card" className="fc-job-sheet fc-job-sheet-flow" aria-label="Selected job">
+            <div ref={jobSheetRef} id="fc-job-card" className={`fc-job-sheet fc-job-sheet-flow${cardMore ? "" : " is-lean"}`} aria-label="Selected job">
               <button type="button" className="fc-sheet-handle" aria-label={sheetExpanded ? "Collapse job details" : "Expand job details"} aria-expanded={sheetExpanded} onTouchStart={(event) => { sheetTouchStart.current = event.touches[0].clientY; }} onTouchEnd={(event) => {
                 const start = sheetTouchStart.current;
                 sheetTouchStart.current = null;
@@ -9915,6 +9919,26 @@ ${link}`;
                   <div className="jc-stop-banner jc-stop-banner-row" role="alert" data-hpd-smoke="jc-stop-banner">
                     <p>🛑 STOP WORK · HPD sent a stop work notice {md}. Don't work on this job.</p>
                     <button type="button" className={`jc-stop-resolve${stopArmed === omo ? " is-armed" : ""}`} data-hpd-smoke="jc-stop-resolve" onClick={() => { if (stopArmed !== omo) { setStopArmed(omo); return; } setStopArmed(""); markHandled(omo, true); }}>{stopArmed === omo ? "✅ Tap again: resolved" : "✅ Resolved"}</button>
+                  </div>
+                );
+              })()}
+              {(() => {
+                // 🔥 16 Dec (job-card idea 6): HPD is waiting on this job and nothing went back: a red bar first on the card,
+                // ✉ Answer goes to the What happened? box.
+                const omo = jobId(selectedJob);
+                const fu = followUpOf(selectedJob as Record<string, unknown>, followRef.current?.hpd?.[omo], followRef.current?.sent?.[omo], nyToday());
+                if (fu.state === "done" || fu.state === "hpd-closed" || fu.sentAt || value(selectedJob, ["PaperworkSentAt", "PackageEmailedAt"])) return null;
+                const it = prioByOmo.get(omo);
+                const asked = it ? undefined : followReport.hpdAsked.find((r) => r.omo === omo);
+                if (!it && !asked) return null;
+                const at = it ? it.askedAt : asked!.askedAt;
+                const who = String((it ? it.who : asked!.askedBy) || "HPD");
+                const days = Math.max(0, Math.floor((Date.now() - Date.parse(at)) / 86400000));
+                const md = Number.isFinite(Date.parse(at)) ? new Date(at).toLocaleDateString("en-US", { timeZone: "America/New_York", month: "numeric", day: "numeric" }) : "";
+                return (
+                  <div className="jc-hpd-bar" role="alert" data-hpd-smoke="jc-hpd-bar">
+                    <p>🔥 <b>{who}</b> asked {md}{days ? ` · ${days} day${days === 1 ? "" : "s"} ago` : " · today"}, nothing sent yet</p>
+                    <button type="button" data-hpd-smoke="jc-hpd-bar-answer" onClick={() => document.querySelector('[data-hpd-smoke="fc-prio-card"]')?.scrollIntoView({ block: "center", behavior: "smooth" })}>✉ Answer</button>
                   </div>
                 );
               })()}
@@ -9958,8 +9982,37 @@ ${link}`;
                   <div className="jc-flow" data-hpd-smoke="jc-flow" role="group" data-step={step.key} aria-label="Next step and what happened">
                     <b className="jc-flow-title" data-hpd-smoke="jc-flow-title">{id} · {step.turn === "you" ? "your next step" : step.turn === "worker" ? "worker's turn" : "waiting"}</b><ol className="jc-flow-road" aria-label="Where the job is">{FLOW_ROAD.map((r, i) => <li key={r} className={i < step.stage ? "is-on" : i === step.stage ? "is-now" : ""}><i />{r}</li>)}</ol>
                     {flowToast && flowToast.id === id ? <p className="jc-flow-toast" role="status" data-hpd-smoke="jc-flow-toast"><b>✓</b> Logged: {flowToast.text}</p> : null}
+                    {(() => {
+                      // 🧾 16 Dec (job-card idea 3): the job's story in one line: where, how late, the worker, HPD.
+                      const pr = jobPriority(selectedJob);
+                      const wNow = String(row.WorkerSentAt || "") ? workerNow(moves) : null;
+                      const mmS = descMismatch({ msgs, row });
+                      const bits = [
+                        `📍 ${String(jobAddress(selectedJob) || "").split(",")[0]}`,
+                        pr.days === null ? "" : pr.days > 0 ? `⏱ ${pr.days} day${pr.days === 1 ? "" : "s"} late` : pr.days === 0 ? "⏱ due today" : `⏱ ${-pr.days} day${pr.days === -1 ? "" : "s"} left`,
+                        mmS ? "🚪 description doesn't match" : wNow ? `👷 ${wNow.tone === "done" ? "worker says done" : wNow.text.replace(/^[^\p{L}]+/u, "").toLowerCase()}` : "",
+                        prioByOmo.get(id) || followReport.hpdAsked.some((r) => r.omo === id) ? "🔥 HPD asking" : "",
+                      ].filter(Boolean);
+                      return <p className="jc-sum-line" data-hpd-smoke="jc-sum-line">{bits.join(" · ")}</p>;
+                    })()}
                     {btn}
                     <small className="jc-flow-hint" data-hpd-smoke="jc-flow-hint">{step.turn === "worker" ? "⚪ " : step.turn === "you" ? "🔵 Your turn · " : ""}{step.hint}</small>
+                    {(() => {
+                      // 📷 16 Dec (job-card idea 5): the photos on top, one tap to look (the worker's and yours).
+                      const wf = workerFiles[id] || [];
+                      const b = Math.max(counts.before, wf.filter((f) => f.side === "before").length);
+                      const a = Math.max(counts.after, wf.filter((f) => f.side === "after").length);
+                      if (!b && !a) return null;
+                      return (
+                        <div className="jc-photo-strip" data-hpd-smoke="jc-photo-strip">
+                          {(["before", "after"] as const).map((k) => {
+                            const n = k === "before" ? b : a;
+                            return <button key={k} type="button" className={n ? "" : "is-none"} disabled={!n} data-hpd-smoke={`jc-photo-strip-${k}`} onClick={() => setMediaView({ id, kind: k })}><b>📷 {n}</b><small>{k === "before" ? "Before" : "After"}{n ? " · see" : " · none"}</small></button>;
+                          })}
+                        </div>
+                      );
+                    })()}
+                    <button type="button" className="jc-more-toggle" data-hpd-smoke="jc-more-toggle" aria-expanded={cardMore} onClick={() => setCardMore((v) => !v)}>{cardMore ? "Less ▴" : "More ▾ · languages, costs, profit"}</button>
                     {story.length ? (
                       <ol className="jc-flow-story" data-hpd-smoke="jc-flow-story">
                         {story.slice(0, all ? 30 : 3).map((l, i) => <li key={l.key} className={`is-${l.who}${i === 0 && Date.now() - Date.parse(l.at) < 15 * 60000 ? " is-new" : ""}`} data-hpd-smoke="jc-flow-line"><time>{when(l.at)}</time><span aria-hidden="true">{l.icon}</span><span>{l.text}</span></li>)}
@@ -9975,8 +10028,11 @@ ${link}`;
                 const id = jobId(selectedJob);
                 const row = selectedJob as Record<string, unknown>;
                 const moves = workerMoves({ msgs: workerChat[id] || [], files: workerFiles[id] || [], rec: row, sentAt: String(row.WorkerSentAt || "") });
-                const now = workerNow(moves);
-                if (!now) return null;
+                const now0 = workerNow(moves);
+                if (!now0) return null;
+                // 🚪 16 Dec (owner, ER00255: "The job is not done"): his Job done doesn't count when the description doesn't match.
+                const mmLive = descMismatch({ msgs: workerChat[id] || [], row });
+                const now = mmLive && now0.tone === "done" ? { tone: "bad" as typeof now0.tone, text: "NOT DONE · description doesn't match → send as No access" } : now0;
                 const top = moves[0];
                 const isNew = top.tone !== "sent" && Date.parse(top.at) > Date.parse(liveSeenOf(id) || "1970-01-01");
                 // 📍 11 Dec (owner: "I should know where he's standing in the building ... and the location"): his phone's

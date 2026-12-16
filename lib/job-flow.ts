@@ -6,7 +6,7 @@
 
 export type StoryWho = "you" | "worker" | "tenant" | "app";
 export type StoryLine = { at: string; icon: string; text: string; who: StoryWho; key: string };
-export type FlowStepKey = "go" | "arrive" | "before" | "after" | "record" | "papers" | "watch" | "his-reply" | "check" | "paid" | "done";
+export type FlowStepKey = "go" | "arrive" | "before" | "after" | "record" | "papers" | "watch" | "his-reply" | "check" | "paid" | "done" | "noaccess";
 export type FlowStep = { key: FlowStepKey; icon: string; label: string; hint: string; turn: "you" | "worker" | "wait"; stage: number };
 
 export const FLOW_ROAD = ["Go", "On the way", "There", "Work", "Close out"] as const;
