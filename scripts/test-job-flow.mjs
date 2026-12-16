@@ -1,7 +1,7 @@
 // 🧭 The job card reacts to every move (14 Dec): the ONE next step for the big button, and the job's story newest first.
 import assert from "node:assert/strict";
 import { loadLib } from "./daily-report.mjs";
-const { jobFlowStep, jobStory, storyIcon, reviewItems, reviewCount } = await loadLib("job-flow");
+const { jobFlowStep, jobStory, storyIcon, reviewItems, reviewCount, descMismatch } = await loadLib("job-flow");
 
 const T = (h, m = 0) => `2026-12-14T${String(h + 5).padStart(2, "0")}:${String(m).padStart(2, "0")}:00.000Z`; // New York hour
 const today = "2026-12-14";
@@ -76,4 +76,17 @@ const s1 = step(sentW, { before: 2, after: 3 }, { review: { total: 2, approved: 
 assert.equal(s1.key, "check"); assert.equal(s1.label, "Check his work (1 left)");
 assert.equal(step(sentW, { before: 2, after: 3 }, { review: { total: 2, approved: 2 } }).key, "papers", "all approved: make the papers");
 assert.equal(step({ FieldOutcome: "WORK_COMPLETED" }, { before: 3, after: 2 }, { review: { total: 2, approved: 0 } }).key, "papers", "your own job (not sent to a worker): no gate");
+// 🚪 16 Dec (owner, ER00255: "the job is marked description does not match ... send this job as no access").
+{
+  const mm = [{ at: T(9), from: "worker", text: "Job done" }, { at: T(10), from: "boss", text: "Description does not match step is 6 x 36 not 11x36" }];
+  const s1 = step({ WorkerSentAt: T(8) }, none, { msgs: mm, workerFinished: true });
+  assert.equal(s1.key, "noaccess", "description doesn't match: send as No access");
+  assert.match(s1.hint, /Description doesn't match \(12\/14\): Description does not match step is 6 x 36/);
+  assert.equal(descMismatch({ msgs: mm }).at, T(10));
+  for (const text of ["desc doesn't match", "doesn't match the description", "wrong size, 6x36", "description mismatch", "Scope does not match"]) assert.ok(descMismatch({ msgs: [{ at: T(9), from: "worker", text }] }), text);
+  for (const text of ["match the tiles", "the color does not match", "Job done", "read the description"]) assert.equal(descMismatch({ msgs: [{ at: T(9), from: "worker", text }] }), null, text);
+  assert.equal(descMismatch({ row: { FieldVisitHistory: [{ recordedAt: T(9), note: "Description does not match" }] } }).at, T(9), "a saved note counts too");
+  assert.equal(step({ FieldOutcome: "NO_ACCESS_2_COMPLETE" }, none, { msgs: mm }).key, "papers", "already saved as closed: make the papers");
+  assert.equal(step({}, none, { msgs: mm, sentAt: T(12) }).key, "paid", "already sent: nothing more");
+}
 console.log("PASS job flow: go → I'm here → before → after → save → papers → payment; worker turn / his reply / check; story newest first, both sides of the chat, no doubles");

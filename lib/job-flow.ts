@@ -72,6 +72,19 @@ export function jobStory(input: { history?: unknown; msgs?: Msg[]; moves?: Move[
 
 const CLOSED = /WORK_COMPLETED|PARTIAL|REFUSED|COMPLETED_BY_OTHERS|NO_ACCESS/;
 
+// 🚪 16 Dec (owner, ER00255: "the job is marked description does not match. That should automatically tell us that we need
+// to send this job as no access"): a chat line or a saved note saying HPD's description doesn't match what's there.
+const MISMATCH = /\b(description|desc\.?|scope)\s+(does\s*n[o']?t|doesn'?t|do\s*not|not)\s+match|\b(does\s*n[o']?t|doesn'?t|do\s*not|not)\s+match(ing|es)?\s+(the\s+|hpd'?s?\s+)?(description|scope)|\b(wrong|different)\s+(description|size|measurements?)\b|\bdescription\s+mismatch/i;
+export function descMismatch(input: { msgs?: Msg[]; row?: Record<string, unknown> }): { at: string; text: string } | null {
+  const hits: { at: string; text: string }[] = [];
+  for (const m of input.msgs || []) if (!m.clock && MISMATCH.test(String(m.text || ""))) hits.push({ at: m.at, text: String(m.text).replace(/\s+/g, " ").trim() });
+  const hist = Array.isArray(input.row?.FieldVisitHistory) ? (input.row!.FieldVisitHistory as Hist[]) : [];
+  for (const h of hist) if (MISMATCH.test(String(h?.note || ""))) hits.push({ at: String(h?.recordedAt || ""), text: String(h?.note).replace(/\s+/g, " ").trim() });
+  for (const k of ["FieldNotes", "Notes", "VisitNotes", "WorkerNote"]) { const v = String(input.row?.[k] ?? ""); if (MISMATCH.test(v)) hits.push({ at: "", text: v.replace(/\s+/g, " ").trim() }); }
+  if (!hits.length) return null;
+  return hits.sort((a, b) => t(a.at) - t(b.at))[0];
+}
+
 export function jobFlowStep(input: {
   row: Record<string, unknown>;
   media: { before: number; after: number };
@@ -85,6 +98,12 @@ export function jobFlowStep(input: {
   const outcome = s("FieldOutcome").toUpperCase();
   if (input.done) return { key: "done", icon: "✅", label: "Job closed", hint: "Nothing left to do", turn: "wait", stage: 5 };
   if (input.sentAt) return { key: "paid", icon: "💵", label: "Waiting for HPD's payment", hint: "The app watches HPD's emails and the payment site", turn: "wait", stage: 4 };
+  // 🚪 16 Dec: the description doesn't match what's there: the job goes to HPD as No access (unless it's already closed another way).
+  const mm = descMismatch({ msgs: input.msgs, row: r });
+  if (mm && !CLOSED.test(s("FieldOutcome").toUpperCase())) {
+    const day = mm.at ? new Date(t(mm.at)).toLocaleDateString("en-US", { timeZone: "America/New_York", month: "numeric", day: "numeric" }) : "";
+    return { key: "noaccess", icon: "🚪", label: "Send as No access", hint: `Description doesn't match${day ? ` (${day})` : ""}: ${mm.text.slice(0, 80)}`, turn: "you", stage: 4 };
+  }
   // ✅ 15 Dec (owner: "I hit approve and that gets locked in ... until I approve, then job done, then invoice"): his items
   // wait for your approval before the papers.
   const rv = input.review;

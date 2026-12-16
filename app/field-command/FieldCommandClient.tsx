@@ -134,7 +134,7 @@ import FindJob from "./FindJob";
 import { jobSummary, lineText } from "../../lib/job-summary";
 import { workerOutcomeOf, pendingWorkerOutcome, skipsOf, skipKey } from "../../lib/worker-outcome";
 import { workerMoves, workerNow, agoText, workerWhere, workerWaiting } from "../../lib/worker-live";
-import { jobStory, jobFlowStep, FLOW_ROAD, reviewCount } from "../../lib/job-flow";
+import { jobStory, jobFlowStep, FLOW_ROAD, reviewCount, descMismatch } from "../../lib/job-flow";
 import { readScope } from "../../lib/bid-price";
 import { markNudgeSeen, nudgesSeen, omosIn, type ChatCard } from "../../lib/chat-cards";
 import { firstSentence, readAnswerStream, restAfter } from "../../lib/stream-talk";
@@ -9943,6 +9943,8 @@ ${link}`;
                 const cls = `jc-flow-go is-${step.turn}`;
                 const btn = step.key === "go" ? <a className={cls} data-hpd-smoke="jc-flow-next" data-step={step.key} href={directionsHref(selectedJob)} target="_blank" rel="noreferrer" onClick={() => recordTravel(selectedJob, "Google")}>{label}</a>
                   : step.key === "papers" ? <a className={cls} data-hpd-smoke="jc-flow-next" data-step={step.key} href={paperworkHref}>{label}</a>
+                  // 🚪 16 Dec: description doesn't match: the paperwork opens on No access, dated the day it was found.
+                  : step.key === "noaccess" ? <a className={`${cls} is-noaccess`} data-hpd-smoke="jc-flow-next" data-step={step.key} href={`/paperwork/?job=${encodeURIComponent(id)}&outcome=no_access${(() => { const mm = descMismatch({ msgs, row }); return mm?.at ? `&noAccessAt=${encodeURIComponent(mm.at)}` : ""; })()}`}>{label}</a>
                   : <button type="button" className={cls} data-hpd-smoke="jc-flow-next" data-step={step.key} disabled={step.key === "paid" || step.key === "done" || (["before", "after"].includes(step.key) && Boolean(mediaBusy))} onClick={() => {
                       if (step.key === "arrive") markArrived(selectedJob);
                       else if (step.key === "before" || step.key === "after") requestMediaUpload(step.key);
@@ -10007,6 +10009,8 @@ ${link}`;
                 const vt = !it && !rj && !asked ? vtAsks(threads, handledMap, (followRef.current?.sent || {}) as Record<string, { sentAt?: string }>).find((a) => a.omo === omo) : undefined;
                 if (!it && !rj && !asked && !vt) return null;
                 const due = it ? dueText(it.dueAt) : "";
+                // 🚪 16 Dec: description doesn't match → No access is the one (owner, ER00255).
+                const mm = descMismatch({ msgs: workerChat[omo] || [], row: selectedJob as Record<string, unknown> });
                 const outcomes = [["work_completed", "✅ Work completed"], ["refused_access", "🚫 Refused access"], ["no_access", "🚪 No access"], ["completed_by_others", "👷 Completed by others"], ["partial_work_completed", "🔁 Partly done / going back"]] as const;
                 return (
                   <div className={`fc-prio-card${it?.kind === "24h" ? " is-24h" : ""}${/overdue/.test(due) ? " is-late" : ""}`} data-hpd-smoke="fc-prio-card">
@@ -10019,7 +10023,7 @@ ${link}`;
                       ); })()}
                       <p className="fc-prio-card-q">What happened? Pick it, put the date, and the affidavit (copy + original) is made for you to check:</p>
                       <div className="fc-prio-outcomes" data-hpd-smoke="fc-prio-outcomes">
-                        {outcomes.map(([k, label]) => <a key={k} href={`/paperwork/?job=${encodeURIComponent(omo)}&outcome=${k}`} data-hpd-smoke={`fc-prio-outcome-${k}`}>{label}</a>)}
+                        {outcomes.map(([k, label]) => <a key={k} className={mm && k === "no_access" ? "is-suggested" : undefined} href={`/paperwork/?job=${encodeURIComponent(omo)}&outcome=${k}${mm?.at && k === "no_access" ? `&noAccessAt=${encodeURIComponent(mm.at)}` : ""}`} data-hpd-smoke={`fc-prio-outcome-${k}`}>{label}{mm && k === "no_access" ? " · suggested" : ""}</a>)}
                       </div>
                       <div className="fc-notice-actions">
                         {it.threadId ? <button type="button" onClick={() => setThreadView({ ids: [it.threadId], title: `${omo}: ${it.title}` })}>💬 Their email</button> : null}
@@ -10039,7 +10043,7 @@ ${link}`;
                       <p className="fc-prio-card-due" data-hpd-smoke="fc-prio-card-due">Asked {new Date(asked.askedAt).toLocaleDateString("en-US", { month: "numeric", day: "numeric" })}{asked.askedFor ? ` · ${asked.askedFor}` : ""}: nothing sent since</p>
                       <p className="fc-prio-card-q">What happened? Pick it, put the date, and the affidavit (copy + original) is made for you to check:</p>
                       <div className="fc-prio-outcomes" data-hpd-smoke="fc-prio-outcomes">
-                        {outcomes.map(([k, label]) => <a key={k} href={`/paperwork/?job=${encodeURIComponent(omo)}&outcome=${k}`} data-hpd-smoke={`fc-prio-outcome-${k}`}>{label}</a>)}
+                        {outcomes.map(([k, label]) => <a key={k} className={mm && k === "no_access" ? "is-suggested" : undefined} href={`/paperwork/?job=${encodeURIComponent(omo)}&outcome=${k}${mm?.at && k === "no_access" ? `&noAccessAt=${encodeURIComponent(mm.at)}` : ""}`} data-hpd-smoke={`fc-prio-outcome-${k}`}>{label}{mm && k === "no_access" ? " · suggested" : ""}</a>)}
                       </div>
                       <div className="fc-notice-actions">
                         <button type="button" onClick={() => { setNoticesTab("priority"); setNoticesOpen(true); }}>✉ Reply / Handled</button>

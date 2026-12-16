@@ -3,6 +3,14 @@
   "versions": [
     {
       "date": "Dec 16, 2026",
+      "title": "🚪 Description doesn't match → No access",
+      "items": [
+        "🚪 When a chat message or note says the description doesn't match (like \"step is 6 x 36 not 11x36\"), the job card's next step is Send as No access. One tap opens the paperwork on No access, dated the day it was found.",
+        "⭐ If HPD is asking about that job, No access is marked suggested in the What happened? buttons."
+      ]
+    },
+    {
+      "date": "Dec 16, 2026",
       "title": "🗺️ Clearer pins and a better filter",
       "items": [
         "🚪 No access jobs are off the map. Filter → Show on the map → No access jobs brings them back.",

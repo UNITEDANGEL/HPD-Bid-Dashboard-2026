@@ -18,6 +18,13 @@ Owner, 16 Dec: "yes make them match on the dark map too. Also I don't like these
 Done 16 Dec: ✓ No access jobs off the map at first; filter → 🗺️ Show on the map → 🚪 No access jobs switch brings them back (saved on the phone). ✓ Small blue dots say their days ("13d late", "today", "9d left"); late dots glow red, due-in-3-days amber; late pins glow too. A chip that would cover another or a pin is hidden (zoom in). Switch 🏷️ Days on every dot. ✓ The duplicate Status row (Pending/Completed/Archive/All = To do/Sent/Done/All) is gone. ✓ Sign-in box, Good morning box and the filter sheet are the same navy as the other panels (dark look kept, 16 Dec request 20261216005813). Test: test-browser-jobs-map-show.mjs.
 Next ideas: a Late / Due soon / Not started switch per kind; the older faded layer explained in the filter.
 
+## 🚪 16 Dec: description doesn't match → No access
+
+Owner, 16 Dec (ER00255, chat: "Description does not match step is 6 x 36 not 11x36"): "If you look carefully, the job is marked that description does not match. That should automatically tell us that we need to send this job as no access. We need to fix that first."
+Done 16 Dec: ✓ lib/job-flow.ts descMismatch reads the worker chat (both sides) and saved visit notes ("description does not match", "doesn't match the description", "wrong size", "scope does not match"…). ✓ The job card's next step becomes 🚪 Send as No access (hint quotes the line and its date); it opens the paperwork on No access dated that day (noAccessAt). ✓ On the HPD-asked box, 🚪 No access is marked "suggested". Not when the job is already sent, closed or saved with an outcome. Test: test-job-flow.mjs.
+Job card ideas still open (owner asked "what else can we do to the job card", 16 Dec): top line tells the truth; no repeated outcome / I have arrived buttons; one summary line; fold by stage; worker photos strip on top; red HPD-asking bar.
+
+
 ## 🔊 14 Dec: bid voice reads only the work and the days (app request 20261214150213: "just give me the description and then at the end tell me how many days I have to finish this job ... no risk no leak")
 1. ✅ The 📝 Summary voice on a bid and the 🔊 Read this bid read the work steps room by room, then "You have N days to finish this job." (HPD's work start to completion); no watch-outs, materials, sizes, money or paperwork spoken. Test: test-bid-detail.mjs.
 
