@@ -64,6 +64,14 @@ export function skipsFromNote(note: string) {
   return out;
 }
 
+// 🚫 16 Dec plan: the partial-work package's empty "why partial" box (item 6) fills itself from his Can't do places,
+// written the same "Not done: place (reason)" way so the photo pages still find them if the owner edits it.
+export function partialReasonFromSkips(skips: Record<string, string>) {
+  const clean = (v: string) => String(v || "").replace(/[()]/g, "").replace(/\s+/g, " ").trim().toUpperCase();
+  const list = Object.entries(skips || {}).filter(([p]) => clean(p)).map(([p, r]) => `${clean(p)} (${clean(r) || "NO REASON GIVEN"})`);
+  return list.length ? `NOT DONE: ${list.join("; ")}.` : "";
+}
+
 // The outcome a worker's chat line reports, or null.
 export function workerOutcomeOf(text: string) {
   const t = String(text || "");

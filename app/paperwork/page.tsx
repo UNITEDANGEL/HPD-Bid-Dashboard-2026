@@ -27,7 +27,7 @@ import { isJunkDescription } from "../../lib/description-quality";
 import { emailMediaCopies, fitEmailVideos, assertEmailPackageSize } from "../../lib/email-package";
 import { bestPhotos, readGood, readOnlyGood } from "../../lib/best-photos";
 import { beforeAfterPairs, beforeAfterPdf, cantDoPhotos } from "../../lib/before-after-pdf";
-import { skipsFromNote, skipsOf } from "../../lib/worker-outcome";
+import { partialReasonFromSkips, skipsFromNote, skipsOf } from "../../lib/worker-outcome";
 import { readOrder } from "../../lib/photo-order";
 import { bytesToDataUrl, saveFieldPacket } from "../../lib/field-packet-store";
 import { type FieldMedia, compactImageDataUrl, dataUrlToBytes, listFieldEvidence, redatePhotoCopies } from "../../lib/field-photo-store";
@@ -2192,6 +2192,21 @@ export default function PaperworkPage() {
     }
   }, [correction, selectedJob, selectedId, outcome, form.workStart, form.workComplete, form.fieldDate, form.firstAttempt, form.secondAttempt, datesOkKey]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { setAutoDates(null); }, [selectedId]);
+  // 🚫 16 Dec plan: on a partial job, an empty "why partial" box fills itself with the worker's Can't do places and his
+  // reasons (his ⛔ chat lines and the job notes), once per job; the owner can still change or clear it.
+  const [partialAuto, setPartialAuto] = useState("");
+  useEffect(() => {
+    const jobId = String(selectedId || "").toUpperCase();
+    if (outcome !== "partial_work_completed" || !jobId || packageJobLoading || draftDoneRef.current !== selectedId || form.partialReason.trim() || editedRef.current.has("partialReason")) return;
+    let gone = false;
+    cantDoSkips(jobId, [form.partialWorkDone, form.notes, ...loadJobNotes(jobId).map((n) => String(n.text || ""))]).then((skips) => {
+      const text = partialReasonFromSkips(skips);
+      if (gone || !text) return;
+      setPartialAuto(jobId);
+      setForm((current) => (current.partialReason.trim() ? current : { ...current, partialReason: text }));
+    }).catch(() => { /* no signal: the box stays for the owner */ });
+    return () => { gone = true; };
+  }, [selectedId, packageJobLoading, outcome, form.partialReason, form.partialWorkDone]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function update(key: keyof PackageForm, value: string) {
     if (DRAFT_FIELDS.includes(key)) editedRef.current.add(key);
@@ -6078,6 +6093,9 @@ export default function PaperworkPage() {
                     onChange={(event) => update("partialReason", event.target.value)}
                     placeholder="Example: ADDITIONAL WORK WAS NEEDED"
                   />
+                  {partialAuto === String(selectedId || "").toUpperCase() && form.partialReason.startsWith("NOT DONE:") ? (
+                    <small data-hpd-smoke="paperwork-partial-reason-auto">🚫 Filled from your worker's Can't do places. Change it if you want.</small>
+                  ) : null}
                 </label>
               ) : null}
             </div>

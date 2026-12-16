@@ -567,6 +567,7 @@ jobs:
             scripts/test-browser-on-my-way.mjs \
             scripts/test-browser-photo-gap.mjs \
             scripts/test-browser-invoice-words.mjs \
+            scripts/test-browser-partial-reason-fill.mjs \
             scripts/test-browser-helper-talks.mjs \
             scripts/test-browser-real-helper.mjs \
             scripts/test-browser-package-send.mjs \

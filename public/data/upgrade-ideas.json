@@ -713,18 +713,19 @@
       "kind": "new",
       "title": "What's already in the van",
       "why": "Keep a short list of what you carry in the van (screws, tape, closers), and the store list leaves those off."
+    },
+    {
+      "id": "partial-return-visit",
+      "icon": "📅",
+      "kind": "add",
+      "title": "A return visit for the Can't do places",
+      "why": "On a partial job, one tap puts a new visit on your worker's list with only the 🚫 places, so the rest of the job gets done."
     }
   ],
   "plan": {
     "id": "2026-12-15-c",
     "title": "Next on the plan: the partial-work package",
     "items": [
-      {
-        "id": "plan-skip-reason-fill",
-        "icon": "🚫",
-        "title": "The partial-work reason fills itself",
-        "why": "When the package's \"why partial\" box is empty, it writes your worker's Can't do places with his reasons, so you don't type them."
-      },
       {
         "id": "plan-skip-review-lines",
         "icon": "📋",

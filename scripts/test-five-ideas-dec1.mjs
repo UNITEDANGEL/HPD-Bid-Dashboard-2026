@@ -81,6 +81,12 @@ const doors = [
 const skips = skipsFromNote("NOT DONE: #9 BULKHEAD DOOR (ALARM ON THE DOOR); #3 Front door (Locked, no key); #10 Roof door (Refused access). Back Monday.");
 assert.deepEqual(skips, { "#9 bulkhead door": "ALARM ON THE DOOR", "#3 front door": "Locked, no key", "#10 roof door": "Refused access" }, "read back from the note");
 assert.deepEqual(skipsFromNote("All done"), {});
+// 🚫 16 Dec plan: the empty "why partial" box fills itself from those places, in a form the photo pages read back.
+const { partialReasonFromSkips } = await load("worker-outcome");
+const reason = partialReasonFromSkips({ "#9 bulkhead door": "Alarm on the door", "#10 roof door": "" });
+assert.equal(reason, "NOT DONE: #9 BULKHEAD DOOR (ALARM ON THE DOOR); #10 ROOF DOOR (NO REASON GIVEN).");
+assert.deepEqual(skipsFromNote(reason), { "#9 bulkhead door": "ALARM ON THE DOOR", "#10 roof door": "NO REASON GIVEN" }, "round trip");
+assert.equal(partialReasonFromSkips({}), "", "no Can't do places: the box stays empty");
 const cant = cantDoPhotos(doors, skips);
 assert.deepEqual(cant.map((c) => [c.room, c.reason, c.photo.id]), [["#9 BULKHEAD DOOR", "ALARM ON THE DOOR", "d9"]], "only the place with its proof photo");
 const withCant = await PDFDocument.load(await beforeAfterPdf(pairs, { jobId: "ER07755" }, undefined, cant));
