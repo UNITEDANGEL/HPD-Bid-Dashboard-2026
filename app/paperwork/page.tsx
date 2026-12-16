@@ -26,7 +26,7 @@ import { isTestJob, withTestJob } from "../../lib/test-job";
 import { isJunkDescription } from "../../lib/description-quality";
 import { emailMediaCopies, fitEmailVideos, assertEmailPackageSize } from "../../lib/email-package";
 import { bestPhotos, readGood, readOnlyGood } from "../../lib/best-photos";
-import { beforeAfterPairs, beforeAfterPdf, cantDoPhotos } from "../../lib/before-after-pdf";
+import { beforeAfterPairs, beforeAfterPdf, cantDoLines, cantDoPhotos, type CantDoLine } from "../../lib/before-after-pdf";
 import { partialReasonFromSkips, skipsFromNote, skipsOf } from "../../lib/worker-outcome";
 import { readOrder } from "../../lib/photo-order";
 import { bytesToDataUrl, saveFieldPacket } from "../../lib/field-packet-store";
@@ -213,6 +213,8 @@ type CompletePackagePreview = {
   // The unsigned print copy made alongside a signed package, shown on the same review screen.
   // Saved to the Drive folder on approve; never emailed.
   unsigned?: { fileName: string; size: number; url: string; imageUrls: string[] };
+  // 📋 16 Dec plan (item 29): the worker's 🚫 Can't do places, shown on the review screen (place · reason · photo).
+  cantDoLines?: CantDoLine[];
 };
 
 type PendingCompletePackage = CompletePackagePreview & {
@@ -3039,11 +3041,14 @@ export default function PaperworkPage() {
       // 🖼 1 Dec idea 4: one extra PDF with each room's best Before and After side by side (👍 first), so HPD sees the fix
       // at a glance. Small copies of the photos; left out when the email would get too big.
       let pairsEntry: PackageFileEntry | null = null;
+      let skipLines: CantDoLine[] = [];
       try {
         // 📷 16 Dec plan: plus one page per 🚫 Can't do place with its proof photo, the place and the reason.
-        const cantDo = /work_completed/.test(activeOutcome)
-          ? cantDoPhotos(includedMedia, await cantDoSkips(jobId, [packageForm.partialReason, packageForm.partialWorkDone, packageForm.notes, ...loadJobNotes(jobId).map((n) => String(n.text || ""))]), readGood(jobId), photoOrder)
-          : [];
+        const skips = /work_completed/.test(activeOutcome)
+          ? await cantDoSkips(jobId, [packageForm.partialReason, packageForm.partialWorkDone, packageForm.notes, ...loadJobNotes(jobId).map((n) => String(n.text || ""))])
+          : {};
+        const cantDo = cantDoPhotos(includedMedia, skips, readGood(jobId), photoOrder);
+        skipLines = cantDoLines(includedMedia, skips, cantDo);
         const pairBytes = await beforeAfterPdf(beforeAfterPairs(includedMedia, readGood(jobId), 8, photoOrder), { jobId: pdf.jobId, address: [packageForm.address, packageForm.borough].filter(Boolean).join(", ") }, (d) => compactImageDataUrl(d, 1100, 0.66), cantDo);
         if (pairBytes && pairBytes.byteLength < 2_500_000) pairsEntry = { path: `BEFORE-AFTER-${pdf.jobId}.pdf`, bytes: pairBytes, mimeType: "application/pdf", label: cantDo.length ? `Before and after side by side + ${cantDo.length} Can't do proof photo${cantDo.length === 1 ? "" : "s"}` : "Before and after side by side", section: "pairs" };
       } catch { /* the single photos are still in the package */ }
@@ -3108,6 +3113,7 @@ export default function PaperworkPage() {
 
       const preview: CompletePackagePreview = {
         jobId: pdf.jobId,
+        cantDoLines: skipLines,
         folderName,
         folderSize,
         folderFileCount: folderEntries.length,
@@ -4733,6 +4739,11 @@ export default function PaperworkPage() {
         }
         .pkg-contents b { color: #dc2626; }
         .pkg-contents p { margin: 8px 0 0; }
+        .pkg-cantdo { margin: 0 0 10px; padding: 10px 12px; border-radius: 12px; background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.5); font-size: 15px; line-height: 1.4; }
+        .pkg-cantdo ul { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 4px; }
+        .pkg-cantdo li { font-weight: 600; }
+        .pkg-cantdo li.is-missing { color: #f59e0b; font-weight: 800; }
+        .pkg-cantdo small { display: block; margin-top: 6px; color: #fbbf24; font-weight: 700; }
         .pkg-email-choice { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
         .pkg-email-choice button { min-height: 40px; border-radius: 10px; border: 1px solid rgba(37, 99, 235, 0.45); background: transparent; font-weight: 800; font-size: 14px; color: inherit; }
         .pkg-email-choice button.is-on { background: #2563eb; color: #ffffff; border-color: #2563eb; }
@@ -6590,6 +6601,19 @@ export default function PaperworkPage() {
                   </div>
                 );
               })() : null}
+              {packagePreview.cantDoLines?.length ? (
+                <div className="pkg-cantdo" data-hpd-smoke="paperwork-cantdo-lines">
+                  <strong>🚫 Can&apos;t do places HPD will see</strong>
+                  <ul>
+                    {packagePreview.cantDoLines.map((l) => (
+                      <li key={l.room} className={l.photo || l.done ? "" : "is-missing"} data-hpd-smoke="paperwork-cantdo-line">
+                        <b>{l.room}</b> · {l.reason} · {l.done ? "✅ done after all (before + after)" : l.photo ? "📷 photo ✅" : "📷 no photo yet"}
+                      </li>
+                    ))}
+                  </ul>
+                  {packagePreview.cantDoLines.some((l) => !l.photo && !l.done) ? <small>Ask your worker for a photo of it, or HPD sees only the reason.</small> : null}
+                </div>
+              ) : null}
               {packagePreview.unsigned ? (
                 <div className="pkg-copy-head" data-hpd-smoke="paperwork-signed-head">
                   <strong>Signed copy</strong>

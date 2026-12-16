@@ -92,6 +92,14 @@ assert.deepEqual(cant.map((c) => [c.room, c.reason, c.photo.id]), [["#9 BULKHEAD
 const withCant = await PDFDocument.load(await beforeAfterPdf(pairs, { jobId: "ER07755" }, undefined, cant));
 assert.equal(withCant.getPageCount(), 2, "side by side + 1 Can't do page");
 assert.equal((await PDFDocument.load(await beforeAfterPdf([], { jobId: "ER07755" }, undefined, cant))).getPageCount(), 1, "Can't do alone still makes the PDF");
+// 📋 16 Dec plan (item 29): the review screen's 🚫 lines: every place, its reason, photo ✅ / missing / done after all.
+const { cantDoLines } = await load("before-after-pdf");
+assert.deepEqual(cantDoLines(doors, skips, cant).map((l) => [l.room, l.reason, l.photo, l.done]), [
+  ["#9 BULKHEAD DOOR", "ALARM ON THE DOOR", true, false],
+  ["#3 FRONT DOOR", "Locked, no key", false, true],
+  ["#10 ROOF DOOR", "Refused access", false, false],
+], "one line per Can't do place");
+assert.deepEqual(cantDoLines(doors, {}), [], "no Can't do places: no lines");
 
 // 🌙 YES / NO answers, and the line on the job card / the pin tag.
 const { accessAnswer, accessAnswerLine } = await load("access-answer");

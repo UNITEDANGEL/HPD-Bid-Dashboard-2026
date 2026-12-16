@@ -44,6 +44,21 @@ export function cantDoPhotos<T extends Row>(rows: T[], skips: Record<string, str
   return out;
 }
 
+// 📋 16 Dec plan (item 29): one line per 🚫 Can't do place for the package review screen: the place, the reason, and
+// whether its proof photo is in (photo = it gets a Can't do page; done = it has a Before and an After after all).
+export type CantDoLine = { room: string; reason: string; photo: boolean; done: boolean };
+export function cantDoLines<T extends Row>(rows: T[], skips: Record<string, string>, cantDo: CantDo<T>[] = []): CantDoLine[] {
+  const images = rows.filter((r) => r.mediaType === "image" && (r.kind === "before" || r.kind === "after"));
+  const keyOf = (r: T) => roomOf(r.location).slice(0, 40).trim();
+  return Object.keys(skips || {}).filter(Boolean).slice(0, 12).map((k) => {
+    const mine = images.filter((r) => keyOf(r) === k);
+    const done = mine.some((r) => r.kind === "before") && mine.some((r) => r.kind === "after");
+    const page = cantDo.find((c) => keyOf(c.photo) === k);
+    const label = page?.room || String(mine[0]?.location || "").split(" · ")[0].trim() || k.toUpperCase();
+    return { room: label, reason: String(skips[k] || "").trim() || "No reason given", photo: Boolean(page), done };
+  });
+}
+
 // pdf-lib's built-in font only has plain letters: anything else (emoji, accents it can't draw) is left out.
 const plain = (s: string) => String(s || "").normalize("NFKD").replace(/[^\x20-\x7E]/g, "").replace(/\s+/g, " ").trim();
 const bytesOf = (dataUrl: string) => { const b = atob(dataUrl.slice(dataUrl.indexOf(",") + 1)); const out = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) out[i] = b.charCodeAt(i); return out; };

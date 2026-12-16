@@ -1,13 +1,20 @@
 {
   "note": "Claude's next upgrade ideas, shown in the app (🤖 Claude > 💡 Ideas, or ask the chat \"give me ideas\"). 👍 Do it turns one into a request. Claude keeps this list fresh: take out what was built, add new ones. Plain words, no tenant data. \"plan\" = the next items of docs/MASTER_PLAN.md: the app asks the owner \"✅ Do all\" and sends them as one request (\"(plan) Do all, in order ...\"); when they are live, put the next plan items here with a new id.",
-  "updated": "2026-12-13",
+  "updated": "2026-12-16",
   "ideas": [
     {
-      "id": "skip-proof-retake",
-      "icon": "🔁",
-      "kind": "better",
-      "title": "Ask for a better Can't do photo",
-      "why": "On your job card, a 🔁 next to \"📷 photo of it ✅\" asks your worker to retake the proof photo when the alarm or lock doesn't show."
+      "id": "cantdo-pin-tag",
+      "icon": "🚫",
+      "kind": "add",
+      "title": "Can't do tag on the map pin",
+      "why": "A job with doors your worker couldn't do gets a small red \"🚫 2 can't do\" tag on its pin, so you see which jobs still need a return visit."
+    },
+    {
+      "id": "cantdo-tenant-text",
+      "icon": "💬",
+      "kind": "add",
+      "title": "Text the tenant about a locked door",
+      "why": "When your worker marks a place \"Locked, no key\", one tap texts the tenant to leave it open for the return visit (you see the text before it goes)."
     },
     {
       "id": "today-row-tap-places",
@@ -22,13 +29,6 @@
       "kind": "add",
       "title": "\"On site now\" at the top of Today",
       "why": "The Today summary's counts show \"👷 1 on site now\", so you see at a glance whether your worker is working right now."
-    },
-    {
-      "id": "clockout-left-on-card",
-      "icon": "🚪",
-      "kind": "add",
-      "title": "Places he left without a photo, on the job card",
-      "why": "When your worker taps Clock out anyway, the job card's 👷 Crew line shows \"🚪 left without an after photo: Bathroom\" in red until the photo comes in, so you see it even without the alert."
     },
     {
       "id": "retake-reason-memory",
@@ -713,24 +713,29 @@
       "kind": "new",
       "title": "What's already in the van",
       "why": "Keep a short list of what you carry in the van (screws, tape, closers), and the store list leaves those off."
-    },
-    {
-      "id": "partial-return-visit",
-      "icon": "📅",
-      "kind": "add",
-      "title": "A return visit for the Can't do places",
-      "why": "On a partial job, one tap puts a new visit on your worker's list with only the 🚫 places, so the rest of the job gets done."
     }
   ],
   "plan": {
-    "id": "2026-12-15-c",
-    "title": "Next on the plan: the partial-work package",
+    "id": "2026-12-16-a",
+    "title": "Next on the plan: finish the Can't do places",
     "items": [
       {
-        "id": "plan-skip-review-lines",
-        "icon": "📋",
-        "title": "See the Can't do pages before you send",
-        "why": "The package review screen shows one 🚫 line per place (place, reason, photo ✅ or missing), so you know HPD gets the proof."
+        "id": "plan-partial-return-visit",
+        "icon": "📅",
+        "title": "A return visit for the Can't do places",
+        "why": "On a partial job, one tap puts a new visit on your worker's list with only the 🚫 places, so the rest of the job gets done."
+      },
+      {
+        "id": "plan-skip-proof-retake",
+        "icon": "🔁",
+        "title": "Ask for a better Can't do photo",
+        "why": "On your job card, a 🔁 next to \"📷 photo of it ✅\" asks your worker to retake the proof photo when the alarm or lock doesn't show."
+      },
+      {
+        "id": "plan-clockout-left-on-card",
+        "icon": "🚪",
+        "title": "Places he left without a photo, on the job card",
+        "why": "When your worker taps Clock out anyway, the job card's 👷 Crew line shows \"🚪 left without an after photo: Bathroom\" in red until the photo comes in, so you see it even without the alert."
       }
     ]
   }

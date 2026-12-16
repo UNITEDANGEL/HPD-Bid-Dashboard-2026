@@ -46,7 +46,7 @@ async function run(outcome, awardDate, broken = false) {
     emailMediaCopies: async rows => rows,
     affidavitPhotoDays: photoDateLib.affidavitPhotoDays, redatePhotoCopies: async rows => rows, // no canvas here
     bestPhotos: bestPhotoLib.bestPhotos, readGood: () => new Set(), readOnlyGood: () => false, packageLeftOutRef: { current: 0 },
-    beforeAfterPairs: pairLib.beforeAfterPairs, readOrder: () => [], beforeAfterPdf: pairLib.beforeAfterPdf, compactImageDataUrl: async (d) => d, cantDoPhotos: pairLib.cantDoPhotos, skipsFromNote: workerOutcomeLib.skipsFromNote, skipsOf: workerOutcomeLib.skipsOf, loadJobNotes: () => [], // 📷 16 Dec: no Can't do here
+    beforeAfterPairs: pairLib.beforeAfterPairs, readOrder: () => [], beforeAfterPdf: pairLib.beforeAfterPdf, compactImageDataUrl: async (d) => d, cantDoPhotos: pairLib.cantDoPhotos, cantDoLines: pairLib.cantDoLines, skipsFromNote: workerOutcomeLib.skipsFromNote, skipsOf: workerOutcomeLib.skipsOf, loadJobNotes: () => [], // 📷 16 Dec: no Can't do here
     fitEmailVideos: async rows => rows,
     packageBusyRef: { current: false }, setPackageBusy() {},
     assertEmailPackageSize: size => assert.ok(size > 0 && size <= 18000000),

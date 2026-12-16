@@ -184,6 +184,8 @@ try {
         emails.push({ subject: decodeURIComponent(route.request().headers()["x-hpd-subject"] || ""), body: route.request().postData() || "" });
         return route.fulfill({ json: { to: ["test@example.com"] } });
       }
+      // 📋 16 Dec plan (item 29): the worker marked one door 🚫 Can't do (no proof photo): the review screen lists it.
+      if (url.includes("/worker-chat-boss")) return route.fulfill({ json: { messages: [{ from: "worker", text: `⛔ HPD job ${job} · Can't do #9 Bulkhead door: Alarm on the door.` }] } });
       return route.fulfill({ json: {} });
     });
 
@@ -199,6 +201,7 @@ try {
     await page.waitForTimeout(2500);
     assert.equal(emails.length, 0, `${job}: nothing is emailed before the Send tap, got ${emails.length}`);
     assert.match(await page.locator('[data-hpd-smoke="paperwork-check-after-photos"]').innerText(), /After photos: 0 \(none yet\)/);
+    assert.match(await page.locator('[data-hpd-smoke="paperwork-cantdo-line"]').innerText(), /#9 BULKHEAD DOOR · Alarm on the door · 📷 no photo yet/i, `${job}: the Can't do place shows before Send`);
     // Built: the finished copy and Send come first, the form folds away until ✏️ Review / change (owner, 10 Nov: "with
     // one click I should be able to generate the affidavit; a button to review everything, but not a long page").
     assert.equal(await page.locator('[data-hpd-smoke="paperwork-work-complete"]').isVisible(), false, `${job}: the form is folded once built`);
