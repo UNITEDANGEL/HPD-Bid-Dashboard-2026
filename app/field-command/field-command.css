@@ -6133,3 +6133,7 @@ body:has(.fc-notice-chooser) :is(.fc-pc-where, .fc-map-hint-warn) { display: non
 .fc-app .fc-quick-filters .fc-quick-chips button b { color: #94a3b8 !important; }
 .fc-app .fc-quick-filters .fc-quick-chips button.is-active { background: #1d7a52 !important; border-color: #1d7a52 !important; color: #fff !important; }
 .fc-app .fc-quick-filters .fc-quick-chips button.is-active b { color: #d1fae5 !important; }
+
+/* 16 Dec: an alert about a bid not through to HPD lands on its Send button: a short glow so the eye finds it. */
+.fc-bid-fill.is-jump { animation: fc-send-jump 0.8s ease-in-out 3; box-shadow: 0 0 0 3px #facc15; }
+@keyframes fc-send-jump { 50% { box-shadow: 0 0 0 7px rgba(250, 204, 21, 0.35); } }

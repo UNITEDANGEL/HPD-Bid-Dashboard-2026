@@ -797,12 +797,32 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
 
   // An alert about a new invitation opens that bid (21 Oct).
   useEffect(() => {
-    if (!open || !focusOmo || !bids) return;
+    if (!open || !focusOmo || !bids || !pulled) return; // your saved prices first (they decide where it opens)
     // A bid past its deadline opens too (owner, 10 Nov: "I want to revise the bid, open it on the map and do it").
     const bid = bids.find((b) => b.omo.toUpperCase() === focusOmo) || pastBids.find((b) => b.omo.toUpperCase() === focusOmo);
-    if (bid) goToBid(bid);
+    // A bid with a price that isn't through to HPD yet (saved, not sent, or the fax failed) skips the map walk and HPD's
+    // description: its card opens straight on the 📠 Send / resend button (owner, 16 Dec: "if a bid has not been sent ...
+    // it shouldn't take me back to the bid and start reading the description ... take me to the rebid button right away").
+    const rec = bid ? currentRecord(bid, records) : undefined;
+    if (bid && rec && rec.price > 0 && ["saved", "failed"].includes(rec.status || "")) {
+      window.clearTimeout(arriveTimer.current);
+      setArriving(null);
+      flyTo(bid);
+      openBid(bid, false);
+      setSendJump(bid.omo);
+    } else if (bid) goToBid(bid);
     onFocused?.();
-  }, [open, focusOmo, bids, pastBids]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [open, focusOmo, bids, pastBids, pulled]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [sendJump, setSendJump] = useState("");
+  useEffect(() => {
+    if (!sendJump || selected?.omo !== sendJump) return;
+    const t = window.setTimeout(() => {
+      const btn = document.querySelector<HTMLElement>('[data-hpd-smoke="fc-bid-resend"]') || document.querySelector<HTMLElement>('[data-hpd-smoke="fc-bid-send"]');
+      if (btn) { btn.scrollIntoView({ block: "center", behavior: "smooth" }); btn.classList.add("is-jump"); window.setTimeout(() => btn.classList.remove("is-jump"), 2400); }
+      setSendJump("");
+    }, 350);
+    return () => window.clearTimeout(t);
+  }, [sendJump, selected]);
 
   // The day being worked (owner, 5 Nov: "if today's bids are done, stop; don't take me to tomorrow's bid unless I
   // ask"): the day picked on the list, else the day of the bid open (one of tomorrow's tapped), else today.
@@ -839,6 +859,20 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
     const ordered = [...left.filter((b) => rank(b) < 0), ...left.filter((b) => rank(b) >= 0).sort((a, b) => rank(a) - rank(b))];
     return { next: ordered[0], left: left.length };
   }
+  // "Bid 3 of 10" for the voice (owner, 16 Dec: "start from number one, the first, 2nd, third ... so we can keep
+  // track"): that day's bids; the ones already sent or no-bid, plus the ones you skipped (still waiting at the end),
+  // come before this one. A skipped bid comes back as the last number.
+  function linePos(omo: string) {
+    const day = workDay(omo);
+    const dayBids = [...shownBids].filter((b) => b.bidDue === day || b.omo === omo);
+    const finished = (b: UpcomingBid) => Boolean(noBidOf(b)) || ["sent", "confirmed"].includes(currentRecord(b, records)?.status || "");
+    const me = dayBids.find((b) => b.omo === omo);
+    if (!me || finished(me) || dayBids.length < 2) return {};
+    const done = dayBids.filter((b) => b.omo !== omo && finished(b)).length;
+    const skippedAhead = dayBids.filter((b) => b.omo !== omo && !finished(b) && parked.includes(b.omo)).length;
+    return { pos: done + skippedAhead + 1, of: dayBids.length, skipped: parked.includes(omo) };
+  }
+  const speechAbout = (b: UpcomingBid) => ({ omo: b.omo, borough: String(b.borough || ""), address: b.address || "", ...linePos(b.omo) });
   // ⏭ Skip while reading HPD's description (18 Nov): this bid goes to the end of the line and the next one opens.
   // Bidding them in a row: the row's own Skip (skipped bids come back at the end).
   function skipFromDesc() {
@@ -1562,7 +1596,7 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
               setListCollapsed(true);
               if (Number.isFinite(b.lat) && Number.isFinite(b.lng)) map?.setView?.([b.lat, b.lng], 16);
             }}>🗺 Map</button>
-            <button type="button" className="fc-bid-read" aria-label="Read this bid to me" data-hpd-smoke="fc-bid-read" onClick={() => { const b = selected; window.dispatchEvent(new CustomEvent("hpd-read-aloud", { detail: { title: `Bid ${b.omo}`, go: b.address ? `https://waze.com/ul?q=${encodeURIComponent(`${b.address}${b.borough ? `, ${BORO_NAME[String(b.borough).toUpperCase()] || b.borough}` : ""}, NY`)}&navigate=yes` : undefined, text: `${b.omo}, ${b.address || ""}${b.borough ? `, ${BORO_NAME[String(b.borough).toUpperCase()] || b.borough}` : ""}. The work: ${(bidDetail(b.description || "").sections.length ? detailSpeech(bidDetail(b.description || "")) : jobSummary(b.description || "").lines.map(lineText)).map((l) => l.replace(/[.;:]+$/, "")).join(". ") || "see HPD's page"}. ${finishDays(b)}` } })); }}>🔊</button>
+            <button type="button" className="fc-bid-read" aria-label="Read this bid to me" data-hpd-smoke="fc-bid-read" onClick={() => { const b = selected; window.dispatchEvent(new CustomEvent("hpd-read-aloud", { detail: { title: `Bid ${b.omo}`, go: b.address ? `https://waze.com/ul?q=${encodeURIComponent(`${b.address}${b.borough ? `, ${BORO_NAME[String(b.borough).toUpperCase()] || b.borough}` : ""}, NY`)}&navigate=yes` : undefined, text: bidDetail(b.description || "").sections.length ? detailSpeech(bidDetail(b.description || ""), b, speechAbout(b)).map((l) => l.replace(/[.;:]+$/, "")).join(". ") + "." : `${b.omo}, ${b.address || ""}${b.borough ? `, ${BORO_NAME[String(b.borough).toUpperCase()] || b.borough}` : ""}. The work: ${jobSummary(b.description || "").lines.map(lineText).map((l) => l.replace(/[.;:]+$/, "")).join(". ") || "see HPD's page"}. ${finishDays(b)}` } })); }}>🔊</button>
             {!(sitting && !sitting.done) ? (() => {
               const { next, left } = nextInLine(selected.omo);
               return next ? <button type="button" className="fc-bid-next" data-hpd-smoke="fc-bid-next" aria-label={`Next bid: ${next.omo} (${left} left)`} onClick={() => { park(selected.omo); goToBid(next, undefined, true); }}>Next ▶<small>{left} left</small></button> : null;
@@ -1653,7 +1687,7 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
               </div>
             ) : null}
             <section>
-              {selected.itbFile ? <ItbPages pdfUrl={itbPdfUrl(selected.itbFile)} pageCount={selected.pages || 3} descPages={selected.descPages} showDescription={showDesc} readAlong={walk} onPrice={sentLocked ? undefined : goToPrice} onSkip={skipFromDesc} noBid={renderNoBid()} onNoBidOpen={() => setNoBidAsk(true)} skipLabel={skipDescLabel} descChars={(selected.description || "").length} readAll={selected.description ? `${selected.omo}. ${selected.description.replace(/\s+/g, " ").trim()}` : undefined} readSummary={detail?.sections.length ? detailSpeech(detail, selected) : jobSummary(selected.description || "").lines.map(lineText)} summaryDetail={detail?.sections} /> : null}
+              {selected.itbFile ? <ItbPages pdfUrl={itbPdfUrl(selected.itbFile)} pageCount={selected.pages || 3} descPages={selected.descPages} showDescription={showDesc} readAlong={walk} onPrice={sentLocked ? undefined : goToPrice} onSkip={skipFromDesc} noBid={renderNoBid()} onNoBidOpen={() => setNoBidAsk(true)} skipLabel={skipDescLabel} descChars={(selected.description || "").length} readAll={selected.description ? `${selected.omo}. ${selected.description.replace(/\s+/g, " ").trim()}` : undefined} readSummary={detail?.sections.length ? detailSpeech(detail, selected, speechAbout(selected)) : jobSummary(selected.description || "").lines.map(lineText)} summaryDetail={detail?.sections} /> : null}
               <button type="button" className="fc-bid-walk" data-hpd-smoke="fc-bid-walk" aria-pressed={walk} onClick={toggleWalk}>{walk ? "🗺 Opening a bid: map first, then HPD's page ✓" : "🗺 Opening a bid: map first, then HPD's page (off)"}</button>
               <div className="fc-bid-desc-head">
                 <button type="button" className="fc-bid-text-toggle" data-hpd-smoke="fc-bid-text-toggle" aria-expanded={showText} onClick={() => setShowText((v) => !v)}>{showText ? "▾ HPD's text" : "▸ Show HPD's text"}</button>

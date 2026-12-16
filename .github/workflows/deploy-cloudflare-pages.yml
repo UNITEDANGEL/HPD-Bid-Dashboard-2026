@@ -471,6 +471,7 @@ jobs:
             scripts/test-browser-open-fast.mjs \
             scripts/test-browser-day-nudge.mjs \
             scripts/test-browser-auto-resend.mjs \
+            scripts/test-browser-bid-alert-send.mjs \
             scripts/test-browser-vt-send.mjs \
             scripts/test-browser-money.mjs \
             scripts/test-browser-fix-queue.mjs \

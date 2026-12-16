@@ -31,6 +31,19 @@ assert.ok(spoken.includes("Bathroom ceiling & west wall:"), spoken.join(" | "));
 assert.equal(spoken.at(-1), "You have 14 days to finish this job.");
 assert.ok(!spoken.some((t) => /watch out|careful|materials|HPD wants|nothing special|stop the leak first|measure on site|sheetrock, tape/i.test(t)), spoken.join(" | "));
 assert.deepEqual(detailSpeech(d, { workCompletion: "12/23/2026" }).at(-1), "Finish this job by Wed 12/23.");
+// Owner, 16 Dec: "tell me which borough ... number one, the first, 2nd, third ... how many items": the place and the count first, then Item 1, Item 2 ...
+const told = detailSpeech(d, { workStart: "2026-12-04", workCompletion: "2026-12-18" }, { omo: "ER11561", borough: "BK", address: "123 Main St", pos: 2, of: 7 });
+assert.equal(told[0], "Bid 2 of 7.");
+assert.equal(told[1], "Brooklyn, 123 Main St, job ER11561.");
+assert.match(told[2], /^This job is about: /);
+const items = told.filter((t) => /^Item \d+: /.test(t));
+assert.ok(items.length >= 3, told.join(" | "));
+assert.equal(told[3], `There are ${items.length} items.`);
+assert.deepEqual(items.map((t) => Number(/^Item (\d+)/.exec(t)[1])), items.map((_, i) => i + 1), "numbered 1, 2, 3 in order");
+assert.match(told[told.indexOf("Bathroom ceiling & west wall:") + 1], /^Item \d+: Find and fix/, "the room is said, then its items");
+assert.equal(told.at(-2), "That's all the items.");
+assert.equal(told.at(-1), "You have 14 days to finish this job.");
+assert.equal(detailSpeech(d, {}, { pos: 7, of: 7, skipped: true })[0], "Bid 7 of 7, the one you skipped.");
 
 // ER11221: a list of rooms under one step: each room's size, no extra steps.
 d = bidDetail("DEFECTIVE CEILING AND WALLS IN THE FOYER, LIVINGROOM, BEDROOM, KITCHEN AT APT 4D. DEMO THE DEFECTIVE PLASTER. SCRAPE, TAPE, PLASTER AND APPLY ONE COAT OF MOLD KILLING PRIMER/PAINT AND TWO COATS OF SEMI-GLASS PAINT TO THE ENTIRE CEILING AND WALLS OF ABOVE SURFACES, AS BELLOW: 1. BEDROOM APPROX. 432 SQ.FT. 2. LIVINGROOM APPROX. 480 SQ.FT. 3. FOYER APPROX. 456 SQ.FT. 4. KITCHEN APPROX. 256 SQ.FT.");

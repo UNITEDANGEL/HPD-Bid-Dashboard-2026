@@ -13110,7 +13110,7 @@ ${link}`;
             <span className="fc-critical-icon" aria-hidden="true">{critical.kind === "fax-bad" ? "❌" : "⏰"}</span>
             <b>{critical.title.replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u, "")}</b>
             {critical.text ? <p>{critical.text}</p> : null}
-            <button type="button" className="is-go" data-hpd-smoke="fc-critical-go" onClick={() => { const c = critical; setCritical(null); goTo(c.go, c.omo || ""); }}>{critical.kind === "fax-bad" ? "Open the bid" : "Answer now"}</button>
+            <button type="button" className="is-go" data-hpd-smoke="fc-critical-go" onClick={() => { const c = critical; setCritical(null); goTo(c.go, c.omo || ""); }}>{critical.kind === "fax-bad" ? "📠 Send the bid again" : "Answer now"}</button>
             {critical.kind === "urgent" && critical.omo ? (
               <button type="button" className={armedTap === `handled:${critical.omo}` ? "is-armed" : ""} data-hpd-smoke="fc-critical-handled" onClick={() => {
                 const c = critical;
