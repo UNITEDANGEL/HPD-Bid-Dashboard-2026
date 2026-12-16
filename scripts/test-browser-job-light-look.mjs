@@ -26,7 +26,7 @@ try {
   }, lumJs);
   assert.ok(Array.isArray(darkMap), "map pieces read"); // 16 Dec: back to their old colours (no frosted white required)
   // Two different jobs: the card itself is light and nothing is hard to read (contrast at least 3 to 1).
-  for (const n of [5, 30]) {
+  for (const n of [5, 20]) {
     if (n !== 5) {
       // The map remembers where it was (zoomed in on the first job): start from the whole city again.
       await page.evaluate(() => { try { localStorage.removeItem("hpd-map-view-v1"); } catch { /* */ } });
@@ -38,7 +38,7 @@ try {
     await page.waitForTimeout(2500);
     // "New upgrade is live" can open over the map: Got it.
     if (await page.locator('[data-hpd-smoke="fc-newupdate-ok"]').isVisible().catch(() => false)) await page.locator('[data-hpd-smoke="fc-newupdate-ok"]').click();
-    await page.locator(".leaflet-marker-icon").nth(n).click({ force: true });
+    await page.locator(".leaflet-marker-icon.fc-label-marker, .leaflet-marker-icon.fc-dot-marker").nth(n).dispatchEvent("click"); // 16 Dec: pins only (No access ones are off the map now); a box over the pin can take a forced tap
     await page.locator("#fc-job-card").waitFor({ state: "visible" });
     await page.waitForTimeout(2500);
     const res = await page.evaluate((src) => {

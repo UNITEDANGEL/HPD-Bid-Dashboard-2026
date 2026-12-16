@@ -1665,6 +1665,13 @@ export default function FieldCommandClient() {
   const [borough, setBorough] = useState<BoroughKey | "ALL">("ALL");
   const [status, setStatus] = useState("pending");
   const [filtersOpen, setFiltersOpen] = useState(false);
+  // 🗺️ 16 Dec (owner: "why do I have to see the no access on the map? ... make the menu better for the filter, where I'm
+  // able to pick which jobs I want to see"): what the map shows, saved on this phone. No access jobs are hidden at first;
+  // "dotdays" off = the small dots lose their "80d late" / "9d left" chip.
+  const [mapHide, setMapHide] = useState<string[]>(() => { try { const v = JSON.parse(localStorage.getItem("hpd-map-hide-v1") || "null"); return Array.isArray(v) ? v : ["noaccess"]; } catch { return ["noaccess"]; } });
+  const mapHideRef = useRef(mapHide);
+  mapHideRef.current = mapHide;
+  useEffect(() => { try { localStorage.setItem("hpd-map-hide-v1", JSON.stringify(mapHide)); } catch { /* private mode */ } renderMarkersRef.current(); }, [mapHide]);
   const [dataCheckOpen, setDataCheckOpen] = useState(false);
   // Bumped when Test mode is switched, so the card re-reads it from the phone.
   const [testModeVersion, setTestModeVersion] = useState(0);
@@ -4774,6 +4781,8 @@ export default function FieldCommandClient() {
               const position = map.layerPointToLatLng(L.point(origin.x + offset.x, origin.y + offset.y));
               if (!visibleArea.contains(position)) return;
               const meta = { ...jobStatusMeta(job), ...pinStyle(job) };
+              // 🗺️ 16 Dec: No access jobs stay off the map unless the filter shows them (a lit notice still shows).
+              if (mapHideRef.current.includes("noaccess") && (meta.key === "noaccess" || /^no access/i.test(jobStatusMeta(job).label)) && !glowRef.current.get(jobId(job))) return;
               const visit = visitState(job);
               const priority = jobPriority(job);
               const title = `${jobId(job)} - ${meta.label} - ${priority.label} - ${visit.label} - ${visit.count} visits`;
@@ -4793,6 +4802,8 @@ export default function FieldCommandClient() {
               const daysBadge = !finMark && left && !(lit && showLabel) && (showLabel || left.days <= 0)
                 ? `<span class="fc-days-badge${left.days < 0 ? " is-late" : left.days <= 3 ? " is-soon" : ""}" data-hpd-smoke="fc-days-badge" data-days="${left.days}">${left.days < 0 ? `${-left.days} day${left.days === -1 ? "" : "s"} late` : left.days === 0 ? "due today" : `${left.days} day${left.days === 1 ? "" : "s"} left`}</span>`
                 : "";
+              // 🏷️ 16 Dec: days for the small dot's chip: HPD's finish date, else the job's due date (maturity).
+              const dotDays = left ? left.days : priority.days !== null ? -priority.days : null;
               const fromWorker = workerNew(job as Record<string, unknown>) && Boolean(showLabel || lit);
               const stuckDays = pinStuckDays(job as Record<string, unknown>, left?.days);
               // 🏁 Done, not sent (plan, 28 Nov): work done / After photos saved 2+ days ago and the paperwork still not sent to HPD.
@@ -4800,7 +4811,10 @@ export default function FieldCommandClient() {
               // One label per finished pin (owner, 1 Dec: outcome and Sent / Done "conflicting each other"): no chip under it.
               const html = (showLabel || lit
                 ? jobPinHtml(job, meta, priority, visit.count, showLabel && !finMark)
-                : `<span class="fc-job-dot${finMark ? ` is-${finMark}` : ""}" style="--pin-color:${meta.color}"></span>`)
+                : `<span class="fc-job-dot${finMark ? ` is-${finMark}` : ""}${!finMark && dotDays !== null && dotDays < 0 ? " is-late" : !finMark && dotDays !== null && dotDays <= 3 ? " is-soon" : ""}" style="--pin-color:${meta.color}"></span>`
+                  // 🏷️ 16 Dec (owner: "the blue pin with the little icon ... needs a bit more information ... glowing"): each small
+                  // dot says its days too; a chip that would cover another is hidden (zoom in and it shows).
+                  + (!finMark && dotDays !== null && !mapHideRef.current.includes("dotdays") ? `<span class="fc-dot-days${dotDays < 0 ? " is-late" : dotDays <= 3 ? " is-soon" : ""}" data-hpd-smoke="fc-dot-days" data-days="${dotDays}">${dotDays < 0 ? `${-dotDays}d late` : dotDays === 0 ? "today" : `${dotDays}d left`}</span>` : ""))
                 // 📤 / ✅ Sent or done, clearly on the pin (owner, 1 Dec: "if a job has been sent or completed it needs to be clearly marked").
                 + (finMark && (showLabel || lit) && (askedGone || !(lit && (showLabel || /is-glow-(24h|near|stop)/.test(lit.cls)))) ? `<span class="fc-fin-tag is-${finMark}" data-hpd-smoke="fc-fin-tag" data-mark="${finMark}">${finLine(job, finMark, finFu.sentAt, finFu.state === "hpd-closed")}</span>` : "")
                 // 📍 Plan item 20: the worker is here and one of HPD's places still has no before / after photo.
@@ -4898,12 +4912,19 @@ export default function FieldCommandClient() {
             tags.forEach((t) => t.classList.remove("is-crowded"));
             const rank = (t: HTMLElement) => { const c = t.closest(".leaflet-marker-icon")?.className || ""; return /is-glow-stop/.test(c) ? 0 : /is-glow-(late|24h)/.test(c) ? 1 : 2; };
             const kept: DOMRect[] = [];
-            for (const t of tags.sort((x, y) => rank(x) - rank(y))) {
+            const box = map.getContainer() as HTMLElement;
+            const chips = [...box.querySelectorAll<HTMLElement>(".fc-dot-days")];
+            chips.forEach((t) => t.classList.remove("is-crowded"));
+            const fits = (t: HTMLElement) => {
               const r = t.getBoundingClientRect();
-              if (!r.width) continue;
-              if (kept.some((k) => r.left < k.right + 4 && r.right > k.left - 4 && r.top < k.bottom + 2 && r.bottom > k.top - 2)) { t.classList.add("is-crowded"); continue; }
+              if (!r.width) return;
+              if (kept.some((k) => r.left < k.right + 4 && r.right > k.left - 4 && r.top < k.bottom + 2 && r.bottom > k.top - 2)) { t.classList.add("is-crowded"); return; }
               kept.push(r);
-            }
+            };
+            tags.sort((x, y) => rank(x) - rank(y)).forEach(fits);
+            // The big pins' day badges and the pins themselves stay; the small dots' chips (16 Dec) give way to them, latest first.
+            box.querySelectorAll<HTMLElement>(".fc-days-badge, .fc-label-marker").forEach((b) => { const r = b.getBoundingClientRect(); if (r.width) kept.push(r); });
+            chips.sort((x, y) => Number(x.dataset.days) - Number(y.dataset.days)).forEach(fits);
           });
         };
 
@@ -9140,6 +9161,22 @@ ${link}`;
             <button type="button" onClick={resetQuickFilters}>Reset</button>
             <button type="button" onClick={() => setFiltersOpen(false)}>Done</button>
           </div>
+          {/* 🗺️ 16 Dec (owner: "make the menu better for the filter, where I'm able to pick which jobs I want to see"): plain
+              switches for what the map shows, saved on this phone. */}
+          <span className="fc-quick-label">🗺️ Show on the map</span>
+          <div className="fc-map-show" data-hpd-smoke="fc-map-show">
+            {([
+              ["noaccess", "🚪 No access jobs", jobs.filter((j) => pinStyle(j).key === "noaccess" || /^no access/i.test(jobStatusMeta(j).label)).length, "Waiting for a 2nd try or closed by HPD"],
+              ["dotdays", "🏷️ Days on every dot", null, "\"80d late\" or \"9d left\" next to the small dots"],
+            ] as [string, string, number | null, string][]).map(([k, label, n, sub]) => {
+              const on = !mapHide.includes(k);
+              return (
+                <button key={k} type="button" role="switch" aria-checked={on} className={on ? "is-on" : ""} data-hpd-smoke={`fc-map-show-${k}`} onClick={() => setMapHide((h) => (on ? [...h, k] : h.filter((x) => x !== k)))}>
+                  <span><b>{label}{n !== null ? ` · ${n}` : ""}</b><small>{sub}</small></span><i aria-hidden="true" />
+                </button>
+              );
+            })}
+          </div>
           {/* 👀 One clear choice first (owner, 1 Dec: "make the filter better to view the jobs"): to do, sent to HPD, done, all. */}
           <div className="fc-show-row" role="radiogroup" aria-label="Show" data-hpd-smoke="fc-show-row">
             {(() => {
@@ -9161,14 +9198,7 @@ ${link}`;
               </button>
             ))}
           </div>
-          <span className="fc-quick-label">Status</span>
-          <div className="fc-quick-chips">
-            {STATUS_FILTERS.map(({ key, label }) => (
-              <button key={key} type="button" className={status === key ? "is-active" : ""} aria-pressed={status === key} onClick={() => setStatus(key)}>
-                {label} <b>{key === "all" ? jobs.length : statusCounts[key] || 0}</b>
-              </button>
-            ))}
-          </div>
+          {/* 16 Dec: the Status row (Pending / Completed / Archive / All) was the same choice as To do / Sent / Done / All above. */}
           <span className="fc-quick-label">Borough</span>
           <div className="fc-quick-chips">
             <button type="button" className={borough === "ALL" ? "is-active" : ""} aria-pressed={borough === "ALL"} onClick={() => setBorough("ALL")}>All</button>

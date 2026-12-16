@@ -12,6 +12,12 @@ the owner's tap. Dragon / ForexAgent is a separate program: never mixed in here.
 **Owner rule (12 Nov):** do not build ideas on your own. Build only plan items, or an idea after the owner taps Build. Auto-upgrade stays within the plan.
 ---
 
+## 🗺️ 16 Dec: pins, filter and dark-matching boxes
+
+Owner, 16 Dec: "yes make them match on the dark map too. Also I don't like these pins ... why do I have to see the no access on the map? ... make the menu better for the filter, where I'm able to pick which jobs I want to see ... whatever is pending ... this many days left, I like that. But the whole blue pin with the little icon needs to be better ... a little bit more information ... maybe that one should be glowing."
+Done 16 Dec: ✓ No access jobs off the map at first; filter → 🗺️ Show on the map → 🚪 No access jobs switch brings them back (saved on the phone). ✓ Small blue dots say their days ("13d late", "today", "9d left"); late dots glow red, due-in-3-days amber; late pins glow too. A chip that would cover another or a pin is hidden (zoom in). Switch 🏷️ Days on every dot. ✓ The duplicate Status row (Pending/Completed/Archive/All = To do/Sent/Done/All) is gone. ✓ Sign-in box, Good morning box and the filter sheet are the same navy as the other panels (dark look kept, 16 Dec request 20261216005813). Test: test-browser-jobs-map-show.mjs.
+Next ideas: a Late / Due soon / Not started switch per kind; the older faded layer explained in the filter.
+
 ## 🔊 14 Dec: bid voice reads only the work and the days (app request 20261214150213: "just give me the description and then at the end tell me how many days I have to finish this job ... no risk no leak")
 1. ✅ The 📝 Summary voice on a bid and the 🔊 Read this bid read the work steps room by room, then "You have N days to finish this job." (HPD's work start to completion); no watch-outs, materials, sizes, money or paperwork spoken. Test: test-bid-detail.mjs.
 

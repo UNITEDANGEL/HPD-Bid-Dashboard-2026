@@ -6093,3 +6093,43 @@ body:not(:has(.fc-notice-chooser.is-on-board)) .fc-package-sheet.fc-board-sheet.
 .fc-notice-chooser.is-mini .fc-board-open b { font-size: 14px !important; }
 .fc-notice-chooser.is-mini .fc-board-open small { display: none !important; }
 body:has(.fc-notice-chooser) :is(.fc-pc-where, .fc-map-hint-warn) { display: none !important; }
+
+/* 🌙 16 Dec (owner: "make them match on the dark map too"; the dark look stays, 16 Dec request 20261216005813):
+   the sign-in box (dark orange) and the Good morning box (dark green) are the same navy glass as the other panels. */
+.fc-signin-bar, .fc-app .fc-signin-bar { background: #0b1220f2 !important; background-image: none !important; border: 1px solid rgba(148, 163, 184, 0.28) !important; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45) !important; color: #e2e8f0 !important; }
+.fc-arrive.fc-morning, .fc-app .fc-arrive.fc-morning { background: #0b1220f2 !important; background-image: none !important; border: 1px solid rgba(148, 163, 184, 0.28) !important; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45) !important; }
+.fc-arrive.fc-morning b { color: #fde68a; }
+
+/* 🏷️ 16 Dec: the small dots say their days, and the late ones glow (owner: "more information ... maybe that one should be glowing"). */
+.fc-dot-marker { overflow: visible; }
+.fc-dot-days { position: absolute; left: calc(100% + 3px); top: 50%; transform: translateY(-50%); padding: 1px 6px; border-radius: 9px; background: #0f172ae6; color: #e2e8f0; border: 1.5px solid #64748b; font: 800 11.5px/16px system-ui, sans-serif; white-space: nowrap; pointer-events: none; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4); }
+.fc-dot-days.is-late { border-color: #ef4444; color: #fecaca; }
+.fc-dot-days.is-soon { border-color: #f59e0b; color: #fde68a; }
+.fc-dot-days.is-crowded { display: none !important; }
+.fc-job-dot.is-late { box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.45), 0 0 12px 4px rgba(239, 68, 68, 0.55) !important; animation: fc-dot-glow 2.4s ease-in-out infinite; }
+.fc-job-dot.is-soon { box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.45), 0 0 10px 3px rgba(245, 158, 11, 0.5) !important; }
+@keyframes fc-dot-glow { 50% { box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.3), 0 0 18px 6px rgba(239, 68, 68, 0.35); } }
+.fc-label-marker .fc-pin.is-late { filter: drop-shadow(0 0 6px rgba(239, 68, 68, 0.85)); }
+.fc-label-marker .fc-pin.is-overdue { filter: drop-shadow(0 0 6px rgba(245, 158, 11, 0.8)); }
+@media (prefers-reduced-motion: reduce) { .fc-job-dot.is-late { animation: none; } }
+
+/* 🗺️ 16 Dec: Show on the map switches in the filter. */
+.fc-map-show { display: grid; gap: 6px; }
+.fc-map-show button { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 52px; padding: 8px 12px; border-radius: 14px; border: 1px solid rgba(148, 163, 184, 0.3); background: rgba(148, 163, 184, 0.1); color: inherit; text-align: left; }
+.fc-map-show button span { display: grid; gap: 1px; min-width: 0; }
+.fc-map-show button b { font: 800 15px system-ui, sans-serif; }
+.fc-map-show button small { font: 600 12.5px system-ui, sans-serif; opacity: 0.75; }
+.fc-map-show button i { flex: none; position: relative; width: 46px; height: 28px; border-radius: 14px; background: #94a3b8; transition: background 0.2s; }
+.fc-map-show button i::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3); transition: transform 0.2s; }
+.fc-map-show button.is-on i { background: #34c759; }
+.fc-map-show button.is-on i::after { transform: translateX(18px); }
+
+/* 🌙 16 Dec: the filter sheet was the one white box on the dark look: same navy glass as the other panels. */
+.fc-app .fc-quick-filters { background: #0b1220f5 !important; color: #e2e8f0 !important; border: 1px solid rgba(148, 163, 184, 0.28) !important; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5) !important; -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
+.fc-app .fc-quick-filters .fc-quick-label { color: #94a3b8 !important; }
+.fc-app .fc-quick-filters .fc-quick-head button { background: rgba(148, 163, 184, 0.14) !important; border-color: rgba(148, 163, 184, 0.3) !important; color: #e2e8f0 !important; }
+.fc-app .fc-quick-filters .fc-quick-head button:last-child { background: #1d7a52 !important; border-color: #1d7a52 !important; color: #fff !important; }
+.fc-app .fc-quick-filters .fc-quick-chips button { background: rgba(148, 163, 184, 0.12) !important; border-color: rgba(148, 163, 184, 0.3) !important; color: #e2e8f0 !important; }
+.fc-app .fc-quick-filters .fc-quick-chips button b { color: #94a3b8 !important; }
+.fc-app .fc-quick-filters .fc-quick-chips button.is-active { background: #1d7a52 !important; border-color: #1d7a52 !important; color: #fff !important; }
+.fc-app .fc-quick-filters .fc-quick-chips button.is-active b { color: #d1fae5 !important; }
