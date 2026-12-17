@@ -6315,3 +6315,146 @@ body:has(.fc-notice-chooser) :is(.fc-pc-where, .fc-map-hint-warn) { display: non
 #fc-job-card .jc-door-no { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; min-height: 56px; padding: 10px 14px; border-radius: 14px; border: 2px solid #d97706 !important; background: rgba(217, 119, 6, 0.14) !important; color: #fde68a !important; font-size: 18px; font-weight: 800; text-align: left; cursor: pointer; }
 #fc-job-card .jc-door-no small { font-size: 13px; font-weight: 600; color: #fcd34d !important; opacity: 0.9; }
 #fc-job-card .jc-started-stop { color: #fcd34d !important; border-color: rgba(217, 119, 6, 0.6) !important; }
+/* 🌓 17 Dec (owner: "dark color with dark color. You don't see the work order number ... make sure nothing like that happens
+   in the app ever again"): the vendor tracking cards are dark now, so every word on them is light. Guarded by
+   scripts/test-browser-contrast.mjs (no text under 3:1 on the main screens). */
+.fc-app .fc-board-sheet .fc-board-row { color: #e2e8f0 !important; }
+.fc-app .fc-board-sheet .fc-board-job b { color: #f8fafc; }
+.fc-app .fc-board-sheet .fc-board-addr { color: #cbd5e1; }
+.fc-app .fc-board-sheet .fc-board-facts { border-color: rgba(148, 163, 184, 0.3); }
+.fc-app .fc-board-sheet .fc-board-facts > div { border-top-color: rgba(148, 163, 184, 0.2); }
+.fc-app .fc-board-sheet .fc-board-facts > div:nth-child(even) { background: rgba(255, 255, 255, 0.04); }
+.fc-app .fc-board-sheet .fc-board-facts dt { color: #94a3b8; }
+.fc-app .fc-board-sheet .fc-board-facts dd { color: #f1f5f9; }
+.fc-app .fc-board-sheet .fc-board-want { color: #bae6fd; }
+.fc-app .fc-board-sheet .fc-board-want b { color: #fff; }
+.fc-app .fc-board-sheet .fc-board-from, .fc-app .fc-board-sheet .fc-board-more > summary { color: #94a3b8; }
+.fc-app .fc-board-sheet .fc-board-emails summary { color: #93c5fd; }
+.fc-app .fc-board-sheet .fc-found .fc-sent-open { color: #e2e8f0; }
+.fc-app .fc-board-sheet .fc-convo-msg .fc-sent-open { color: #86efac; }
+/* 🌓 17 Dec (contrast scan): the photo list was a white box inside the dark card, so "Before / After / Tap to add" was white
+   on grey. Now dark like the rest of the card; the road's grey words darker on its white card; blue buttons a shade deeper. */
+#fc-job-card .jc-photo-list { background: #0b1220f2 !important; border-color: rgba(148, 163, 184, 0.25) !important; color: #e2e8f0; }
+#fc-job-card .jc-photo-list b { color: #f1f5f9; }
+#fc-job-card .jc-photo-list button:not(.jc-stage) { background: rgba(255, 255, 255, 0.06) !important; color: #f1f5f9 !important; border-color: rgba(148, 163, 184, 0.3) !important; }
+#fc-job-card .jc-photo-list button:not(.jc-stage) span { color: #f1f5f9; }
+#fc-job-card .jc-photo-list button:not(.jc-stage) small { color: #94a3b8 !important; }
+#fc-job-card .jc-photo-list button.jc-stage { background: rgba(255, 255, 255, 0.07); }
+#fc-job-card .jc-flow-road li { color: #64748b; }
+#fc-job-card a.jc-btn.jc-btn-google { background: linear-gradient(180deg, #3b82f6, #1d4ed8); }
+#fc-job-card .jc-hello button.jc-hello-both { border-color: #0284c7; background: #0284c7; }
+/* 17 Dec: the Late list as cards, HPD's description in full (owner: "I need to know exactly what the description is"). */
+.fc-follow-section li.fc-fu-card { margin: 0 0 10px; padding: 12px; border: 1px solid rgba(148, 163, 184, 0.22); border-left: 5px solid #64748b; border-radius: 14px; background: #0b1220f2; }
+.fc-follow-section.is-overdue li.fc-fu-card, .fc-follow-section.is-hpd-asked li.fc-fu-card { border-left-color: #ef4444; }
+.fc-follow-section.is-due-week li.fc-fu-card { border-left-color: #f59e0b; }
+.fc-follow-section.is-sent li.fc-fu-card { border-left-color: #22c55e; }
+.fc-follow-section li.fc-fu-card button.fc-fu-body { display: grid; gap: 6px; padding: 0; }
+.fc-fu-top { display: flex !important; align-items: baseline; justify-content: space-between; gap: 8px; }
+.fc-follow-section li.fc-fu-card .fc-fu-top b { font: 900 20px/1.1 system-ui, sans-serif; color: #fff; letter-spacing: 0.01em; }
+.fc-fu-days { padding: 3px 10px; border-radius: 999px; font: 900 13px system-ui, sans-serif !important; white-space: nowrap; }
+.fc-fu-days.is-late { background: #7f1d1d; color: #fecaca !important; }
+.fc-fu-days.is-soon { background: #78350f; color: #fde68a !important; }
+.fc-follow-section li.fc-fu-card .fc-fu-addr { font: 800 15px/1.3 system-ui, sans-serif; color: #cbd5e1; }
+.fc-follow-section li.fc-fu-card .fc-fu-desc { display: flex; gap: 8px; padding: 9px 10px; border-radius: 10px; background: rgba(59, 130, 246, 0.1); border: 1px solid rgba(96, 165, 250, 0.3); color: #f1f5f9; font: 600 15px/1.4 system-ui, sans-serif; white-space: pre-wrap; overflow-wrap: anywhere; }
+.fc-fu-desc i { font-style: normal; }
+.fc-follow-section li.fc-fu-card .fc-fu-desc.is-none { background: none; border-style: dashed; color: #94a3b8; font-weight: 600; }
+.fc-fu-chips { display: flex !important; flex-wrap: wrap; gap: 6px; }
+.fc-follow-section li.fc-fu-card .fc-fu-chips > span { padding: 4px 9px; border-radius: 999px; background: rgba(255, 255, 255, 0.07); color: #cbd5e1; font: 700 12.5px system-ui, sans-serif; }
+.fc-follow-section li.fc-fu-card .fc-fu-chips > span.is-good { background: rgba(34, 197, 94, 0.15); color: #bbf7d0; }
+.fc-follow-section li.fc-fu-card .fc-fu-chips > span.is-hot { background: rgba(239, 68, 68, 0.18); color: #fecaca; }
+.fc-fu-actions { display: flex; gap: 8px; margin-top: 10px; }
+.fc-fu-actions > a, .fc-fu-actions > button { flex: 1; display: grid; place-items: center; min-height: 44px; border-radius: 12px; font: 800 15px system-ui, sans-serif; text-decoration: none; }
+.fc-fu-actions > a.fc-follow-paper { margin: 0; background: #1d4ed8; color: #fff; border: 0; }
+.fc-follow-section li.fc-fu-card .fc-fu-actions > button { width: auto; padding: 0; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(148, 163, 184, 0.35); color: #f1f5f9; text-align: center; }
+.fc-follow-section li.fc-follow-group { margin: 12px 0 6px; border: 0; color: #fca5a5; font: 900 13px system-ui, sans-serif; text-transform: uppercase; }
+/* 🌓 17 Dec (contrast scan): the picked tab is light silver, so its count is dark amber, not light amber. */
+.fc-notif-tabs > button.is-on b { color: #9a3412 !important; }
+/* 🧾 17 Dec (owner: "I don't like this look, the overdue 23 and red ... tell me exactly what the job is ... then research"):
+   the notice card opens with a quiet top line, the job's facts in a clear list, and one big 🔎 Research button. */
+.fc-app .fc-board-sheet .fc-board-row .fc-board-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 -14px; padding: 10px 14px 6px !important; min-height: 0 !important; background: transparent !important; border: 0 !important; box-shadow: none !important; }
+.fc-app .fc-board-sheet .fc-board-row .fc-board-top .fc-fire, .fc-app .fc-board-sheet .fc-board-row .fc-board-top .fc-board-okmark { font-size: 18px !important; }
+.fc-app .fc-board-sheet .fc-board-row .fc-board-clock { padding: 4px 10px; border-radius: 999px; background: rgba(239, 68, 68, 0.16); color: #fecaca !important; font: 800 13px/1.2 system-ui, sans-serif !important; letter-spacing: 0; }
+.fc-app .fc-board-sheet .fc-board-row.is-ok .fc-board-clock { background: rgba(34, 197, 94, 0.15); color: #bbf7d0 !important; }
+.fc-app .fc-board-sheet .fc-board-row .fc-board-kind { margin-left: auto; padding: 4px 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.08) !important; color: #cbd5e1 !important; font: 800 12px/1.2 system-ui, sans-serif !important; border: 0 !important; }
+.fc-board-id { display: grid; gap: 0; margin: 4px 0 10px; border: 1px solid rgba(148, 163, 184, 0.25); border-radius: 12px; overflow: hidden; }
+.fc-board-id > div { display: grid; grid-template-columns: 108px 1fr; gap: 8px; padding: 9px 11px; border-top: 1px solid rgba(148, 163, 184, 0.16); align-items: start; }
+.fc-board-id > div:first-child { border-top: 0; }
+.fc-board-id dt { margin: 0; color: #94a3b8; font: 800 13.5px/1.35 system-ui, sans-serif; }
+.fc-board-id dd { margin: 0; color: #f1f5f9; font: 700 15px/1.4 system-ui, sans-serif; overflow-wrap: anywhere; }
+.fc-board-id dd em { font-style: normal; color: #93c5fd; }
+.fc-board-id > div.is-late { background: rgba(239, 68, 68, 0.1); }
+.fc-board-id > div.is-late dd { color: #fecaca; font-weight: 900; }
+.fc-board-id > div.is-asked dd { color: #fde68a; }
+.fc-board-id > div.is-work { grid-template-columns: 1fr; gap: 4px; background: rgba(59, 130, 246, 0.08); }
+.fc-board-id > div.is-work dd { font-weight: 600; white-space: pre-wrap; }
+.fc-board-research { display: grid; gap: 2px; width: 100%; margin: 0 0 10px; padding: 14px 16px; min-height: 64px; border-radius: 14px; border: 2px solid #3b82f6; background: linear-gradient(180deg, #1d4ed8, #1e3a8a); color: #fff; font: 900 19px/1.2 system-ui, sans-serif; text-align: left; cursor: pointer; }
+.fc-board-research small { color: #bfdbfe; font: 600 13px/1.3 system-ui, sans-serif; }
+.fc-board-research.is-open { background: rgba(59, 130, 246, 0.12); border-color: rgba(96, 165, 250, 0.6); }
+.fc-board-research-box { display: grid; gap: 8px; padding: 10px; border-radius: 12px; border: 1px dashed rgba(96, 165, 250, 0.45); background: rgba(15, 23, 42, 0.5); }
+.fc-app .fc-board-sheet .fc-notice-actions button, .fc-app .fc-board-sheet .fc-notice-actions a { min-height: 48px; font-size: 15.5px; }
+/* 🔎 17 Dec: what Research found, every email about the work order. */
+.fc-research { display: grid; gap: 8px; }
+.fc-research-head { display: block; color: #f1f5f9; font: 900 16px/1.3 system-ui, sans-serif; }
+.fc-research-note { margin: 0; color: #cbd5e1; font: 600 14px/1.4 system-ui, sans-serif; }
+.fc-research-note.is-error { color: #fecaca; }
+.fc-research-sum { margin: 0; color: #cbd5e1; font: 600 14px system-ui, sans-serif; }
+.fc-research-sum b { color: #fff; }
+.fc-research-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.fc-research-list li { border-radius: 10px; border: 1px solid rgba(148, 163, 184, 0.25); border-left: 4px solid #64748b; background: rgba(255, 255, 255, 0.04); }
+.fc-research-list li.is-hpd { border-left-color: #ef4444; }
+.fc-research-list li.is-sent { border-left-color: #22c55e; }
+.fc-research-list button { display: grid; gap: 3px; width: 100%; padding: 9px 10px; border: 0; background: none; color: #e2e8f0; text-align: left; cursor: pointer; }
+.fc-research-top { display: flex; justify-content: space-between; gap: 8px; }
+.fc-research-top b { color: #fff; font: 800 14px/1.3 system-ui, sans-serif; }
+.fc-research-top em { font-style: normal; color: #94a3b8; font: 700 12.5px system-ui, sans-serif; white-space: nowrap; }
+.fc-research-subj { color: #bfdbfe; font: 700 14px/1.3 system-ui, sans-serif; }
+.fc-research-list small { color: #cbd5e1; font: 500 13px/1.4 system-ui, sans-serif; }
+.fc-research-more { min-height: 44px; border-radius: 12px; border: 1px solid rgba(148, 163, 184, 0.35); background: rgba(255, 255, 255, 0.06); color: #f1f5f9; font: 800 15px system-ui, sans-serif; }
+/* 🗣 17 Dec (owner: "I don't like the white ... we need to communicate first"): the HPD box on the job card is dark navy,
+   and it opens with the description + the tenant (call / text, logged); the affidavit comes after. */
+.fc-app .fc-prio-card, .fc-app .fc-prio-card.is-24h, .fc-app .fc-prio-card.is-late { background: #0b1220f2 !important; color: #e2e8f0 !important; }
+.fc-app .fc-prio-card .fc-prio-card-head { color: #f1f5f9; }
+.fc-app .fc-prio-card .fc-prio-card-head b { color: #fdba74; }
+.fc-app .fc-prio-card.is-24h .fc-prio-card-head b, .fc-app .fc-prio-card.is-late .fc-prio-card-head b { color: #fca5a5; }
+.fc-app .fc-prio-card .fc-prio-card-head.is-pay b { color: #86efac; }
+.fc-app .fc-prio-card .fc-prio-card-due { color: #fecaca; }
+.fc-app .fc-prio-card .fc-prio-card-want, .fc-app .fc-prio-card .fc-prio-card-q { color: #e2e8f0; }
+.fc-app .fc-prio-card .fc-prio-sent { color: #fdba74; }
+.fc-app .fc-prio-card .fc-prio-sent.is-sent { color: #86efac; }
+.fc-app .fc-prio-card .fc-found.is-light { background: rgba(255, 255, 255, 0.05) !important; color: #e2e8f0 !important; border-color: rgba(148, 163, 184, 0.3) !important; }
+.fc-app .fc-prio-card .fc-found.is-light * { color: inherit; }
+.fc-app .fc-prio-card .fc-notice-actions button, .fc-app .fc-prio-card .fc-notice-actions a { background: #1e293b; border-color: #334155; color: #f1f5f9; min-height: 48px; }
+.fc-talk { display: grid; gap: 8px; padding: 10px; border-radius: 12px; border: 1px solid rgba(96, 165, 250, 0.4); background: rgba(30, 58, 138, 0.25); }
+.fc-talk p { margin: 0; }
+.fc-talk-step { color: #93c5fd; font: 900 13px/1.2 system-ui, sans-serif; letter-spacing: 0.04em; text-transform: uppercase; }
+.fc-talk-desc { border-radius: 10px; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(148, 163, 184, 0.3); }
+.fc-talk-desc > summary { min-height: 50px; display: flex; align-items: center; padding: 0 12px; color: #f1f5f9; font: 800 16px system-ui, sans-serif; cursor: pointer; }
+.fc-talk-desc > p { padding: 0 12px 12px; color: #f1f5f9; font: 600 15px/1.45 system-ui, sans-serif; white-space: pre-wrap; }
+.fc-talk-who { color: #e2e8f0; font: 600 15.5px/1.4 system-ui, sans-serif; }
+.fc-talk-who b { color: #fff; }
+.fc-talk-who a { color: #93c5fd; font-weight: 800; }
+.fc-talk-last, .fc-talk-none { color: #cbd5e1; font: 600 14px/1.35 system-ui, sans-serif; }
+.fc-talk-actions { display: grid; gap: 8px; }
+.fc-talk-call, .fc-talk-send { display: flex; align-items: center; justify-content: center; min-height: 54px; border-radius: 14px; border: 0; color: #fff !important; font: 900 18px system-ui, sans-serif; text-decoration: none; cursor: pointer; }
+.fc-talk-call { background: linear-gradient(180deg, #16a34a, #15803d); }
+.fc-talk-send { background: linear-gradient(180deg, #2563eb, #1d4ed8); }
+.fc-talk-send.is-armed { background: #16a34a; }
+.fc-talk-text { display: grid; gap: 4px; color: #cbd5e1; font: 800 14px system-ui, sans-serif; }
+.fc-talk-text textarea { width: 100%; box-sizing: border-box; padding: 10px; border-radius: 10px; border: 1px solid #334155; background: #0f172a; color: #f1f5f9; font: 500 15px/1.4 system-ui, sans-serif; }
+.fc-prio-aff { border-radius: 12px; border: 1px solid rgba(148, 163, 184, 0.3); background: rgba(255, 255, 255, 0.04); }
+.fc-prio-aff > summary { min-height: 50px; display: flex; align-items: center; padding: 0 12px; color: #f1f5f9; font: 800 15.5px system-ui, sans-serif; cursor: pointer; }
+.fc-prio-aff[open] { padding-bottom: 10px; }
+.fc-prio-aff > p, .fc-prio-aff > div { margin: 0 10px 8px !important; }
+/* 📜 17 Dec (owner: "all the information on the screen, don't ask me to open something"): the work, the tenant and the
+   numbered history all show in the HPD box; nothing folds. */
+.fc-talk-desc > p { padding: 12px !important; margin: 0; }
+.fc-talk-hist { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; border-radius: 12px; border: 1px solid rgba(148, 163, 184, 0.25); overflow: hidden; }
+.fc-talk-hist li { display: grid; grid-template-columns: 30px 1fr; gap: 8px; padding: 9px 10px; border-top: 1px solid rgba(148, 163, 184, 0.15); color: #e2e8f0; font: 600 14.5px/1.4 system-ui, sans-serif; }
+.fc-talk-hist li:first-child { border-top: 0; }
+.fc-talk-hist li:nth-child(even) { background: rgba(255, 255, 255, 0.03); }
+.fc-talk-hist li em { font-style: normal; color: #93c5fd; font-weight: 800; }
+.fc-talk-hist li.is-hpd em { color: #fca5a5; }
+.fc-talk-n { width: 26px; height: 26px; border-radius: 50%; background: #1e293b; border: 1px solid #334155; display: grid; place-items: center; color: #f1f5f9; font: 900 13px system-ui, sans-serif; }
+.fc-talk-hist li:last-child .fc-talk-n { background: #2563eb; border-color: #60a5fa; }
+.fc-prio-aff { padding: 10px; display: grid; gap: 8px; }
+.fc-prio-aff > p, .fc-prio-aff > div { margin: 0 !important; }

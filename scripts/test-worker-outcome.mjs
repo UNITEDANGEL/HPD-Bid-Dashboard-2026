@@ -9,7 +9,7 @@ assert.equal(workerOutcomeText("ER00108", "no_access", 1, 0, "super not home"), 
 assert.equal(workerOutcomeOf("HPD job ER00108 is done. Before: 2, after: 3."), null);
 assert.equal(workerOutcomeOf("No access today?"), null);
 // 🚫 11 Dec (ER07755, 10 doors): a door he can't do, with the reason; Job done then goes as Partial work listing them.
-assert.deepEqual([...SKIP_REASONS], ["Refused access", "Alarm on the door", "Locked, no key"]);
+assert.deepEqual([...SKIP_REASONS], ["Next visit (another day)", "Refused access", "Alarm on the door", "Locked, no key"]);
 assert.equal(skipText("ER07755", "#9 Bulkhead door", "Alarm on the door"), "⛔ HPD job ER07755 · Can't do #9 Bulkhead door: Alarm on the door.");
 assert.equal(workerOutcomeOf(skipText("ER07755", "#9 Bulkhead door", "Refused access")), null, "one door is not the whole job refused");
 const part = workerOutcomeText("ER07755", "partial_work_completed", 10, 8, skipNote({ "#9 Bulkhead door": "Alarm on the door", "#10 Roof door": "Refused access" }));

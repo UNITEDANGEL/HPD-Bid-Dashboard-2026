@@ -68,7 +68,7 @@ import { canReadAloud, readAloud, stopReading } from "../../lib/read-aloud";
 import { visitLocationFields, type GpsFix } from "../../lib/visit-record";
 import { MAX_REQUEST_VIDEO_BYTES, uploadRequestVideo, videoStillFrames } from "../../lib/request-video";
 import { adoptServerOverrides, flushOverrideOutbox, mergeOverrideMaps, queueOverrideSync, readOutbox } from "../../lib/override-sync";
-import { fetchServerWorkflowOverrides, HPD_STATUS_WORKER_URL, startOverPatch } from "../../lib/paperwork";
+import { fetchServerWorkflowOverrides, getJobDescription, HPD_STATUS_WORKER_URL, startOverPatch } from "../../lib/paperwork";
 import { longestCleanDescription } from "../../lib/description-quality";
 import { checkImageFile } from "../../lib/photo-quality";
 import { clearFieldEvidence, countAllFieldEvidence, listFieldEvidenceLite, redateFieldEvidence, saveFieldPhotos, type FieldMediaKind } from "../../lib/field-photo-store";
@@ -5517,6 +5517,8 @@ export default function FieldCommandClient() {
   // the app (two taps) and the tenants' replies come back here. Not set up: Messages on the phone, as before.
   const [smsReady, setSmsReady] = useState(false);
   const [smsSend, setSmsSend] = useState<{ id: string; armed: boolean; status: string } | null>(null);
+  // 🗣 Talk first (owner, 17 Dec): the text typed in the HPD box on the job card, per job.
+  const [talkText, setTalkText] = useState<{ id: string; text: string } | null>(null);
   const [aiReady, setAiReady] = useState(false);
   useEffect(() => { void fetch("/api/drive/session", { cache: "no-store" }).then((r) => r.json()).then((d) => { setSmsReady(Boolean(d?.smsReady && d?.connected)); setAiReady(Boolean(d?.aiReady && d?.connected)); }).catch(() => {}); }, []);
   const [autopilotOpen, setAutopilotOpen] = useState(false);
@@ -10035,7 +10037,8 @@ ${link}`;
                       else if (step.key === "watch" || step.key === "his-reply" || step.key === "check") toChat();
                     }}>{label}</button>;
                 const when = (iso: string) => { const d = new Date(iso); const sameDay = d.toLocaleDateString("en-CA", { timeZone: "America/New_York" }) === nyToday(); return sameDay ? d.toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" }) : d.toLocaleDateString("en-US", { timeZone: "America/New_York", month: "numeric", day: "numeric" }); };
-                const all = storyAll === id;
+                // 📜 17 Dec (owner: "don't ask me to open something"): a job HPD asked about shows its whole timeline.
+                const all = storyAll === id || Boolean(askT);
                 return (
                   <div className="jc-flow" data-hpd-smoke="jc-flow" role="group" data-step={step.key} aria-label="Next step and what happened">
                     <b className="jc-flow-title" data-hpd-smoke="jc-flow-title">{id} · {step.turn === "you" ? "your next step" : step.turn === "worker" ? "worker's turn" : "waiting"}</b><ol className="jc-flow-road" data-hpd-smoke="jc-flow-road" aria-label="Where the job is">{FLOW_ROAD.map((r, i) => <li key={r} className={i < step.stage ? "is-on" : i === step.stage ? "is-now" : ""}><i />{r}</li>)}</ol>
@@ -10132,7 +10135,7 @@ ${link}`;
                         })}
                       </ol>
                     ) : <p className="jc-flow-empty">Nothing yet. Every tap you make on this job shows up here.</p>}
-                    {story.length > 6 ? <button type="button" className="jc-flow-more" data-hpd-smoke="jc-flow-more" onClick={() => setStoryAll(all ? "" : id)}>{all ? "Show less ▴" : `The whole job: all ${story.length} ▾`}</button> : null}
+                    {story.length > 6 && !askT ? <button type="button" className="jc-flow-more" data-hpd-smoke="jc-flow-more" onClick={() => setStoryAll(all ? "" : id)}>{all ? "Show less ▴" : `The whole job: all ${story.length} ▾`}</button> : null}
                   </div>
                 );
               })()}
@@ -10183,6 +10186,51 @@ ${link}`;
                 // 🚪 16 Dec: description doesn't match → No access is the one (owner, ER00255).
                 const mm = descMismatch({ msgs: workerChat[omo] || [], row: selectedJob as Record<string, unknown> });
                 const outcomes = [["work_completed", "✅ Work completed"], ["refused_access", "🚫 Refused access"], ["no_access", "🚪 No access"], ["completed_by_others", "👷 Completed by others"], ["partial_work_completed", "🔁 Partly done / going back"]] as const;
+                // 🗣 Talk first (owner, 17 Dec: "you don't need to take me straight to the affidavits ... we need to communicate
+                // first"): the real description (tap: it opens, tap: it closes), the tenant's contact, "I'm calling now" (written
+                // in the job's log the moment it's tapped) and a text from right here (recorded). The affidavit comes after.
+                const ten = tenantInfo(selectedJob);
+                const desc = String(getJobDescription(selectedJob as never) || selectedJob.JobDescription || selectedJob.Job_Description || "").replace(/^[:\s]+/, "").trim();
+                const telNo = String(ten.phone || "").replace(/\D/g, "").replace(/^1(?=\d{10}$)/, "");
+                const firstName = String(ten.name || "").split(/\s+/)[0] || "";
+                const hello = `Hello${firstName ? ` ${firstName}` : ""}, this is United Angel Construction about the HPD repair at ${jobAddress(selectedJob).replace(/,\s*\d{5}$/, "")}${ten.apt ? `, apt ${ten.apt}` : ""}. When can we come to do the work? Please reply with a day and time. Thank you.`;
+                const msgText = talkText?.id === omo ? talkText.text : hello;
+                const lastTalk = [["📞 Called", String(selectedJob.TenantCalledAt || "")], ["💬 Texted", String(selectedJob.TenantTextedAt || "")], ["↩️ They replied", String(selectedJob.TenantRepliedAt || "")]].filter(([, at]) => at).sort((x, y) => y[1].localeCompare(x[1]))[0];
+                const talkBlock = (
+                  <div className="fc-talk" data-hpd-smoke="fc-talk">
+                    <p className="fc-talk-step">1 · The work HPD wants</p>
+                    {/* 📄 HPD's own page (owner, 17 Dec: "I need to see the actual description page on the notice"), as HPD wrote it;
+                        the typed words only when the job has no invitation PDF. */}
+                    <div className="fc-talk-desc" data-hpd-smoke="fc-talk-desc">
+                      {String(selectedJob.ITBFile || selectedJob.itbFile || "") ? <ItbPages pdfUrl={itbPdfUrl(String(selectedJob.ITBFile || selectedJob.itbFile))} pageCount={3} everyPage title={`${omo} · HPD's description`} />
+                        : <p>{desc || "No description on record for this job."}</p>}
+                    </div>
+                    <p className="fc-talk-step">2 · Talk to the tenant first</p>
+                    {ten.commonArea || !telNo ? (
+                      <p className="fc-talk-none" data-hpd-smoke="fc-talk-none">{ten.commonArea ? "Public area: no tenant on this job." : "No tenant phone on record for this job."}</p>
+                    ) : (
+                      <>
+                        <p className="fc-talk-who" data-hpd-smoke="fc-talk-who">👤 <b>{ten.name || "Tenant"}</b>{ten.apt ? ` · apt ${ten.apt}` : ""} · <a href={`tel:${telNo}`}>{prettyPhone(telNo)}</a></p>
+                        {lastTalk ? <p className="fc-talk-last" data-hpd-smoke="fc-talk-last">Last: {lastTalk[0]} {formatSavedTime(lastTalk[1])}</p> : null}
+                        <div className="fc-talk-actions">
+                          <a className="fc-talk-call" href={`tel:${telNo}`} data-hpd-smoke="fc-talk-call" onClick={() => startTenantCall(selectedJob)}>📞 I&apos;m calling now</a>
+                        </div>
+                        <label className="fc-talk-text">💬 Text them
+                          <textarea rows={4} value={msgText} data-hpd-smoke="fc-talk-text" onChange={(e) => { setTalkText({ id: omo, text: e.target.value }); if (smsSend?.id === omo) setSmsSend(null); }} />
+                        </label>
+                        <div className="fc-talk-actions">
+                          {smsReady ? (
+                            <button type="button" className={`fc-talk-send${smsSend?.id === omo && smsSend.armed ? " is-armed" : ""}`} data-hpd-smoke="fc-talk-send" disabled={smsSend?.id === omo && smsSend.status === "Sending…"} onClick={() => void sendTenantSms(selectedJob, msgText)}>{smsSend?.id === omo && smsSend.armed ? `✅ Tap again: text ${prettyPhone(telNo)}` : "💬 Send the text"}</button>
+                          ) : (
+                            <a className="fc-talk-send" data-hpd-smoke="fc-talk-send" href={`sms:${telNo}?&body=${encodeURIComponent(msgText)}`} onClick={() => markTenantTexted(selectedJob, msgText)}>💬 Text from my phone</a>
+                          )}
+                        </div>
+                        {smsSend?.id === omo && smsSend.status ? <p className="fc-talk-last" data-hpd-smoke="fc-talk-status">{smsSend.status}</p> : null}
+                      </>
+                    )}
+                    <p className="fc-talk-step" data-hpd-smoke="fc-talk-hist-link">3 · What happened: the whole timeline is right below ↓</p>
+                  </div>
+                );
                 return (
                   <div className={`fc-prio-card${it?.kind === "24h" ? " is-24h" : ""}${/overdue/.test(due) ? " is-late" : ""}`} data-hpd-smoke="fc-prio-card">
                     {it ? <>
@@ -10192,9 +10240,13 @@ ${link}`;
                       {(() => { const f = noticeFindings({ omo, job: selectedJob as Record<string, unknown>, sent: followRef.current?.sent?.[omo] as { sentAt?: string; count?: number } | undefined, hpd: followRef.current?.hpd?.[omo] as { closedReason?: string; amount?: number } | undefined, pip: pipMap[omo], rejection: rj || null }); return (
                         <div className="fc-found is-light" data-hpd-smoke="fc-prio-found"><b>🔎 Found on record</b><ul>{f.lines.map((l, i) => <li key={i} className={`is-${l.tone}`}>{l.icon} {l.text}</li>)}</ul>{f.lines.some((l) => /sent to HPD on|emailed them PDFs/i.test(l.text)) ? <SentPaperworkLink omo={omo} light /> : null}<p className="fc-found-next">👉 {f.advice.text}</p></div>
                       ); })()}
+                      {talkBlock}
+                      <div className="fc-prio-aff" data-hpd-smoke="fc-prio-aff">
+                      <p className="fc-talk-step">4 · After you talk to them: the affidavit</p>
                       <p className="fc-prio-card-q">What happened? Pick it, put the date, and the affidavit (copy + original) is made for you to check:</p>
                       <div className="fc-prio-outcomes" data-hpd-smoke="fc-prio-outcomes">
                         {outcomes.map(([k, label]) => <a key={k} className={mm && k === "no_access" ? "is-suggested" : undefined} href={`/paperwork/?job=${encodeURIComponent(omo)}&outcome=${k}${mm?.at && k === "no_access" ? `&noAccessAt=${encodeURIComponent(mm.at)}` : ""}`} data-hpd-smoke={`fc-prio-outcome-${k}`}>{label}{mm && k === "no_access" ? " · suggested" : ""}</a>)}
+                      </div>
                       </div>
                       <div className="fc-notice-actions">
                         {it.threadId ? <button type="button" onClick={() => setThreadView({ ids: [it.threadId], title: `${omo}: ${it.title}` })}>💬 Their email</button> : null}
@@ -10204,6 +10256,7 @@ ${link}`;
                     {vt ? <>
                       <p className="fc-prio-card-head"><b>🔥 PRIORITY</b> · {vt.who} is waiting on you</p>
                       <p className="fc-prio-card-due" data-hpd-smoke="fc-prio-card-due">{vt.who} wrote {new Date(vt.at).toLocaleDateString("en-US", { month: "numeric", day: "numeric" })}: {vt.subject.replace(/\s+/g, " ").slice(0, 90)}</p>
+                      {talkBlock}
                       <div className="fc-notice-actions">
                         <button type="button" data-hpd-smoke="fc-prio-vt-email" onClick={() => setThreadView({ ids: [vt.threadId], title: `${omo}: ${vt.subject}` })}>💬 Their email</button>
                         <button type="button" data-hpd-smoke="fc-prio-vt-answer" onClick={() => { setSelectedJob(null); setBoardShow("all"); setBoardFocus(omo); setBoardWithMap(true); setBoardOpen(true); }}>✉ Answer {vt.who}</button>
@@ -10212,9 +10265,13 @@ ${link}`;
                     {asked ? <>
                       <p className="fc-prio-card-head"><b>🔥 PRIORITY</b> · HPD asked about this job{asked.askedBy ? ` · ${asked.askedBy}` : ""}</p>
                       <p className="fc-prio-card-due" data-hpd-smoke="fc-prio-card-due">Asked {new Date(asked.askedAt).toLocaleDateString("en-US", { month: "numeric", day: "numeric" })}{asked.askedFor ? ` · ${asked.askedFor}` : ""}: nothing sent since</p>
+                      {talkBlock}
+                      <div className="fc-prio-aff" data-hpd-smoke="fc-prio-aff">
+                      <p className="fc-talk-step">4 · After you talk to them: the affidavit</p>
                       <p className="fc-prio-card-q">What happened? Pick it, put the date, and the affidavit (copy + original) is made for you to check:</p>
                       <div className="fc-prio-outcomes" data-hpd-smoke="fc-prio-outcomes">
                         {outcomes.map(([k, label]) => <a key={k} className={mm && k === "no_access" ? "is-suggested" : undefined} href={`/paperwork/?job=${encodeURIComponent(omo)}&outcome=${k}${mm?.at && k === "no_access" ? `&noAccessAt=${encodeURIComponent(mm.at)}` : ""}`} data-hpd-smoke={`fc-prio-outcome-${k}`}>{label}{mm && k === "no_access" ? " · suggested" : ""}</a>)}
+                      </div>
                       </div>
                       <div className="fc-notice-actions">
                         <button type="button" onClick={() => { setNoticesTab("priority"); setNoticesOpen(true); }}>✉ Reply / Handled</button>
@@ -12552,13 +12609,33 @@ ${link}`;
                     return (
                       <Fragment key={r.omo}>
                       {group ? <li className="fc-follow-group" data-hpd-smoke="fc-follow-group">{group}</li> : null}
-                      <li>
-                        <button type="button" onClick={() => { const job = jobs.find((j) => jobId(j) === r.omo); setFollowOpen(false); if (job) setSelectedJob(job); }}>
-                          <span><b>{r.omo}</b>{r.daysLeft !== null && (r.state === "overdue" || r.state === "due-week") ? <em className={r.daysLeft < 0 ? "is-late" : "is-soon"}>{r.daysLeft < 0 ? `${-r.daysLeft}d overdue` : r.daysLeft === 0 ? "due today" : `in ${r.daysLeft}d`}</em> : null}</span>
-                          <span>{r.address}</span>
-                          <small>Awarded {md(r.awardDay)} · complete by {md(r.maturityDay)} · {r.status}{r.sentAt ? ` · paperwork sent ${md(r.sentAt)}` : ""}{r.askedAt ? ` · ${r.askedBy || "HPD"} asked${r.askedFor ? ` (${r.askedFor})` : ""} ${md(r.askedAt)}` : ""}</small>
-                          {key === "hpd-asked" ? <a className="fc-follow-paper" href={`/paperwork/?job=${encodeURIComponent(r.omo)}`} onClick={(e) => e.stopPropagation()} data-hpd-smoke="fc-follow-paperwork">Open paperwork →</a> : null}
-                        </button>
+                      {/* 17 Dec (owner: "I need to know exactly what the description is. I don't like the job list for the
+                          overdue"): each job is a card: number + how late, the address, HPD's description word for word, then
+                          short chips (due, status, sent, who asked) and the two taps. */}
+                      <li className={`fc-fu-card is-${key}`} data-hpd-smoke="fc-follow-card">
+                        {(() => {
+                          const job = jobs.find((j) => jobId(j) === r.omo);
+                          const desc = job ? String(getJobDescription(job as Record<string, unknown> as never) || "").trim() : "";
+                          const late = r.daysLeft !== null && r.daysLeft < 0;
+                          return (
+                            <>
+                              <button type="button" className="fc-fu-body" onClick={() => { setFollowOpen(false); if (job) setSelectedJob(job); }}>
+                                <span className="fc-fu-top"><b>{r.omo}</b>{r.daysLeft !== null && (r.state === "overdue" || r.state === "due-week") ? <em className={`fc-fu-days ${late ? "is-late" : "is-soon"}`}>{late ? `${-r.daysLeft} days late` : r.daysLeft === 0 ? "due today" : `due in ${r.daysLeft}d`}</em> : null}</span>
+                                <span className="fc-fu-addr">📍 {r.address}</span>
+                                {desc ? <span className="fc-fu-desc" data-hpd-smoke="fc-follow-desc"><i aria-hidden="true">🔧</i>{desc}</span> : <span className="fc-fu-desc is-none">🔧 No description saved for this job yet</span>}
+                                <span className="fc-fu-chips">
+                                  <span>📅 Due {md(r.maturityDay)}</span>
+                                  <span className={r.state === "sent" ? "is-good" : ""}>{r.state === "sent" ? "📤" : "📄"} {r.status}{r.sentAt ? ` ${md(r.sentAt)}` : ""}</span>
+                                  {r.askedAt ? <span className="is-hot">🔥 {r.askedBy || "HPD"} asked {md(r.askedAt)}</span> : null}
+                                </span>
+                              </button>
+                              <span className="fc-fu-actions">
+                                <a className="fc-follow-paper" href={`/paperwork/?job=${encodeURIComponent(r.omo)}`} data-hpd-smoke="fc-follow-paperwork">📄 Paperwork →</a>
+                                <button type="button" onClick={() => { setFollowOpen(false); if (job) setSelectedJob(job); }}>🗂 Job card</button>
+                              </span>
+                            </>
+                          );
+                        })()}
                       </li>
                       </Fragment>
                     );
@@ -13381,8 +13458,11 @@ ${link}`;
             // ☎️ What HPD said last on a call (idea list): the newest "☎️ HPD call" note on the job.
             const call = loadJobNotes(omo).filter((n) => n.text.startsWith("☎️ HPD call")).pop()?.text.replace(/^☎️ /, "") || "";
             if (!j) return hpd || call ? { address: "", borough: "", amount: "", awarded: "", work: "", hpd, call } : null;
-            const work = String(j.JobDescription || j.Job_Description || "").replace(/^[:\s]+/, "").replace(/\s+/g, " ").trim();
-            return { address: jobAddress(j), borough: jobBorough(j), amount: String(j.AwardAmount || ""), awarded: String(j.AwardDate || ""), work, hpd, call };
+            // 17 Dec: HPD's full description (ITB page 3 when we have it) and the start / finish dates for the board's facts.
+            const work = String(getJobDescription(j as never) || j.JobDescription || j.Job_Description || "").replace(/^[:\s]+/, "").replace(/\s+/g, " ").trim();
+            const start = String(j.WorkStartDate || j.workStartDate || "");
+            const finish = String(j.MaturityDate || j.maturityDate || j.WorkCompletionDate || j.workCompletionDate || "");
+            return { address: jobAddress(j), borough: jobBorough(j), amount: String(j.AwardAmount || ""), awarded: String(j.AwardDate || ""), work, hpd, call, start, finish };
           }}
           visitOf={(omo) => nextVisitOf(findAnyJob(omo))}
           onRouteNextDay={(omos) => addToNextDayRoute(omos.filter((o) => findAnyJob(o)))}

@@ -35,4 +35,16 @@ assert.equal((await handlePrivate(req("tenants"), { ...env, HPD_PRIVATE_DATA_KEY
 assert.equal((await handlePrivate(new Request("https://example.test/api/private/tenants", { method: "POST" }), env, yes)).status, 405);
 const wrongKey = Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString("base64");
 assert.equal((await handlePrivate(req("tenants"), { ...env, HPD_PRIVATE_DATA_KEY: wrongKey }, yes)).status, 500, "wrong key can't open it");
+// 📄 17 Dec: a worker's job link opens that one job's invitation pages with its pass, and nothing else.
+{
+  const { makePass } = await import("../server/worker-uploads.mjs");
+  const wEnv = { ...env, HPD_DRIVE_ENCRYPTION_KEY: Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString("base64") };
+  files["/private/itb/ER12345_1.pdf.enc"] = files["/private/itb/ER1_1.pdf.enc"];
+  const pass = await makePass(wEnv, "ER12345");
+  const w = (f, job, ps) => new Request(`https://example.test/api/private/${f}?job=${job}&pass=${encodeURIComponent(ps)}`);
+  assert.equal((await handlePrivate(w("itb/ER12345_1.pdf", "ER12345", pass), wEnv, no)).status, 200, "his job's pages open with his pass");
+  assert.equal((await handlePrivate(w("itb/ER12345_1.pdf", "ER12345", "abc.AAAAAAAAAAAAAAAAAAAAAA"), wEnv, no)).status, 401, "a wrong pass is refused");
+  assert.equal((await handlePrivate(w("itb/ER1_1.pdf", "ER12345", pass), wEnv, no)).status, 401, "another job's pages are refused");
+  assert.equal((await handlePrivate(w("tenants", "ER12345", pass), wEnv, no)).status, 401, "the tenant list stays owner-only");
+}
 console.log("PASS private data: encrypted at rest (Python helper), owner sign-in required, no-store, PDF + tenants, path tricks / wrong key / no key refused");

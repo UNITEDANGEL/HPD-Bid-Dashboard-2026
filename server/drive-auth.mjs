@@ -4,7 +4,7 @@ import { handleDrivePackages, handlePushSubscribe } from "./drive-packages.mjs";
 import { handleDriveVideos } from "./drive-videos.mjs";
 import { WORKER_OWNER_ACTIONS, WORKER_PUBLIC_ACTIONS, handleWorkerOwner, handleWorkerPublic } from "./worker-uploads.mjs";
 const BACKUP_ACTIONS = ["backups", "backup", "backup-id", "save-backup", "test-backup"];
-const PACKAGE_ACTIONS = ["package-folder", "package-file", "email-package", "fax-bid", "fax-status", "hpd-reply", "hpd-draft", "hpd-ask", "hpd-photo", "hpd-scan", "hpd-sent", "hpd-sent-pdf", "hpd-thread-pdf", "signatures", "pricing", "tenant-sms", "tenant-sms-inbox"];
+const PACKAGE_ACTIONS = ["package-folder", "package-file", "email-package", "fax-bid", "fax-status", "hpd-reply", "hpd-draft", "hpd-ask", "hpd-photo", "hpd-scan", "hpd-sent", "hpd-research", "hpd-sent-pdf", "hpd-thread-pdf", "signatures", "pricing", "tenant-sms", "tenant-sms-inbox"];
 const VIDEO_ACTIONS = ["video-start", "video-piece", "video-to-package"];
 const SCOPE = "https://www.googleapis.com/auth/drive.file";
 // Sends approved packages from the owner's Gmail. Optional: Drive works if it is not granted.

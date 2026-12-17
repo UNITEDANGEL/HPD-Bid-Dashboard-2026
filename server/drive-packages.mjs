@@ -348,6 +348,29 @@ export async function handleDrivePackages(request, action, authHeaders, fetcher,
       walk(payload);
       return out;
     };
+    // 🔎 Research a work order (owner, 17 Dec: "push the button, research all the contact we can find for the work order in
+    // the email, because everything is in there"): every email naming the job, sent or received, newest first. Read-only:
+    // who, when, subject and Gmail's short preview; tapping one opens the thread in the app.
+    if (action === "hpd-research") {
+      const body = await request.json().catch(() => null);
+      const omo = String(body?.omo || "").toUpperCase();
+      if (!/^[A-Z]{2}\d{5}$/.test(omo)) fail("Invalid job number.", 400);
+      const listed = await call(`${GMAIL_API}?q=${encodeURIComponent(`"${omo}" -in:chats`)}&maxResults=25`);
+      if (listed.status === 403) fail("Research needs read access to email: on the Storage page tap Disconnect, then Connect, and allow reading email.", 403);
+      if (!listed.ok) fail(`Couldn't read your email (HTTP ${listed.status}).`);
+      const ids = ((await listed.json()).messages || []).map((m) => m.id).filter(validId);
+      const emails = [];
+      for (const id of ids) {
+        const got = await call(`${GMAIL_API}/${encodeURIComponent(id)}?format=metadata&metadataHeaders=From&metadataHeaders=To&metadataHeaders=Subject&metadataHeaders=Date`);
+        if (!got.ok) continue;
+        const m = await got.json();
+        const header = (name) => String((m.payload?.headers || []).find((h) => String(h.name).toLowerCase() === name)?.value || "");
+        const labels = Array.isArray(m.labelIds) ? m.labelIds : [];
+        emails.push({ id, threadId: String(m.threadId || ""), at: new Date(Number(m.internalDate) || Date.parse(header("date")) || 0).toISOString(), from: header("from").slice(0, 160), to: header("to").slice(0, 200), subject: header("subject").slice(0, 200), preview: String(m.snippet || "").slice(0, 300), sent: labels.includes("SENT") });
+      }
+      emails.sort((a, b) => b.at.localeCompare(a.at));
+      return reply({ omo, emails });
+    }
     if (action === "hpd-sent") {
       const body = await request.json().catch(() => null);
       const omo = String(body?.omo || "").toUpperCase();

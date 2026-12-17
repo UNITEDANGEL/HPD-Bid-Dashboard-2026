@@ -28,19 +28,21 @@ try {
   await page.goto(`${baseUrl}/worker/#o=EQ15239&k=${PASS}`, { waitUntil: "load" });
   await page.locator('[data-hpd-smoke="worker-job"]').waitFor({ timeout: 30000 });
   // No signal: No access still goes through on the phone (kept), and the door photo waits on the phone.
+  // 📍 17 Dec: start the visit first (works with no signal too), then what he found.
+  await page.locator('button[data-hpd-smoke="worker-next-go"]').click();
   await page.locator('[data-hpd-smoke="worker-gate-noaccess"]').click();
   await page.locator('[data-hpd-smoke="worker-noaccess"]').waitFor({ timeout: 10000 });
   await page.locator('[data-hpd-smoke="worker-noaccess-photo-file"]').setInputFiles({ name: "door.jpg", mimeType: "image/jpeg", buffer: Buffer.from("door") });
   await page.waitForFunction(() => document.querySelector('[data-hpd-smoke="worker-item"]')?.getAttribute("data-state") === "failed", null, { timeout: 10000 });
   const box = page.locator('[data-hpd-smoke="worker-outbox"]');
   await box.waitFor({ timeout: 10000 });
-  assert.match(await box.innerText(), /No signal: 1 photo and 1 message kept on this phone/);
+  assert.match(await box.innerText(), /No signal: 1 photo and 2 messages kept on this phone/);
   assert.match(await page.locator('[data-hpd-smoke="worker-item-wait"]').innerText(), /Waiting for signal/);
   // Closed and opened again, still no signal: nothing is lost.
   await page.reload({ waitUntil: "load" });
   await page.locator('[data-hpd-smoke="worker-job"]').waitFor({ timeout: 30000 });
   await page.waitForFunction(() => document.querySelector('[data-hpd-smoke="worker-outbox"]')?.getAttribute("data-photos") === "1", null, { timeout: 10000 });
-  assert.equal(await box.getAttribute("data-msgs"), "1");
+  assert.equal(await box.getAttribute("data-msgs"), "2", "the visit start and No access, both kept");
   assert.equal(chatLog.length, 0); assert.equal(starts.length, 0);
   // Signal is back: both go to the job card by themselves (no button).
   signal = true;

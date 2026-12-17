@@ -3,6 +3,29 @@
   "versions": [
     {
       "date": "Dec 17, 2026",
+      "title": "👷 Worker page: start the visit first",
+      "items": [
+        "📍 The worker's top button is now \"I'm here: start the visit\" (time and place saved, even with no signal).",
+        "👇 Then he picks what he found: start the work, no access, refused, done by others, partial, or something else in his own words.",
+        "📄 HPD's own description pages show on his page.",
+        "⏭ Each item has \"Not today\" so some doors can wait for the next visit.",
+        "🗺 A small map of the block shows the job and the worker moving toward it.",
+        "📸 Photos come after he starts the work, no double clock-in."
+      ]
+    },
+    {
+      "date": "Dec 17, 2026",
+      "title": "🧾 Notices board: the job first, then 🔎 Research",
+      "items": [
+        "🧾 Each notice now says what the job is: where, when it was awarded, when it starts, the finish-by date and how many days you had, how many days late, and when HPD asked (and who).",
+        "🔎 One big Research button: lists every email about that work order (sent and received, newest first). Tap one to open it. The next steps are right under it.",
+        "🚫 No more big red OVERDUE bar, and the buttons are bigger.",
+        "🌓 No more dark text on dark boxes: the board, notices, the late list, the job card and the jobs list were all checked.",
+        "📋 Late list: each job shows its full description, address and days late."
+      ]
+    },
+    {
+      "date": "Dec 17, 2026",
       "title": "🖋 Affidavits: notary on the line · 🔊✕ buttons out of the way",
       "items": [
         "🖋 No access, Refused access and Done by others: the notary's signature now sits on the Notary Public line (it was up in \"Sworn to me this\"), on the new and the older form.",

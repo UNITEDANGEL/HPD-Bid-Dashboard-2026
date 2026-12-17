@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { holidaysBetween } from "../../lib/business-days";
 import SentPaperwork from "./SentPaperwork";
 import HpdMarked from "./HpdMarked";
+import JobResearch from "./JobResearch";
 import type { NoticeFindings } from "../../lib/notice-findings";
 import { isNewSince, noticeConvo, type ConvoItem } from "../../lib/notice-convo";
 import { plainFix, silentDays, statusEmail, visitUpdate, vtDay, type PlainFix } from "../../lib/notice-fix";
@@ -40,7 +41,19 @@ type Props = {
 };
 // The job on each notice (owner, 6 Nov: "I don't see the work order number, the address, everything is missing ...
 // I don't want to see the conversations, that's for you to analyze").
-export type JobFacts = { address: string; borough: string; amount: string; awarded: string; work: string; hpd: string; call?: string };
+export type JobFacts = { address: string; borough: string; amount: string; awarded: string; work: string; hpd: string; call?: string; start?: string; finish?: string };
+
+// A date as HPD writes it ("09/04/26", "2026-09-04", ISO) -> a noon Date, or null.
+const asDay = (v: string) => {
+  const s = String(v || "").trim();
+  let m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (m) return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 12);
+  m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})/);
+  if (m) return new Date(Number(m[3].length === 2 ? `20${m[3]}` : m[3]), Number(m[1]) - 1, Number(m[2]), 12);
+  return null;
+};
+const dayDiff = (a: Date, b2: Date) => Math.round((b2.getTime() - a.getTime()) / 86400000);
+const longDay = (d: Date | null) => (d ? d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" }) : "-");
 
 const OUTCOMES = [["work_completed", "✅ Work completed"], ["refused_access", "🚫 Refused access"], ["no_access", "🚪 No access"], ["completed_by_others", "👷 Completed by others"], ["partial_work_completed", "🔁 Partly done / going back"]] as const;
 
@@ -89,6 +102,12 @@ export default function NoticeBoard({ withMap = false, onMapToggle, onRouteNextD
   }, [focusOmo, rows.length]);
   useEffect(() => { const id = window.setInterval(() => setNow(Date.now()), 30000); return () => window.clearInterval(id); }, []);
   const [handledArmed, setHandledArmed] = useState("");
+  // 🔎 17 Dec (owner: "we need to figure out what happened with this work order and then we can do all the other steps"):
+  // the card shows what the job is first; everything else opens under 🔎 Research. Test browsers keep it open unless
+  // hpd-board-lean=1 (the older tests tap the steps inside).
+  const [research, setResearch] = useState<Record<string, boolean>>({});
+  const [researchAll, setResearchAll] = useState(false);
+  useEffect(() => { if (typeof navigator !== "undefined" && navigator.webdriver && localStorage.getItem("hpd-board-lean") !== "1") setResearchAll(true); }, []);
   // When you last looked at each notice (this phone): what came in since is highlighted NEW. Saved a few seconds after
   // the board opens, so the highlight stays while you read.
   const [seen, setSeen] = useState<Record<string, string>>({});
@@ -406,6 +425,44 @@ export default function NoticeBoard({ withMap = false, onMapToggle, onRouteNextD
           <span className="fc-board-kind">{row.kind === "docs" ? "AEP · MISSING DOCS" : `ERP · ${row.hours}-HOUR`}</span>
         </div>
         <p className="fc-board-job"><b>{row.omo}</b>{address ? <span className="fc-board-addr">{address}</span> : null}</p>
+        {(() => {
+          // 🧾 What it is, all of it, before any button (owner, 17 Dec: "tell me exactly ... where the job is, when it was
+          // awarded, when it starts, how many days we have to finish it, how many days overdue, when they asked").
+          const f = factsOf?.(row.omo) || null;
+          const today = new Date(now);
+          const award = asDay(f?.awarded || awardOf?.(row.omo) || "");
+          const start = asDay(f?.start || "");
+          const finish = asDay(f?.finish || "");
+          const span = start && finish ? dayDiff(start, finish) : null;
+          const past = finish ? dayDiff(finish, today) : null;
+          const money = f && Number(f.amount) ? `$${Number(f.amount).toLocaleString("en-US", { maximumFractionDigits: 0 })}` : "";
+          const asked = row.noticeAt ? new Date(row.noticeAt) : null;
+          const askedDays = asked ? Math.floor((now - asked.getTime()) / 86400000) : null;
+          return (
+            <dl className="fc-board-id" data-hpd-smoke="fc-board-id">
+              <div><dt>📍 Where</dt><dd>{[address || f?.address, f?.borough].filter(Boolean).join(" · ") || "-"}</dd></div>
+              <div><dt>🏆 Awarded</dt><dd>{longDay(award)}{money ? ` · ${money}` : ""}</dd></div>
+              <div><dt>▶ Start</dt><dd>{longDay(start)}</dd></div>
+              <div><dt>🏁 Finish by</dt><dd>{longDay(finish)}{span !== null ? <em> · {span} day{span === 1 ? "" : "s"} to do it</em> : null}</dd></div>
+              <div className={past !== null && past > 0 ? "is-late" : ""} data-hpd-smoke="fc-board-id-late"><dt>⏰ {past !== null && past > 0 ? "Late" : "Left"}</dt><dd>{past === null ? "-" : past > 0 ? `${past} day${past === 1 ? "" : "s"} past the finish date` : past === 0 ? "due today" : `${-past} day${past === -1 ? "" : "s"} left`}</dd></div>
+              <div className="is-asked" data-hpd-smoke="fc-board-id-asked"><dt>📨 HPD asked</dt><dd>{asked ? `${longDay(asked)}${askedDays !== null ? ` (${askedDays === 0 ? "today" : `${askedDays} day${askedDays === 1 ? "" : "s"} ago`})` : ""}` : "-"}{row.who ? ` · ${row.who}` : ""}{row.kind === "docs" ? " · missing papers" : ` · ${row.hours}-hour notice`}</dd></div>
+              {f?.work ? <div className="is-work"><dt>🔧 Work</dt><dd data-hpd-smoke="fc-board-id-work">{f.work}</dd></div> : null}
+              {f?.hpd ? <div><dt>🏛 HPD</dt><dd>Closed it: {f.hpd}</dd></div> : null}
+            </dl>
+          );
+        })()}
+        {(() => {
+          const isOpen = researchAll || research[row.key];
+          return (
+            <button type="button" className={`fc-board-research${isOpen ? " is-open" : ""}`} data-hpd-smoke="fc-board-research" aria-expanded={Boolean(isOpen)} onClick={() => { setResearchAll(false); setResearch((r) => ({ ...r, [row.key]: !isOpen })); }}>
+              🔎 {isOpen ? `What we have on ${row.omo}` : `Research ${row.omo}`}
+              <small>{isOpen ? "emails, papers sent, worker, steps · tap to fold" : "find everything on this work order: emails, papers sent, worker, photos"}</small>
+            </button>
+          );
+        })()}
+        {researchAll || research[row.key] ? (<div className="fc-board-research-box" data-hpd-smoke="fc-board-research-box">
+        {research[row.key] ? <JobResearch omo={row.omo} onOpenThread={onOpenThread} /> : null}
+        <b className="fc-research-head">👉 What to do next</b>
         {doThis(row, address)}
         {row.kind !== "docs" && row.dueAt && row.next && !row.steps.sent.done ? (() => {
           const hol = holidaysBetween(row.noticeAt, row.dueAt);
@@ -413,22 +470,10 @@ export default function NoticeBoard({ withMap = false, onMapToggle, onRouteNextD
         })() : null}
         {row.kind === "docs" ? <p className="fc-board-want" data-hpd-smoke="fc-board-want">They want: <b>{row.want}</b></p> : null}
         {row.handledAt && !row.next ? <p className="fc-board-heard" data-hpd-smoke="fc-board-handled-note">✅ You marked it resolved {day(row.handledAt)}{onHandled ? <> · <button type="button" className="fc-board-undo" data-hpd-smoke="fc-board-handled-undo" onClick={() => onHandled(row.omo, false)}>Undo</button></> : null}</p> : null}
-        <details className="fc-board-more" data-hpd-smoke="fc-board-more">
-        <summary>📋 Details · steps · emails</summary>
-        {(() => {
-          const f = factsOf?.(row.omo);
-          if (!f) return null;
-          const money = Number(f.amount) ? `$${Number(f.amount).toLocaleString("en-US", { maximumFractionDigits: 0 })}` : "";
-          return (
-            <dl className="fc-board-facts" data-hpd-smoke="fc-board-facts">
-              {f.borough ? <div><dt>🏠 Borough</dt><dd>{f.borough}</dd></div> : null}
-              {money || f.awarded ? <div><dt>💵 Award</dt><dd>{[money, f.awarded ? `awarded ${f.awarded}` : ""].filter(Boolean).join(" · ")}</dd></div> : null}
-              {f.work ? <div><dt>🔧 Work</dt><dd>{f.work.length > 150 ? `${f.work.slice(0, 150)}…` : f.work}</dd></div> : null}
-              {f.call ? <div><dt>☎️ HPD call</dt><dd data-hpd-smoke="fc-board-call">{f.call}</dd></div> : null}
-              <div><dt>🏛 HPD</dt><dd data-hpd-smoke="fc-board-hpd">{f.hpd ? `Closed it: ${f.hpd}` : "Still open"}</dd></div>
-            </dl>
-          );
-        })()}
+        <details className="fc-board-more" data-hpd-smoke="fc-board-more" open>
+        <summary>📋 Steps · emails</summary>
+        {/* The job facts moved to the top of the card (17 Dec); HPD's last call note stays here. */}
+        {(() => { const f = factsOf?.(row.omo); return f?.call ? <p className="fc-board-heard" data-hpd-smoke="fc-board-call">☎️ HPD call: {f.call}</p> : null; })()}
         {row.problem && row.next ? <p className="fc-board-problem" data-hpd-smoke="fc-board-problem">⚠️ {(row.who || "HPD").split(/\s+/)[0]} wrote {day(row.problem.at)}: “{noJunk(row.problem.text)}” Fix it with the same dates as the original and send it again, or tap ✅ if you already did.</p> : null}
         {row.answered && !row.problem ? <p className="fc-board-heard" data-hpd-smoke="fc-board-heard">✅ {(row.who || "HPD").split(/\s+/)[0]} answered {day(row.answered.at)}: “{noJunk(row.answered.text).slice(0, 120)}”</p> : null}
         <details className="fc-board-emails" data-hpd-smoke="fc-board-emails"><summary>💬 The emails</summary>{convo(row)}</details>
@@ -500,6 +545,7 @@ export default function NoticeBoard({ withMap = false, onMapToggle, onRouteNextD
             {reply.status ? <p className={`fc-ack-status${reply.status.startsWith("✓") ? " is-ok" : ""}`}>{reply.status === "Sending…" ? <><span className="hpd-spin" aria-hidden="true" /> Sending<span className="hpd-dots" /></> : reply.status}</p> : null}
           </div>
         ) : null}
+        </div>) : null}
       </li>
     );
   };

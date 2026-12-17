@@ -44,7 +44,10 @@ try {
   assert.equal(await overdueList.count(), Math.min(25, expected.overdue.length), "first 25 overdue shown");
   if (expected.overdue.length) {
     const first = expected.overdue[0];
-    assert.match(await overdueList.first().innerText(), new RegExp(`${first.omo}[\\s\\S]*${-first.daysLeft}d overdue`), "most recently overdue first");
+    assert.match(await overdueList.first().innerText(), new RegExp(`${first.omo}[\\s\\S]*${-first.daysLeft} days late`), "most recently overdue first");
+    // 17 Dec (owner: "I need to know exactly what the description is"): every card shows HPD's description word for word.
+    assert.ok(await overdueList.first().locator('[data-hpd-smoke="fc-follow-desc"]').count() + await overdueList.first().locator(".fc-fu-desc.is-none").count() === 1, "the description box on the card");
+    assert.ok((await page.locator('[data-hpd-smoke="fc-follow-overdue-list"] [data-hpd-smoke="fc-follow-desc"]').count()) >= 1, "descriptions shown on the overdue cards");
     // A row opens that job's card with its key dates.
     await overdueList.first().locator("button").click();
     await page.locator('[data-hpd-smoke="jc-key-dates"]').waitFor({ timeout: 10000 });

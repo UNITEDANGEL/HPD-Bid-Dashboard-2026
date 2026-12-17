@@ -36,6 +36,8 @@ try {
   await page.waitForTimeout(800);
   assert.equal(await page.locator('[data-hpd-smoke="worker-address"]').innerText(), addr, "the saved job shows with no signal");
   // A photo that can't go out: kept, and the boss's card is told "1 waiting" (once, not every 20 s).
+  // 📍 17 Dec: start the visit first (works with no signal too), then what he found.
+  await page.locator('button[data-hpd-smoke="worker-next-go"]').click();
   await page.locator('[data-hpd-smoke="worker-gate-noaccess"]').click();
   await page.locator('[data-hpd-smoke="worker-noaccess-photo-file"]').setInputFiles({ name: "door.jpg", mimeType: "image/jpeg", buffer: Buffer.from("door") });
   await page.waitForFunction(() => document.querySelector('[data-hpd-smoke="worker-item"]')?.getAttribute("data-state") === "failed", null, { timeout: 10000 });

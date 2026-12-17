@@ -21,7 +21,8 @@ export function workerOutcomeText(jobId: string, key: WorkerOutcomeKey, before: 
 // You need to have the reason over there for not taking the picture ... This job turned into a partial work completed"):
 // each place on the worker's page has a Can't do button with the reason. The page stops asking for it, the boss gets a
 // chat line, and Job done is sent as Partial work with the places not done and why.
-export const SKIP_REASONS = ["Refused access", "Alarm on the door", "Locked, no key"] as const;
+// 17 Dec (owner: "maybe we can do the entrance door today ... and then we have to come back another day"): Next visit.
+export const SKIP_REASONS = ["Next visit (another day)", "Refused access", "Alarm on the door", "Locked, no key"] as const;
 const one = (v: string, n: number) => String(v || "").replace(/\s+/g, " ").trim().slice(0, n);
 // "⛔ HPD job ER07755 · Can't do #9 Bulkhead door: Alarm on the door." (⛔, not 🚫, so it is never read as the whole job refused).
 export const skipText = (jobId: string, place: string, reason: string) => `⛔ HPD job ${jobId} · Can't do ${one(place, 40)}: ${one(reason, 80) || "no reason given"}.`;

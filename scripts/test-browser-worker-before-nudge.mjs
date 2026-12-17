@@ -45,7 +45,7 @@ try {
   await page.locator('[data-hpd-smoke="worker-lang"]').click();
   // He takes the before photo from the reminder: it goes as a BEFORE photo and the reminder goes away.
   await page.locator('[data-hpd-smoke="worker-before-nudge-file"]').setInputFiles({ name: "a.jpg", mimeType: "image/jpeg", buffer: Buffer.from("x") });
-  await page.locator('[data-hpd-smoke="worker-item"]').first().waitFor({ timeout: 10000 });
+  // (17 Dec: the photo list shows once he starts the work; the reminder going away is the proof it was taken.)
   await page.waitForFunction(() => !document.querySelector('[data-hpd-smoke="worker-before-nudge"]'), null, { timeout: 10000 });
   assert.deepEqual(errors, []);
   console.log("PASS worker before-photo reminder: none at 5 min, big '📷 Take the before photo now' at 20 min (English + Spanish), gone once a before photo is taken");

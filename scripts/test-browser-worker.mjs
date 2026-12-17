@@ -35,15 +35,15 @@ try {
   // when he says finish, the after pictures"): at the door the worker is asked "did you get in?" first; no photo parts yet.
   // ①②③④ 3 Dec (owner: "ask him to take the before pictures so then we'll do the outcome ... then click start the job"):
   // the steps bar, the BEFORE photos at the door first, and "did you get in?" below them.
+  // 📍 17 Dec (owner: "start a visit ... then it could be started the job, no access, refused access ... or something custom"):
+  // at the door only "what did you find?" (no photo parts, no steps bar); the photos come after he starts the work.
   await page.locator('[data-hpd-smoke="worker-gate"]').waitFor({ timeout: 10000 });
-  assert.deepEqual(await page.locator('[data-hpd-smoke="worker-steps"] li').evaluateAll((els) => els.map((e) => e.dataset.step)), ["clock", "before", "start", "after"]);
-  assert.equal(await page.locator('[data-hpd-smoke="worker-steps"]').getAttribute("data-now"), "before", "no pass on this link: Before is the step to do");
-  assert.match(await page.locator('[data-hpd-smoke="worker-before-first"]').innerText(), /take the BEFORE photos first/);
-  await page.locator('[data-hpd-smoke="worker-side-before"]').waitFor({ timeout: 5000 });
-  const [beforeY, gateY] = [await page.locator('[data-hpd-smoke="worker-side-before"]').boundingBox(), await page.locator('[data-hpd-smoke="worker-gate"]').boundingBox()];
-  assert.ok(beforeY && gateY && beforeY.y < gateY.y, "the before photos come first, did you get in? below them");
+  assert.equal(await page.locator('[data-hpd-smoke="worker-steps"]').count(), 0, "no steps bar before he starts");
+  assert.equal(await page.locator('[data-hpd-smoke="worker-side-before"]').count(), 0, "no photos before he starts");
+  assert.equal(await page.locator('[data-hpd-smoke="worker-found-other"]').count(), 1, "something else, in his own words");
   await page.locator('[data-hpd-smoke="worker-start"]').click();
   assert.equal(await page.locator('[data-hpd-smoke="worker-steps"]').getAttribute("data-now"), "before", "started, before photos still to take");
+  assert.deepEqual(await page.locator('[data-hpd-smoke="worker-steps"] li').evaluateAll((els) => els.map((e) => e.dataset.step)), ["visit", "start", "before", "after"]);
   await page.locator('[data-hpd-smoke="worker-side-before"]').waitFor({ timeout: 5000 });
   assert.equal(await page.locator('[data-hpd-smoke="worker-side-after"]').count(), 0, "no after photos until Finish");
   // 📸 6 Dec (plan 2026-12-06-a): the same photo box as the job card: what is still needed and one big Take photo button.
@@ -254,7 +254,7 @@ try {
   await page.locator('[data-hpd-smoke="worker-list-job"][data-job="EQ15489"]').click();
   await page.locator('[data-hpd-smoke="worker-job"]').waitFor({ timeout: 30000 });
   assert.equal(await page.locator('[data-hpd-smoke="worker-id"]').innerText(), "EQ15489");
-  await page.locator('[data-hpd-smoke="worker-clock-in"]').waitFor({ timeout: 10000 });
+  await page.locator('[data-hpd-smoke="worker-next"][data-next="visit"]').waitFor({ timeout: 10000 });
   await page.locator('[data-hpd-smoke="worker-back-list"]').click();
   await page.locator('[data-hpd-smoke="worker-list"]').waitFor({ timeout: 30000 });
   // One spot named several ways in HPD's description ("Building entrance door", "Entrance door", "Entrance") is one row.
@@ -266,6 +266,7 @@ try {
   await page.locator('[data-hpd-smoke="worker-lang"]').click();
   await page.waitForFunction(() => document.querySelector('[data-hpd-smoke="worker-lang"]')?.getAttribute("data-lang") === "es");
   assert.equal(await page.locator('[data-hpd-smoke="worker-nav"]').innerText(), "🧭 Cómo llegar");
+  await page.locator('button[data-hpd-smoke="worker-next-go"]').click(); // 📍 start the visit first
   assert.match(await page.locator('[data-hpd-smoke="worker-start"]').innerText(), /Sí, entré/);
   await page.locator('[data-hpd-smoke="worker-start"]').click();
   assert.match(await page.locator('[data-hpd-smoke="worker-side-before"] h3').innerText(), /ANTES del trabajo/);
@@ -302,6 +303,7 @@ try {
   assert.equal(route.hostname, "www.google.com"); assert.equal(route.pathname, "/maps/dir/");
   assert.match(await page.locator('[data-hpd-smoke="worker-day-route"]').innerText(), /Drive the whole route \(\d+ stops\)/);
   // 🚗 1 Dec idea 1: On my way: one tap, the tenant's phone and the minutes go to the server; a second tap doesn't text again.
+  { const keep = chatLog.filter((m) => !m.clock); chatLog.length = 0; chatLog.push(...keep); } // the real server keeps each job's chat apart
   await page.locator('[data-hpd-smoke="worker-list-job"][data-job="EQ15240"]').click();
   await page.locator('[data-hpd-smoke="worker-onway"]').waitFor({ timeout: 30000 });
   await page.locator('[data-hpd-smoke="worker-onway-btn"][data-min="20"]').click();
@@ -312,6 +314,7 @@ try {
   // 🚪 2 Dec (owner 20261202183948: "bigger display of the address ... no access, refused access or work done by others ... he
   // might not be able to take a picture, that's OK, just write I could not take image"): big address; 3 choices at the door.
   assert.ok(await page.locator('[data-hpd-smoke="worker-address"] strong').evaluate((e) => parseFloat(getComputedStyle(e).fontSize)) >= 26, "big address");
+  await page.locator('button[data-hpd-smoke="worker-next-go"]').click(); // 📍 17 Dec: start the visit, then the choices
   for (const g of ["noaccess", "refused", "others"]) await page.locator(`[data-hpd-smoke="worker-gate-${g}"]`).waitFor({ timeout: 10000 });
   await page.locator('[data-hpd-smoke="worker-gate-refused"]').click();
   await page.locator('[data-hpd-smoke="worker-noaccess"][data-gate="refused_access"]').waitFor({ timeout: 10000 });
@@ -341,6 +344,7 @@ try {
   for (const [id, full, auto] of [["EQ15291", "REPAIR THE CEILING AT THE BATHROOM.\nREPAIR THE FLOOR AT THE PUBLIC HALLWAY.", ""], ["EQ15292", "REPAIR THE CEILING AT THE BATHROOM. PATCH THE BATHROOM WALL.", "Bathroom"]]) {
     await page.goto(`${baseUrl}/worker/#j=${b64(JSON.stringify({ ...job, id, work: ["Repair"], full, where: "" }))}`, { waitUntil: "load" });
     await page.reload({ waitUntil: "load" });
+    await page.locator('[data-hpd-smoke="worker-start"]').click({ timeout: 30000 }); // 📍 17 Dec: photos come after he starts
     await page.locator('[data-hpd-smoke="worker-side-before"]').waitFor({ timeout: 30000 });
     if (auto) {
       assert.match(await page.locator('[data-hpd-smoke="worker-spot-now"]').innerText(), new RegExp(`Taking photos in: ${auto}\\b`));
@@ -371,6 +375,7 @@ try {
     const full = doors.map((d, i) => `${i + 1}) AT ${d}${pad}`).join("\n");
     await page.goto(`${baseUrl}/worker/#j=${b64(JSON.stringify({ ...job, id: "EQ15293", work: ["Door closer · 10 doors"], full, where: "" }))}`, { waitUntil: "load" });
     await page.reload({ waitUntil: "load" });
+    await page.locator('[data-hpd-smoke="worker-start"]').click({ timeout: 30000 }); // 📍 17 Dec: photos come after he starts
     await page.locator('[data-hpd-smoke="worker-side-before"]').waitFor({ timeout: 30000 });
     const now = page.locator('[data-hpd-smoke="worker-spot-now"]');
     assert.match(await now.innerText(), /#1 Hopper door: before?/);
@@ -383,11 +388,12 @@ try {
     // partial work completed"): a door he can't do gets a reason, the page stops asking for it, Job done goes as Partial work.
     await page.goto(`${baseUrl}/worker/#j=${b64(JSON.stringify({ ...job, id: "EQ15294", work: ["Door closer · 10 doors"], full, where: "" }))}&k=1a2.ABCDEFGHIJKLMNOPQRSTUV`, { waitUntil: "load" });
     await page.reload({ waitUntil: "load" });
+    await page.locator('button[data-hpd-smoke="worker-next-go"]').click(); await page.locator('[data-hpd-smoke="worker-start"]').click(); // 📍 visit, then start the work
     await page.locator('[data-hpd-smoke="worker-room-row"][data-room="#1 Hopper door"]').waitFor({ timeout: 30000 });
     assert.match(await now.innerText(), /#1 Hopper door: before?/);
     const row = (r) => page.locator(`[data-hpd-smoke="worker-room-row"][data-room="${r}"]`);
     await row("#1 Hopper door").locator('[data-hpd-smoke="worker-room-skip"]').click();
-    assert.deepEqual(await page.locator('[data-hpd-smoke="worker-skip-reason"]').evaluateAll((els) => els.map((e) => e.dataset.reason)), ["Refused access", "Alarm on the door", "Locked, no key"]);
+    assert.deepEqual(await page.locator('[data-hpd-smoke="worker-skip-reason"]').evaluateAll((els) => els.map((e) => e.dataset.reason)), ["Next visit (another day)", "Refused access", "Alarm on the door", "Locked, no key"]);
     await page.locator('[data-hpd-smoke="worker-skip-reason"][data-reason="Alarm on the door"]').click();
     await page.waitForFunction(() => /#2 Stair a bulkhead door: before?/.test(document.querySelector('[data-hpd-smoke="worker-spot-now"]')?.textContent || ""), null, { timeout: 10000 });
     assert.equal(await row("#1 Hopper door").locator('[data-hpd-smoke="worker-room"]').getAttribute("data-skip"), "Alarm on the door");

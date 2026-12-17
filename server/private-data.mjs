@@ -8,6 +8,7 @@
 //   GET /api/private/tenants          -> { jobs: { "<OMO>": { TenantName, TenantPhone, ... } }, bids: { ... } }
 // File format: 12-byte IV followed by the AES-GCM ciphertext (scripts/private_data.py writes it).
 import { signedInOwner } from "./drive-auth.mjs";
+import { checkPass } from "./worker-uploads.mjs";
 
 const NO_STORE = { "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" };
 const fromB64 = (s) => Uint8Array.from(atob(String(s || "").trim()), (c) => c.charCodeAt(0));
@@ -42,7 +43,12 @@ export async function handlePrivate(request, env, signedIn = signedInOwner) {
   else if (/^notice\/[A-Za-z0-9_.-]+\.pdf$/.test(name) && !name.includes("..")) { asset = `/private/notices/${name.slice(7)}.enc`; type = "application/pdf"; }
   else return new Response("Not found", { status: 404, headers: NO_STORE });
   if (!env.HPD_PRIVATE_DATA_KEY) return new Response(JSON.stringify({ error: "Private data is not set up on the server." }), { status: 503, headers: { ...NO_STORE, "Content-Type": "application/json" } });
-  if (!(await signedIn(request, env))) return new Response(JSON.stringify({ error: "Sign in with Google (Storage page) to see tenant details and invitation pages." }), { status: 401, headers: { ...NO_STORE, "Content-Type": "application/json" } });
+  // 📄 17 Dec (owner: "he needs to know all the details of the job ... the description page needs to be there"): a worker's
+  // job link (?job=&pass=, the same pass his photos go up with) opens that one job's invitation pages, nothing else.
+  const wJob = url.searchParams.get("job") || "", wPass = url.searchParams.get("pass") || "";
+  const wFile = (itb || page)?.[1] || "";
+  const workerOk = Boolean(wJob && wPass && wFile && /^[A-Z]{2}\d{5}$/.test(wJob) && wFile.startsWith(`${wJob}_`) && (await checkPass(env, wJob, wPass).catch(() => false)));
+  if (!workerOk && !(await signedIn(request, env))) return new Response(JSON.stringify({ error: "Sign in with Google (Storage page) to see tenant details and invitation pages." }), { status: 401, headers: { ...NO_STORE, "Content-Type": "application/json" } });
   // HPD's emails and notices: the newest copy the email reader committed (every ~10 minutes), straight from the repo
   // (still encrypted), so new emails show without waiting for the next site update; the deployed copy if that fails.
   let res = null;
