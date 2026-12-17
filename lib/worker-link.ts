@@ -2,7 +2,22 @@
 // (https://…/worker/#j=…). The # part never goes to any server, so no tenant data is stored on the public site.
 import type { CrewJob } from "./crew-share";
 
-export type WorkerJob = { pass?: string; id: string; address: string; apt?: string; by?: string; work: string[]; photos: string[]; contact?: { name: string; phone: string; note?: string } | null; tenant?: { name?: string; phone?: string } | null; where?: string; full?: string };
+export type WorkerJob = { pass?: string; id: string; address: string; apt?: string; by?: string; work: string[]; photos: string[]; contact?: { name: string; phone: string; note?: string } | null; tenant?: { name?: string; phone?: string } | null; where?: string; full?: string; revisit?: string[] };
+
+// 📅 Plan 30 (16 Dec): a return visit for the 🚫 Can't do places. The job's link gets &r=PLACE~PLACE (place names only,
+// no tenant data); the worker's page then asks only for those places, on a fresh visit (his first visit is kept).
+const cleanPlace = (p: string) => String(p || "").replace(/[~&#=]/g, " ").replace(/\s+/g, " ").trim().slice(0, 40);
+export function returnVisitLink(link: string, places: string[]) {
+  const ps = places.map(cleanPlace).filter((p, i, a) => p && a.findIndex((x) => x.toLowerCase() === p.toLowerCase()) === i).slice(0, 12);
+  if (!ps.length) return link;
+  return `${link.replace(/&r=[^&]*/, "")}&r=${ps.map((p) => encodeURIComponent(p).replace(/%20/g, "+")).join("~")}`;
+}
+export function returnVisitText(id: string, address: string, places: string[], link: string) {
+  return `📅 Return visit · HPD job ${id}${address ? ` · ${address}` : ""}
+Only these places are left: ${places.join(", ")}.
+Take a before and an after photo of each one. Open the link:
+${link}`;
+}
 
 export function toWorkerJob(j: CrewJob): WorkerJob {
   return { id: j.id, address: j.address, apt: j.apt, by: j.completeBy, work: j.work.slice(0, 8).map((w) => w.slice(0, 160)), photos: workerPhotos(j), contact: j.contact || null, tenant: j.tenant || null, where: j.where ? j.where.slice(0, 120) : undefined, full: j.full || undefined };
@@ -41,8 +56,11 @@ export function workerLink(origin: string, j: CrewJob, pass?: string) {
 
 export function readWorkerHash(hash: string): WorkerJob | null {
   const job = readWorkerJob(hash);
-  const k = new URLSearchParams(String(hash || "").replace(/^#/, "")).get("k") || "";
-  return job && /^[0-9a-z]{1,6}\.[A-Za-z0-9_-]{22}$/.test(k) ? { ...job, pass: k } : job;
+  const q = new URLSearchParams(String(hash || "").replace(/^#/, ""));
+  const k = q.get("k") || "";
+  const rv = (q.get("r") || "").split("~").map(cleanPlace).filter(Boolean).slice(0, 12);
+  const out = job && rv.length ? { ...job, revisit: rv } : job;
+  return out && /^[0-9a-z]{1,6}\.[A-Za-z0-9_-]{22}$/.test(k) ? { ...out, pass: k } : out;
 }
 function readWorkerJob(hash: string): WorkerJob | null {
   const short = /^#?o=|[#&]o=/.test(hash || "") ? new URLSearchParams(String(hash).replace(/^#/, "")) : null;

@@ -237,6 +237,8 @@ const ES: Record<string, string> = {
   "▶ I'm in: start the job": "▶ Entré: empezar el trabajo",
   "📷 Take the AFTER photo": "📷 Toma la foto de DESPUÉS",
   "✅ Job done: tell my boss": "✅ Trabajo hecho: avisar a mi jefe",
+  "📅 Return visit: only these places are left": "📅 Visita de regreso: solo quedan estos lugares",
+  "Take a before and an after photo of each one.": "Toma una foto de antes y una de después de cada uno.",
 };
 
 export function makeT(lang: Lang) {

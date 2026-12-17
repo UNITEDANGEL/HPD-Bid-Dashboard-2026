@@ -28,7 +28,10 @@ import { dropMedia, dropMsg, keepMedia, keepMsg, signalProblem, waitingMedia, wa
 import { autoRegisterPush, pushState, turnOnPush, type PushState } from "../../lib/push";
 
 const tel = (p: string) => `tel:${String(p).replace(/[^\d+]/g, "")}`;
-const key = (id: string) => `hpd-worker-${id}`;
+// 📅 Plan 30: a return visit (…&r=PLACE~PLACE) keeps its own progress on the phone, so the first visit's photos, steps
+// and Can't do marks don't carry over (the first visit stays saved under the plain key).
+let visitTag = "";
+const key = (id: string) => `hpd-worker-${id}${visitTag}`;
 // "" = at the door (not started) · "noaccess" = couldn't get in · "work" = started (before photos) · "finish" = after photos.
 type Stage = "" | "noaccess" | "work" | "finish";
 // 🚪 What happened at the door (owner, 2 Dec: "no access, refused access or work done by others ... ask him to take a picture;
@@ -199,6 +202,7 @@ export default function WorkerPage() {
       return;
     }
     const j = readWorkerHash(window.location.hash);
+    visitTag = j?.revisit?.length ? `-rv-${j.revisit.join("~").toLowerCase().replace(/[^a-z0-9~]+/g, "_").slice(0, 80)}` : "";
     setJob(j);
     setCut(workerHashCut(window.location.hash));
     setReady(true);
@@ -259,7 +263,13 @@ export default function WorkerPage() {
   // 🏷 Plan item 4 (7 Dec): several places in HPD's description = the page asks one place at a time ("📍 Bathroom: before?"),
   // the first place still missing that side; once its photo is taken it moves on to the next. A place he picks himself stays.
   const [spotAsk, setSpotAsk] = useState("");
-  const askPlaces = (() => { if (!job || onePlace) return [] as string[]; const p = workPlaces(workRooms(job.full || job.work.join("\n"))); return p.length > 1 ? p : []; })();
+  const askPlaces = (() => {
+    if (!job) return [] as string[];
+    // 📅 Return visit: only the places the boss sent back (HPD's spelling when it matches).
+    if (job.revisit?.length) { const all = onePlace ? [onePlace] : workPlaces(workRooms(job.full || job.work.join("\n"))); return job.revisit.map((r) => all.find((p) => p.toLowerCase() === r.toLowerCase()) || r); }
+    if (onePlace) return [] as string[];
+    const p = workPlaces(workRooms(job.full || job.work.join("\n"))); return p.length > 1 ? p : [];
+  })();
   const askSide: "before" | "after" = finished || stage === "finish" || items.some((x) => x.side === "after") || sentCount.after > 0 ? "after" : "before";
   const shotIn = (p: string, side: "before" | "after") => items.some((x) => x.side === side && (x.spot || "").toLowerCase() === p.toLowerCase()) || (remote || []).some((f) => f.side === side && (f.where || "").toLowerCase() === p.toLowerCase());
   const skipped = (p: string) => Object.keys(skip).some((k) => k.toLowerCase() === p.toLowerCase());
@@ -669,6 +679,7 @@ export default function WorkerPage() {
         <a style={big} href={maps} data-hpd-smoke="worker-nav">{t("🧭 Navigate")}</a>
         {/* 🧭 13 Dec (owner: "building photo on top ... then what to do and where, then big buttons in order"): after Navigate, the work and the spot. */}
         {job.work.length ? <><h2>{t("The work")}</h2><ul data-hpd-smoke="worker-work">{job.work.map((w, i) => <li key={i}>{w}</li>)}</ul></> : null}
+        {job.revisit?.length ? <div data-hpd-smoke="worker-revisit" data-places={job.revisit.length} style={{ margin: "0 0 12px", padding: "12px 14px", borderRadius: 14, border: "3px solid #ff9f0a", background: "rgba(255,159,10,.14)" }}><b style={{ display: "block", fontSize: 21 }}>{t("📅 Return visit: only these places are left")}</b><span style={{ display: "block", fontSize: 21, fontWeight: 800, margin: "4px 0" }}>{askPlaces.join(" · ")}</span><span style={{ fontSize: 17 }}>{t("Take a before and an after photo of each one.")}</span></div> : null}
         {job.where ? <p data-hpd-smoke="worker-where" style={{ padding: "12px 14px", borderRadius: 12, background: "rgba(10,132,255,.12)", fontWeight: 700 }}>{t("🚪 Where:")} {job.where}</p> : null}
         {job.pass && lastClock !== "in" ? (
           <div data-hpd-smoke="worker-onway" style={{ marginTop: 10, padding: 12, borderRadius: 14, border: "2px solid #ff9f0a", background: "rgba(255,159,10,.1)" }}>
@@ -741,7 +752,7 @@ export default function WorkerPage() {
         {/* 📄 17 Dec (owner: "the description page needs to be there ... it could be multiple pages ... where the tenant's contact
             information is"): HPD's own pages, as HPD wrote them; the typed words stay under them. */}
         {itbFile && job.pass ? <div data-hpd-smoke="worker-itb" style={{ margin: "10px 0" }}><h2 style={{ margin: "0 0 6px" }}>{t("📄 HPD's pages")}</h2><ItbPages pdfUrl={`/api/private/itb/${encodeURIComponent(itbFile)}?job=${encodeURIComponent(job.id)}&pass=${encodeURIComponent(job.pass)}`} pageCount={3} title={`${job.id} · HPD`} /></div> : null}
-        {job.full ? <details open data-hpd-smoke="worker-full"><summary style={{ fontWeight: 700 }}>{t("📄 HPD's full description")}</summary><p style={{ whiteSpace: "pre-wrap", fontSize: 17 }}>{job.full}</p></details> : null}
+        {job.full ? <details open data-hpd-smoke="worker-full"><summary style={{ fontWeight: 700 }}>{t("📄 HPD's full description")}</summary><p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", fontSize: 17 }}>{job.full}</p></details> : null}
         {/* 🛒 3 Dec (plan): the same store list as the boss's job card, so the worker brings the right material without calling. */}
         {(() => { const buy = materialList(job.full || job.work.join(". "), measuredHere); return buy.length ? <details open data-hpd-smoke="worker-buy"><summary style={{ fontWeight: 700 }}>{t("🛒 What to buy")}</summary><small data-hpd-smoke="worker-buy-from">{Object.keys(measuredHere).length ? t("From the size the boss measured, rounded up with 10% extra.") : t("From HPD's sizes (about), rounded up with 10% extra.")}</small><ul style={{ fontSize: 17 }}>{buy.map((b) => <li key={b.item + b.unit}>{buyText(b)}</li>)}</ul></details> : null; })()}
         {/* 📸 Before / After (owner, 25 Nov): a Before and an After part, each with Photo, Video and From phone, as many as
@@ -821,7 +832,8 @@ export default function WorkerPage() {
           const used = new Set(all.map((f) => f.where.toLowerCase()));
           const words = (x: string) => ` ${x.toLowerCase().split(/\s+/).join(" ")} `;
           const inside = (r: string) => hpdRooms.some((o) => o.length > r.length && words(o).includes(words(r)));
-          const rooms = [...hpdRooms.filter((r) => used.has(r.toLowerCase()) || !inside(r)), ...all.map((f) => f.where)].filter((v, i, a) => v && a.findIndex((y) => y.toLowerCase() === v.toLowerCase()) === i);
+          // 📅 A return visit lists only the places sent back.
+          const rooms = job.revisit?.length ? askPlaces : [...hpdRooms.filter((r) => used.has(r.toLowerCase()) || !inside(r)), ...all.map((f) => f.where)].filter((v, i, a) => v && a.findIndex((y) => y.toLowerCase() === v.toLowerCase()) === i);
           if (!rooms.length) return null;
           const of = (r: string) => all.filter((f) => f.where.toLowerCase() === r.toLowerCase());
           const full = (r: string) => of(r).some((f) => f.side === "before") && of(r).some((f) => f.side === "after");

@@ -3,6 +3,20 @@
   "updated": "2026-12-16",
   "ideas": [
     {
+      "id": "return-visit-on-route",
+      "icon": "🗺",
+      "kind": "add",
+      "title": "Return visits on your route",
+      "why": "A job you sent back for its 🚫 places shows a small \"📅 return visit\" tag on its map pin and in Today, so it isn't forgotten until the photos come in."
+    },
+    {
+      "id": "return-visit-done-alert",
+      "icon": "🔔",
+      "kind": "add",
+      "title": "Alert when the return visit is done",
+      "why": "When your worker sends the after photo of the last 🚫 place, your phone says \"📅 Return visit done: EQ12345\", so you can send the paperwork."
+    },
+    {
       "id": "cantdo-pin-tag",
       "icon": "🚫",
       "kind": "add",
@@ -719,12 +733,6 @@
     "id": "2026-12-16-a",
     "title": "Next on the plan: finish the Can't do places",
     "items": [
-      {
-        "id": "plan-partial-return-visit",
-        "icon": "📅",
-        "title": "A return visit for the Can't do places",
-        "why": "On a partial job, one tap puts a new visit on your worker's list with only the 🚫 places, so the rest of the job gets done."
-      },
       {
         "id": "plan-skip-proof-retake",
         "icon": "🔁",
