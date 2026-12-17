@@ -2064,8 +2064,8 @@ export default function FieldCommandClient() {
   const chatSize = (changeThreads || []).reduce((n, th) => n + th.updates.length + th.answers.length + 1 + (th.workingAt ? 1 : 0), 0);
   useEffect(() => {
     if (reqTab !== "chat") return;
-    const box = chatEndRef.current?.parentElement;
-    if (box) box.scrollTop = box.scrollHeight;
+    // 17 Dec (owner: "Chat should not be scrolling"): the list has no scroll box of its own; the panel scrolls to the newest.
+    chatEndRef.current?.scrollIntoView({ block: "end" });
   }, [reqTab, chatSize, whatsNewOpen, chatView]);
   // A request you just checked (👍 Works) stays in Open until you switch tabs, so ↩ Not right? is still there.
   const [keptOpen, setKeptOpen] = useState<string[]>([]);
@@ -11850,7 +11850,7 @@ ${link}`;
                           if (replyTh) { await sendChangeAnswer(replyTh, v); }
                           else { changeTextRef.current = v; await askForChange(); changeTextRef.current = ""; }
                           setReqDraft(""); setChatReplyTo(""); setChatSending(false);
-                          window.setTimeout(() => { const box = chatEndRef.current?.parentElement; if (box) box.scrollTop = box.scrollHeight; }, 300);
+                          window.setTimeout(() => chatEndRef.current?.scrollIntoView({ block: "end", behavior: "smooth" }), 300);
                         }}>
                           {replyTh ? <small className="fc-chat-replying" data-hpd-smoke="fc-chat-replying">↩ Answering: {replyTh.text.slice(0, 50)}{replyTh.text.length > 50 ? "…" : ""} <button type="button" aria-label="Cancel the reply" onClick={() => setChatReplyTo("")}>✕</button></small> : null}
                           <div>

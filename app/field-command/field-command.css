@@ -6295,3 +6295,9 @@ body:has(.fc-notice-chooser) :is(.fc-pc-where, .fc-map-hint-warn) { display: non
 /* 16 Dec: an alert about a bid not through to HPD lands on its Send button: a short glow so the eye finds it. */
 .fc-bid-fill.is-jump { animation: fc-send-jump 0.8s ease-in-out 3; box-shadow: 0 0 0 3px #facc15; }
 @keyframes fc-send-jump { 50% { box-shadow: 0 0 0 7px rgba(250, 204, 21, 0.35); } }
+/* 17 Dec (owner: "Chat should not be scrolling"): the talk list grows inside the panel, no little scroll window; done steps readable on the dark live card. */
+.fc-whatsnew-sheet .cc .cc-stream, .cc .cc-stream { max-height: none; min-height: 0; overflow: visible; }
+.cc-older { display: block; margin: 4px auto 10px; padding: 10px 18px; min-height: 44px; border-radius: 999px; border: 1px solid rgba(0, 0, 0, 0.1); background: #fff; color: #1c1c1e; font-weight: 800; font-size: 15px; }
+.cc-live .cc-live-steps li { color: #b9b3a7; }
+.cc-live .cc-live-steps li.is-done { color: #f4f1ea; }
+.cc-live .cc-live-steps li.is-now { color: #fff; }

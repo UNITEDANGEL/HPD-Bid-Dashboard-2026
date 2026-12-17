@@ -121,6 +121,7 @@ try {
   // 17 Dec (owner: "I don't like the scrolling part in the chat"): the cards stack, nothing scrolls sideways in the chat.
   { const row = await recs.locator(".cc-recs-row").evaluate((e) => ({ sw: e.scrollWidth, cw: e.clientWidth })); assert.ok(row.sw <= row.cw + 2, `cards stack, no sideways scroll ${JSON.stringify(row)}`); }
   { const side = await wn.evaluate((sh) => [...sh.querySelectorAll("*")].filter((e) => { const st = getComputedStyle(e); return e.scrollWidth > e.clientWidth + 4 && /auto|scroll/.test(st.overflowX); }).map((e) => e.className.toString().slice(0, 40))); assert.deepEqual(side, [], "nothing in the chat scrolls sideways"); }
+  { const st = await wn.locator('[data-hpd-smoke="fc-chat-stream"]').evaluate((e) => getComputedStyle(e).overflowY); assert.equal(st, "visible", "the talk list has no little scroll window of its own"); }
   { const b = await recs.boundingBox(); const box = await wn.locator('[data-hpd-smoke="fc-chat-box"]').boundingBox(); assert.ok(b && box && b.y < box.y, "right above the writing box"); }
   const firstId = await cards.first().getAttribute("data-id");
   await cards.first().locator('[data-hpd-smoke="fc-chat-rec-do"]').click();

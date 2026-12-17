@@ -78,7 +78,11 @@ export default function ClaudeChatView(props: {
   // message repeats, shown before it is sent.
   const [same, setSame] = useState<ChatThread | null>(null);
   const taRef = useRef<HTMLTextAreaElement | null>(null);
-  const ordered = useMemo(() => [...threads].sort((a, b) => lastAt(a).localeCompare(lastAt(b))).slice(-40), [threads]);
+  // 17 Dec (owner: "Chat should not be scrolling"): no small scroll box; the newest 8 talks, older ones one tap away.
+  const [shown, setShown] = useState(8);
+  const sorted = useMemo(() => [...threads].sort((a, b) => lastAt(a).localeCompare(lastAt(b))), [threads]);
+  const ordered = sorted.slice(-shown);
+  const older = sorted.length - ordered.length;
   const replyTh = threads.find((t) => t.id === replyTo) || null;
   const canTalk = typeof window !== "undefined" && Boolean((window as unknown as { webkitSpeechRecognition?: unknown; SpeechRecognition?: unknown }).webkitSpeechRecognition || (window as unknown as { SpeechRecognition?: unknown }).SpeechRecognition);
 
@@ -94,7 +98,7 @@ export default function ClaudeChatView(props: {
     setSame(null);
     setSending(true);
     try { await props.onSend(v, to); setDraft(""); setReplyTo(""); setShotOpen(false); } finally { setSending(false); }
-    window.setTimeout(() => { const box = endRef.current?.parentElement; if (box) box.scrollTop = box.scrollHeight; }, 300);
+    window.setTimeout(() => endRef.current?.scrollIntoView({ block: "end", behavior: "smooth" }), 300);
   };
   const talk = () => {
     const W = window as unknown as { webkitSpeechRecognition?: new () => SpeechLike; SpeechRecognition?: new () => SpeechLike };
@@ -111,6 +115,7 @@ export default function ClaudeChatView(props: {
     <div className="cc" data-hpd-smoke="fc-chat">
       <p className={`cc-status is-${status.tone}`} data-hpd-smoke="fc-chat-status"><i aria-hidden="true" />{status.text}</p>
       <div className="cc-stream" data-hpd-smoke="fc-chat-stream">
+        {older > 0 ? <button type="button" className="cc-older" data-hpd-smoke="fc-chat-older" onClick={() => setShown((n) => n + 10)}>⬆ Show older ({older})</button> : null}
         {!ordered.length ? <p className="cc-empty">Write to Claude below: a change, a question, an idea.</p> : null}
         {ordered.map((th) => {
           const runs = chatRuns(th);
