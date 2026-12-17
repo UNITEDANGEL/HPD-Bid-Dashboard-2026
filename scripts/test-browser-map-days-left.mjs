@@ -26,6 +26,8 @@ try {
   await page.waitForFunction(() => document.querySelectorAll(".leaflet-marker-icon, .fc-pin").length > 3, null, { timeout: 120000 });
   // The late one always shows its badge, even as a dot; wait for the follow data to arrive and the pins to redraw.
   await page.waitForFunction(() => [...document.querySelectorAll('[data-hpd-smoke="fc-days-badge"]')].some((b) => /3 days late/.test(b.textContent || "")), null, { timeout: 30000 });
+  // 17 Dec: the sent list (sent_paperwork.json) is read after the first paint, so the pins redraw once it's in: wait for that.
+  await page.waitForFunction((sent) => ![...document.querySelectorAll('[data-hpd-smoke="fc-days-badge"]')].some((b) => (b.closest(".leaflet-marker-icon")?.getAttribute("title") || "").startsWith(sent)), sent, { timeout: 30000 }).catch(() => {});
   const badges = await page.locator('[data-hpd-smoke="fc-days-badge"]').evaluateAll((els) => els.map((e) => ({ text: e.textContent, cls: e.className, days: e.getAttribute("data-days"), title: e.closest(".leaflet-marker-icon")?.getAttribute("title") || "" })));
   const lateBadge = badges.find((b) => b.title.startsWith(late));
   assert.ok(lateBadge, `late job has a badge: ${JSON.stringify(badges)}`);

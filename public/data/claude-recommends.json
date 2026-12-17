@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-16",
+  "updated": "2026-12-17",
   "items": [
     {
       "id": "r-20261215-next-box",
@@ -24,6 +24,30 @@
       "icon": "🔢",
       "title": "Bid 3 of 10 on the card too",
       "why": "The top of the bid card shows the same \"Bid 3 of 10\" you hear, and the ones you skipped say \"skipped, comes back last\"."
+    },
+    {
+      "id": "r-20261217-health-light",
+      "icon": "🚦",
+      "title": "App health light",
+      "why": "A small green or red light on the What's new card: green when every nightly check of the app passed, red with what broke. Claude fixes red first, so nothing stays broken for days without you knowing."
+    },
+    {
+      "id": "r-20261217-worker-map",
+      "icon": "👷",
+      "title": "Your worker on your map",
+      "why": "While he's clocked in, a small 👷 shows where he is on your map, so you see who is closest when a new job or a 24-hour notice comes in."
+    },
+    {
+      "id": "r-20261217-voice-notes",
+      "icon": "🎙",
+      "title": "Voice notes from your worker",
+      "why": "He holds one button and talks (\"door 4 needs a new closer\"). It lands on the job card written out, in English even if he speaks Spanish."
+    },
+    {
+      "id": "r-20261217-callback-proof",
+      "icon": "🛡",
+      "title": "Proof ready when HPD calls back",
+      "why": "When HPD or a tenant asks about a job you already finished, one tap shows its before and after photos, dates and what was sent, so you can show it was done right."
     }
   ]
 }

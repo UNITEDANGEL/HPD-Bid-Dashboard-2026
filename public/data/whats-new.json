@@ -2,6 +2,14 @@
   "note": "Plain-words list of changes, newest first. Add an entry with every change (shown in the app: tap the version at the bottom of the map).",
   "versions": [
     {
+      "date": "Dec 17, 2026",
+      "title": "☀️ Today button back in the corner · 💡 4 new recommendations",
+      "items": [
+        "☀️ The ☀️ Today button is a small button in the corner again (since 3 Dec it stretched across the whole screen), and Today's route stays hidden until you open it.",
+        "💡 4 new recommendations in the chat: 🚦 App health light, 👷 Your worker on your map, 🎙 Voice notes from your worker, 🛡 Proof ready when HPD calls back. Tap 👍 Do it on the ones you want."
+      ]
+    },
+    {
       "date": "Dec 16, 2026",
       "title": "🔊 Bids read in order, alerts go to Send · 🗺️ Clearer pins and a better filter",
       "items": [
