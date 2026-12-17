@@ -3,6 +3,16 @@
   "versions": [
     {
       "date": "Dec 17, 2026",
+      "title": "📜 Every award you won + timeline on top",
+      "items": [
+        "📜 Menu → All my older jobs: every award from your award emails, back to 2017 (3,692 jobs), with a year filter.",
+        "📄 EQ00370 and 389 more old jobs now have their invitation; searching an old job opens its job card.",
+        "👷 Worker page: HPD pages 2-4 only (no cover page), the timeline with times on top, nicer buttons.",
+        "🖋 When you approve the papers, the job card's timeline shows the affidavit's own visit and call dates."
+      ]
+    },
+    {
+      "date": "Dec 17, 2026",
       "title": "👷 Worker page: start the visit first",
       "items": [
         "📍 The worker's top button is now \"I'm here: start the visit\" (time and place saved, even with no signal).",

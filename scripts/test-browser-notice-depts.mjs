@@ -26,7 +26,7 @@ try {
   const menu = page.locator('[data-hpd-smoke="fc-days-menu"]');
   await menu.waitFor();
   const items = await menu.locator("button").allInnerTexts();
-  for (const want of ["Last 15 days", "Last 30 days", "Last 45 days", "Last 60 days", "Last 90 days", "This year", "All dates", "2024-25 jobs"]) assert.ok(items.some((t) => t.includes(want)), `menu has ${want}: ${items}`);
+  for (const want of ["Last 15 days", "Last 30 days", "Last 45 days", "Last 60 days", "Last 90 days", "This year", "All dates", "All my older jobs"]) assert.ok(items.some((t) => t.includes(want)), `menu has ${want}: ${items}`);
   await page.locator('[data-hpd-smoke="fc-days-last45"]').click();
   await menu.waitFor({ state: "detached" });
   assert.match(await btn.innerText(), /Last 45/);

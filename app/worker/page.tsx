@@ -617,7 +617,8 @@ export default function WorkerPage() {
   // 🚪 HPD's places still without an AFTER photo, once the job is started (not on No access); Can't do places don't count.
   const afterMissing = stage === "noaccess" || !(stage === "work" || stage === "finish" || nB > 0 || (remote || []).length > 0) ? [] : (askPlaces.length ? askPlaces : onePlace ? [onePlace] : []).filter((p) => !shotIn(p, "after") && !skipped(p));
   const step: Stage = finished || nA > 0 || stage === "finish" ? "finish" : stage === "work" ? "work" : stage;
-  const big: React.CSSProperties = { display: "block", padding: "16px", borderRadius: 14, fontSize: 20, fontWeight: 700, textAlign: "center", textDecoration: "none", background: "#0a84ff", color: "#fff", border: 0, width: "100%", marginTop: 10 };
+  // 17 Dec (owner: "redo the buttons ... make them more nicer"): rounder, bolder, a soft shadow, at least 60 px tall.
+  const big: React.CSSProperties = { display: "block", boxSizing: "border-box", minHeight: 60, padding: "17px 16px", borderRadius: 18, fontSize: 20, fontWeight: 800, letterSpacing: 0.2, textAlign: "center", textDecoration: "none", background: "#0a84ff", color: "#fff", border: "1px solid rgba(255,255,255,.14)", boxShadow: "0 8px 20px -10px rgba(0,0,0,.7)", width: "100%", marginTop: 10 };
   return (
     <main className="ios-app" data-hpd-smoke="worker-job">
       <div className="ios-statusbar-spacer" />
@@ -664,6 +665,30 @@ export default function WorkerPage() {
                 : <b data-hpd-smoke="worker-next-go" style={{ display: "block", marginTop: 6, fontSize: 24, color: next.color }}>{next.label}</b>}
               
             </div>
+          );
+        })()}
+        {/* 📜 17 Dec (owner: "the time has to be there. The timeline is the most important thing, should be on the top"):
+            every visit, what he found and what he sent, with the day and the time, newest at the bottom. */}
+        {(() => {
+          const ev = chat.filter((m) => m.from === "worker" && (m.clock || /^(🟢|🔴|🚗|▶|🏁|✅|🚪|🚫|👷|🔁|📝|⛔|↩|📵)/u.test(m.text))).slice(-12);
+          if (!ev.length && !nB && !nA) return null;
+          const tm = (iso: string) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? "" : d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }); };
+          const dy = (iso: string) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString(lang === "es" ? "es-US" : "en-US", { weekday: "short", month: "numeric", day: "numeric" }); };
+          const say = (m: (typeof chat)[number]) => m.clock ? t(m.clock.kind === "in" ? "📍 Visit started" : "🔴 Left the building") : m.text.replace(/^(\S+)\s+HPD job [A-Z]{2}\d{5}\s*[·:]\s*/u, "$1 ").replace(/\. Before photos: \d+, after: \d+\./, ".").slice(0, 140);
+          let last = "";
+          return (
+            <section data-hpd-smoke="worker-timeline" style={{ margin: "10px 0", padding: "10px 12px", borderRadius: 18, background: "#0b1220", border: "1px solid #334155", color: "#e2e8f0" }}>
+              <b style={{ display: "block", fontSize: 18, marginBottom: 6 }}>{t("📜 Timeline")}</b>
+              <ol style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 2 }}>
+                {ev.map((m, i) => { const d = dy(m.at); const head = d !== last ? (last = d) : ""; return (
+                  <li key={i} data-hpd-smoke="worker-timeline-row">
+                    {head ? <small style={{ display: "block", marginTop: i ? 8 : 0, fontSize: 13, fontWeight: 900, color: "#93c5fd", textTransform: "uppercase", letterSpacing: 0.6 }}>{head}</small> : null}
+                    <span style={{ display: "grid", gridTemplateColumns: "72px 1fr", gap: 8, fontSize: 16, lineHeight: 1.35, padding: "3px 0", borderLeft: "3px solid #1d4ed8", paddingLeft: 8 }}><em style={{ fontStyle: "normal", fontWeight: 800, color: "#cbd5e1" }}>{tm(m.at)}</em><span>{say(m)}</span></span>
+                  </li>
+                ); })}
+                {nB || nA ? <li data-hpd-smoke="worker-timeline-photos" style={{ marginTop: 6, fontSize: 16, fontWeight: 800, color: "#fbbf24" }}>📷 {nB} {t("before")} · {nA} {t("after")}</li> : null}
+              </ol>
+            </section>
           );
         })()}
         <a style={big} href={maps} data-hpd-smoke="worker-nav">{t("🧭 Navigate")}</a>
@@ -740,7 +765,7 @@ export default function WorkerPage() {
         ) : null}
         {/* 📄 17 Dec (owner: "the description page needs to be there ... it could be multiple pages ... where the tenant's contact
             information is"): HPD's own pages, as HPD wrote them; the typed words stay under them. */}
-        {itbFile && job.pass ? <div data-hpd-smoke="worker-itb" style={{ margin: "10px 0" }}><h2 style={{ margin: "0 0 6px" }}>{t("📄 HPD's pages")}</h2><ItbPages pdfUrl={`/api/private/itb/${encodeURIComponent(itbFile)}?job=${encodeURIComponent(job.id)}&pass=${encodeURIComponent(job.pass)}`} pageCount={3} title={`${job.id} · HPD`} /></div> : null}
+        {itbFile && job.pass ? <div data-hpd-smoke="worker-itb" style={{ margin: "10px 0" }}><h2 style={{ margin: "0 0 6px" }}>{t("📄 HPD's pages")}</h2><ItbPages pdfUrl={`/api/private/itb/${encodeURIComponent(itbFile)}?job=${encodeURIComponent(job.id)}&pass=${encodeURIComponent(job.pass)}`} pageCount={4} descPages={[3, 4]} startAll={false} title={`${job.id} · HPD`} /></div> : null}
         {job.full ? <details open data-hpd-smoke="worker-full"><summary style={{ fontWeight: 700 }}>{t("📄 HPD's full description")}</summary><p style={{ whiteSpace: "pre-wrap", fontSize: 17 }}>{job.full}</p></details> : null}
         {/* 🛒 3 Dec (plan): the same store list as the boss's job card, so the worker brings the right material without calling. */}
         {(() => { const buy = materialList(job.full || job.work.join(". "), measuredHere); return buy.length ? <details open data-hpd-smoke="worker-buy"><summary style={{ fontWeight: 700 }}>{t("🛒 What to buy")}</summary><small data-hpd-smoke="worker-buy-from">{Object.keys(measuredHere).length ? t("From the size the boss measured, rounded up with 10% extra.") : t("From HPD's sizes (about), rounded up with 10% extra.")}</small><ul style={{ fontSize: 17 }}>{buy.map((b) => <li key={b.item + b.unit}>{buyText(b)}</li>)}</ul></details> : null; })()}

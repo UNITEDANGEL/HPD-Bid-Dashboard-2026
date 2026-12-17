@@ -6460,3 +6460,8 @@ body:has(.fc-notice-chooser) :is(.fc-pc-where, .fc-map-hint-warn) { display: non
 .fc-talk-hist li:last-child .fc-talk-n { background: #2563eb; border-color: #60a5fa; }
 .fc-prio-aff { padding: 10px; display: grid; gap: 8px; }
 .fc-prio-aff > p, .fc-prio-aff > div { margin: 0 !important; }
+
+/* 📜 17 Dec: All my older jobs · year chips (dark, readable). */
+.fc-older-years { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.fc-older-years > button { min-height: 40px; padding: 6px 12px; border-radius: 999px; border: 1px solid #334155; background: #0b1220f2; color: #e2e8f0; font-weight: 800; font-size: 14px; }
+.fc-older-years > button.is-active { background: #1d4ed8; border-color: #60a5fa; color: #fff; }

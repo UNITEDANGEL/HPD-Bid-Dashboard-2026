@@ -133,13 +133,13 @@ function readAlongPage(el: HTMLElement, startAt: number, endAt: number, onDone: 
   return off;
 }
 
-export default function ItbPages({ pdfUrl, pageCount, descPages, everyPage, title, showDescription = 0, readAlong = false, onPrice, onSkip, skipLabel, descChars, readAll, readSummary, summaryDetail, noBid, onNoBidOpen }: { summaryDetail?: DetailSection[]; noBid?: import("react").ReactNode; onNoBidOpen?: () => void; pdfUrl: string; pageCount: number; descPages?: number[]; everyPage?: boolean; title?: string; showDescription?: number; readAlong?: boolean; onPrice?: () => void; onSkip?: () => void; skipLabel?: string; descChars?: number; readAll?: string; readSummary?: string[] }) {
+export default function ItbPages({ pdfUrl, pageCount, descPages, everyPage, startAll = true, title, showDescription = 0, readAlong = false, onPrice, onSkip, skipLabel, descChars, readAll, readSummary, summaryDetail, noBid, onNoBidOpen }: { summaryDetail?: DetailSection[]; noBid?: import("react").ReactNode; onNoBidOpen?: () => void; pdfUrl: string; pageCount: number; descPages?: number[]; everyPage?: boolean; startAll?: boolean; title?: string; showDescription?: number; readAlong?: boolean; onPrice?: () => void; onSkip?: () => void; skipLabel?: string; descChars?: number; readAll?: string; readSummary?: string[] }) {
   // HPD's form (page 2) and every page the job description is on (3, and 4+ when a long job continues).
   const descriptionPages = bidPages(pageCount, descPages);
   const [shown, setShown] = useState<Rendered[] | null>(null);
   // The whole invitation by default (owner, 16 Oct: other pages can have more information); the button shows
   // only the job-description pages.
-  const [all, setAll] = useState(true);
+  const [all, setAll] = useState(startAll); // 17 Dec: the worker starts on pages 2–4 (no cover page)
   const [error, setError] = useState("");
   const [big, setBig] = useState<Rendered | null>(null);
   const urls = useRef<string[]>([]);

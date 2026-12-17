@@ -1113,6 +1113,8 @@ function PersonIcon() {
 }
 
 
+// "07/14/25" → "2025" (the older jobs' award year, for the year filter).
+const olderYearOf = (job: JobRecord) => { const m = /(\d{2})$/.exec(String((job as Record<string, unknown>).AwardDate || "")); return m ? `20${m[1]}` : ""; };
 const LIGHT_TILE_URL = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}";
 const DARK_TILE_URL = "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}";
 // 🛰 Satellite (owner, 8 Nov: "a better map"): the real photo of the buildings, with street names drawn over it.
@@ -1621,6 +1623,9 @@ export default function FieldCommandClient() {
   // The days menu on the borough bar (owner, 16 Oct): one small button, the choices open under it.
   const [daysMenuOpen, setDaysMenuOpen] = useState(false);
   const [olderLayer, setOlderLayer] = useState<JobRecord[] | null>(null);
+  // 📜 17 Dec (owner: "I click EQ00370 ... I should be able to see all the jobs, all the older jobs also and their job
+  // cards"): every award from your emails, any year; loaded when you turn the layer on or type in the search.
+  const [olderYear, setOlderYear] = useState("");
   useEffect(() => {
     if (!showOlderLayer || olderLayer) return;
     fetch("/data/jobs_2024_2025.json", { cache: "no-cache" }).then((r) => (r.ok ? r.json() : null)).then((d) => setOlderLayer(Array.isArray(d?.jobs) ? d.jobs : [])).catch(() => setOlderLayer([]));
@@ -1726,6 +1731,11 @@ export default function FieldCommandClient() {
     try { localStorage.setItem("hpd-map-date-range-v2", JSON.stringify(dateRange)); } catch { /* Filtering still works without storage. */ }
   }, [dateRange, dateFilterLoaded]);
   const [search, setSearch] = useState("");
+  // 📜 Typing in the search loads the older jobs too, so an old job number opens its card.
+  useEffect(() => {
+    if (!search.trim() || olderLayer) return;
+    fetch("/data/jobs_2024_2025.json").then((r) => (r.ok ? r.json() : null)).then((d) => setOlderLayer((cur) => cur || (Array.isArray(d?.jobs) ? d.jobs : null))).catch(() => {});
+  }, [search, olderLayer]);
   // Find any job by a few words (22 Oct): the list under the search box; ✕ hides it until the words change.
   const [findHidden, setFindHidden] = useState("");
   // 🎤 Say it instead of typing (22 Oct): "mini split", "Bedford Avenue", "E R 0 8 2 8 3". Recent searches as chips.
@@ -4106,7 +4116,7 @@ export default function FieldCommandClient() {
       : olderJobs.filter((j) => openRejections.some((r) => r.omo === jobId(j)));
     // 2024-2025 jobs: only with the "2024-25" button on (and no follow-up filter), same borough / search.
     if (showOlderLayer && !followFilter && olderLayer) {
-      return olderLayer.filter((job) => (borough === "ALL" || jobBorough(job) === borough) && (!q || [jobId(job), jobAddress(job)].join(" ").toLowerCase().includes(q)));
+      return olderLayer.filter((job) => (borough === "ALL" || jobBorough(job) === borough) && (!olderYear || olderYearOf(job) === olderYear) && (!q || [jobId(job), jobAddress(job)].join(" ").toLowerCase().includes(q)));
     }
     // Pending and Completed show every job, any date, until you pick dates yourself (owner, 10 Nov: "pending = all
     // pending, no 60/90-day limit; completed = all completed; then pick dates to narrow it").
@@ -9127,6 +9137,15 @@ ${link}`;
           const job = findAnyJob(item.omo);
           if (job) { setFindHidden(search); openIssueJob(job); return true; }
           if (item.kinds.includes("bid")) { setFindHidden(search); goTo("bids", item.omo); return true; }
+          if (item.kinds.includes("yours") && !olderLayer) {
+            void fetch("/data/jobs_2024_2025.json").then((r) => (r.ok ? r.json() : null)).then((d) => {
+              const all: JobRecord[] = Array.isArray(d?.jobs) ? d.jobs : [];
+              setOlderLayer(all);
+              const old = all.find((j) => jobId(j) === item.omo);
+              if (old) { setFindHidden(search); openIssueJob(old); }
+            }).catch(() => {});
+            return true;
+          }
           return false; // not one of yours: the list shows its details
         }} />
       ) : null}
@@ -9201,9 +9220,18 @@ ${link}`;
                     </label>
                   ))}
                 </div>
-                <button type="button" role="menuitemcheckbox" aria-checked={showOlderLayer} className={showOlderLayer ? "is-active fc-older-chip" : "fc-older-chip"} data-hpd-smoke="fc-older-layer" title="Your 2024-2025 jobs (HPD Open Data + PIP paid status)" onClick={() => { setSelectedJob(null); setFollowFilter(""); setShowOlderLayer((v) => !v); setDaysMenuOpen(false); }}>
-                  {showOlderLayer ? `✓ 2024-25 jobs · ${olderLayer ? olderLayer.length : "…"}` : "2024-25 jobs"}
+                <button type="button" role="menuitemcheckbox" aria-checked={showOlderLayer} className={showOlderLayer ? "is-active fc-older-chip" : "fc-older-chip"} data-hpd-smoke="fc-older-layer" title="Every job you were awarded, from your award emails and PIP (HPD Open Data details)" onClick={() => { setSelectedJob(null); setFollowFilter(""); setShowOlderLayer((v) => !v); setDaysMenuOpen(false); }}>
+                  {showOlderLayer ? `✓ 📜 All my older jobs · ${olderLayer ? olderLayer.length : "…"}` : "📜 All my older jobs"}
                 </button>
+                {showOlderLayer && olderLayer ? (
+                  <div className="fc-older-years" data-hpd-smoke="fc-older-years">
+                    {["", ...[...new Set(olderLayer.map(olderYearOf).filter(Boolean))].sort().reverse()].map((y) => (
+                      <button key={y || "all"} type="button" className={olderYear === y ? "is-active" : ""} aria-pressed={olderYear === y} data-hpd-smoke="fc-older-year" data-year={y} onClick={() => setOlderYear(y)}>
+                        {y || "All years"} · {y ? olderLayer.filter((j) => olderYearOf(j) === y).length : olderLayer.length}
+                      </button>
+                    ))}
+                  </div>
+                ) : null}
               </div>
             ) : null}
           </div>

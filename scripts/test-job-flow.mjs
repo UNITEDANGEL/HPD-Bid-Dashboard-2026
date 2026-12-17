@@ -109,4 +109,12 @@ assert.equal(step({ FieldOutcome: "WORK_COMPLETED" }, { before: 3, after: 2 }, {
   assert.equal(jobFlowStep({ ...base, row: { FieldOutcome: "NO_ACCESS_1_WAITING_72H", NoAccessFirstAttemptAt: "2026-12-03T16:00:00.000Z" } }).key, "second");
   assert.equal(jobFlowStep({ ...base, row: { FieldOutcome: "NO_ACCESS_1_WAITING_72H", NoAccessFirstAttemptAt: "2026-12-03T16:00:00.000Z", NoAccessSecondAttemptAt: "2026-12-07T16:00:00.000Z" } }).key, "papers");
 }
+// 📜 17 Dec: the affidavit's dates show on their own days (not the day the papers were made).
+{
+  const tl = jobTimeline({ row: { AffidavitOutcome: "no_access", AffidavitDates: JSON.stringify({ attempt1: "12/03/2026", attempt2: "12/08/2026", call1: "12/03/2026", call2: "12/08/2026" }) }, now: Date.parse("2026-12-17T20:00:00Z") });
+  const one = tl.find((l) => /1st visit: no access/.test(l.text)), two = tl.find((l) => /2nd visit: no access/.test(l.text));
+  assert.ok(one && one.at.startsWith("2026-12-03"), "1st visit on the affidavit's day");
+  assert.ok(two && two.at.startsWith("2026-12-08"), "2nd visit on the affidavit's day");
+  assert.equal(tl.filter((l) => /Called the tenant/.test(l.text)).length, 2, "both calls");
+}
 console.log("PASS job flow: go → I'm here → before → after → save → papers → payment; worker turn / his reply / check; story newest first, both sides of the chat, no doubles");

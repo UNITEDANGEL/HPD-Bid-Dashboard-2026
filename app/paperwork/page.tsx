@@ -2243,6 +2243,13 @@ export default function PaperworkPage() {
     // yourself from the job card after checking everything.
     const patch = {
       ...(approved ? { PackageApprovedAt: generatedAt } : {}),
+      // 📜 17 Dec (owner: "the job card should've followed whatever I wrote in the no access affidavit, because that was the
+      // truth ... you should've put the back date"): the affidavit's own dates go on the job, so its timeline shows each
+      // visit and call on the day the affidavit says, not the day the papers were made.
+      ...(approved ? { AffidavitOutcome: outcome, AffidavitDates: JSON.stringify({
+        attempt1: form.firstAttempt || "", attempt2: form.secondAttempt || "", call1: form.phone1Date || "", call2: form.phone2Date || "",
+        workStart: form.workStart || "", workComplete: form.workComplete || "", field: form.fieldDate || "",
+      }) } : {}),
       ...(delivery ? { PackageDriveLink: delivery.driveLink, ...(delivery.emailed ? {
         PackageEmailedAt: generatedAt,
         // Gmail's receipt: shown on the job card as "Emailed to you ✓", and needed before the

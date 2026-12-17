@@ -137,6 +137,23 @@ export function jobTimeline(input: {
   if (input.hpdAsk?.at) add(input.hpdAsk.at, "🔥", `HPD asked${input.hpdAsk.who ? ` (${input.hpdAsk.who})` : ""}${input.hpdAsk.what ? `: ${input.hpdAsk.what}` : " about this job"}`, "hpd");
   const mm = descMismatch({ msgs: input.msgs, row: r });
   if (mm?.at) add(new Date(t(mm.at) + 1000).toISOString(), "⚠️", "Description doesn't match → this job goes as No access", "app");
+  // 📜 17 Dec: the dates you put on the affidavit (saved when you approve the papers), on their own days, at 10 AM NY.
+  try {
+    const ad = JSON.parse(s("AffidavitDates") || "{}") as Record<string, string>;
+    const out10 = (v: string) => { const d = day(v); return d ? `${d.slice(0, 10)}T15:00:00.000Z` : ""; };
+    const oc = s("AffidavitOutcome");
+    if (oc === "no_access") {
+      add(out10(ad.attempt1), "🚪", "1st visit: no access (on the affidavit)", "you");
+      add(out10(ad.attempt2), "🚪", "2nd visit: no access (on the affidavit)", "you");
+      if (ad.call1) add(out10(ad.call1).replace("T15:", "T14:"), "📞", "Called the tenant: no answer (on the affidavit)", "you");
+      if (ad.call2 && ad.call2 !== ad.call1) add(out10(ad.call2).replace("T15:", "T14:"), "📞", "Called the tenant again (on the affidavit)", "you");
+    } else if (oc === "refused_access") add(out10(ad.attempt2 || ad.field), "🚫", "Refused access (on the affidavit)", "you");
+    else if (oc === "completed_by_others") add(out10(ad.attempt2 || ad.field), "👷", "Found done by others (on the affidavit)", "you");
+    else if (oc) {
+      add(out10(ad.workStart), "▶", "Work started (on the affidavit)", "you");
+      if (ad.workComplete && ad.workComplete !== ad.workStart) add(out10(ad.workComplete), "✅", "Work finished (on the affidavit)", "you");
+    }
+  } catch { /* no affidavit dates saved */ }
   if (input.sentAt) add(input.sentAt, "📤", "Paperwork sent to HPD", "you");
   if (input.closed?.at) add(input.closed.at, "✅", `HPD closed it${input.closed.reason ? `: ${input.closed.reason}` : ""}`, "hpd");
   const seen = new Set<string>();

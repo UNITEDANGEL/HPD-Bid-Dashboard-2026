@@ -23,6 +23,7 @@ export default function WorkerMap({ at, label }: { at: { lat: number; lng: numbe
   const meRef = useRef<any>(null);
   const [me, setMe] = useState<{ lat: number; lng: number } | null>(null);
   const [off, setOff] = useState("");
+  const [ready, setReady] = useState(false); // the map is drawn (his dot can go on it)
 
   useEffect(() => {
     let live = true;
@@ -35,6 +36,7 @@ export default function WorkerMap({ at, label }: { at: { lat: number; lng: numbe
       L.tileLayer(LABELS, { maxZoom: 19, maxNativeZoom: 16 }).addTo(map);
       L.marker([at.lat, at.lng], { icon: L.divIcon({ className: "", html: '<div style="font-size:34px;line-height:34px;transform:translate(-50%,-90%)">📍</div>', iconSize: [0, 0] }) }).addTo(map);
       mapRef.current = map;
+      setReady(true);
     });
     return () => { live = false; try { mapRef.current?.remove(); } catch { /* gone */ } mapRef.current = null; meRef.current = null; };
   }, [at.lat, at.lng]);
@@ -61,7 +63,7 @@ export default function WorkerMap({ at, label }: { at: { lat: number; lng: numbe
         map.fitBounds([[me.lat, me.lng], [at.lat, at.lng]], { padding: [36, 36], maxZoom: 17 });
       } else meRef.current.setLatLng([me.lat, me.lng]);
     });
-  }, [me, at.lat, at.lng]);
+  }, [me, ready, at.lat, at.lng]);
 
   const d = me ? meters(me, at) : null;
   return (

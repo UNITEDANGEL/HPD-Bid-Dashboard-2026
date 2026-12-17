@@ -12,6 +12,13 @@ the owner's tap. Dragon / ForexAgent is a separate program: never mixed in here.
 **Owner rule (12 Nov):** do not build ideas on your own. Build only plan items, or an idea after the owner taps Build. Auto-upgrade stays within the plan.
 ---
 
+## 📜 17 Dec (evening): every award, EQ00370, worker timeline on top, affidavit dates on the job card
+- Owner: "see all the jobs ... all the confirmation of job awards I won ... going back to my email ... and that filter". Done: the older-jobs list now takes every award from your award emails (data/your_awards.json, 1,486) plus PIP, any year: 3,692 jobs (2017-2025). Menu: "📜 All my older jobs" with year chips. Tenant phones masked (privacy test).
+- Owner: "I click EQ00370, it says invitation not found". Cause: its invitation PDF was only on OneDrive. Done: 389 awarded jobs' invitations copied in (encrypted), 1,783 in all; searching an old job opens its job card. Still missing: 426 awards whose invitation isn't on OneDrive (next: pull them from Gmail).
+- Owner: "I don't need the first page, just the second and third, possibly the fourth". Done: worker page shows HPD pages 2-4.
+- Owner: "redo the buttons, more nicer, the time has to be there, the timeline ... on the top". Done: 📜 Timeline (day + time of each visit, what he found, photos) under the top button; rounder, bolder buttons.
+- Owner: "the job card should've followed whatever I wrote in the no access affidavit ... put the back date". Done: approving the papers saves the affidavit's dates; the job card timeline shows each visit/call on the affidavit's day. Jobs closed before this need their papers approved again (or tell me the job #).
+
 ## 👷📍 17 Dec: worker job page: start the visit, then what he found
 - Owner: "Start the visit ... then it could be started the job, no access, refused access, completed by others, part of work completed ... or something custom." Done: top button "📍 I'm here: start the visit" (saves time + where he is, works with no signal), then "What did you find?": I got in: start the work / No access / Refused / Done by others / Partial / ✏️ Something else (his own words, goes to the boss's timeline).
 - Owner: "the description, nice big page" + "where the tenant's contact information is". Done: HPD's own invitation pages on the worker page (his link's pass opens only that job's pages; test-private-data checks a wrong pass / other job is refused).
