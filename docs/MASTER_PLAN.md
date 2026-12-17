@@ -28,6 +28,9 @@ Owner, 17 Dec (job card): "I don't like the white ... if they ask me ... we need
 Owner, 17 Dec: "more options ... I need to see the images". Sent 14 button styles as pictures (big solid, outline pills, icon + line, square grid, one big next step, step path, glow cards, bottom bar, chat thread, round buttons, photo top, checklist, tabs, big color blocks); waiting for the owner's pick.
 Ideas to try next: the chat shows a real screenshot with each live step; Research also lists worker messages, photos and HPD calls; a "Write the update" button that drafts the reply from what Research found.
 
+## 👷 17 Dec: how far your worker is, on every job card (app request 20261217171708: "(recommend) Your worker on your map ... so you see who is closest when a new job or a 24-hour notice comes in")
+1. ✅ The 👷 dot on the map was already live (2 Dec item 3). New: every other job card shows "👷 Your worker is N mi away (at OMO, N min ago)" from his newest spot in the last 15 minutes (straight line, free); tap = fly to his dot. lib/worker-spot.ts workerNear; tests in test-worker-spot.mjs and test-browser-worker-live.mjs.
+
 ## ☀️ 17 Dec: Today button fixed, app checks green again, 4 new recommendations (app request 20261217144206: "More recommendations")
 1. ✅ The ☀️ Today corner button and the hidden Today's route bar lost their look in a 3 Dec merge clean-up (button full width, route bar showing); put back. This also made 6 route / map checks fail every night since 3 Dec.
 2. ✅ Two checks fixed to test like the owner taps: the job-card check taps a pin that is really on top (not one under the bottom bars), the days-left check waits for the sent list.

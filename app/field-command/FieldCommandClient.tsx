@@ -1,7 +1,7 @@
 "use client";
 
 import { syncGood } from "../../lib/best-photos";
-import { cleanSpots, cleanVisits, dayTrail, trailStopHtml, workerSpotHtml, type WorkerSpot, type WorkerVisit } from "../../lib/worker-spot";
+import { cleanSpots, cleanVisits, dayTrail, trailStopHtml, workerNear, workerSpotHtml, type WorkerSpot, type WorkerVisit } from "../../lib/worker-spot";
 import { atBuildingLine, dayInWords, finishedReport, hoursSheet, hoursText, nyTime, weekOf, workerShifts, type Shift } from "../../lib/worker-hours";
 import Link from "next/link";
 import { Fragment, memo, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactElement, type MouseEvent as ReactMouseEvent } from "react";
@@ -10138,6 +10138,13 @@ ${link}`;
                     {story.length > 6 && !askT ? <button type="button" className="jc-flow-more" data-hpd-smoke="jc-flow-more" onClick={() => setStoryAll(all ? "" : id)}>{all ? "Show less ▴" : `The whole job: all ${story.length} ▾`}</button> : null}
                   </div>
                 );
+              })()}
+              {(() => {
+                // 📏 17 Dec (recommend: "see who is closest when a new job or a 24-hour notice comes in"): how far your
+                // clocked-in worker is from this building, tap = his dot on the map.
+                const near = workerNear(workerSpots, jobLatLng(selectedJob), jobId(selectedJob));
+                if (!near) return null;
+                return <button type="button" className="jc-worker-near" data-hpd-smoke="jc-worker-near" data-miles={near.miles} data-job={near.job} onClick={() => { const s = workerSpots.filter((x) => x.job === near.job).sort((a, b) => b.at.localeCompare(a.at))[0]; if (s) mapRef.current?.flyTo([s.lat, s.lng], 15, { duration: 0.8 }); }}>{near.text}</button>;
               })()}
               {(() => {
                 // 👷 Worker live (owner, 8 Dec: "let the worker do every move worker does, i need to be notified on real job card
