@@ -66,6 +66,18 @@ try {
   const hasPhoto = (await hall.getAttribute("data-before")) === "1" || (await hall.getAttribute("data-after")) === "1";
   assert.equal(await hall.locator('[data-hpd-smoke="jc-crew-place-proof"]').getAttribute("data-proof"), hasPhoto ? "1" : "0");
   assert.match(await hall.locator('[data-hpd-smoke="jc-crew-place-proof"]').innerText(), hasPhoto ? /📷 photo of it ✅/ : /📷 no photo of it yet/);
+  // 🔁 Plan (16 Dec): a 🔁 next to his proof photo asks him to take it again (alarm or lock must show) -> worker-retake with that photo.
+  assert.ok(hasPhoto, "the public hall has his photo in this test");
+  let asked = null;
+  await p2.route(/\/api\/drive\/worker-retake$/, (r) => { asked = JSON.parse(r.request().postData() || "{}"); return r.fulfill({ json: { ok: true, messages: [{ at: "2026-12-10T16:00:00Z", from: "worker", text: `⛔ HPD job ${JOB} · Can't do Public hall: Refused access.` }] } }); });
+  const again = hall.locator('[data-hpd-smoke="jc-skip-retake"]');
+  const againLook = await again.evaluate((el) => ({ h: el.getBoundingClientRect().height, font: parseFloat(getComputedStyle(el).fontSize), right: el.getBoundingClientRect().right }));
+  assert.ok(againLook.h >= 44 && againLook.font >= 16 && againLook.right <= 390, JSON.stringify(againLook));
+  await again.click();
+  await p2.waitForFunction(() => /you asked him to take it again/.test(document.querySelector('[data-hpd-smoke="jc-crew-place"][data-skip] [data-hpd-smoke="jc-crew-place-proof"]')?.textContent || ""), null, { timeout: 10000 });
+  assert.equal(asked?.fileId, "f0000000003", "asks for his newest photo of the public hall");
+  assert.match(asked?.note || "", /Public hall[\s\S]*alarm or the lock/);
+  assert.equal(await hall.locator('[data-hpd-smoke="jc-skip-retake"]').count(), 0, "button gone once asked");
   assert.match(await p2.locator('[data-hpd-smoke="jc-crew-places-sum"]').innerText(), /🚫 1 he can't do/);
   assert.doesNotMatch(await p2.locator('[data-hpd-smoke="jc-crew-places-sum"]').innerText(), /still need/);
   assert.doesNotMatch(await p2.locator('[data-hpd-smoke="jc-crew-toggle-sum"]').innerText(), /needs a photo/, "a Can't do place is not a missing photo");

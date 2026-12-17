@@ -4945,6 +4945,7 @@ html[data-text-size="1.3"] #fc-job-card, html[data-text-size="1.3"] .fc-package-
 .jc-crew-places p i { font-style: normal; font-size: 15px; }
 .jc-crew-places p.is-done { opacity: 0.75; }
 .jc-crew-places p.is-skip i { color: #ff453a; font-weight: 800; font-size: 16px; }
+.jc-crew-places p .jc-skip-retake { flex: 1 1 100%; min-height: 48px; margin: 4px 0 0; padding: 10px 12px; border-radius: 12px; border: 1px solid #ff9f0a; background: #2a1d05; color: #ffd60a; font: 800 17px system-ui, sans-serif; text-align: left; }
 
 /* Layout sweep (9 Nov): the side panel's "✉️ Email HPD" words were nearly white on its light pill (a global button
    colour won); dark blue again. */

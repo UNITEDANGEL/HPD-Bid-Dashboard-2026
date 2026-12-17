@@ -24,6 +24,13 @@
       "why": "A job with doors your worker couldn't do gets a small red \"🚫 2 can't do\" tag on its pin, so you see which jobs still need a return visit."
     },
     {
+      "id": "retake-came-in",
+      "icon": "🔁",
+      "kind": "add",
+      "title": "See when the retake comes in",
+      "why": "After you ask your worker to take a Can't do photo again, the job card says \"🔁 new photo in ✅\" on that place when his new one arrives, so you know without opening his photos."
+    },
+    {
       "id": "cantdo-tenant-text",
       "icon": "💬",
       "kind": "add",
@@ -733,12 +740,6 @@
     "id": "2026-12-16-a",
     "title": "Next on the plan: finish the Can't do places",
     "items": [
-      {
-        "id": "plan-skip-proof-retake",
-        "icon": "🔁",
-        "title": "Ask for a better Can't do photo",
-        "why": "On your job card, a 🔁 next to \"📷 photo of it ✅\" asks your worker to retake the proof photo when the alarm or lock doesn't show."
-      },
       {
         "id": "plan-clockout-left-on-card",
         "icon": "🚪",
