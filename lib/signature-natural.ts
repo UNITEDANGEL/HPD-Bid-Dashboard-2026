@@ -67,6 +67,22 @@ export async function naturalSignature(dataUrl: string, seed: string): Promise<s
       }
     }
     g.putImageData(data, 0, 0);
+    // 4. Trim the empty edges (17 Dec): the ink itself fills the signature line, not a box of blank paper around it.
+    let x0 = c.width, y0 = c.height, x1 = -1, y1 = -1;
+    for (let y = 0; y < c.height; y += 1) {
+      for (let x = 0; x < c.width; x += 1) {
+        const i = (y * c.width + x) * 4;
+        if (px[i + 3] < 40 || (px[i] > 225 && px[i + 1] > 225 && px[i + 2] > 225)) continue; // see-through or paper white
+        if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+      }
+    }
+    if (x1 > x0 + 4 && y1 > y0 + 4 && (x1 - x0 < c.width - 6 || y1 - y0 < c.height - 6)) {
+      const m = 3, cx = Math.max(0, x0 - m), cy = Math.max(0, y0 - m), cw = Math.min(c.width, x1 + m + 1) - cx, ch = Math.min(c.height, y1 + m + 1) - cy;
+      const t = document.createElement("canvas");
+      t.width = cw; t.height = ch;
+      t.getContext("2d")?.drawImage(c, cx, cy, cw, ch, 0, 0, cw, ch);
+      return t.toDataURL("image/png");
+    }
     return c.toDataURL("image/png");
   } catch {
     return dataUrl;

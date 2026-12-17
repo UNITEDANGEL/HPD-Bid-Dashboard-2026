@@ -2669,8 +2669,9 @@ export default function PaperworkPage() {
         const signatureImage = await affidavitDoc.embedPng(signatureBytes(await naturalSignature(signatureRef.current, `${form.jobId || selectedId || ""}|affidavit`)));
         // Above the "Signature" line (page 2); the earlier forms have it higher up the page.
         const box = legacyForm
-          ? useWorkTemplate ? { x: 398, y: 570, width: 128, height: 30 } : { x: 362, y: 466, width: 158, height: 36 }
-          : useWorkTemplate ? { x: 398, y: 261, width: 150, height: 32 } : { x: 362, y: 347, width: 160, height: 40 };
+          ? useWorkTemplate ? { x: 398, y: 570, width: 128, height: 30 } : { x: 362, y: 468, width: 150, height: 25 }
+          : useWorkTemplate ? { x: 398, y: 262, width: 150, height: 28 } : { x: 362, y: 348, width: 160, height: 35 };
+        // (17 Dec: the signature is trimmed to its ink now, so these heights are the ink's: never up into the words above.)
         // A little different on every job, like a real hand (owner, 10 Nov; lib/sign-jitter.ts).
         const jit = signJitter(form.jobId || selectedId || "", "affidavit");
         const scale = Math.min(box.width / signatureImage.width, box.height / signatureImage.height) * jit.scale;
@@ -2684,8 +2685,9 @@ export default function PaperworkPage() {
       // the first line of the stamp.
       if (notary) {
         const box = legacyForm
-          ? useWorkTemplate ? { x: 36, y: 461, width: 150, height: 28 } : { x: 36, y: 332, width: 150, height: 28 }
-          : useWorkTemplate ? { x: 36, y: 148, width: 146, height: 28 } : { x: 36, y: 197, width: 153, height: 28 };
+          ? useWorkTemplate ? { x: 36, y: 461, width: 150, height: 28 } : { x: 36, y: 319, width: 150, height: 25 }
+          : useWorkTemplate ? { x: 36, y: 148, width: 146, height: 28 } : { x: 36, y: 182, width: 153, height: 26 };
+        // (17 Dec: on the No work form the notary sat 17 pt above its line, up in "Sworn to me this"; now on the line.)
         const page2 = affidavitDoc.getPages()[1];
         if (includeNotaryImage) {
           const notaryImage = await affidavitDoc.embedPng(signatureBytes(notary.signature));

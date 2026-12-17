@@ -6303,3 +6303,6 @@ body:has(.fc-notice-chooser) :is(.fc-pc-where, .fc-map-hint-warn) { display: non
 .cc-live .cc-live-steps li.is-now { color: #fff; }
 .cc-live .cc-live-head b { color: #f4f1ea; }
 .cc-live .cc-live-head small { color: #b9b3a7; }
+/* 17 Dec (owner: "fix the buttons"): a solid strip behind 🔊 / ✕ once the job card scrolls, so they never sit on top of a button. */
+#fc-job-card .jc-top-strip { position: sticky; top: 0; z-index: 29; height: 0; margin: 0 -40px; pointer-events: none; }
+#fc-job-card.is-scrolled .jc-top-strip { height: 60px; margin-bottom: -60px; background: #0b1220; box-shadow: 0 6px 14px rgba(0, 0, 0, 0.45); border-bottom: 1px solid rgba(148, 163, 184, 0.18); }

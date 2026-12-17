@@ -1887,6 +1887,8 @@ export default function FieldCommandClient() {
   const navigationDeparted=useRef(false);
   const [darkTiles, setDarkTiles] = useState(false);
   const [sheetExpanded, setSheetExpanded] = useState(false);
+  // 17 Dec (owner: "fix the buttons"): once the card scrolls, 🔊 and ✕ sit on a solid strip, never on top of Google Maps etc.
+  const [sheetScrolled, setSheetScrolled] = useState(false);
   const [chromeOpen, setChromeOpen] = useState(false);
   // Which version is running (from /version.json, written by every deploy).
   const [appVersion, setAppVersion] = useState(BUILT_COMMIT);
@@ -9930,7 +9932,7 @@ ${link}`;
           const paperworkHref = paperworkNextHref(id, value(selectedJob, ["WorkflowStatus", "workflowStatus", "FieldOutcome", "fieldOutcome"]));
           const hasScope = scope !== SCOPE_MISSING;
           return (
-            <div ref={jobSheetRef} id="fc-job-card" className={`fc-job-sheet fc-job-sheet-flow${cardMore ? "" : " is-lean"}`} aria-label="Selected job">
+            <div ref={jobSheetRef} id="fc-job-card" className={`fc-job-sheet fc-job-sheet-flow${cardMore ? "" : " is-lean"}${sheetScrolled ? " is-scrolled" : ""}`} aria-label="Selected job" onScroll={(e) => { const on = e.currentTarget.scrollTop > 24; if (on !== sheetScrolled) setSheetScrolled(on); }}>
               <button type="button" className="fc-sheet-handle" aria-label={sheetExpanded ? "Collapse job details" : "Expand job details"} aria-expanded={sheetExpanded} onTouchStart={(event) => { sheetTouchStart.current = event.touches[0].clientY; }} onTouchEnd={(event) => {
                 const start = sheetTouchStart.current;
                 sheetTouchStart.current = null;
@@ -9939,6 +9941,7 @@ ${link}`;
                   setSheetExpanded(event.changedTouches[0].clientY < start);
                 }
               }} onTouchCancel={() => { sheetTouchStart.current = null; }} onClick={() => setSheetExpanded((expanded) => !expanded)}><span /></button>
+              <div className="jc-top-strip" data-hpd-smoke="jc-top-strip" aria-hidden="true" />
               <button type="button" className="fc-job-read" aria-label="Read this job to me" data-hpd-smoke="jc-read" onClick={(e) => { e.stopPropagation(); const j = selectedJob; window.dispatchEvent(new CustomEvent("hpd-read-aloud", { detail: { title: `Job ${jobId(j)}`, omo: jobId(j), go: wazeHref(j), text: `${jobId(j)}, ${jobAddress(j).replace(/,\s*\d{5}$/, "")}. ${jobStatus(j)}. The work: ${jobSummary(jobScope(j)).lines.map(lineText).join("; ") || "no description"}.` } })); }}>🔊</button>
               <button type="button" className="fc-job-sheet-close" aria-label="Close" title="Close job details" onClick={() => setSelectedJob(null)}>
                 <span aria-hidden="true">&times;</span>
