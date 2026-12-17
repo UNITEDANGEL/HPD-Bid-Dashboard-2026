@@ -24,8 +24,13 @@ try {
   await page.locator('[data-hpd-smoke="fc-jobs-search"]').fill(JOB);
   await page.locator(`[data-hpd-smoke="fc-jobs-row"][data-omo="${JOB}"] button`).first().click();
   await page.locator("#fc-job-card").waitFor({ timeout: 20000 });
+  // 17 Dec (owner: the work part in its own spot): after the start the no-work choices wait behind ⚠️ Couldn't finish?
+  const stop = page.locator('[data-hpd-smoke="jc-started-stop"]');
+  await stop.waitFor({ timeout: 20000 });
   const box = page.locator('[data-hpd-smoke="jc-started-no-work"]');
-  await box.waitFor({ timeout: 20000 });
+  assert.equal(await box.count(), 0, "the work part shows no No access buttons until asked");
+  await stop.click();
+  await box.waitFor({ timeout: 5000 });
   assert.equal(await page.locator('[data-hpd-smoke="jc-affidavit-only"]').count(), 0, "started: the before-arriving shortcut is gone");
   const text = await box.innerText();
   for (const t of ["Refused access", "No access", "by others"]) assert.match(text, new RegExp(t, "i"), `${t} still offered after starting`);

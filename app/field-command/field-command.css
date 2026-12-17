@@ -6306,3 +6306,12 @@ body:has(.fc-notice-chooser) :is(.fc-pc-where, .fc-map-hint-warn) { display: non
 /* 17 Dec (owner: "fix the buttons"): a solid strip behind 🔊 / ✕ once the job card scrolls, so they never sit on top of a button. */
 #fc-job-card .jc-top-strip { position: sticky; top: 0; z-index: 29; height: 0; margin: 0 -40px; pointer-events: none; }
 #fc-job-card.is-scrolled .jc-top-strip { height: 60px; margin-bottom: -60px; background: #0b1220; box-shadow: 0 6px 14px rgba(0, 0, 0, 0.45); border-bottom: 1px solid rgba(148, 163, 184, 0.18); }
+/* 17 Dec: at the door, Got in and Couldn't get in are two separate spots. */
+.jc-door { display: grid; gap: 10px; margin: 6px 0 8px; }
+.jc-door-side { border-radius: 14px; padding: 10px; }
+.jc-door-side.is-in { background: rgba(22, 163, 74, 0.08); border: 1px solid rgba(22, 163, 74, 0.35); }
+.jc-door-side.is-no { background: rgba(217, 119, 6, 0.08); border: 1px solid rgba(217, 119, 6, 0.45); }
+#fc-job-card .jc-door-side.is-no > b { display: block; font-size: 17px; margin: 0 0 6px; color: #fde68a; }
+#fc-job-card .jc-door-no { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; min-height: 56px; padding: 10px 14px; border-radius: 14px; border: 2px solid #d97706 !important; background: rgba(217, 119, 6, 0.14) !important; color: #fde68a !important; font-size: 18px; font-weight: 800; text-align: left; cursor: pointer; }
+#fc-job-card .jc-door-no small { font-size: 13px; font-weight: 600; color: #fcd34d !important; opacity: 0.9; }
+#fc-job-card .jc-started-stop { color: #fcd34d !important; border-color: rgba(217, 119, 6, 0.6) !important; }

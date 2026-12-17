@@ -1213,6 +1213,9 @@ export default function FieldCommandClient() {
   // ✏️ Change outcome or date: the job whose saved outcome is being changed on the card.
   const [changeOutcomeFor, setChangeOutcomeFor] = useState("");
   const [earlierTryFor, setEarlierTryFor] = useState(""); // job id whose "This is the 2nd try" date box is open
+  // 17 Dec (owner: "if I got access and we started the work, that should be in a different spot"): at the door two big
+  // choices; the no-work reasons open only under 🔒 I couldn't get in, and after the start only under ⚠️ Couldn't finish?
+  const [doorNoFor, setDoorNoFor] = useState("");
   const [outcomeMessage, setOutcomeMessage] = useState("");
   const [appointmentOpen, setAppointmentOpen] = useState(false);
   const [agendaOpen, setAgendaOpen] = useState(false);
@@ -10697,12 +10700,27 @@ ${link}`;
                           <>
                             {/* 3 Dec (plan, "Start / No access on your own job card"): at the door the card asks the one question. */}
                             <b className="jc-did-you-get-in" data-hpd-smoke="jc-did-you-get-in">🚪 Did you get in?</b>
-                            <button type="button" className="fc-next-action jc-glow" data-hpd-smoke="jc-step-start-work" disabled={Boolean(mediaBusy)} onClick={() => requestMediaUpload("before", true)}>▶ Yes, I&apos;m in: before photo / video<span aria-hidden="true">&rarr;</span></button>
-                            {stepMedia("before")}
+                            <div className="jc-door" data-hpd-smoke="jc-door">
+                              <div className="jc-door-side is-in" data-hpd-smoke="jc-door-in">
+                                <button type="button" className="fc-next-action jc-glow" data-hpd-smoke="jc-step-start-work" disabled={Boolean(mediaBusy)} onClick={() => { setDoorNoFor(""); requestMediaUpload("before", true); }}>▶ Yes, I&apos;m in: before photo / video<span aria-hidden="true">&rarr;</span></button>
+                                {stepMedia("before")}
+                              </div>
+                              {doorNoFor === id || noWorkOutcomes.includes(draft.outcome) ? (
+                                <div className="jc-door-side is-no" data-hpd-smoke="jc-door-no-box">
+                                  <b>🔒 Couldn&apos;t get in: what happened?</b>
+                                  <div className="jc-step-choices">
+                                    {noWorkOutcomes.map((key) => (
+                                      <button key={key} type="button" className={draft.outcome === key ? "is-picked" : ""} data-hpd-smoke={`jc-door-${key.toLowerCase()}`} onClick={() => setOutcomeDrafts((prev) => ({ ...prev, [id]: { note: prev[id]?.note || "", outcome: key } }))}>{OUTCOME_ICONS[key]} {FIELD_OUTCOMES[key]}</button>
+                                    ))}
+                                  </div>
+                                  {outcomeForm(noWorkOutcomes)}
+                                  <button type="button" className="jc-step-more" data-hpd-smoke="jc-door-no-back" onClick={() => { setDoorNoFor(""); setOutcomeDrafts((prev) => ({ ...prev, [id]: { note: prev[id]?.note || "", outcome: "" } })); }}>← Back: I did get in</button>
+                                </div>
+                              ) : (
+                                <button type="button" className="jc-door-no" data-hpd-smoke="jc-door-no" onClick={() => setDoorNoFor(id)}>🔒 No, I couldn&apos;t get in<small>No access · Refused · Done by others</small></button>
+                              )}
+                            </div>
                             <div className="jc-step-choices">
-                              {noWorkOutcomes.map((key) => (
-                                <button key={key} type="button" className={draft.outcome === key ? "is-picked" : ""} onClick={() => setOutcomeDrafts((prev) => ({ ...prev, [id]: { note: prev[id]?.note || "", outcome: key } }))}>{OUTCOME_ICONS[key]} {FIELD_OUTCOMES[key]}</button>
-                              ))}
                               <button type="button" className={appointmentOpen ? "is-picked" : ""} data-hpd-smoke="jc-step-appointment-open" onClick={() => (appointmentOpen ? setAppointmentOpen(false) : openAppointment())}>📅 {appointment ? "Change appointment" : "Need appointment"}</button>
                             </div>
                             {/* 3 Dec (owner, EQ30674: "This is the second try. It should've been a button over there asked me to do the
@@ -10718,7 +10736,6 @@ ${link}`;
                                 <button type="button" className="jc-step-more" data-hpd-smoke="jc-earlier-try" onClick={() => setEarlierTryFor(id)}>🔁 This is the 2nd try (1st try was no access)</button>
                               )
                             ) : null}
-                            {outcomeForm(noWorkOutcomes)}
                           </>
                         ) : !savedOutcome && !workStarted && current < 2 ? (
                           <button type="button" className="jc-step-more" data-hpd-smoke="jc-step-appointment-open" onClick={() => (appointmentOpen ? setAppointmentOpen(false) : openAppointment())}>📅 {appointment ? "Change appointment" : "Set an appointment"}</button>
@@ -10728,14 +10745,17 @@ ${link}`;
                         </div>
                         {/* 30 Nov (owner: "No access / Refused access even though we started the job, I need to be able to do
                             those options"): after the before photos, the job can still end as No access, Refused or Done by others. */}
-                        {workStarted && !savedOutcome && current > 2 ? (
+                        {workStarted && !savedOutcome && current > 2 && doorNoFor !== id && !noWorkOutcomes.includes(draft.outcome) ? (
+                          <button type="button" className="jc-step-more jc-started-stop" data-hpd-smoke="jc-started-stop" onClick={() => setDoorNoFor(id)}>⚠️ Couldn&apos;t finish? No access · Refused · Done by others</button>
+                        ) : null}
+                        {workStarted && !savedOutcome && current > 2 && (doorNoFor === id || noWorkOutcomes.includes(draft.outcome)) ? (
                           <div className="jc-step-choices" data-hpd-smoke="jc-started-no-work">
                             {noWorkOutcomes.map((key) => (
                               <button key={key} type="button" className={draft.outcome === key ? "is-picked" : ""} data-hpd-smoke={`jc-started-${key.toLowerCase()}`} onClick={() => setOutcomeDrafts((prev) => ({ ...prev, [id]: { note: prev[id]?.note || "", outcome: prev[id]?.outcome === key ? "" : key } }))}>{OUTCOME_ICONS[key]} {FIELD_OUTCOMES[key]}</button>
                             ))}
                           </div>
                         ) : null}
-                        {workStarted && !savedOutcome && current > 2 ? outcomeForm(noWorkOutcomes) : null}
+                        {workStarted && !savedOutcome && current > 2 && (doorNoFor === id || noWorkOutcomes.includes(draft.outcome)) ? outcomeForm(noWorkOutcomes) : null}
                         {workStarted && !savedOutcome && current > 2 ? <button type="button" className="jc-step-more" data-hpd-smoke="jc-step-more-before" disabled={Boolean(mediaBusy)} onClick={() => requestMediaUpload("before", true)}>+ More before photos / video</button> : null}
                         {current > 2 ? stepMedia("before") : null}
                       </div>
