@@ -6686,6 +6686,8 @@ export default function FieldCommandClient() {
   const [workerCount, setWorkerCount] = useState<Record<string, number>>({});
   const [reviewFor, setReviewFor] = useState(""); // 👀 15 Dec: the job whose worker photos you are checking item by item
   const [workerFiles, setWorkerFiles] = useState<Record<string, { id: string; side: "before" | "after"; taken?: string; where?: string; ok?: boolean; mime?: string; name?: string }[]>>({});
+  // 🔁 Plan (16 Dec): Can't do places whose proof photo you asked him to take again (job|place).
+  const [skipRetake, setSkipRetake] = useState<Record<string, boolean>>({});
   // 💬 Chat with the worker (owner, 26 Nov: "instead of WhatsApp can we communicate ... a chat or an app"): the same chat
   // the worker sees on the job link (Drive: HPD Worker Uploads / <job> / chat.json).
   type ChatMsg = { at: string; from: "boss" | "worker"; text: string; done?: boolean; clock?: { kind: "in" | "out"; lat?: number; lng?: number; dist?: number } };
@@ -6814,7 +6816,9 @@ export default function FieldCommandClient() {
     const has = (p: string, side: "before" | "after") => files.some((f) => f.side === side && String(f.where || "").trim().toLowerCase() === p.toLowerCase());
     // 🚫 13 Dec plan: a place the worker marked Can't do carries his reason (photos in = done, whatever the old line said).
     const skips = skipsOf(jobId(job), (workerChat[jobId(job)] || []).filter((m) => m.from === "worker").map((m) => m.text));
-    return places.map((place) => ({ place, before: has(place, "before"), after: has(place, "after"), skip: skips[skipKey(place)] || "" }));
+    // 🔁 Plan (16 Dec): proofId = his newest photo of that place, so a Can't do proof photo can be asked again.
+    const proofOf = (p: string) => files.filter((f) => String(f.where || "").trim().toLowerCase() === p.toLowerCase()).sort((a, b) => String(b.taken || "").localeCompare(String(a.taken || "")))[0]?.id || "";
+    return places.map((place) => ({ place, before: has(place, "before"), after: has(place, "after"), skip: skips[skipKey(place)] || "", proofId: proofOf(place) }));
   }
   // The whole message for the worker (the share text and the PDF's last page).
   function crewMessage(job: JobRecord) {
@@ -11241,7 +11245,13 @@ ${link}`;
                     <div className="jc-crew-places" data-hpd-smoke="jc-crew-places">
                       <b data-hpd-smoke="jc-crew-places-sum">📍 HPD&apos;s places: {left ? `${left} of ${places.length} still need${left === 1 ? "s" : ""} a photo` : nCant ? `the rest have before + after ✅` : `all ${places.length} have before + after ✅`}{nCant ? ` · 🚫 ${nCant} he can't do` : ""}</b>
                       {places.map((p) => cant(p) ? (
-                        <p key={p.place} className="is-skip" data-hpd-smoke="jc-crew-place" data-before={p.before ? "1" : "0"} data-after={p.after ? "1" : "0"} data-skip={p.skip}><span>{p.place}</span><i>🚫 Can&apos;t do: {p.skip || "no reason given"}</i><i data-hpd-smoke="jc-crew-place-proof" data-proof={p.before || p.after ? "1" : "0"}>{p.before || p.after ? "📷 photo of it ✅" : "📷 no photo of it yet"}</i></p>
+                        <p key={p.place} className="is-skip" data-hpd-smoke="jc-crew-place" data-before={p.before ? "1" : "0"} data-after={p.after ? "1" : "0"} data-skip={p.skip}><span>{p.place}</span><i>🚫 Can&apos;t do: {p.skip || "no reason given"}</i><i data-hpd-smoke="jc-crew-place-proof" data-proof={p.before || p.after ? "1" : "0"}>{p.before || p.after ? "📷 photo of it ✅" : skipRetake[`${id}|${p.place}`] ? "🔁 you asked him to take it again" : "📷 no photo of it yet"}</i>{(p.before || p.after) && p.proofId ? (
+                          <button type="button" className="jc-skip-retake" data-hpd-smoke="jc-skip-retake" data-place={p.place} onClick={async () => {
+                            const ok = await workerRetake(id, p.proofId, `Take the photo of ${p.place} again: the alarm or the lock must show clearly (proof for HPD).`);
+                            if (ok) setSkipRetake((o) => ({ ...o, [`${id}|${p.place}`]: true }));
+                            else setChatNote("Couldn't ask him to retake it. Sign in to Google on this phone (☰ → Google) and try again.");
+                          }}>🔁 Ask him to take it again</button>
+                        ) : null}</p>
                       ) : (
                         <p key={p.place} className={p.before && p.after ? "is-done" : ""} data-hpd-smoke="jc-crew-place" data-before={p.before ? "1" : "0"} data-after={p.after ? "1" : "0"}><span>{p.place}</span><i>{p.before ? "✅" : "⬜"} before</i><i>{p.after ? "✅" : "⬜"} after</i></p>
                       ))}
