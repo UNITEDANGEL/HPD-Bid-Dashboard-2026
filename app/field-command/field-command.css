@@ -6245,3 +6245,33 @@ body:has(.fc-notice-chooser) :is(.fc-pc-where, .fc-map-hint-warn) { display: non
 #fc-job-card .jc-na-chips button.is-picked { border-color: #b45309; background: #fef3c7; }
 #fc-job-card .jc-na-days.is-second { padding: 10px; border-radius: 14px; background: #fff7ed; border: 2px solid #fdba74; }
 #fc-job-card .jc-na-days.is-second label { display: flex; align-items: center; gap: 8px; font: 700 13px system-ui, sans-serif; color: #475569; }
+
+/* 💬 17 Dec (owner: "I don't like the scrolling part in the chat ... make it nice and bigger and more interactive, this looks
+   so plain"): nothing scrolls sideways (tabs wrap, idea cards stack, suggestions wrap), and a big live card while Claude works. */
+.fc-whatsnew-sheet .fc-summary-body.is-chat { overflow-x: hidden !important; }
+.fc-whatsnew-sheet .fc-req-tabs { overflow-x: visible !important; flex-wrap: wrap !important; }
+.fc-whatsnew-sheet .fc-req-tabs > button { min-width: 0; }
+.cc-recs-row { display: grid !important; grid-template-columns: 1fr; overflow: visible !important; scroll-snap-type: none !important; }
+.cc-recs-row > .cc-rec { flex: none !important; width: auto !important; min-width: 0; }
+.cc-recs-row > .cc-rec:nth-child(n+4) { display: none; }
+.cc-sugg { flex-wrap: wrap !important; overflow: visible !important; }
+.cc-sugg button { flex: 0 1 auto !important; }
+.cc-live { margin: 10px 0 4px; padding: 14px 14px 12px; border-radius: 20px; background: linear-gradient(160deg, #2b2a27, #23221f); border: 1.5px solid var(--cc-accent, #d97757); box-shadow: 0 0 0 4px #d9775722, 0 10px 30px #0006; animation: cc-live-in .4s ease-out; }
+@keyframes cc-live-in { from { transform: translateY(6px); opacity: 0; } to { transform: none; opacity: 1; } }
+.cc-live-head { display: flex; align-items: center; gap: 10px; }
+.cc-live-head b { font-size: 18px; font-weight: 800; color: var(--cc-ink, #f4f1ea); }
+.cc-live-head small { margin-left: auto; font-size: 13px; font-weight: 700; color: var(--cc-mute, #b9b3a7); }
+.cc-live-dot { width: 14px; height: 14px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 0 0 #22c55e99; animation: cc-live-dot 1.3s ease-out infinite; flex: none; }
+@keyframes cc-live-dot { 0% { box-shadow: 0 0 0 0 #22c55e99; } 100% { box-shadow: 0 0 0 12px #22c55e00; } }
+.cc-live-bar { height: 10px; margin: 12px 0 10px; border-radius: 5px; background: #ffffff1a; overflow: hidden; }
+.cc-live-bar span { display: block; height: 100%; border-radius: 5px; background: linear-gradient(90deg, #d97757, #f2a37f, #d97757); background-size: 200% 100%; animation: cc-live-flow 1.8s linear infinite; transition: width .6s ease; }
+@keyframes cc-live-flow { to { background-position: -200% 0; } }
+.cc-live-steps { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 7px; }
+.cc-live-steps li { display: flex; align-items: center; gap: 10px; font-size: 16px; line-height: 1.3; color: var(--cc-mute, #b9b3a7); }
+.cc-live-steps li > span { width: 26px; height: 26px; flex: none; border-radius: 50%; display: grid; place-items: center; font: 800 13px system-ui, sans-serif; border: 2px solid #ffffff33; color: var(--cc-mute, #b9b3a7); }
+.cc-live-steps li.is-done { color: var(--cc-ink, #f4f1ea); }
+.cc-live-steps li.is-done > span { background: #16a34a; border-color: #16a34a; color: #fff; }
+.cc-live-steps li.is-now { color: #fff; font-weight: 800; }
+.cc-live-steps li.is-now > span { border-color: #d97757; border-top-color: transparent; animation: cc-spin 0.9s linear infinite; }
+.cc-live .cc-think { margin: 0; font-size: 15px; }
+@media (prefers-reduced-motion: reduce) { .cc-live, .cc-live-dot, .cc-live-bar span, .cc-live-steps li.is-now > span { animation: none; } }

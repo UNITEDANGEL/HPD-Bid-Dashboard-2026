@@ -54,7 +54,8 @@ try {
   if (shots) await page.locator('[data-hpd-smoke="jc-steps"]').screenshot({ path: `${shots}/affidavit-only-saved.png` });
   // ✏️ Change outcome or date: opens with what was saved (date, who); Cancel keeps it; then Done by others on a past day.
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date());
-  const past = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date(Date.now() - 4 * 86400000));
+  const nyDay = (n) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date(Date.now() - n * 86400000));
+  const past = new Date(`${nyDay(4)}T12:00:00Z`).getUTCDay() === 0 ? nyDay(5) : nyDay(4); // not a Sunday: No access skips Sundays (owner, 17 Dec)
   await page.locator('[data-hpd-smoke="jc-change-outcome"]').click();
   await box.waitFor({ timeout: 5000 });
   assert.match(await box.innerText(), /Change what happened[\s\S]*Saved: Refused access/);

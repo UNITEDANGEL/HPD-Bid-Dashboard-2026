@@ -164,12 +164,28 @@ export default function ClaudeChatView(props: {
                   </div>
                 );
               })}
-              {working ? (
-                <div className="cc-cl cc-typing" data-hpd-smoke="fc-chat-typing">
-                  <span className="cc-av" aria-hidden="true">👷</span>
-                  <div className="cc-body"><p className="cc-think"><Spark /><span className="cc-shimmer">{th.now?.text || th.steps.find((x) => !x.done)?.text || "Working on it"}…</span></p></div>
-                </div>
-              ) : null}
+              {working ? (() => {
+                // 🔴 17 Dec (owner: "I should see it live as this is happening ... make it bigger and more interactive"): a big
+                // live card while Claude works: pulsing light, how long, a progress bar, every step ticked off, and what's
+                // happening right now.
+                const total = th.steps.length, done = th.steps.filter((x) => x.done).length;
+                const cur = th.steps.findIndex((x) => !x.done);
+                const mins = Math.max(0, Math.round((Date.now() - Date.parse(th.at)) / 60000));
+                return (
+                  <div className="cc-live" data-hpd-smoke="fc-chat-typing" role="status">
+                    <div className="cc-live-head"><i className="cc-live-dot" aria-hidden="true" /><b>Claude is working on it</b><small>{mins < 1 ? "just started" : mins < 60 ? `${mins} min` : `${Math.floor(mins / 60)} h ${mins % 60} min`}</small></div>
+                    {total ? (
+                      <>
+                        <div className="cc-live-bar" data-hpd-smoke="fc-chat-live-bar" aria-label={`${done} of ${total} steps done`}><span style={{ width: `${Math.round((Math.max(done, 0.35) / total) * 100)}%` }} /></div>
+                        <ol className="cc-live-steps" data-hpd-smoke="fc-chat-live-steps">
+                          {th.steps.map((x, i) => <li key={i} className={x.done ? "is-done" : i === cur ? "is-now" : ""}><span aria-hidden="true">{x.done ? "✓" : i === cur ? "" : i + 1}</span>{x.text}</li>)}
+                        </ol>
+                      </>
+                    ) : null}
+                    <p className="cc-think"><Spark /><span className="cc-shimmer">Now: {th.now?.text || th.steps.find((x) => !x.done)?.text || "Working on it"}…</span></p>
+                  </div>
+                );
+              })() : null}
             </div>
           );
         })}
