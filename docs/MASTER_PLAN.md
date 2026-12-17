@@ -12,6 +12,14 @@ the owner's tap. Dragon / ForexAgent is a separate program: never mixed in here.
 **Owner rule (12 Nov):** do not build ideas on your own. Build only plan items, or an idea after the owner taps Build. Auto-upgrade stays within the plan.
 ---
 
+## ☀️ 17 Dec: Today button fixed, app checks green again, 4 new recommendations (app request 20261217144206: "More recommendations")
+1. ✅ The ☀️ Today corner button and the hidden Today's route bar lost their look in a 3 Dec merge clean-up (button full width, route bar showing); put back. This also made 6 route / map checks fail every night since 3 Dec.
+2. ✅ Two checks fixed to test like the owner taps: the job-card check taps a pin that is really on top (not one under the bottom bars), the days-left check waits for the sent list.
+3. ✅ 4 new recommendations in public/data/claude-recommends.json: 🚦 App health light, 👷 Your worker on your map, 🎙 Voice notes from your worker, 🛡 Proof ready when HPD calls back.
+4. ☐ Follow-up check: the report shows 1 more overdue and 1 fewer sent than the data files say; find the job and fix it.
+5. ☐ scripts/test-browser-jobs-map-show.mjs (16 Dec) is not in the deploy workflow yet.
+
+
 ## 🗺️ 16 Dec: pins, filter and dark-matching boxes
 
 Owner, 16 Dec: "yes make them match on the dark map too. Also I don't like these pins ... why do I have to see the no access on the map? ... make the menu better for the filter, where I'm able to pick which jobs I want to see ... whatever is pending ... this many days left, I like that. But the whole blue pin with the little icon needs to be better ... a little bit more information ... maybe that one should be glowing."

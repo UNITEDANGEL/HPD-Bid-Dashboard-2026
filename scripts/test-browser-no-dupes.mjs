@@ -46,7 +46,10 @@ try {
   await page.locator('[data-hpd-smoke="fc-more-open"]').click(); await page.locator('[data-hpd-smoke="fc-route-open"]').click();
 
   // A job card: one Waze, one Google.
-  await page.locator(".fc-pin").first().click({ force: true });
+  // 17 Dec: a pin that is really on top (the first one can sit under the bottom bars, where a forced click hit an idea button).
+  const pinAt = await page.evaluate(() => [...document.querySelectorAll(".fc-pin")].findIndex((p) => { const r = p.getBoundingClientRect(); const top = r.width ? document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) : null; return Boolean(top && p.contains(top)); }));
+  assert.ok(pinAt >= 0, "a job pin is on the map, not under a bar");
+  await page.locator(".fc-pin").nth(pinAt).click({ force: true });
   await page.locator("#fc-job-card").waitFor({ timeout: 20000 });
   await page.waitForTimeout(800);
   const card = await page.evaluate(() => [...document.querySelectorAll("#fc-job-card a, #fc-job-card button")].map((e) => (e.innerText || "").trim()));
