@@ -58,7 +58,7 @@ const start = page.indexOf('  async function markPackageGenerated(');
 const end = page.indexOf('  async function generateAffidavitPdf(', start);
 const marker = ts.transpileModule(page.slice(start, end) + '\nthis.mark = markPackageGenerated;', { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
 const patches = [];
-const context = { saveLocalPackageOverride: (id, patch) => patches.push(patch), HPD_STATUS_WORKER_URL: 'https://test.invalid', fetch: async () => ({ok:true}), lastChargeRef: { current: null }, flushOverrideOutbox: async () => ({ waiting: 0 }), clearDraft: () => {} };
+const context = { outcome: 'no_access', form: { firstAttempt: '12/03/2026', secondAttempt: '12/08/2026', phone1Date: '12/03/2026', phone2Date: '12/08/2026' }, saveLocalPackageOverride: (id, patch) => patches.push(patch), HPD_STATUS_WORKER_URL: 'https://test.invalid', fetch: async () => ({ok:true}), lastChargeRef: { current: null }, flushOverrideOutbox: async () => ({ waiting: 0 }), clearDraft: () => {} };
 new Function(`with(this) { ${marker} }`).call(context);
 (async () => {
   await context.mark('TEST');
@@ -68,6 +68,7 @@ new Function(`with(this) { ${marker} }`).call(context);
   assert.equal(patches[1].ArchivedFromMap, undefined, 'approval keeps the job on the map; archiving is a separate step');
   assert.ok(patches[1].PackageApprovedAt);
   assert.equal(patches[1].PackageReviewStatus, 'Approved');
+  assert.equal(JSON.parse(patches[1].AffidavitDates).attempt2, '12/08/2026', 'the affidavit dates go on the job (17 Dec)');
   // The invoice charge built for this job is saved with the package (field stats count it); not for another job.
   assert.equal(patches[1].PackageChargeAmount, undefined);
   context.lastChargeRef.current = { jobId: 'TEST', amount: 125 };
