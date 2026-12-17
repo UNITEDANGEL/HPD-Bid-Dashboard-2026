@@ -151,7 +151,7 @@ function paperLine(p: Paper, nowMs: number): string {
 import { crewText, workWhere, workFull, workOnePlace, workPlaces, workRooms } from "../../lib/crew-share";
 import { finLine, finOutcome } from "../../lib/fin-line";
 import { workerPacket } from "../../lib/worker-packet";
-import { workerLink, workerListLink } from "../../lib/worker-link";
+import { returnVisitLink, returnVisitText, workerLink, workerListLink } from "../../lib/worker-link";
 import { outsideWord } from "../../lib/rain-route";
 import { dayMoney, dayMoneyAnswer, dollars } from "../../lib/day-money";
 import { emailBrief } from "../../lib/email-brief";
@@ -11225,6 +11225,34 @@ ${link}`;
                       ) : (
                         <p key={p.place} className={p.before && p.after ? "is-done" : ""} data-hpd-smoke="jc-crew-place" data-before={p.before ? "1" : "0"} data-after={p.after ? "1" : "0"}><span>{p.place}</span><i>{p.before ? "✅" : "⬜"} before</i><i>{p.after ? "✅" : "⬜"} after</i></p>
                       ))}
+                      {/* 📅 Plan 30 (16 Dec): one tap sends your worker a return visit with only the 🚫 places; the link puts it on
+                          his job list by itself and his page asks only for those places. Your phone's share sheet sends it. */}
+                      {nCant && !isTestJob(id) ? (() => {
+                        const back = places.filter(cant).map((p) => p.place);
+                        const sentAt = String((selectedJob as Record<string, unknown>).ReturnVisitAt || "");
+                        return (
+                          <>
+                            <button type="button" className="jc-email jc-return-visit" data-hpd-smoke="jc-return-visit" data-places={back.length} onClick={async () => {
+                              if (!workerPassRef.current[id]) {
+                                setCrewMsg("Getting your worker's link…");
+                                const got = await workerPass(id);
+                                if (!got) { setCrewMsg("Sign in to Google in the app first (☰ → Google): the worker's photos go to the job card through it."); return; }
+                              }
+                              const link = returnVisitLink(crewMessage(selectedJob).link, back);
+                              const text = returnVisitText(id, jobAddress(selectedJob), back, link);
+                              await shareText(text, `Return visit · HPD job ${id}`, (m) => {
+                                if (m === "Sent.") {
+                                  const ReturnVisitAt = new Date().toISOString();
+                                  setJobs((rows) => rows.map((r) => (jobId(r) === id ? { ...r, ReturnVisitAt, ReturnVisitPlaces: back.join(" · ") } : r)));
+                                  void fetch(`${HPD_STATUS_WORKER_URL.replace(/\/$/, "")}/override`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: id, merge: true, patch: { ReturnVisitAt, ReturnVisitPlaces: back.join(" · ") } }) }).catch(() => {});
+                                  setCrewMsg(`📅 Return visit sent: only ${back.join(", ")}. It goes on your worker's job list by itself.`);
+                                } else setCrewMsg(m === "📋 Copied." ? "📋 Return visit copied: paste it in a text to your worker." : m);
+                              });
+                            }}>📅 Return visit for the {back.length} 🚫 place{back.length === 1 ? "" : "s"} · send to your worker</button>
+                            {sentAt ? <small className="jc-return-visit-sent" data-hpd-smoke="jc-return-visit-sent">📅 Return visit sent {new Date(sentAt).toLocaleDateString("en-US", { timeZone: "America/New_York", month: "numeric", day: "numeric" })}{(selectedJob as Record<string, unknown>).ReturnVisitPlaces ? `: ${String((selectedJob as Record<string, unknown>).ReturnVisitPlaces)}` : ""}</small> : null}
+                          </>
+                        );
+                      })() : null}
                     </div>
                   );
                 })()}

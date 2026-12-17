@@ -13,6 +13,14 @@
     },
     {
       "date": "Dec 17, 2026",
+      "title": "📅 A return visit for the Can't do places",
+      "items": [
+        "📅 On a job where your worker marked places 🚫 Can't do, open the job card's 👷 Crew box: tap \"📅 Return visit for the 🚫 places\". It sends him one link with only those places; it goes on his job list by itself and his page asks only for those places.",
+        "📄 Your worker's page no longer scrolls sideways on jobs with a long HPD description."
+      ]
+    },
+    {
+      "date": "Dec 17, 2026",
       "title": "👷 Worker page: start the visit first",
       "items": [
         "📍 The worker's top button is now \"I'm here: start the visit\" (time and place saved, even with no signal).",
