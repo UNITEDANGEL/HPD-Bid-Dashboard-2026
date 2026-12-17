@@ -3,6 +3,13 @@
   "versions": [
     {
       "date": "Dec 17, 2026",
+      "title": "📖 Job description: no more tapping",
+      "items": [
+        "📖 The job card shows the work step by step and HPD's full text right away, no Read all button to tap."
+      ]
+    },
+    {
+      "date": "Dec 17, 2026",
       "title": "📄 Job card: HPD's pages under the dates",
       "items": [
         "📄 On every job card, right after the building and the dates: HPD's pages 2-4 as small pictures. Tap one to see it big, tap again to close.",

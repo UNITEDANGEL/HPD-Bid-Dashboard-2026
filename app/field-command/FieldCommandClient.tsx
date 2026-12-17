@@ -2312,7 +2312,7 @@ export default function FieldCommandClient() {
   const [plannerRequest,setPlannerRequest] = useState(0);
   const [locateStatus, setLocateStatus] = useState<"idle" | "loading" | "error">("idle");
   const [locateFail, setLocateFail] = useState<LocateFail>("unavailable");
-  const [scopeOpen, setScopeOpen] = useState(false);
+  const [, setScopeOpen] = useState(false);
   const [reading, setReading] = useState(false);
   const [speechOk, setSpeechOk] = useState(false);
   useEffect(() => { setSpeechOk(canReadAloud()); }, []);
@@ -10585,7 +10585,7 @@ ${link}`;
                       {where.length ? <p data-hpd-smoke="jc-job-where">📍 {where.join(" · ")}</p> : null}
                       {/* 🔎 The work in detail on the job card too (2 Dec): the same steps, sizes, materials, watch out and
                           On site list as the bid, for the day of the work (the bid's dates and prices left out). */}
-                      {(() => { const d = bidDetail(scope).sections.filter((x) => ["steps", "sizes", "materials", "watch", "site"].includes(x.key)); return d.length ? <details className="fc-job-more jc-job-more" data-hpd-smoke="jc-job-more"><summary>🔎 The work in detail: step by step, materials, what to measure and photograph</summary><BidDetail sections={d} /></details> : null; })()}
+                      {(() => { const d = bidDetail(scope).sections.filter((x) => ["steps", "sizes", "materials", "watch", "site"].includes(x.key)); return d.length ? <details open className="fc-job-more jc-job-more" data-hpd-smoke="jc-job-more"><summary>🔎 The work in detail: step by step, materials, what to measure and photograph</summary><BidDetail sections={d} /></details> : null; })()}
                     </div>
                   );
                 })() : null}
@@ -10593,15 +10593,13 @@ ${link}`;
                     text with the ITB page link inside, instead of the summary, the text and the link sitting apart. */}
                 {hasScope ? (
                   <>
-                    <button type="button" className="jc-read-all" data-hpd-smoke="jc-read-all" aria-expanded={scopeOpen} onClick={() => setScopeOpen((open) => !open)}>
-                      {scopeOpen ? "▲ Hide HPD's full text" : "📖 Read all · HPD's full text"}
-                    </button>
-                    {scopeOpen ? (
-                      <div className="jc-read-all-box" data-hpd-smoke="jc-read-all-box">
-                        <p className="jc-description-text is-open" data-hpd-smoke="jc-description-text">{scope}</p>
-                        {itbFileName(selectedJob) ? <button type="button" className="jc-itb-link" data-hpd-smoke="jc-itb-page" onClick={() => void openItbPage(selectedJob)}>📄 HPD&apos;s ITB page</button> : null}
-                      </div>
-                    ) : null}
+                    {/* 📖 17 Dec (owner: "I don't like it when I have to click the job description"): HPD's full text is shown
+                        right away, no tap. */}
+                    <div className="jc-read-all-box" data-hpd-smoke="jc-read-all-box">
+                      <b className="jc-read-all-title">📖 HPD&apos;s full text</b>
+                      <p className="jc-description-text is-open" data-hpd-smoke="jc-description-text">{scope}</p>
+                      {itbFileName(selectedJob) ? <button type="button" className="jc-itb-link" data-hpd-smoke="jc-itb-page" onClick={() => void openItbPage(selectedJob)}>📄 HPD&apos;s ITB page</button> : null}
+                    </div>
                   </>
                 ) : (
                   <>

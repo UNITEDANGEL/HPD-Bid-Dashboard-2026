@@ -84,15 +84,15 @@ try {
   const sum = card.locator('[data-hpd-smoke="jc-job-sum"]');
   await sum.waitFor();
   assert.ok((await sum.locator("li").count()) >= 1, "at least one plain line");
-  // Description once (4 Dec): HPD's full text is closed under "Read all", below the summary; one tap opens it.
-  const readAll = card.locator('[data-hpd-smoke="jc-read-all"]');
-  assert.equal(await card.locator('[data-hpd-smoke="jc-description-text"]').count(), 0, "HPD's text is folded until Read all");
-  const [sumTop, readTop] = await Promise.all([sum.boundingBox(), readAll.boundingBox()]);
-  assert.ok(sumTop.y < readTop.y, "the summary is above Read all");
-  await readAll.click();
-  await card.locator('[data-hpd-smoke="jc-read-all-box"] [data-hpd-smoke="jc-description-text"]').waitFor({ timeout: 5000 });
-  await readAll.click();
-  await card.locator('[data-hpd-smoke="jc-read-all-box"]').waitFor({ state: "detached", timeout: 5000 });
+  // 📖 17 Dec (owner: "I don't like it when I have to click the job description"): the work step by step and HPD's full
+  // text are open right away under the summary; no Read all tap.
+  assert.equal(await card.locator('[data-hpd-smoke="jc-read-all"]').count(), 0, "no Read all button to tap");
+  const full = card.locator('[data-hpd-smoke="jc-read-all-box"] [data-hpd-smoke="jc-description-text"]');
+  assert.ok(await full.isVisible(), "HPD's full text shows without a tap");
+  const [sumTop, fullTop] = await Promise.all([sum.boundingBox(), full.boundingBox()]);
+  assert.ok(sumTop.y < fullTop.y, "the summary is above HPD's text");
+  const more = card.locator('[data-hpd-smoke="jc-job-more"]');
+  if (await more.count()) assert.equal(await more.getAttribute("open"), "", "the work step by step is open");
   if (shots) { await sum.scrollIntoViewIfNeeded(); await page.screenshot({ path: `${shots}/arrive-card.png` }); }
   const sumText = (await sum.innerText()).replace(/\s+/g, " ");
   // Closed: it doesn't ask again for this job.

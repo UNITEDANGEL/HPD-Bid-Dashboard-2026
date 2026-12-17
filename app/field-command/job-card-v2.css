@@ -1331,3 +1331,7 @@
 .jc-review-zoom img{max-width:100%;max-height:92vh;object-fit:contain}
 .jc-review-zoom small{color:#cbd5e1;padding:8px}
 .jc-crew-check{background:#2563eb !important;color:#fff !important;font-weight:800}
+
+/* 📖 17 Dec: HPD's full text shown right away (no Read all tap). */
+#fc-job-card .jc-read-all-title { color: var(--jc-amber); font-size: 17px; font-weight: 800; }
+#fc-job-card .jc-read-all-box .jc-description-text { color: var(--jc-text); font-size: 16px; line-height: 1.45; white-space: pre-line; margin: 0; }

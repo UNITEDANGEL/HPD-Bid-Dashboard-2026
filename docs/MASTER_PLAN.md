@@ -12,6 +12,9 @@ the owner's tap. Dragon / ForexAgent is a separate program: never mixed in here.
 **Owner rule (12 Nov):** do not build ideas on your own. Build only plan items, or an idea after the owner taps Build. Auto-upgrade stays within the plan.
 ---
 
+## 📖 17 Dec (late): job description open right away
+- Owner: "I don't like it when I have to click the job description. Make that better." Done: on the job card the work step by step is open and HPD's full text shows right under the summary; the "Read all" button is gone.
+
 ## 📄 17 Dec (night, ER11127): job card = building → dates → HPD's pages; tenant from the end of the description
 - Owner at ER11127: "after the images of the building, work start date, completion date, then the work description page as a little button I push to make it bigger ... the tenant's contact number is at the bottom of the description page; sometimes it's on the second page". Done: HPD's pages 2-4 as 3 small pictures right under the dates (tap = whole screen, tap = closed); when no tenant phone was saved, the card reads the tenant HPD wrote after the affidavit note (HPD's 212-863 staff lines skipped). Found 11 jobs this helps.
 - Owner: "the worker job card is better now, keep it nice, big, straight and simple" → kept as is.
