@@ -135,6 +135,7 @@ import { jobSummary, lineText } from "../../lib/job-summary";
 import { workerOutcomeOf, pendingWorkerOutcome, skipsOf, skipKey } from "../../lib/worker-outcome";
 import { workerMoves, workerNow, agoText, workerWhere, workerWaiting } from "../../lib/worker-live";
 import { jobStory, jobFlowStep, FLOW_ROAD, reviewCount, descMismatch, jobTimeline } from "../../lib/job-flow";
+import { noAccessDays, dayLabel as naDayLabel, workDay as naWorkDay } from "../../lib/no-access-dates";
 import { readScope } from "../../lib/bid-price";
 import { markNudgeSeen, nudgesSeen, omosIn, type ChatCard } from "../../lib/chat-cards";
 import { firstSentence, readAnswerStream, restAfter } from "../../lib/stream-talk";
@@ -2994,6 +2995,8 @@ export default function FieldCommandClient() {
   // Up to 3 thumbnails per stage for the Media & Documents card.
   const [mediaView, setMediaView] = useState<{ id: string; kind: "before" | "after" | "door" } | null>(null);
   const [mediaThumbs, setMediaThumbs] = useState<Record<string, { before: string[]; after: string[] }>>({});
+  // 📸 16 Dec: every photo / video on the job with its time, for the pictures in the timeline.
+  const [tlMedia, setTlMedia] = useState<Record<string, { id: string; kind: string; at: string; src: string; video: boolean }[]>>({});
   // When each before/after photo/video was saved on this phone (from its id): finds ones taken after the package went out.
   const [mediaSavedTimes, setMediaSavedTimes] = useState<Record<string, { at: string; video: boolean }[]>>({});
   const [mediaBusy, setMediaBusy] = useState("");
@@ -6374,6 +6377,29 @@ export default function FieldCommandClient() {
     }
   }
 
+  // 🔒 16 Dec: the days to offer for this job's next No access try (HPD's window, no Sundays, 2nd 3+ days after the 1st).
+  function naDaysFor(job: JobRecord) {
+    return noAccessDays({ start: value(job, ["WorkStartDate", "workStartDate"]), finish: value(job, ["WorkCompletionDate", "workCompletionDate"]), award: value(job, ["AwardDate", "awardDate"]), first: value(job, ["NoAccessFirstAttemptAt", "noAccessFirstAttemptAt"]) || undefined, today: nyToday() });
+  }
+  // 🔒 16 Dec: the 2nd no access, on the day picked (saved at midday New York so the day never shifts).
+  function saveSecondNoAccess(job: JobRecord, day: string) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return;
+    if (paperworkLock(job).locked && !isTestJob(jobId(job))) { setOutcomeMessage(lockedMessage(jobId(job), paperworkLock(job))); return; }
+    const id = jobId(job);
+    const d = naWorkDay(day);
+    try {
+      const latest = { ...job, ...(readSharedWorkflowOverrides()[id] || {}) };
+      const patch = fieldOutcomePatch(latest, "NO_ACCESS_1_WAITING_72H", `2nd try: no access (${naDayLabel(d)})`, `${d}T16:00:00.000Z`);
+      writeSharedWorkflowPatch(id, patch);
+      mergeWorkflowPatchIntoScreen(id, patch);
+      setWorkflowStamps((prev) => ({ ...prev, [id]: { ...prev[id], status: "No Access 2nd - Ready for affidavit" } }));
+      setNaPickFor("");
+      setOutcomeMessage(`🔒 ${id}: 2nd no access saved for ${naDayLabel(d)}. Next: 📄 Make the papers.`);
+    } catch (error) {
+      setOutcomeMessage(error instanceof Error ? error.message : "Could not save the 2nd try. Try again.");
+    }
+  }
+
   // The 1st try was on another day than the app has (or the app never had it, e.g. ER04924, 2 Dec): the owner picks
   // the real date, so a 2nd try that is really due isn't locked behind the 72 hours.
   function setFirstTryDate(job: JobRecord, day: string) {
@@ -6441,7 +6467,10 @@ export default function FieldCommandClient() {
     try {
       // A past day picked (30 Oct: "I'm closing a refused access today, but it was in the past"): saved at noon New York
       // that day, so the affidavit and the invoice carry that date.
-      const when = draft.date && draft.date < nyToday() ? new Date(`${draft.date}T16:00:00Z`).toISOString() : new Date().toISOString();
+      // 🔒 16 Dec: No access with no day picked = the app's day (HPD's start, no Sundays); a Sunday moves to Monday.
+      const naFirst = draft.outcome === "NO_ACCESS_1_WAITING_72H" && !value(job, ["NoAccessFirstAttemptAt", "noAccessFirstAttemptAt"]);
+      const pickedDay = naFirst ? naWorkDay(draft.date || naDaysFor(job).suggest) : draft.date;
+      const when = pickedDay && pickedDay < nyToday() ? new Date(`${pickedDay}T16:00:00Z`).toISOString() : new Date().toISOString();
       const extra: Record<string, unknown> = draft.outcome === "REFUSED_ACCESS" ? {
         DeniedDescription: String(draft.who || "").trim().toUpperCase(),
         // Who they are, their name and phone (25 Nov, ER00332): only when picked, so the voice helper's save stays as it was.
@@ -6496,6 +6525,7 @@ export default function FieldCommandClient() {
       .filter(Boolean)
       .slice(-3);
     setMediaThumbs((prev) => ({ ...prev, [id]: { before: thumbs("before"), after: thumbs("after") } }));
+    setTlMedia((prev) => ({ ...prev, [id]: rows.map((m) => ({ id: m.id, kind: String(m.kind), at: m.capturedAt || /\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z/.exec(m.id)?.[0] || "", src: m.dataUrl, video: m.mediaType === "video" })) }));
     setMediaSavedTimes((prev) => ({ ...prev, [id]: rows.filter((m) => m.kind === "before" || m.kind === "after").map((m) => ({ at: /\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z/.exec(m.id)?.[0] || m.capturedAt, video: m.mediaType === "video" })) }));
   }
 
@@ -6629,6 +6659,7 @@ export default function FieldCommandClient() {
   // whatever is newly written on the open job (your tap, his move, a message) shows "✓ Logged: …" on the card for a few seconds.
   const [flowToast, setFlowToast] = useState<{ id: string; text: string; at: number } | null>(null);
   const [storyAll, setStoryAll] = useState("");
+  const [naPickFor, setNaPickFor] = useState(""); // 🔒 16 Dec: the 2nd no access day picker under the big button
   // 16 Dec (owner, ER00255: "since his work is already done, why does he still have the priority being asked? That should
   // not be there ... that should be in the timeline"): the visit happened (the worker said done, or found the description
   // doesn't match), so HPD's ask moves into the timeline and the next step says what to send.
@@ -9976,7 +10007,9 @@ ${link}`;
                 const itT = prioByOmo.get(id);
                 const askT = itT ? { at: itT.askedAt, who: itT.who, what: itT.title } : (() => { const a = followReport.hpdAsked.find((r) => r.omo === id); return a ? { at: a.askedAt, who: a.askedBy, what: a.askedFor } : null; })();
                 const hpdRec = followRef.current?.hpd?.[id] as { closedReason?: string; closedAt?: string } | undefined;
-                const story = jobTimeline({ row, msgs, moves, hpdAsk: askT, sentAt, closed: done && hpdRec?.closedReason ? { reason: hpdRec.closedReason, at: hpdRec.closedAt } : null });
+                const story = jobTimeline({ row, msgs, moves, hpdAsk: askT, sentAt, closed: done && hpdRec?.closedReason ? { reason: hpdRec.closedReason, at: hpdRec.closedAt } : null,
+                  // A photo is the worker's when his Drive list has that side within a minute of it.
+                  media: (tlMedia[id] || []).map((m) => ({ ...m, worker: (workerFiles[id] || []).some((f) => f.side === m.kind && Math.abs(Date.parse(f.taken || "") - Date.parse(m.at)) < 60000) })) });
                 const step = jobFlowStep({ row, media: counts, done, sentAt, msgs, workerFinished: moves.some((m) => m.tone === "done"), today: nyToday(), review: reviewCount(workerFiles[id] || []) });
                 const toChat = () => { setCrewOpen(true); window.setTimeout(() => { document.querySelector('[data-hpd-smoke="jc-chat"]')?.scrollIntoView({ block: "center", behavior: "smooth" }); (document.querySelector('[data-hpd-smoke="jc-chat-input"]') as HTMLTextAreaElement | null)?.focus({ preventScroll: true }); }, 120); };
                 const label = <><span aria-hidden="true">{step.icon}</span> {step.label}</>;
@@ -9985,6 +10018,7 @@ ${link}`;
                   : step.key === "papers" ? <a className={cls} data-hpd-smoke="jc-flow-next" data-step={step.key} href={paperworkHref}>{label}</a>
                   // 🚪 16 Dec: description doesn't match: the paperwork opens on No access, dated the day it was found.
                   : step.key === "noaccess" ? <a className={`${cls} is-noaccess`} data-hpd-smoke="jc-flow-next" data-step={step.key} href={`/paperwork/?job=${encodeURIComponent(id)}&outcome=no_access${(() => { const mm = descMismatch({ msgs, row }); return mm?.at ? `&noAccessAt=${encodeURIComponent(mm.at)}` : ""; })()}`}>{label}</a>
+                  : step.key === "second" ? <button type="button" className={`${cls} is-noaccess`} data-hpd-smoke="jc-flow-next" data-step={step.key} aria-expanded={naPickFor === id} onClick={() => setNaPickFor(naPickFor === id ? "" : id)}>{label}</button>
                   : <button type="button" className={cls} data-hpd-smoke="jc-flow-next" data-step={step.key} disabled={step.key === "paid" || step.key === "done" || (["before", "after"].includes(step.key) && Boolean(mediaBusy))} onClick={() => {
                       if (step.key === "arrive") markArrived(selectedJob);
                       else if (step.key === "before" || step.key === "after") requestMediaUpload(step.key);
@@ -9996,7 +10030,14 @@ ${link}`;
                 const all = storyAll === id;
                 return (
                   <div className="jc-flow" data-hpd-smoke="jc-flow" role="group" data-step={step.key} aria-label="Next step and what happened">
-                    <b className="jc-flow-title" data-hpd-smoke="jc-flow-title">{id} · {step.turn === "you" ? "your next step" : step.turn === "worker" ? "worker's turn" : "waiting"}</b><ol className="jc-flow-road" aria-label="Where the job is">{FLOW_ROAD.map((r, i) => <li key={r} className={i < step.stage ? "is-on" : i === step.stage ? "is-now" : ""}><i />{r}</li>)}</ol>
+                    <b className="jc-flow-title" data-hpd-smoke="jc-flow-title">{id} · {step.turn === "you" ? "your next step" : step.turn === "worker" ? "worker's turn" : "waiting"}</b><ol className="jc-flow-road" data-hpd-smoke="jc-flow-road" aria-label="Where the job is">{FLOW_ROAD.map((r, i) => <li key={r} className={i < step.stage ? "is-on" : i === step.stage ? "is-now" : ""}><i />{r}</li>)}</ol>
+                    {/* 16 Dec (owner: "it needs to glow ... a little extra message that can pop up next to it"): what just happened, or what's next, under the glowing stage. */}
+                    {(() => {
+                      const last = story[0];
+                      const fresh = last && Date.now() - Date.parse(last.at) < 6 * 3600000;
+                      const txt = fresh ? `${last.icon} ${last.text.replace(/^(Worker|You → worker): /, "").replace(/^🚗\s*/, "")} · ${when(last.at)}` : `${step.icon} Next: ${step.label}`;
+                      return <p className={`jc-road-bubble${fresh ? " is-fresh" : ""}`} data-hpd-smoke="jc-road-bubble" style={{ ["--at" as string]: `${(Math.min(step.stage, 4) + 0.5) * 20}%` }}>{txt}</p>;
+                    })()}
                     {flowToast && flowToast.id === id ? <p className="jc-flow-toast" role="status" data-hpd-smoke="jc-flow-toast"><b>✓</b> Logged: {flowToast.text}</p> : null}
                     {(() => {
                       // 🧾 16 Dec (job-card idea 3): the job's story in one line: where, how late, the worker, HPD.
@@ -10012,6 +10053,25 @@ ${link}`;
                       return <p className="jc-sum-line" data-hpd-smoke="jc-sum-line">{bits.join(" · ")}</p>;
                     })()}
                     {btn}
+                    {/* 16 Dec (owner: "Let's go: I need the option over there, Waze or Google"): both apps right under the button; either one logs the trip. */}
+                    {step.key === "go" ? (
+                      <div className="jc-go-apps" data-hpd-smoke="jc-go-apps">
+                        <a href={wazeHref(selectedJob)} target="_blank" rel="noreferrer" data-hpd-smoke="jc-go-waze" onClick={() => recordTravel(selectedJob, "Waze")}>🧭 Waze</a>
+                        <a href={directionsHref(selectedJob)} target="_blank" rel="noreferrer" data-hpd-smoke="jc-go-google" onClick={() => recordTravel(selectedJob, "Google")}>🗺️ Google Maps</a>
+                      </div>
+                    ) : null}
+                    {/* 🔒 16 Dec: the 2nd no access day, picked right at the big button; one tap saves it. */}
+                    {step.key === "second" && naPickFor === id ? (() => {
+                      const na = naDaysFor(selectedJob);
+                      return (
+                        <div className="jc-na-days is-second" data-hpd-smoke="jc-na-days-second">
+                          <small>{na.note}</small>
+                          {na.choices.length ? <span className="jc-na-chips">{na.choices.map((d) => <button key={d} type="button" data-hpd-smoke="jc-na-day2" data-day={d} onClick={() => saveSecondNoAccess(selectedJob, d)}>🔒 {naDayLabel(d)}</button>)}</span>
+                            : <b>The 2nd try opens {naDayLabel(na.suggest)}.</b>}
+                          <label>Another day <input type="date" data-hpd-smoke="jc-na-day2-input" min={na.from} max={nyToday()} onChange={(e) => saveSecondNoAccess(selectedJob, e.target.value)} /></label>
+                        </div>
+                      );
+                    })() : null}
                     <small className="jc-flow-hint" data-hpd-smoke="jc-flow-hint">{step.turn === "worker" ? "⚪ " : step.turn === "you" ? "🔵 Your turn · " : ""}{step.hint}</small>
                     {(() => {
                       // 📷 16 Dec (job-card idea 5): the photos on top, one tap to look (the worker's and yours).
@@ -10029,6 +10089,17 @@ ${link}`;
                       );
                     })()}
                     <button type="button" className="jc-more-toggle" data-hpd-smoke="jc-more-toggle" aria-expanded={cardMore} onClick={() => setCardMore((v) => !v)}>{cardMore ? "Less ▴" : "More ▾ · languages, costs, profit"}</button>
+                    {story.length ? (() => {
+                      // 📸 16 Dec: the job at a glance above its timeline.
+                      const md = tlMedia[id] || [];
+                      const nb = md.filter((m) => m.kind === "before").length, na = md.filter((m) => m.kind === "after").length;
+                      const ins = moves.filter((m) => m.icon === "🕘").map((m) => Date.parse(m.at)).sort((x, y) => x - y);
+                      const outs = moves.filter((m) => m.icon === "🕔").map((m) => Date.parse(m.at)).sort((x, y) => x - y);
+                      const onMin = ins.length && outs.length && outs[outs.length - 1] > ins[0] ? Math.round((outs[outs.length - 1] - ins[0]) / 60000) : 0;
+                      const nm = story.filter((l) => l.key.startsWith("m|")).length; // real messages, not his On my way / Done taps
+                      const chips = [nb ? `📸 ${nb} before` : "", na ? `✨ ${na} after` : "", onMin ? `⏱ ${onMin >= 60 ? `${Math.floor(onMin / 60)} h ${onMin % 60 ? `${onMin % 60} m` : ""}` : `${onMin} m`} on site` : "", nm ? `💬 ${nm} message${nm === 1 ? "" : "s"}` : ""].filter(Boolean);
+                      return chips.length ? <div className="jc-tl-sum" data-hpd-smoke="jc-tl-sum">{chips.map((c) => <span key={c}>{c.trim()}</span>)}</div> : null;
+                    })() : null}
                     {story.length ? (
                       <ol className="jc-flow-story" data-hpd-smoke="jc-flow-story">
                         {story.slice(0, all ? 200 : 6).flatMap((l, i, arr) => {
@@ -10036,9 +10107,20 @@ ${link}`;
                           const dayOf = (iso: string) => new Date(iso).toLocaleDateString("en-US", { timeZone: "America/New_York", weekday: "short", month: "numeric", day: "numeric", year: new Date(iso).getFullYear() === new Date().getFullYear() ? undefined : "2-digit" });
                           const d = dayOf(l.at);
                           const head = i === 0 || dayOf(arr[i - 1].at) !== d ? [<li key={`d|${d}|${i}`} className="jc-tl-day" data-hpd-smoke="jc-tl-day">{d === dayOf(new Date().toISOString()) ? `Today · ${d}` : d}</li>] : [];
-                          const tm = /T12:00:00\.000Z$/.test(l.at) ? "" : new Date(l.at).toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" });
+                          const tm = /T05:00:00\.000Z$/.test(l.at) ? "" : new Date(l.at).toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" });
                           const whoWord = l.who === "worker" ? "Worker" : l.who === "hpd" ? "HPD" : l.who === "tenant" ? "Tenant" : l.who === "job" ? "Job" : l.who === "app" ? "App" : "You";
-                          return [...head, <li key={l.key} className={`is-${l.who}${i === 0 && Date.now() - Date.parse(l.at) < 15 * 60000 ? " is-new" : ""}`} data-hpd-smoke="jc-flow-line" data-who={l.who}><time>{tm || "·"}</time><span aria-hidden="true">{l.icon}</span><span>{l.text.replace(/^(Worker|You → worker): /, (m) => (m.startsWith("You") ? "To worker: " : ""))} <em className="jc-tl-who">{whoWord}</em></span></li>];
+                          return [...head, <li key={l.key} className={`is-${l.who}${l.photos?.length ? " has-photos" : ""}${i === 0 && Date.now() - Date.parse(l.at) < 15 * 60000 ? " is-new" : ""}`} data-hpd-smoke="jc-flow-line" data-who={l.who}>
+                            <span className="jc-tl-av" aria-hidden="true">{l.icon}</span>
+                            <div className="jc-tl-body">
+                              <span className="jc-tl-text">{l.text.replace(/^(Worker|You → worker): /, (m) => (m.startsWith("You") ? "To worker: " : "")).replace(/^🚗\s*/, "")}</span>
+                              <small className="jc-tl-meta"><em className="jc-tl-who">{whoWord}</em>{tm ? <time>{tm}</time> : null}</small>
+                              {l.photos?.length ? (
+                                <span className="jc-tl-photos" data-hpd-smoke="jc-tl-photos" data-count={l.photos.length} style={{ gridTemplateColumns: `repeat(${Math.min(Math.max(l.photos.length, 2), 4)}, minmax(0, 1fr))` }}>
+                                  {l.photos.slice(0, l.photos.length > 4 ? 3 : 4).map((ph) => <button key={ph.id} type="button" className={`jc-tl-ph${ph.video ? " is-video" : ""}`} data-hpd-smoke="jc-tl-photo" onClick={() => setMediaView({ id, kind: l.kind === "before" || l.kind === "after" ? l.kind : "door" })} aria-label={`See ${l.text}`}>{ph.src ? <img src={ph.src} alt="" loading="lazy" /> : <b>🎥</b>}{ph.video && ph.src ? <i>▶</i> : null}</button>)}
+                                  {l.photos.length > 4 ? <button type="button" className="jc-tl-ph is-more" data-hpd-smoke="jc-tl-photo-more" onClick={() => setMediaView({ id, kind: l.kind === "before" || l.kind === "after" ? l.kind : "door" })}>+{l.photos.length - 3}</button> : null}
+                                </span>
+                              ) : null}
+                            </div></li>];
                         })}
                       </ol>
                     ) : <p className="jc-flow-empty">Nothing yet. Every tap you make on this job shows up here.</p>}
@@ -10462,8 +10544,19 @@ ${link}`;
                         access: confirm, change the date, the person's description; same with work completed"). */}
                     {datedPick ? (
                       <label className="jc-outcome-date">{draft.outcome === "REFUSED_ACCESS" ? "📅 Date refused" : draft.outcome === "WORK_COMPLETED_BY_OTHERS" ? "📅 Date found done" : draft.outcome === "WORK_COMPLETED" || draft.outcome === "PARTIAL_WORK" ? "📅 Date finished" : "📅 Date you were there"}
-                        <input type="date" data-hpd-smoke="jc-outcome-date" value={draft.date || nyToday()} max={nyToday()} onChange={(event) => setDraft({ date: event.target.value })} />
-                        <small>{(draft.date || nyToday()) === nyToday() ? "Today. Change it if it was another day." : "A past day: the affidavit and the invoice use this date."}</small>
+                        {(() => {
+                          const na = draft.outcome === "NO_ACCESS_1_WAITING_72H" && !value(selectedJob, ["NoAccessFirstAttemptAt", "noAccessFirstAttemptAt"]) ? naDaysFor(selectedJob) : null;
+                          const shown = draft.date || na?.suggest || nyToday();
+                          return (<>
+                            <input type="date" data-hpd-smoke="jc-outcome-date" value={shown} max={nyToday()} onChange={(event) => setDraft({ date: na ? naWorkDay(event.target.value) : event.target.value })} />
+                            {na ? (
+                              <span className="jc-na-days" data-hpd-smoke="jc-na-days-first">
+                                <small>{na.note}</small>
+                                <span className="jc-na-chips">{na.choices.map((d) => <button key={d} type="button" className={d === shown ? "is-picked" : ""} data-hpd-smoke="jc-na-day" data-day={d} onClick={() => setDraft({ date: d })}>{naDayLabel(d)}</button>)}</span>
+                              </span>
+                            ) : <small>{shown === nyToday() ? "Today. Change it if it was another day." : "A past day: the affidavit and the invoice use this date."}</small>}
+                          </>);
+                        })()}
                       </label>
                     ) : null}
                     {draft.outcome === "REFUSED_ACCESS" ? (

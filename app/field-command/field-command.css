@@ -6176,3 +6176,72 @@ body:has(.fc-notice-chooser) :is(.fc-pc-where, .fc-map-hint-warn) { display: non
 #fc-job-card .jc-flow-story li.is-job .jc-tl-who { background: #dcfce7; color: #15803d; }
 #fc-job-card .jc-flow-story li.is-new { background: #fef9c3 !important; }
 #fc-job-card .jc-flow-more { font-weight: 800; }
+
+/* 📸 16 Dec (owner: "this timeline needs to look really, really nice. I need to see the images"): pictures in the timeline. */
+#fc-job-card .jc-flow-story li[data-hpd-smoke="jc-flow-line"] { background: #fff; box-shadow: 0 1px 2px #0f172a14; }
+#fc-job-card .jc-flow-story li[data-hpd-smoke="jc-flow-line"] > span:last-child { min-width: 0; }
+#fc-job-card .jc-flow-story li.jc-tl-day { display: flex; align-items: center; gap: 8px; }
+#fc-job-card .jc-flow-story li.jc-tl-day::after { content: ""; flex: 1; height: 1px; background: #e2e8f0; }
+#fc-job-card .jc-tl-photos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 7px; }
+#fc-job-card .jc-tl-ph { position: relative; aspect-ratio: 1; padding: 0; border: 0; border-radius: 10px; overflow: hidden; background: #e2e8f0; cursor: pointer; box-shadow: 0 1px 3px #0f172a33; }
+#fc-job-card .jc-tl-ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
+#fc-job-card .jc-tl-ph b { display: grid; place-items: center; height: 100%; font-size: 22px; }
+#fc-job-card .jc-tl-ph i { position: absolute; inset: auto 5px 5px auto; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font: 900 10px system-ui; font-style: normal; color: #fff; background: #0f172acc; }
+#fc-job-card .jc-tl-ph.is-more { font: 900 17px system-ui, sans-serif; color: #fff; background: linear-gradient(135deg, #334155, #0f172a); }
+#fc-job-card .jc-tl-ph:active { transform: scale(.96); }
+
+/* 📸 16 Dec, round 2: each moment = a round icon on the line + a card (what happened, who · time, the pictures). */
+#fc-job-card .jc-flow-story { padding-left: 0 !important; gap: 8px !important; }
+#fc-job-card .jc-flow-story::before { left: 19px; top: 14px; bottom: 14px; width: 3px; background: linear-gradient(#cbd5e1, #e2e8f0); }
+#fc-job-card .jc-flow-story li.jc-tl-day { margin: 10px 0 0 !important; padding: 0 0 0 48px !important; font-size: 12px !important; color: #64748b !important; }
+#fc-job-card .jc-flow-story li[data-hpd-smoke="jc-flow-line"] { grid-template-columns: 40px minmax(0, 1fr) !important; gap: 8px; padding: 0 !important; background: none !important; border: 0 !important; box-shadow: none !important; }
+#fc-job-card .jc-flow-story li[data-hpd-smoke="jc-flow-line"]::before { display: none; }
+#fc-job-card .jc-tl-av { position: relative; z-index: 1; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font-size: 18px; background: #f1f5f9; border: 3px solid #fff; box-shadow: 0 0 0 1.5px #cbd5e1; }
+#fc-job-card li.is-worker .jc-tl-av { background: #dbeafe; box-shadow: 0 0 0 1.5px #60a5fa; }
+#fc-job-card li.is-hpd .jc-tl-av { background: #fee2e2; box-shadow: 0 0 0 1.5px #f87171; }
+#fc-job-card li.is-app .jc-tl-av { background: #fef3c7; box-shadow: 0 0 0 1.5px #f59e0b; }
+#fc-job-card li.is-job .jc-tl-av { background: #dcfce7; box-shadow: 0 0 0 1.5px #4ade80; }
+#fc-job-card li.is-tenant .jc-tl-av { background: #f3e8ff; box-shadow: 0 0 0 1.5px #c084fc; }
+#fc-job-card .jc-tl-body { min-width: 0; display: flex; flex-direction: column; gap: 3px; padding: 8px 11px 9px; border-radius: 14px; background: #fff; border: 1px solid #e2e8f0; box-shadow: 0 1px 3px #0f172a12; }
+#fc-job-card li.is-worker .jc-tl-body { border-color: #bfdbfe; background: linear-gradient(#f8fbff, #fff); }
+#fc-job-card li.is-hpd .jc-tl-body { border-color: #fecaca; background: #fff7f7; }
+#fc-job-card li.is-app .jc-tl-body { border-color: #fde68a; background: #fffbeb; }
+#fc-job-card li.is-new .jc-tl-body { border-color: #facc15; box-shadow: 0 0 0 3px #fde04766; }
+#fc-job-card .jc-tl-text { font: 700 15px/1.3 system-ui, -apple-system, sans-serif; color: #0f172a; overflow-wrap: anywhere; }
+#fc-job-card .jc-tl-meta { display: flex; gap: 6px; align-items: center; font: 600 12px system-ui, sans-serif; color: #64748b; }
+#fc-job-card .jc-tl-meta .jc-tl-who { padding: 1px 7px; }
+#fc-job-card .jc-tl-meta time { color: #64748b; }
+#fc-job-card .jc-tl-photos { margin-top: 6px; gap: 6px; }
+#fc-job-card .jc-tl-ph { border-radius: 12px; }
+#fc-job-card .jc-tl-sum { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 2px; }
+#fc-job-card .jc-tl-sum span { padding: 5px 10px; border-radius: 999px; background: #f1f5f9; border: 1px solid #e2e8f0; font: 800 12.5px system-ui, sans-serif; color: #1e293b; }
+
+/* 🛣 16 Dec (owner: "Go · On the way · There · Work · Close out is very small ... bigger and better ... it needs to glow and
+   blink ... a little extra message that can pop up next to it"): a bigger road, the current stage glows and pulses, a bubble
+   under it says what just happened (or what's next). */
+#fc-job-card .jc-flow-road { gap: 6px !important; margin: 8px 0 2px !important; }
+#fc-job-card .jc-flow-road li { font-size: 12.5px !important; font-weight: 800 !important; gap: 5px !important; color: #94a3b8; }
+#fc-job-card .jc-flow-road li i { height: 10px !important; border-radius: 5px !important; }
+#fc-job-card .jc-flow-road li.is-on i { background: linear-gradient(90deg, #2563eb, #3b82f6) !important; }
+#fc-job-card .jc-flow-road li.is-now { color: #b45309 !important; }
+#fc-job-card .jc-flow-road li.is-now i { background: linear-gradient(90deg, #f59e0b, #fbbf24) !important; animation: jc-road-pulse 1.4s ease-in-out infinite; }
+@keyframes jc-road-pulse { 0%, 100% { box-shadow: 0 0 0 0 #f59e0b00; opacity: 1; } 50% { box-shadow: 0 0 10px 3px #f59e0baa; opacity: .55; } }
+#fc-job-card .jc-road-bubble { position: relative; margin: 8px 0 4px; padding: 7px 11px; border-radius: 12px; font: 800 13px/1.3 system-ui, sans-serif; color: #1e293b; background: #f1f5f9; border: 1px solid #e2e8f0; }
+#fc-job-card .jc-road-bubble::before { content: ""; position: absolute; top: -7px; left: clamp(14px, calc(var(--at, 10%) - 7px), calc(100% - 22px)); width: 12px; height: 12px; background: inherit; border-left: 1px solid #e2e8f0; border-top: 1px solid #e2e8f0; transform: rotate(45deg); }
+#fc-job-card .jc-road-bubble.is-fresh { background: #ecfdf5; border-color: #86efac; color: #14532d; animation: jc-bubble-in .5s ease-out; }
+#fc-job-card .jc-road-bubble.is-fresh::before { border-color: #86efac; }
+@keyframes jc-bubble-in { from { transform: translateY(-4px) scale(.97); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { #fc-job-card .jc-flow-road li.is-now i, #fc-job-card .jc-road-bubble.is-fresh { animation: none; } }
+/* Let's go: Waze or Google right under the button. */
+#fc-job-card .jc-go-apps { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+#fc-job-card .jc-go-apps a { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 46px; border-radius: 14px; font: 800 15px system-ui, sans-serif; text-decoration: none; color: #0f172a; background: #fff; border: 2px solid #e2e8f0; box-shadow: 0 1px 3px #0f172a14; }
+#fc-job-card .jc-go-apps a[data-hpd-smoke="jc-go-waze"] { border-color: #67e8f9; background: #ecfeff; }
+#fc-job-card .jc-go-apps a[data-hpd-smoke="jc-go-google"] { border-color: #86efac; background: #f0fdf4; }
+/* 🔒 No access days: HPD's dates and the Mon–Sat days to tap. */
+#fc-job-card .jc-na-days { display: flex; flex-direction: column; gap: 7px; margin-top: 6px; }
+#fc-job-card .jc-na-days small { font: 700 12.5px/1.35 system-ui, sans-serif; color: #475569; }
+#fc-job-card .jc-na-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+#fc-job-card .jc-na-chips button { min-height: 40px; padding: 0 12px; border-radius: 12px; border: 2px solid #cbd5e1; background: #fff; font: 800 14px system-ui, sans-serif; color: #0f172a; }
+#fc-job-card .jc-na-chips button.is-picked { border-color: #b45309; background: #fef3c7; }
+#fc-job-card .jc-na-days.is-second { padding: 10px; border-radius: 14px; background: #fff7ed; border: 2px solid #fdba74; }
+#fc-job-card .jc-na-days.is-second label { display: flex; align-items: center; gap: 8px; font: 700 13px system-ui, sans-serif; color: #475569; }

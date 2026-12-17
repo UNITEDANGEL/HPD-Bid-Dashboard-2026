@@ -5,8 +5,10 @@
 //  - jobFlowStep: the ONE next step for the big button, and where the job is on its road of 5.
 
 export type StoryWho = "you" | "worker" | "tenant" | "app" | "hpd" | "job";
-export type StoryLine = { at: string; icon: string; text: string; who: StoryWho; key: string };
-export type FlowStepKey = "go" | "arrive" | "before" | "after" | "record" | "papers" | "watch" | "his-reply" | "check" | "paid" | "done" | "noaccess";
+export type TimelinePhoto = { id: string; src: string; video?: boolean };
+export type StoryLine = { at: string; icon: string; text: string; who: StoryWho; key: string; photos?: TimelinePhoto[]; kind?: string };
+export type TimelineMedia = { id: string; kind: string; at: string; src: string; video?: boolean; worker?: boolean };
+export type FlowStepKey = "go" | "arrive" | "before" | "after" | "record" | "papers" | "watch" | "his-reply" | "check" | "paid" | "done" | "noaccess" | "second";
 export type FlowStep = { key: FlowStepKey; icon: string; label: string; hint: string; turn: "you" | "worker" | "wait"; stage: number };
 
 export const FLOW_ROAD = ["Go", "On the way", "There", "Work", "Close out"] as const;
@@ -48,8 +50,11 @@ export function jobStory(input: { history?: unknown; msgs?: Msg[]; moves?: Move[
     const who: StoryWho = /tenant replied/i.test(note) ? "tenant" : "you";
     out.push({ at, icon: outcome && !h?.note ? "✅" : storyIcon(note), text: note.slice(0, 90), who, key: `h|${at}|${note}` });
   }
+  // His "On my way" / "Starting the work" / "Job done" messages are already his moves (🚗 / 🔨 / ✅): shown once.
+  const moveAt = new Set((input.moves || []).filter((mv) => !(mv.tone === "msg" && mv.icon === "💬") && mv.tone !== "photo").map((mv) => Math.floor(t(mv.at) / 1000)));
   for (const m of input.msgs || []) {
     if (!t(m.at) || m.clock || !String(m.text || "").trim()) continue;
+    if (m.from === "worker" && moveAt.has(Math.floor(t(m.at) / 1000))) continue;
     const text = String(m.text).replace(/\s+/g, " ").trim();
     out.push(m.from === "boss"
       ? { at: m.at, icon: "💬", text: `You → worker: ${text.slice(0, 70)}`, who: "you", key: `m|${m.at}|b` }
@@ -93,12 +98,38 @@ export function jobTimeline(input: {
   row: Record<string, unknown>; msgs?: Msg[]; moves?: Move[];
   hpdAsk?: { at: string; who?: string; what?: string } | null;
   sentAt?: string; closed?: { reason?: string; at?: string } | null; now?: number;
+  media?: TimelineMedia[];
 }): StoryLine[] {
   const r = input.row;
   const s = (k: string) => String(r[k] ?? "").trim();
-  const out = jobStory({ history: r.FieldVisitHistory, msgs: input.msgs, moves: input.moves, max: 200 });
+  // 📸 16 Dec (owner: "this timeline needs to look really, really nice. I need to see the images"): the photos and videos
+  // saved on the job, one line per side per 20 minutes, with the pictures in it. The same moment's "📸 3 before photos"
+  // from the worker's record and your own "photos" taps then don't show twice.
+  const KIND_WORD: Record<string, string> = { before: "before", after: "after", no_access: "no access", refused_access: "refused access", completed_by_others: "done by others", general: "" };
+  const groups: StoryLine[] = [];
+  const media = (input.media || []).filter((m) => t(m.at)).sort((a, b) => t(a.at) - t(b.at));
+  for (const kind of [...new Set(media.map((m) => m.kind))]) {
+    let cur: TimelineMedia[] = [];
+    const flush = () => {
+      if (!cur.length) return;
+      const vids = cur.filter((m) => m.video).length, pics = cur.length - vids;
+      const word = KIND_WORD[kind] ?? kind.replace(/_/g, " ");
+      const what = [pics ? `${pics} ${word} photo${pics === 1 ? "" : "s"}` : "", vids ? `${vids} ${word} video${vids === 1 ? "" : "s"}` : ""].filter(Boolean).join(" + ").replace(/\s+/g, " ");
+      const worker = cur.filter((m) => m.worker).length > cur.length / 2;
+      const last = cur[cur.length - 1];
+      groups.push({ at: last.at, icon: kind === "after" ? "✨" : kind === "before" ? "📸" : "🚪", text: what, who: worker ? "worker" : "you", key: `p|${kind}|${last.at}`, kind, photos: cur.map((m) => ({ id: m.id, src: m.src, video: m.video })) });
+      cur = [];
+    };
+    for (const m of media.filter((x) => x.kind === kind)) { if (cur.length && t(m.at) - t(cur[0].at) > 20 * 60000) flush(); cur.push(m); }
+    flush();
+  }
+  const nearGroup = (at: string, text: string) => groups.some((g) => Math.abs(t(g.at) - t(at)) < 40 * 60000 && (!g.kind || !/before|after/.test(text) || text.includes(g.kind)));
+  const moves = (input.moves || []).filter((mv) => !(mv.tone === "photo" && nearGroup(mv.at, mv.text)));
+  const out = jobStory({ history: r.FieldVisitHistory, msgs: input.msgs, moves, max: 200 })
+    .filter((l) => !(l.who === "you" && /\bphoto|\bvideo/i.test(l.text) && !/^You → worker/.test(l.text) && nearGroup(l.at, l.text.toLowerCase())));
+  out.push(...groups);
   const now = input.now ?? Date.now();
-  const day = (v: string) => { const m = v.match(/^(\d{4})-(\d{2})-(\d{2})/) || v.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})/); if (!m) return ""; const iso = m[0].includes("/") ? `${m[3].length === 2 ? `20${m[3]}` : m[3]}-${m[1].padStart(2, "0")}-${m[2].padStart(2, "0")}` : m[0]; return `${iso}T12:00:00.000Z`; };
+  const day = (v: string) => { const m = v.match(/^(\d{4})-(\d{2})-(\d{2})/) || v.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})/); if (!m) return ""; const iso = m[0].includes("/") ? `${m[3].length === 2 ? `20${m[3]}` : m[3]}-${m[1].padStart(2, "0")}-${m[2].padStart(2, "0")}` : m[0]; return `${iso}T05:00:00.000Z`; }; // the start of that New York day: a day-only line sits under that day's events
   const add = (at: string, icon: string, text: string, who: StoryWho) => { if (t(at)) out.push({ at, icon, text, who, key: `x|${at}|${text}` }); };
   add(day(s("AwardDate")), "🏆", "Job awarded", "job");
   const finish = day(s("WorkCompletionDate") || s("MaturityDate"));
@@ -138,6 +169,9 @@ export function jobFlowStep(input: {
     const left = rv.total - rv.approved;
     return { key: "check", icon: "👀", label: `Check his work (${left} left)`, hint: `${rv.approved} of ${rv.total} approved 🔒 · the papers wait for the rest`, turn: "you", stage: 3 };
   }
+  // 🔒 16 Dec (owner: "when I say no access, I want to save the date for once, and the next step should be the next no
+  // access date, on the bottom button"): 1st no access saved, the 2nd isn't: the big button asks for the 2nd date.
+  if (outcome === "NO_ACCESS_1_WAITING_72H" && !s("NoAccessSecondAttemptAt") && !s("noAccessSecondAttemptAt")) return { key: "second", icon: "🔒", label: "2nd no access: pick the date", hint: "3+ days after the 1st, no Sundays · then the affidavit", turn: "you", stage: 3 };
   if (CLOSED.test(outcome)) return { key: "papers", icon: "📄", label: "Make the papers", hint: "Filled in, signed and notarized for you", turn: "you", stage: 4 };
   const workerSent = Boolean(s("WorkerSentAt"));
   const youArrived = Boolean(s("FieldArrivedAt"));

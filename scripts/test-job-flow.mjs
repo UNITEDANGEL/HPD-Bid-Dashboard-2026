@@ -103,4 +103,10 @@ assert.equal(step({ FieldOutcome: "WORK_COMPLETED" }, { before: 3, after: 2 }, {
   const future = jobTimeline({ row: { WorkCompletionDate: "2027-01-30" }, now: Date.parse("2026-12-16T15:00:00Z") });
   assert.equal(future.length, 0, "a finish date still ahead isn't in the past timeline");
 }
+// 🔒 16 Dec: 1st no access saved → the big button asks for the 2nd no access date; both saved → Make the papers.
+{
+  const base = { media: { before: 0, after: 0 }, today: "2026-12-16" };
+  assert.equal(jobFlowStep({ ...base, row: { FieldOutcome: "NO_ACCESS_1_WAITING_72H", NoAccessFirstAttemptAt: "2026-12-03T16:00:00.000Z" } }).key, "second");
+  assert.equal(jobFlowStep({ ...base, row: { FieldOutcome: "NO_ACCESS_1_WAITING_72H", NoAccessFirstAttemptAt: "2026-12-03T16:00:00.000Z", NoAccessSecondAttemptAt: "2026-12-07T16:00:00.000Z" } }).key, "papers");
+}
 console.log("PASS job flow: go → I'm here → before → after → save → papers → payment; worker turn / his reply / check; story newest first, both sides of the chat, no doubles");

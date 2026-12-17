@@ -2,6 +2,18 @@
   "note": "Plain-words list of changes, newest first. Add an entry with every change (shown in the app: tap the version at the bottom of the map).",
   "versions": [
     {
+      "date": "Dec 17, 2026",
+      "title": "📸 Pictures in the timeline, 🔒 No access dates",
+      "items": [
+        "📸 The job's timeline shows the photos right where they happened, worker's and yours. Tap one to open it.",
+        "🧾 A row on top of the timeline: before / after photos, time on site, messages.",
+        "🔒 No access knows HPD's start and finish dates and skips Sundays. Tap a day to save the 1st try.",
+        "➡️ Then the big button asks for the 2nd no access day (3+ days later), then Make the papers.",
+        "🛣 The road on top is bigger. Where the job is glows, with a short note under it.",
+        "🧭 Let's go offers Waze or Google Maps."
+      ]
+    },
+    {
       "date": "Dec 16, 2026",
       "title": "🧭 A clearer job card",
       "items": [
