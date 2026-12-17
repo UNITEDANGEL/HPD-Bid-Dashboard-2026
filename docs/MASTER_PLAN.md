@@ -12,6 +12,12 @@ the owner's tap. Dragon / ForexAgent is a separate program: never mixed in here.
 **Owner rule (12 Nov):** do not build ideas on your own. Build only plan items, or an idea after the owner taps Build. Auto-upgrade stays within the plan.
 ---
 
+## 🗺 17 Dec (night): worker page compact, his own moving map, worker line on the streets
+- Owner: "the worker job card is too stretched out ... buttons right next to each other, nice and big ... the photo just enough; I click, it becomes big; I click, it becomes small". Done: Navigate + building side by side, Call buttons side by side, No access / Refused / Done by others two to a row; building photo small (tap = full screen, tap = back); his photos tap to enlarge.
+- Owner: "I don't need you to show me the pages like that, I should be able to click it and it pops". Done: HPD pages 2-4 as 3 small pictures; tap opens full screen, tap closes.
+- Owner: "I should see myself on the app moving around, not Google telling me". Done: his map draws the road from him to the job (free road router), follows him (📍 Follow me after he drags), shows minutes + miles by road.
+- Owner: "a yellow line for the worker ... why is it a straight line, it should've followed my path". Done: his day line on your map follows the streets between his stops. Next idea: record his GPS every minute while On the way, for the exact path (needs a small server change).
+
 ## 📜 17 Dec (evening): every award, EQ00370, worker timeline on top, affidavit dates on the job card
 - Owner: "see all the jobs ... all the confirmation of job awards I won ... going back to my email ... and that filter". Done: the older-jobs list now takes every award from your award emails (data/your_awards.json, 1,486) plus PIP, any year: 3,692 jobs (2017-2025). Menu: "📜 All my older jobs" with year chips. Tenant phones masked (privacy test).
 - Owner: "I click EQ00370, it says invitation not found". Cause: its invitation PDF was only on OneDrive. Done: 389 awarded jobs' invitations copied in (encrypted), 1,783 in all; searching an old job opens its job card. Still missing: 426 awards whose invitation isn't on OneDrive (next: pull them from Gmail).

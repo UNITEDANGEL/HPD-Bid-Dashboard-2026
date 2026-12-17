@@ -165,6 +165,7 @@ try {
   await wp.locator('[data-hpd-smoke="worker-job"]').waitFor({ timeout: 30000 });
   await wp.waitForFunction(() => (document.querySelector('[data-hpd-smoke="worker-full"]')?.textContent || "").length > 30, null, { timeout: 30000 });
   // 2 Dec: at the door the worker is asked "did you get in?"; Start shows BEFORE, I finished shows AFTER.
+  if (await wp.locator('[data-hpd-smoke="worker-next"][data-next="visit"]').count()) await wp.locator('button[data-hpd-smoke="worker-next-go"]').click(); // 📍 17 Dec: start the visit first
   await wp.locator('[data-hpd-smoke="worker-gate"]').waitFor({ timeout: 10000 });
   await wp.locator('[data-hpd-smoke="worker-start"]').click();
   await wp.locator('[data-hpd-smoke="worker-finish"]').click();

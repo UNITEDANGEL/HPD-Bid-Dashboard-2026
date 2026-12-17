@@ -10,6 +10,7 @@ import { countStreetViewPicture, streetViewBudget } from "../../lib/street-view-
 // the 360° button only, as before.
 export function WorkerBuilding({ at, label, seeLabel }: { at: { lat: number; lng: number } | null; label: string; seeLabel: string }) {
   const [pic, setPic] = useState<StreetViewPicture | null>(null);
+  const [big, setBig] = useState(false);
   const counted = useRef("");
   const lat = at?.lat, lng = at?.lng;
   useEffect(() => {
@@ -23,12 +24,17 @@ export function WorkerBuilding({ at, label, seeLabel }: { at: { lat: number; lng
   }, [lat, lng]);
   const link = at ? streetViewLink(at, pic?.pano || "", pic?.heading) : null;
   if (!link) return null;
-  if (!pic) return <a href={link} target="_blank" rel="noreferrer" data-hpd-smoke="worker-building" style={{ display: "block", padding: 16, borderRadius: 14, fontSize: 18, fontWeight: 700, textAlign: "center", textDecoration: "none", background: "#3a3a3c", color: "#fff", marginTop: 10 }}>{seeLabel}</a>;
+  // 17 Dec (owner: "the photo just enough ... I click on the photo, it becomes big; I click, it becomes small"): a small
+  // picture beside Navigate; one tap shows it full screen, one more tap closes it. The 360° view is its own small link.
+  if (!pic) return <a href={link} target="_blank" rel="noreferrer" data-hpd-smoke="worker-building" style={{ display: "flex", alignItems: "center", justifyContent: "center", boxSizing: "border-box", minHeight: 60, padding: 12, borderRadius: 18, fontSize: 18, fontWeight: 800, textAlign: "center", textDecoration: "none", background: "#3a3a3c", color: "#fff" }}>{seeLabel}</a>;
   return (
-    <a href={link} target="_blank" rel="noreferrer" data-hpd-smoke="worker-building" data-pic="1" style={{ display: "block", position: "relative", marginTop: 10, borderRadius: 14, overflow: "hidden", textDecoration: "none", color: "#fff" }}>
-      <img src={pic.url} alt="" data-hpd-smoke="worker-building-pic" style={{ display: "block", width: "100%", aspectRatio: "16 / 10", objectFit: "cover", background: "#222" }}
-        onLoad={() => { if (counted.current !== pic.url) { counted.current = pic.url; countStreetViewPicture(); } }} onError={() => setPic(null)} />
-      <span style={{ position: "absolute", left: 0, right: 0, bottom: 0, padding: "8px 12px", background: "rgba(0,0,0,.65)", fontSize: 17, fontWeight: 800 }}>{label}</span>
-    </a>
+    <div data-pic="1" style={{ position: "relative", borderRadius: 18, overflow: "hidden", minHeight: 60 }}>
+      <button type="button" data-hpd-smoke="worker-building-pic-btn" onClick={() => setBig(true)} style={{ display: "block", width: "100%", padding: 0, border: 0, background: "#222", cursor: "zoom-in" }}>
+        <img src={pic.url} alt="" data-hpd-smoke="worker-building-pic" style={{ display: "block", width: "100%", height: 92, objectFit: "cover" }}
+          onLoad={() => { if (counted.current !== pic.url) { counted.current = pic.url; countStreetViewPicture(); } }} onError={() => setPic(null)} />
+      </button>
+      <a href={link} target="_blank" rel="noreferrer" data-hpd-smoke="worker-building" style={{ position: "absolute", right: 6, bottom: 6, padding: "4px 9px", borderRadius: 999, background: "rgba(0,0,0,.75)", color: "#fff", fontSize: 14, fontWeight: 800, textDecoration: "none" }}>360°</a>
+      {big ? <div role="dialog" aria-label={label} onClick={() => setBig(false)} style={{ position: "fixed", inset: 0, zIndex: 3000, background: "rgba(0,0,0,.92)", display: "grid", placeItems: "center", cursor: "zoom-out" }}><img src={pic.url} alt="" style={{ width: "100%", height: "auto" }} /></div> : null}
+    </div>
   );
 }

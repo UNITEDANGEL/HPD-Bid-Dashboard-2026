@@ -5151,8 +5151,19 @@ export default function FieldCommandClient() {
       workerDrawnRef.current = drawn;
       workerSpotLayerRef.current?.remove();
       workerTrailLayerRef.current?.remove();
+      // 🛣 17 Dec (owner: "why is it a straight line, you should've followed my path"): his day's line follows the streets
+      // between his stops (the free road router, same as your route); a faint dashed line only until the streets load.
+      const trailLine = trail.line.length ? L.polyline(trail.line, { color: "#ff9f0a", weight: 3, opacity: 0.45, dashArray: "6 8", interactive: false, className: "fc-worker-trail" }) : null;
+      if (trailLine && trail.line.length <= 25) {
+        void fetchRoadRoute(trail.line.map(([lat, lng]) => ({ lat, lng }))).then((road) => {
+          if (!road || road.path.length < 2 || !workerTrailLayerRef.current?.hasLayer?.(trailLine)) return; // still the line on the map
+          trailLine.setLatLngs(road.path);
+          trailLine.setStyle({ opacity: 0.95, weight: 5, dashArray: null, lineJoin: "round" });
+          trailLine.getElement?.()?.setAttribute("data-road", "1");
+        });
+      }
       workerTrailLayerRef.current = trail.stops.length ? L.layerGroup([
-        ...(trail.line.length ? [L.polyline(trail.line, { color: "#ff9f0a", weight: 3, opacity: 0.85, dashArray: "6 8", interactive: false, className: "fc-worker-trail" })] : []),
+        ...(trailLine ? [trailLine] : []),
         ...trail.stops.map((s) => L.marker([s.lat, s.lng], { icon: L.divIcon({ className: "fc-worker-stop-marker", html: trailStopHtml(s), iconSize: [0, 0], iconAnchor: [0, 0] }), interactive: false, keyboard: false, zIndexOffset: 2300 })),
       ]).addTo(map) : null;
       workerSpotLayerRef.current = workerSpots.length ? L.layerGroup(workerSpots.map((s) => L.marker([s.lat, s.lng], {

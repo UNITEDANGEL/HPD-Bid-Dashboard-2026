@@ -3,6 +3,16 @@
   "versions": [
     {
       "date": "Dec 17, 2026",
+      "title": "🗺 Worker page: shorter, his own map",
+      "items": [
+        "🗺 Your worker sees himself moving on his page, with the road to the job and the minutes left (no need to switch to Google).",
+        "🔘 Buttons side by side: Navigate + building, Call buttons, and the No access / Refused / Done by others choices.",
+        "📄 HPD's pages are 3 small pictures: tap to open big, tap again to close. Same for the building photo and his photos.",
+        "🛣 On your map, his day's yellow line follows the streets now, not a straight line."
+      ]
+    },
+    {
+      "date": "Dec 17, 2026",
       "title": "📜 Every award you won + timeline on top",
       "items": [
         "📜 Menu → All my older jobs: every award from your award emails, back to 2017 (3,692 jobs), with a year filter.",

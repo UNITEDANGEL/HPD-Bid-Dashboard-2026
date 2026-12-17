@@ -4,6 +4,7 @@
 // should be able to see himself on the map going"): a small map of the job's block with the 📍 job and his own blue dot,
 // moving as he walks or drives, and how far he still is. His spot stays on this phone (nothing is sent from here).
 import { useEffect, useRef, useState } from "react";
+import { fetchRoadRoute } from "../../lib/road-route";
 
 const TILES = "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}";
 const LABELS = "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}";
@@ -24,6 +25,13 @@ export default function WorkerMap({ at, label }: { at: { lat: number; lng: numbe
   const [me, setMe] = useState<{ lat: number; lng: number } | null>(null);
   const [off, setOff] = useState("");
   const [ready, setReady] = useState(false); // the map is drawn (his dot can go on it)
+  // 🛣 17 Dec (owner: "I should be able to see myself on the app moving around, not Google telling me go here and there"):
+  // the road from him to the job on this map (free road router), redrawn as he moves; the map follows him until he drags it.
+  const [route, setRoute] = useState<{ minutes: number; miles: number } | null>(null);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const lineRef = useRef<any>(null);
+  const routedFrom = useRef<{ lat: number; lng: number } | null>(null);
+  const [follow, setFollow] = useState(true);
 
   useEffect(() => {
     let live = true;
@@ -35,6 +43,7 @@ export default function WorkerMap({ at, label }: { at: { lat: number; lng: numbe
       L.tileLayer(TILES, { maxZoom: 19, maxNativeZoom: 16 }).addTo(map);
       L.tileLayer(LABELS, { maxZoom: 19, maxNativeZoom: 16 }).addTo(map);
       L.marker([at.lat, at.lng], { icon: L.divIcon({ className: "", html: '<div style="font-size:34px;line-height:34px;transform:translate(-50%,-90%)">📍</div>', iconSize: [0, 0] }) }).addTo(map);
+      map.on("dragstart", () => setFollow(false));
       mapRef.current = map;
       setReady(true);
     });
@@ -61,16 +70,31 @@ export default function WorkerMap({ at, label }: { at: { lat: number; lng: numbe
       if (!meRef.current) {
         meRef.current = L.marker([me.lat, me.lng], { icon: L.divIcon({ className: "", html: '<div style="width:22px;height:22px;border-radius:50%;background:#0a84ff;border:4px solid #fff;box-shadow:0 0 0 8px rgba(10,132,255,.3);transform:translate(-50%,-50%)"></div>', iconSize: [0, 0] }) }).addTo(map);
         map.fitBounds([[me.lat, me.lng], [at.lat, at.lng]], { padding: [36, 36], maxZoom: 17 });
-      } else meRef.current.setLatLng([me.lat, me.lng]);
+      } else {
+        meRef.current.setLatLng([me.lat, me.lng]);
+        if (follow) map.panTo([me.lat, me.lng], { animate: true });
+      }
+      // The road: again when he has moved 120 m from where it was last drawn from.
+      const from = routedFrom.current;
+      if (meters(me, at) > 60 && (!from || meters(from, me) > 120)) {
+        routedFrom.current = me;
+        void fetchRoadRoute([me, at]).then((road) => {
+          if (!road || road.path.length < 2 || mapRef.current !== map) return;
+          if (lineRef.current) lineRef.current.setLatLngs(road.path);
+          else lineRef.current = L.polyline(road.path, { color: "#0a84ff", weight: 6, opacity: 0.95, lineJoin: "round", interactive: false }).addTo(map);
+          setRoute({ minutes: road.minutes, miles: road.miles });
+        });
+      }
     });
-  }, [me, ready, at.lat, at.lng]);
+  }, [me, ready, at.lat, at.lng]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const d = me ? meters(me, at) : null;
   return (
     <div data-hpd-smoke="worker-map" style={{ position: "relative", margin: "10px 0", borderRadius: 18, overflow: "hidden", border: "1px solid #2c2c2e" }}>
-      <div ref={node} style={{ height: 230, background: "#1b2733" }} aria-label={label} />
+      <div ref={node} style={{ height: 300, background: "#1b2733" }} aria-label={label} />
+      {!follow ? <button type="button" data-hpd-smoke="worker-map-follow" onClick={() => { setFollow(true); if (me) mapRef.current?.panTo([me.lat, me.lng]); }} style={{ position: "absolute", right: 10, top: 10, zIndex: 500, padding: "8px 12px", borderRadius: 999, border: 0, background: "#0a84ff", color: "#fff", fontSize: 15, fontWeight: 800 }}>📍 Follow me</button> : null}
       <div data-hpd-smoke="worker-map-far" style={{ position: "absolute", left: 10, bottom: 10, zIndex: 500, padding: "6px 10px", borderRadius: 10, background: "rgba(0,0,0,.78)", color: "#fff", fontSize: 15, fontWeight: 800 }}>
-        {d !== null ? (d < 60 ? "🔵 You're at the building" : `🔵 You · ${far(d)} away`) : off || "Looking for you…"}
+        {d !== null ? (d < 60 ? "🔵 You're at the building" : route ? `🔵 You · ${route.minutes} min · ${route.miles.toFixed(1)} mi by road` : `🔵 You · ${far(d)} away`) : off || "Looking for you…"}
       </div>
     </div>
   );

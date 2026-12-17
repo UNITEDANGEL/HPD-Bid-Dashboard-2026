@@ -17,6 +17,12 @@ try {
   await c.route("**/data/sent_paperwork.json*", (r) => r.fulfill({ json: { jobs: {} } }));
   await c.route("**/data/hpd_job_status.json*", (r) => r.fulfill({ json: { jobs: {} } }));
   await c.route(/hpd-status-worker\.[^/]+\.workers\.dev/, (r) => r.fulfill({ json: { ok: true, overrides: {}, accepted: [] } }));
+  // 🛣 17 Dec: his line follows the streets (a fake road with a bend; no outside calls in tests).
+  await c.route(/router\.project-osrm\.org/, (r) => {
+    const pts = decodeURIComponent(new URL(r.request().url()).pathname.split("/").pop()).split(";").map((x) => x.split(",").map(Number));
+    const coords = []; for (let i = 0; i < pts.length; i++) { coords.push(pts[i]); if (i < pts.length - 1) coords.push([pts[i + 1][0], pts[i][1]]); }
+    return r.fulfill({ json: { code: "Ok", routes: [{ distance: 3000, duration: 600, geometry: { coordinates: coords }, legs: pts.slice(1).map(() => ({ distance: 1500, duration: 300 })) }], waypoints: pts.map((p) => ({ location: p })) } });
+  });
   await c.route(/\/api\/drive\/worker-spots$/, (r) => { calls++; return r.fulfill({ json: { spots, visits } }); });
   const page = await c.newPage();
   page.setDefaultTimeout(60000);
@@ -44,6 +50,7 @@ try {
   assert.match(second.text, /^2 · \d{1,2}:\d\d[ap]–now$/, JSON.stringify(stops));
   assert.ok(first.h >= 18, "time tag readable on the phone");
   assert.equal(await page.locator("path.fc-worker-trail").count(), 1, "one line for the day");
+  await page.waitForFunction(() => document.querySelector("path.fc-worker-trail")?.getAttribute("data-road") === "1", null, { timeout: 15000 }); // follows the streets, not a straight line
   // 👷 Tap your worker's dot (plan, 6 Dec): opens that job card with the 👷 Crew box open and the chat in view.
   assert.equal(await page.locator('[data-hpd-smoke="jc-crew-box"]').isVisible().catch(() => false), false, "no job card open yet");
   await page.locator(`[data-hpd-smoke="fc-worker-live"][data-omo="${a.OMO}"] .fc-worker-live-dot`).click();
