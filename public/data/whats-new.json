@@ -39,8 +39,11 @@
     },
     {
       "date": "Dec 16, 2026",
-      "title": "🗺️ Clearer pins and a better filter",
+      "title": "🔊 Bids read in order, alerts go to Send · 🗺️ Clearer pins and a better filter",
       "items": [
+        "🔊 When the app reads a bid to you it starts with \"Bid 3 of 10\", the borough and address, what the job is about and how many items there are, then reads Item 1, Item 2, Item 3 in HPD's order and says \"That's all the items\" before the days to finish.",
+        "⏭ A bid you skip comes back as the last number (\"Bid 10 of 10, the one you skipped\").",
+        "📠 An alert about a bid that isn't through to HPD (saved price not sent, or the fax failed) opens the bid straight on its Send button, glowing. No map trip, no description read-out. The failed-fax alarm button now says \"📠 Send the bid again\".",
         "🚪 No access jobs are off the map. Filter → Show on the map → No access jobs brings them back.",
         "🏷️ The small blue dots say their days: 13d late, today, 9d left. Late ones glow red, due soon glow amber.",
         "🧹 The filter has one clear row (To do · Sent · Done · All) and simple on/off switches, in the same dark look as the rest.",

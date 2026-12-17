@@ -269,13 +269,29 @@ export function timeLines(dates: BidDates) {
 // Owner, 14 Dec: "just give me the description and then at the end tell me how many days I have to finish this job ...
 // no risk, no leak, be careful": only the work, step by step, then the days to finish. No watch-outs, materials,
 // sizes, money or paperwork in the voice (they stay on the screen).
-export function detailSpeech(d: { story: string[]; sections: DetailSection[] }, dates: BidDates = {}) {
-  const steps = (d.sections.find((s) => s.key === "steps") || { lines: [] as string[] }).lines
-    .filter((l) => !/^…and more/.test(l))
-    .map((l) => (l.startsWith("📍") ? `${l.replace(/^📍\s*/, "")}:` : l));
+// Owner, 16 Dec: "tell me which borough ... start from number one, the first, 2nd, third, that way we can keep track ...
+// where is your job located, what the description is all about, how many items are there": first "Bid 2 of 7",
+// the borough and address, what the job is about and how many items, then "Item 1: ...", "Item 2: ..." in HPD's
+// order (a room heading before its items), then the days to finish.
+export type SpeechAbout = { omo?: string; borough?: string; address?: string; pos?: number; of?: number; skipped?: boolean };
+const BORO_WORD: Record<string, string> = { MN: "Manhattan", BX: "Bronx", BK: "Brooklyn", QN: "Queens", SI: "Staten Island" };
+export function detailSpeech(d: { story: string[]; sections: DetailSection[] }, dates: BidDates = {}, about: SpeechAbout = {}) {
+  const all = (d.sections.find((s) => s.key === "steps") || { lines: [] as string[] }).lines;
+  const more = all.some((l) => /^…and more/.test(l));
+  const lines = all.filter((l) => !/^…and more/.test(l));
+  let n = 0;
+  const steps = lines.map((l) => (l.startsWith("📍") ? `${l.replace(/^📍\s*/, "")}:` : `Item ${++n}: ${l}`));
   const work = steps.length ? steps : d.story.filter((l) => /^(Fix|Where):/.test(l));
+  const intro: string[] = [];
+  if (about.pos && about.of) intro.push(`Bid ${about.pos} of ${about.of}${about.skipped ? ", the one you skipped" : ""}.`);
+  const boro = BORO_WORD[String(about.borough || "").toUpperCase()] || String(about.borough || "");
+  const where = [boro, about.address].filter(Boolean).join(", ");
+  if (where || about.omo) intro.push(`${where ? `${where}` : ""}${about.omo ? `${where ? ", " : ""}job ${about.omo}` : ""}.`);
+  const fix = d.story.find((l) => /^Fix:/.test(l));
+  if (steps.length && fix) intro.push(`This job is about: ${fix.replace(/^Fix:\s*/, "").replace(/\.$/, "")}.`);
+  if (n) intro.push(`${n === 1 ? "There is 1 item" : `There are ${n} items`}${more ? ", and more on HPD's page" : ""}.`);
   const days = finishDays(dates);
-  return [...work, ...(days ? [days] : [])];
+  return [...intro, ...work, ...(n > 1 ? ["That's all the items."] : []), ...(days ? [days] : [])];
 }
 
 // "You have 14 days to finish this job." from HPD's work start / completion dates ("" when HPD gave none).

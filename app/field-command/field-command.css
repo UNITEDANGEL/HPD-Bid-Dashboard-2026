@@ -6275,3 +6275,6 @@ body:has(.fc-notice-chooser) :is(.fc-pc-where, .fc-map-hint-warn) { display: non
 .cc-live-steps li.is-now > span { border-color: #d97757; border-top-color: transparent; animation: cc-spin 0.9s linear infinite; }
 .cc-live .cc-think { margin: 0; font-size: 15px; }
 @media (prefers-reduced-motion: reduce) { .cc-live, .cc-live-dot, .cc-live-bar span, .cc-live-steps li.is-now > span { animation: none; } }
+/* 16 Dec: an alert about a bid not through to HPD lands on its Send button: a short glow so the eye finds it. */
+.fc-bid-fill.is-jump { animation: fc-send-jump 0.8s ease-in-out 3; box-shadow: 0 0 0 3px #facc15; }
+@keyframes fc-send-jump { 50% { box-shadow: 0 0 0 7px rgba(250, 204, 21, 0.35); } }

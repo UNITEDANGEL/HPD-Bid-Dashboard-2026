@@ -1,6 +1,6 @@
 {
-"generatedAt": "2026-12-16T11:50:37.586448+00:00",
-"since": "2026/12/02",
+"generatedAt": "2026-12-17T05:51:04.576654+00:00",
+"since": "2026/12/03",
 "jobs": {
 "EN04541": [
 {
@@ -15518,6 +15518,23 @@
 "via": "hpd-staff"
 }
 ],
+"EQ22032": [
+{
+"date": "2026-12-16",
+"to": "\"Lewis, Joy-Ann (HPD)\" <LewisJ@hpd.nyc.gov>",
+"file": "SIGNED - EQ22032 - No Access.pdf",
+"outcome": "no_access",
+"subject": "Fwd: SIGNED - EQ22032 - No Access - 37 ORCHARD STREET, 10002",
+"via": "hpd-staff"
+},
+{
+"date": "2026-12-16",
+"to": "uac525@gmail.com",
+"file": "SIGNED - EQ22032 - No Access.pdf",
+"outcome": "no_access",
+"subject": "SIGNED - EQ22032 - No Access - 37 ORCHARD STREET, 10002"
+}
+],
 "EQ22069": [
 {
 "date": "2026-04-14",
@@ -22740,6 +22757,23 @@
 "outcome": "",
 "subject": "Re: STATUS UPDATE REQUEST- OMO#ER06362, OMO#EQ29830, OMO#ER05941",
 "via": "hpd-staff"
+}
+],
+"ER06498": [
+{
+"date": "2026-12-16",
+"to": "\"Lewis, Joy-Ann (HPD)\" <LewisJ@hpd.nyc.gov>",
+"file": "SIGNED - ER06498 - No Access.pdf",
+"outcome": "no_access",
+"subject": "Fwd: SIGNED - ER06498 - No Access - 65-09 99 STREET, 11374",
+"via": "hpd-staff"
+},
+{
+"date": "2026-12-16",
+"to": "uac525@gmail.com",
+"file": "SIGNED - ER06498 - No Access.pdf",
+"outcome": "no_access",
+"subject": "SIGNED - ER06498 - No Access - 65-09 99 STREET, 11374"
 }
 ],
 "ER07315": [
