@@ -15,6 +15,7 @@ import { loadPrivate, withPrivate } from "../../lib/private-data";
 import { checkPaperwork } from "../../lib/paperwork-check";
 import SentPaperworkLink from "../field-command/SentPaperwork";
 import { signJitter } from "../../lib/sign-jitter";
+import { naturalSignature } from "../../lib/signature-natural";
 import { loadSignature, NOTARY_NAME_KEY, NOTARY_SIGNATURE_KEY, saveSignature, shareSignatureChange, signatureBytes, signatureFromPhoto, signatureFromTypedName } from "../../lib/signature";
 import SignatureCard from "./SignatureCard";
 import NotaryCard, { type NotaryApproval } from "./NotaryCard";
@@ -2665,7 +2666,7 @@ export default function PaperworkPage() {
 
       // Signer's signature above the page 2 "Signature" line. The notary block is left for the notary.
       if (includeSignatureImage && signatureRef.current) {
-        const signatureImage = await affidavitDoc.embedPng(signatureBytes(signatureRef.current));
+        const signatureImage = await affidavitDoc.embedPng(signatureBytes(await naturalSignature(signatureRef.current, `${form.jobId || selectedId || ""}|affidavit`)));
         // Above the "Signature" line (page 2); the earlier forms have it higher up the page.
         const box = legacyForm
           ? useWorkTemplate ? { x: 398, y: 570, width: 128, height: 30 } : { x: 362, y: 466, width: 158, height: 36 }
@@ -2743,7 +2744,7 @@ export default function PaperworkPage() {
         totalCharge: invoiceValues["TOTAL CHARGE"],
         signerName: invoiceValues["NAME Please Print"],
         title: invoiceValues["TITLE"],
-        signature: includeSignatureImage && signatureRef.current ? signatureBytes(signatureRef.current) : undefined,
+        signature: includeSignatureImage && signatureRef.current ? signatureBytes(await naturalSignature(signatureRef.current, `${form.jobId || selectedId || ""}|invoice`)) : undefined,
         signatureSeed: form.jobId || selectedId || "",
       });
 

@@ -23,7 +23,8 @@ export function signJitter(job: string, page: string): SignJitter {
     dx: Math.round((unit(seed, 1) * 26 - 6) * 10) / 10,     // 6 pt left .. 20 pt right, along the line
     dy: Math.round((unit(seed, 2) * 8 - 4) * 10) / 10,      // ±4 pt up / down
     rotate: Math.round((unit(seed, 3) * 9 - 4.5) * 10) / 10, // ±4.5°
-    scale: Math.round((0.86 + unit(seed, 4) * 0.24) * 100) / 100, // 86%-110%
+    // 17 Dec (owner: "zoom in and out a little bit, make a little bit bigger"): 98%-124%.
+    scale: Math.round((0.98 + unit(seed, 4) * 0.26) * 100) / 100,
     ink: Math.round((0.84 + unit(seed, 7) * 0.16) * 100) / 100,  // 84%-100% ink (pen pressure)
     // The hand itself (10 Nov: "a small variation in the writing"): a slight slant and a little wider / narrower.
     skew: Math.round((unit(seed, 5) * 8 - 4) * 10) / 10,             // ±4° slant
