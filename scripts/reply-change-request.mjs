@@ -9,6 +9,8 @@
 //     node scripts/reply-change-request.mjs --id <id> --idle                       (no longer working on it right now)
 //     node scripts/reply-change-request.mjs --id <id> --now "Running the tests"    (the live "Now:" line; also keeps the green light on)
 //     --status "Waiting for you" --must-ask   (only for a fact only the owner knows; without --must-ask it becomes Working on it)
+//     node scripts/reply-change-request.mjs --new "Make the road bigger" --working --steps "Build|Test|Push" --now "Building"
+//        (17 Dec: a task given in the Claude chat gets its own request, so the app's 🤖 Claude live card shows it as it happens)
 //     --try "/map/?view=all&map=1&bids=1"   (with Done: the app's ▶ Try it opens that screen; a path on the site)
 //     Done or Waiting for you sends one phone alert (scripts/claude-alert.mjs); --no-alert leaves it out.
 import fs from "node:fs";
@@ -27,7 +29,7 @@ const requests = Object.entries(all).filter(([k]) => k.startsWith("CHANGE-REQUES
 // The owner's answer (CHANGE-ANSWER-<id>, from the app) after Claude's last note opens a request again.
 const lastAt = (list) => (Array.isArray(list) ? list.map((x) => x?.at || "").sort().slice(-1)[0] : "") || "";
 const answeredSince = (o, id) => lastAt(o[`CHANGE-ANSWER-${id}`]?.answers) > lastAt(o[`CHANGE-REPLY-${id}`]?.updates);
-const openOnes = (o) => Object.keys(o).filter((k) => k.startsWith("CHANGE-REQUEST-")).filter((k) => answeredSince(o, k.slice(15)) || !["Done", "Waiting for you"].includes(o[`CHANGE-REPLY-${k.slice(15)}`]?.status || "Received"));
+const openOnes = (o) => Object.keys(o).filter((k) => k.startsWith("CHANGE-REQUEST-") && !o[k]?.fromChat).filter((k) => answeredSince(o, k.slice(15)) || !["Done", "Waiting for you"].includes(o[`CHANGE-REPLY-${k.slice(15)}`]?.status || "Received"));
 // Free = open and no one is working on it right now (20 Nov: a request no longer waits while Claude works on another one;
 // the chat session and the auto run each take a different one).
 const freeOnes = (o) => openOnes(o).filter((k) => !workingOn(o, k.slice(15)));
@@ -88,7 +90,20 @@ if (flag("list")) {
   }
   process.exit(0);
 }
-const id = arg("id");
+// 17 Dec (owner: "right now I give it a command, I have to wait till something happens and then go check. I should see it
+// live as it's happening"): --new "<what the owner asked in the chat>" opens a request for it (marked fromChat, so the
+// automatic run never takes it), then the usual --working / --steps / --now / --update / --done fill the live card.
+let newId = "";
+if (arg("new")) {
+  const d = new Date();
+  newId = new Intl.DateTimeFormat("sv-SE", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" }).format(d).replace(/\D/g, "");
+  const patch = { at: d.toISOString(), text: `(from the chat) ${arg("new").replace(/\s+/g, " ").trim().slice(0, 300)}`, fromChat: true };
+  const r = await fetch(`${URL_}/override`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: `CHANGE-REQUEST-${newId}`, patch }) });
+  if (!r.ok) { console.error(`Could not open the request (${r.status}).`); process.exit(1); }
+  requests.push([`CHANGE-REQUEST-${newId}`, patch]);
+  console.log(`NEW ${newId}`);
+}
+const id = arg("id") || newId;
 if (!requests.some(([k]) => k === `CHANGE-REQUEST-${id}`)) { console.error(`No request ${id}. Use --list.`); process.exit(1); }
 const old = all[`CHANGE-REPLY-${id}`] || { updates: [], steps: [] };
 let steps = Array.isArray(old.steps) ? old.steps : [];

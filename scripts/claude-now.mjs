@@ -103,7 +103,7 @@ function alert(title, body) {
 export function ownerNotes(all, since) {
   const out = [];
   for (const [k, v] of Object.entries(all || {})) {
-    if (k.startsWith("CHANGE-REQUEST-") && v?.at > since) out.push({ at: v.at, text: `New request (${k.slice(15)}): ${String(v.text || "").slice(0, 400)}` });
+    if (k.startsWith("CHANGE-REQUEST-") && v?.at > since && !v?.fromChat) // 17 Dec: a chat task opened by Claude itself (--new) is not news out.push({ at: v.at, text: `New request (${k.slice(15)}): ${String(v.text || "").slice(0, 400)}` });
     if (k.startsWith("CHANGE-ANSWER-")) for (const a of Array.isArray(v?.answers) ? v.answers : []) if (a?.at > since) out.push({ at: a.at, text: `Answer on request ${k.slice(14)}: ${String(a.text || "").slice(0, 400)}` });
   }
   if (all?.["AUTO-UPGRADE"]?.at > since) out.push({ at: all["AUTO-UPGRADE"].at, text: `Keep upgrading on its own turned ${all["AUTO-UPGRADE"].on ? "ON" : "off"}` });
