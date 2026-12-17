@@ -32,12 +32,6 @@
       "why": "A small green or red light on the What's new card: green when every nightly check of the app passed, red with what broke. Claude fixes red first, so nothing stays broken for days without you knowing."
     },
     {
-      "id": "r-20261217-worker-map",
-      "icon": "👷",
-      "title": "Your worker on your map",
-      "why": "While he's clocked in, a small 👷 shows where he is on your map, so you see who is closest when a new job or a 24-hour notice comes in."
-    },
-    {
       "id": "r-20261217-voice-notes",
       "icon": "🎙",
       "title": "Voice notes from your worker",

@@ -1,5 +1,7 @@
 // 👷 Your worker live on the map (plan, 2 Dec item 3): his phone sends its spot every 2 minutes while clocked in
 // (server/worker-uploads.mjs worker-spots). The map shows a 👷 dot with the job and how long ago the phone was seen.
+import { metersBetween } from "./worker-route";
+
 export type WorkerSpot = { job: string; lat: number; lng: number; at: string };
 
 export function seenAgo(at: string, now = Date.now()): string {
@@ -52,3 +54,13 @@ export function dayTrail(visits: WorkerVisit[], spots: WorkerSpot[], where: (job
   return { stops, line: line.length >= 2 ? line : [] };
 }
 export const trailStopHtml = (s: TrailStop) => `<div class="fc-worker-stop" data-hpd-smoke="fc-worker-stop" data-omo="${s.job}">${s.label}</div>`;
+
+// 📏 17 Dec (recommend: "see who is closest when a new job or a 24-hour notice comes in"): every job card says how far
+// your worker is from this building, from his newest fresh spot (clocked in, seen in the last 15 minutes). Straight line.
+export function workerNear(spots: WorkerSpot[], building: { lat: number; lng: number } | null, omo: string, now = Date.now()): { text: string; miles: number; job: string } | null {
+  const live = [...spots].filter((s) => !spotStale(s.at, now)).sort((a, b) => b.at.localeCompare(a.at))[0];
+  if (!live || !building || !Number.isFinite(building.lat) || !Number.isFinite(building.lng) || (building.lat === 0 && building.lng === 0) || live.job === omo) return null;
+  const miles = metersBetween(live, building) / 1609.344;
+  const far = miles < 0.1 ? "right by this building" : `${miles < 10 ? miles.toFixed(1) : Math.round(miles)} mi away`;
+  return { text: `👷 Your worker is ${far} (at ${live.job}, ${seenAgo(live.at, now)})`, miles: Math.round(miles * 10) / 10, job: live.job };
+}

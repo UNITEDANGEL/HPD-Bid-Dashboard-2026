@@ -12,6 +12,9 @@ the owner's tap. Dragon / ForexAgent is a separate program: never mixed in here.
 **Owner rule (12 Nov):** do not build ideas on your own. Build only plan items, or an idea after the owner taps Build. Auto-upgrade stays within the plan.
 ---
 
+## 👷 17 Dec: how far your worker is, on every job card (app request 20261217171708: "(recommend) Your worker on your map ... so you see who is closest when a new job or a 24-hour notice comes in")
+1. ✅ The 👷 dot on the map was already live (2 Dec item 3). New: every other job card shows "👷 Your worker is N mi away (at OMO, N min ago)" from his newest spot in the last 15 minutes (straight line, free); tap = fly to his dot. lib/worker-spot.ts workerNear; tests in test-worker-spot.mjs and test-browser-worker-live.mjs.
+
 ## ☀️ 17 Dec: Today button fixed, app checks green again, 4 new recommendations (app request 20261217144206: "More recommendations")
 1. ✅ The ☀️ Today corner button and the hidden Today's route bar lost their look in a 3 Dec merge clean-up (button full width, route bar showing); put back. This also made 6 route / map checks fail every night since 3 Dec.
 2. ✅ Two checks fixed to test like the owner taps: the job-card check taps a pin that is really on top (not one under the bottom bars), the days-left check waits for the sent list.

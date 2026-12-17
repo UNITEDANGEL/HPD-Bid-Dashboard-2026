@@ -3,6 +3,13 @@
   "versions": [
     {
       "date": "Dec 17, 2026",
+      "title": "👷 How far your worker is, on every job card",
+      "items": [
+        "👷 Open any job card (a new job, a 24-hour notice) while your worker is clocked in: a line says how far he is from it, like \"👷 Your worker is 1.2 mi away (at EQ12345, 3 min ago)\". Tap it to see his 👷 on the map."
+      ]
+    },
+    {
+      "date": "Dec 17, 2026",
       "title": "🖋 Affidavits: notary on the line · 🔊✕ buttons out of the way",
       "items": [
         "🖋 No access, Refused access and Done by others: the notary's signature now sits on the Notary Public line (it was up in \"Sworn to me this\"), on the new and the older form.",

@@ -51,8 +51,17 @@ try {
   assert.equal(await page.locator('[data-hpd-smoke="jc-chat"]').isVisible(), true, "the chat with your worker is right there");
   const onCard = await page.evaluate((o) => { const all = document.body.innerText.split(o).length - 1; const pins = [...document.querySelectorAll(".leaflet-pane")].reduce((n, e) => n + (e.innerText || "").split(o).length - 1, 0); return all - pins; }, a.OMO);
   assert.ok(onCard >= 1, `${a.OMO}'s job card opened`);
+  // 📏 17 Dec: his own job card has no distance line (the live box covers it); another job's card says how far he is.
+  assert.equal(await page.locator('[data-hpd-smoke="jc-worker-near"]').count(), 0, "no distance on the job he is at");
+  await page.goto(`${baseUrl}/map/?view=all&map=1&omo=${b.OMO}`, { waitUntil: "load", timeout: 180000 });
+  const near = page.locator('[data-hpd-smoke="jc-worker-near"]');
+  await near.waitFor({ state: "visible", timeout: 120000 });
+  const nearText = await near.textContent();
+  assert.match(nearText, new RegExp(`^👷 Your worker is (right by this building|[\\d.]+ mi away) \\(at ${a.OMO}, \\d+ min ago\\)$`), nearText);
+  const box = await near.boundingBox();
+  assert.ok(box.height >= 40 && box.width >= 300, `big enough to read and tap ${JSON.stringify(box)}`);
   assert.deepEqual(errors, []);
-  console.log(`worker live map browser test passed (${a.OMO} fresh, ${b.OMO} grey)`);
+  console.log(`worker live map browser test passed (${a.OMO} fresh, ${b.OMO} grey, distance on ${b.OMO})`);
 } finally {
   await browser.close();
 }
