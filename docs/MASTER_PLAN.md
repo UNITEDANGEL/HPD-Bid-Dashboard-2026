@@ -12,6 +12,11 @@ the owner's tap. Dragon / ForexAgent is a separate program: never mixed in here.
 **Owner rule (12 Nov):** do not build ideas on your own. Build only plan items, or an idea after the owner taps Build. Auto-upgrade stays within the plan.
 ---
 
+## 📄 17 Dec (night, ER11127): job card = building → dates → HPD's pages; tenant from the end of the description
+- Owner at ER11127: "after the images of the building, work start date, completion date, then the work description page as a little button I push to make it bigger ... the tenant's contact number is at the bottom of the description page; sometimes it's on the second page". Done: HPD's pages 2-4 as 3 small pictures right under the dates (tap = whole screen, tap = closed); when no tenant phone was saved, the card reads the tenant HPD wrote after the affidavit note (HPD's 212-863 staff lines skipped). Found 11 jobs this helps.
+- Owner: "the worker job card is better now, keep it nice, big, straight and simple" → kept as is.
+- Next: the invitation reader (fill script) should also read the tenant at the end of page 3 / bottom of page 2 when it saves the job.
+
 ## 🗺 17 Dec (night): worker page compact, his own moving map, worker line on the streets
 - Owner: "the worker job card is too stretched out ... buttons right next to each other, nice and big ... the photo just enough; I click, it becomes big; I click, it becomes small". Done: Navigate + building side by side, Call buttons side by side, No access / Refused / Done by others two to a row; building photo small (tap = full screen, tap = back); his photos tap to enlarge.
 - Owner: "I don't need you to show me the pages like that, I should be able to click it and it pops". Done: HPD pages 2-4 as 3 small pictures; tap opens full screen, tap closes.

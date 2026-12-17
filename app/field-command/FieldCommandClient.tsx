@@ -10,6 +10,8 @@ import ScreenshotMarker from "./ScreenshotMarker";
 import ClaudeChatView from "./ClaudeChatView";
 import TodayRoute from "./TodayRoute";
 import BidsMode, { type BidsChat } from "./BidsMode";
+import { tenantFromDescription } from "../../lib/desc-tenant";
+import WorkerPages from "../worker/WorkerPages";
 import { fetchRoadRoute, rushLevel, trafficLevels, trafficRuns, type RoadRoute } from "../../lib/road-route";
 import { findStore, storeLine, type Store } from "../../lib/store-stop";
 import { bumpBest, streakLine, streaks } from "../../lib/streaks";
@@ -471,11 +473,14 @@ function tenantInfo(job: JobRecord) {
   // ITB extraction junk (HPD's fax line, page text glued to names, non-phone figures) is dropped.
   const apt = cleanJobLocationText(value(job, ["ItbTenantApartment", "ApartmentUnit", "Apartment", "Apt", "apt"]));
   const name = cleanTenantContactName(value(job, ["ItbTenantName", "TenantName", "tenantName", "Tenant", "tenant"]));
-  const phone = cleanTenantPhone(value(job, ["ItbTenantPhone", "TenantPhone", "tenantPhone", "Phone", "phone"]));
+  const saved = cleanTenantPhone(value(job, ["ItbTenantPhone", "TenantPhone", "tenantPhone", "Phone", "phone"]));
+  // 📞 17 Dec (ER11127): no saved phone = the tenant HPD wrote at the end of the description (after the affidavit note).
+  const fromDesc = saved ? null : tenantFromDescription(value(job, ["ItbPage3Description", "JobDescription", "Job_Description"]));
+  const phone = saved || fromDesc?.phone || "";
   const accessType = value(job, ["ItbTenantAccessType", "TenantAccessType"]);
   const status = value(job, ["ItbTenantContactStatus", "TenantContactStatus"]);
   const commonArea = accessType.toLowerCase().includes("common") || status.toLowerCase().includes("common");
-  const cleanName = !commonArea && name && name.toUpperCase() !== "T" ? name : "";
+  const cleanName = !commonArea && name && name.toUpperCase() !== "T" ? name : !commonArea && fromDesc?.name ? fromDesc.name : "";
   return {
     apt,
     name: cleanName,
@@ -10375,6 +10380,10 @@ ${link}`;
                   </button>
                 );
               })()}
+              {/* 📄 17 Dec (owner, ER11127: "after the images of the building, work start date, completion date, and then the work
+                  description page as a little button so I can push it and make it bigger"): HPD's own pages 2-4 as small pictures
+                  (the tenant is often at the bottom of the last one); one tap = full screen, one more tap = back. */}
+              {(() => { const f = value(selectedJob, ["ITBFile", "itbFile"]); return f ? <div className="jc-pages" data-hpd-smoke="jc-pages"><WorkerPages pdfUrl={itbPdfUrl(f)} label={(n) => `Page ${n}`} /></div> : null; })()}
               {(() => {
                 const f = line2List.find((x) => x.omo === id);
                 return f ? (

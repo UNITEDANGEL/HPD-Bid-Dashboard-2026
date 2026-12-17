@@ -4,6 +4,7 @@
 // a photo, it becomes big; I click again, it becomes small"): HPD's pages 2-4 as small pictures in a row; one tap opens
 // that page full screen, one more tap closes it.
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { pagePictures } from "../field-command/ItbPages";
 
 export default function WorkerPages({ pdfUrl, label }: { pdfUrl: string; label: (n: number) => string }) {
@@ -30,12 +31,12 @@ export default function WorkerPages({ pdfUrl, label }: { pdfUrl: string; label: 
           </button>
         ))}
       </div>
-      {open ? (
+      {open && typeof document !== "undefined" ? createPortal((
         <div role="dialog" aria-label={label(open.page)} data-hpd-smoke="worker-page-big" onClick={() => setBig(null)} style={{ position: "fixed", inset: 0, zIndex: 3000, background: "rgba(0,0,0,.92)", overflow: "auto", cursor: "zoom-out", WebkitOverflowScrolling: "touch" }}>
           <img src={open.url} alt={label(open.page)} style={{ display: "block", width: "100%", height: "auto" }} />
           <span style={{ position: "fixed", top: 12, right: 12, padding: "8px 14px", borderRadius: 999, background: "#0b1220", color: "#fff", fontWeight: 800, fontSize: 16 }}>✕ {label(open.page)}</span>
         </div>
-      ) : null}
+), document.body) : null}
     </>
   );
 }

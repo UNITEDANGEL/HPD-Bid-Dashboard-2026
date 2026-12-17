@@ -196,6 +196,7 @@ jobs:
           node scripts/test-invoice-materials.mjs
           node scripts/test-construction-terms.mjs
           node scripts/test-worker-outcome.mjs
+          node scripts/test-desc-tenant.mjs
           node scripts/test-auto-fix.mjs
           node scripts/test-bid-calc.mjs
           node scripts/test-costs.mjs
@@ -427,6 +428,7 @@ jobs:
             scripts/test-browser-map-needs-after.mjs \
             scripts/test-browser-map-stuck.mjs \
             scripts/test-browser-worker-live.mjs \
+            scripts/test-browser-jc-pages.mjs \
             scripts/test-browser-map-done-not-sent.mjs \
             scripts/test-browser-work-completed-date.mjs \
             scripts/test-browser-map-overlap.mjs \

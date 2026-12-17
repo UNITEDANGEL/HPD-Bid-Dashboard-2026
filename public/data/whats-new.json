@@ -3,6 +3,14 @@
   "versions": [
     {
       "date": "Dec 17, 2026",
+      "title": "📄 Job card: HPD's pages under the dates",
+      "items": [
+        "📄 On every job card, right after the building and the dates: HPD's pages 2-4 as small pictures. Tap one to see it big, tap again to close.",
+        "📞 When HPD writes the tenant at the very end of the description (like ER11127), the card now shows that phone to call."
+      ]
+    },
+    {
+      "date": "Dec 17, 2026",
       "title": "🗺 Worker page: shorter, his own map",
       "items": [
         "🗺 Your worker sees himself moving on his page, with the road to the job and the minutes left (no need to switch to Google).",
