@@ -49,6 +49,8 @@ try {
     return { first: ts[0]?.textContent?.includes("Older request") || false, last: ts[ts.length - 1]?.textContent?.includes("Newer request") || false, boxBelow: y('[data-hpd-smoke="fc-chat-box"]') > y('[data-hpd-smoke="fc-chat-stream"]'), oldAskGone: !document.querySelector('[data-hpd-smoke="fc-whatsnew"] [data-hpd-smoke="fc-ask-change"]'), ideasHidden: !document.querySelector('[data-hpd-smoke="fc-whatsnew"] [data-hpd-smoke="fc-ideas"]')?.getClientRects().length };
   });
   assert.deepEqual(order, { first: true, last: true, boxBelow: true, oldAskGone: true, ideasHidden: true }, JSON.stringify(order));
+  // Opens at the newest: the last talk is on screen without scrolling (17 Dec, the list has no scroll box of its own).
+  await page.waitForFunction(() => { const ts = [...document.querySelectorAll('[data-hpd-smoke="fc-whatsnew"] [data-hpd-smoke="fc-chat-you"]')]; const r = ts[ts.length - 1]?.getBoundingClientRect(); return r && r.top >= 0 && r.top < window.innerHeight; }, null, { timeout: 5000 });
   assert.match(await wn.locator('[data-hpd-smoke="fc-chat-claude"]').first().innerText(), /🤖 Claude/);
   assert.equal(await wn.locator('[data-hpd-smoke="fc-chat-box"]').count(), 1, "one writing box, at the bottom");
   assert.match(await wn.locator('[data-hpd-smoke="fc-chat-status"]').innerText(), /Working/);

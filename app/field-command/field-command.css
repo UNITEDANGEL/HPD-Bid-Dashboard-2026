@@ -6301,3 +6301,5 @@ body:has(.fc-notice-chooser) :is(.fc-pc-where, .fc-map-hint-warn) { display: non
 .cc-live .cc-live-steps li { color: #b9b3a7; }
 .cc-live .cc-live-steps li.is-done { color: #f4f1ea; }
 .cc-live .cc-live-steps li.is-now { color: #fff; }
+.cc-live .cc-live-head b { color: #f4f1ea; }
+.cc-live .cc-live-head small { color: #b9b3a7; }

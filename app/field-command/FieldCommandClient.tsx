@@ -2066,6 +2066,8 @@ export default function FieldCommandClient() {
     if (reqTab !== "chat") return;
     // 17 Dec (owner: "Chat should not be scrolling"): the list has no scroll box of its own; the panel scrolls to the newest.
     chatEndRef.current?.scrollIntoView({ block: "end" });
+    const again = window.setTimeout(() => chatEndRef.current?.scrollIntoView({ block: "end" }), 450); // after the panel slides in
+    return () => window.clearTimeout(again);
   }, [reqTab, chatSize, whatsNewOpen, chatView]);
   // A request you just checked (👍 Works) stays in Open until you switch tabs, so ↩ Not right? is still there.
   const [keptOpen, setKeptOpen] = useState<string[]>([]);

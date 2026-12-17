@@ -201,7 +201,7 @@ export default function ClaudeChatView(props: {
           come next, as cards you swipe; one tap sends it, no typing and no questions back. */}
       {!draft && props.recs?.length ? (
         <section className="cc-recs" data-hpd-smoke="fc-chat-recs" aria-label="Recommended upgrades">
-          <header><Spark /><b>Recommended</b><small>{props.recs.filter((r) => !r.sent).length} to pick · swipe</small></header>
+          <header><Spark /><b>Recommended</b><small>{props.recs.filter((r) => !r.sent).length} to pick</small></header>
           <div className="cc-recs-row">
             {props.recs.map((r) => (
               <article key={r.id} className={`cc-rec${r.sent ? " is-sent" : ""}`} data-hpd-smoke="fc-chat-rec" data-id={r.id}>
