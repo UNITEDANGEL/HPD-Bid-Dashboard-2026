@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { pagePictures } from "../field-command/ItbPages";
 
-const zbtn = { width: 48, height: 48, borderRadius: 12, border: 0, background: "#1e293b", color: "#fff", fontSize: 24, fontWeight: 800 } as const;
+const zbtn = { width: 44, height: 44, borderRadius: 12, border: 0, background: "#1e293b", color: "#fff", fontSize: 24, fontWeight: 800 } as const;
 
 export default function WorkerPages({ pdfUrl, label }: { pdfUrl: string; label: (n: number) => string }) {
   const [pics, setPics] = useState<{ page: number; url: string }[] | null>(null);
@@ -47,15 +47,19 @@ export default function WorkerPages({ pdfUrl, label }: { pdfUrl: string; label: 
       {open && typeof document !== "undefined" ? createPortal((
         // 🔍 18 Dec (owner: "it popped up on the top and doesn't want to go away ... it needs an actual close button ... I can zoom
         // into it and then it goes back down"): the page over everything, a bar with ✕ Close, − / + zoom, tap the page to zoom.
-        <div role="dialog" aria-modal="true" aria-label={label(open.page)} data-hpd-smoke="worker-page-big" style={{ position: "fixed", inset: 0, zIndex: 2147483000, background: "#05080f", display: "flex", flexDirection: "column" }}>
-          <div style={{ flex: "none", display: "flex", alignItems: "center", gap: 8, padding: "calc(env(safe-area-inset-top, 0px) + 8px) 10px 8px", background: "#0b1220", borderBottom: "1px solid #334155" }}>
-            <b style={{ color: "#fff", fontSize: 18, flex: 1 }}>📄 {label(open.page)}</b>
-            <button type="button" data-hpd-smoke="worker-page-zoom-out" aria-label="Smaller" onClick={() => setZoom((z) => Math.max(1, z - 0.5))} style={zbtn}>−</button>
-            <button type="button" data-hpd-smoke="worker-page-zoom-in" aria-label="Bigger" onClick={() => setZoom((z) => Math.min(4, z + 0.5))} style={zbtn}>+</button>
-            <button type="button" data-hpd-smoke="worker-page-close" onClick={() => setBig(null)} style={{ ...zbtn, width: "auto", padding: "0 16px", background: "#ef4444" }}>✕ Close</button>
-          </div>
-          <div data-hpd-smoke="worker-page-scroll" style={{ flex: 1, overflow: "auto", WebkitOverflowScrolling: "touch", touchAction: "pan-x pan-y pinch-zoom" }}>
-            <img src={open.url} alt={label(open.page)} data-hpd-smoke="worker-page-img" data-zoom={zoom} onClick={() => setZoom((z) => (z > 1 ? 1 : 2.5))} style={{ display: "block", width: `${zoom * 100}%`, maxWidth: "none", height: "auto", cursor: zoom > 1 ? "zoom-out" : "zoom-in" }} />
+        // 🪟 18 Dec (owner: "it takes over all the screen and there's no button ... it should just be a pop-up on that screen"):
+        // a window in the middle of the screen, the card dimmed behind it; ✕ Close in its top bar; tap outside = close.
+        <div data-hpd-smoke="worker-page-shade" onClick={() => setBig(null)} style={{ position: "fixed", inset: 0, zIndex: 2147483000, background: "rgba(2,6,15,.62)", display: "flex", alignItems: "center", justifyContent: "center", padding: 14 }}>
+          <div role="dialog" aria-modal="true" aria-label={label(open.page)} data-hpd-smoke="worker-page-big" onClick={(e) => e.stopPropagation()} style={{ width: "min(94vw, 760px)", maxHeight: "78vh", display: "flex", flexDirection: "column", borderRadius: 18, overflow: "hidden", background: "#0b1220", border: "1px solid #334155", boxShadow: "0 18px 50px rgba(0,0,0,.6)" }}>
+            <div style={{ flex: "none", display: "flex", alignItems: "center", gap: 8, padding: "8px 10px", background: "#0b1220", borderBottom: "1px solid #334155" }}>
+              <b style={{ color: "#fff", fontSize: 18, flex: 1 }}>📄 {label(open.page)}</b>
+              <button type="button" data-hpd-smoke="worker-page-zoom-out" aria-label="Smaller" onClick={() => setZoom((z) => Math.max(1, z - 0.5))} style={zbtn}>−</button>
+              <button type="button" data-hpd-smoke="worker-page-zoom-in" aria-label="Bigger" onClick={() => setZoom((z) => Math.min(4, z + 0.5))} style={zbtn}>+</button>
+              <button type="button" data-hpd-smoke="worker-page-close" onClick={() => setBig(null)} style={{ ...zbtn, width: "auto", padding: "0 14px", background: "#ef4444", fontSize: 18 }}>✕ Close</button>
+            </div>
+            <div data-hpd-smoke="worker-page-scroll" style={{ flex: 1, minHeight: 0, overflow: "auto", WebkitOverflowScrolling: "touch", background: "#fff" }}>
+              <img src={open.url} alt={label(open.page)} data-hpd-smoke="worker-page-img" data-zoom={zoom} onClick={() => setZoom((z) => (z > 1 ? 1 : 2.5))} style={{ display: "block", width: `${zoom * 100}%`, maxWidth: "none", height: "auto", cursor: zoom > 1 ? "zoom-out" : "zoom-in" }} />
+            </div>
           </div>
         </div>
       ), document.body) : null}

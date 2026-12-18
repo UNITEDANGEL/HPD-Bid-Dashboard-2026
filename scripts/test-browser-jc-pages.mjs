@@ -31,8 +31,12 @@ try {
   await pages.locator('[data-page="3"]').click();
   const big = page.locator('[data-hpd-smoke="worker-page-big"]');
   await big.waitFor({ timeout: 5000 });
+  // 🪟 A pop-up window on the screen, not the whole screen: the card shows around it; ✕ Close inside the screen.
   const box = await big.boundingBox();
-  assert.ok(box.y <= 1 && box.height >= 850, `page 3 covers the whole screen (${JSON.stringify(box)})`);
+  const vp = page.viewportSize();
+  assert.ok(box.x > 4 && box.y > 4 && box.x + box.width < vp.width - 4 && box.y + box.height < vp.height - 4 && box.height <= vp.height * 0.8, `a window, not full screen (${JSON.stringify(box)})`);
+  const close = await page.locator('[data-hpd-smoke="worker-page-close"]').boundingBox();
+  assert.ok(close.y >= box.y && close.y + close.height <= box.y + 70 && close.x + close.width <= vp.width && close.height >= 40, `Close button big and on screen (${JSON.stringify(close)})`);
   // On top of everything (the card's own buttons are under it), with a Close button.
   const onTop = await page.evaluate(() => { const r = document.querySelector('[data-hpd-smoke="worker-page-close"]').getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest('[data-hpd-smoke="worker-page-big"]') !== null; });
   assert.ok(onTop, "the Close button is on top, not covered");
@@ -51,6 +55,10 @@ try {
   assert.equal(await page.evaluate(() => document.documentElement.style.overflow), "", "the page scrolls again");
   // Page 2 too.
   await pages.locator('[data-page="2"]').click();
+  await big.waitFor({ timeout: 5000 });
+  await page.mouse.click(8, vp.height / 2); // tap outside the window = close
+  await big.waitFor({ state: "detached", timeout: 5000 });
+  await pages.locator('[data-page="4"]').click();
   await big.waitFor({ timeout: 5000 });
   await page.keyboard.press("Escape");
   await big.waitFor({ state: "detached", timeout: 5000 });
