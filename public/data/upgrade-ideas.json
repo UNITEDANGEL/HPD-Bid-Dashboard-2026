@@ -3,13 +3,6 @@
   "updated": "2026-12-18",
   "ideas": [
     {
-      "id": "left-places-first-next-day",
-      "icon": "🌅",
-      "kind": "add",
-      "title": "His missing photos first, the next day",
-      "why": "When your worker opens his page the morning after a Clock out anyway, the places with no after photo sit at the top of his list, so he takes them before anything else."
-    },
-    {
       "id": "return-visit-on-route",
       "icon": "🗺",
       "kind": "add",
@@ -22,6 +15,13 @@
       "kind": "add",
       "title": "Still no after photo the next day",
       "why": "When you asked your worker for an after photo and it still hasn't come by the next morning, the job card says \"asked yesterday, still missing\" so it doesn't slip."
+    },
+    {
+      "id": "left-job-first-on-list",
+      "icon": "🌅",
+      "kind": "add",
+      "title": "Missing photos first on his job list",
+      "why": "On your worker's \"All my jobs\" page, a job he left without an after photo moves to the top with a red 🌅 tag, so he goes there first."
     },
     {
       "id": "after-photo-came-in-alert",

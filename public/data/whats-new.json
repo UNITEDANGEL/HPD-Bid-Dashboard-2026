@@ -3,6 +3,13 @@
   "versions": [
     {
       "date": "Dec 18, 2026",
+      "title": "🌅 His missing photos first, the next day",
+      "items": [
+        "🌅 When your worker left without an after photo, the next day his job page shows those places at the very top in red, each with a big camera button, so he takes them before anything else. Each one goes away as its photo comes in. In Spanish too."
+      ]
+    },
+    {
+      "date": "Dec 18, 2026",
       "title": "📩 Ask for the missing after photo, one tap",
       "items": [
         "📩 Under the red \"🚪 left without an after photo\" line on the job card, a new button \"Ask him for the after photo\" sends your worker \"Send the after photo of: …\" in his chat. After you tap it, the card says you asked; the line goes away when the photo comes in."

@@ -643,6 +643,25 @@ export default function WorkerPage() {
             Street View of the spot, so the worker knows the front door before getting there. A link, no paid picture. */}
         {spotAt && step === "" ? <WorkerMap at={spotAt} label={t("Map: you and the job")} /> : null}
         <p data-hpd-smoke="worker-address"><strong style={{ display: "block", fontSize: 27, lineHeight: 1.2 }}>📍 {job.address ? addr : lookup === "missing" ? t("Address not found: call your boss") : t("Loading the job…")}</strong>{job.by ? <><br /><span data-hpd-smoke="worker-finish-by">{t("⏰ HPD expects it done by")} {byLang(/\(\d+ days? (left|late)\)|due today/.test(job.by) ? job.by : finishByText(job.by, nyDay()))}</span></> : null}</p>
+        {/* 🌅 18 Dec (auto upgrade, "his missing photos first, the next day"): he clocked out anyway on an earlier day with
+            places still missing their AFTER photo = they sit at the very top of his page, each with its camera button,
+            so he takes them before anything else. Each one goes away as its photo comes in. */}
+        {(() => {
+          const nyD = (ms: number) => new Date(ms).toLocaleDateString("en-US", { timeZone: "America/New_York" });
+          const outAt = lastClock === "out" ? Date.parse(lastClockMsg?.at || "") : NaN;
+          if (!job.pass || !afterMissing.length || !Number.isFinite(outAt) || nyD(outAt) === nyD(nowMs || Date.now())) return null;
+          return (
+            <div data-hpd-smoke="worker-left-first" data-left={afterMissing.length} style={{ margin: "6px 0 8px", padding: 12, borderRadius: 18, border: "3px solid #ff453a", background: "rgba(255,69,58,.14)" }}>
+              <b style={{ display: "block", fontSize: 21 }}>{t("🌅 First today: the AFTER photos you didn't take")}</b>
+              <small style={{ display: "block", fontSize: 16, opacity: 0.9, margin: "2px 0 6px" }}>{t("You left without them. Take them before anything else.")}</small>
+              {afterMissing.map((p) => (
+                <label key={p} data-hpd-smoke="worker-left-place" data-place={p} onClick={() => { setSpot(p); setSpotAuto(false); }} style={{ ...big, marginTop: 6, background: "#ff9f0a", color: "#111", fontSize: 20, padding: 14 }}>📷 {p}
+                  <input type="file" accept="image/*" capture="environment" multiple hidden data-hpd-smoke="worker-left-file" onChange={(e) => addFiles("after", e)} />
+                </label>
+              ))}
+            </div>
+          );
+        })()}
         {/* 👉 15 Dec (app request 20261215160245, owner: "your worker's page, redesigned: clear steps with big buttons"): ONE big
             button on top always says what to do now, and does it (clock in, before photo of the next place, start, finish,
             after photo of the next place, job done). Everything below stays as it was. */}
