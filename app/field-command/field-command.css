@@ -6554,3 +6554,40 @@ body:has(.fc-notice-chooser) :is(.fc-pc-where, .fc-map-hint-warn) { display: non
 .leaflet-marker-icon.is-closed-ghost .fc-days-badge, .leaflet-marker-icon.is-closed-ghost .fc-dot-days, .leaflet-marker-icon.is-closed-ghost .fc-glow-tag { display: none !important; }
 /* 🧾 18 Dec (owner: "once we click refused access ... the other information should be gone"): while an outcome form is open, Go there / I have arrived step aside. */
 .fc-job-sheet:has(.jc-refused-questions) li:has([data-hpd-smoke="jc-step-travel"]), .fc-job-sheet:has(.jc-refused-questions) li:has([data-hpd-smoke="jc-step-arrived"]), .fc-job-sheet:has(.jc-refused-questions) [data-hpd-smoke="jc-step-travel"], .fc-job-sheet:has(.jc-refused-questions) [data-hpd-smoke="jc-step-arrived"] { display: none !important; }
+/* 🧹 18 Dec (owner: "this whole clutter on the map ... all the red overlapping each other"): pins on top of each other merge
+   into the most urgent one with a "+N" count; the ones under it go small and quiet (no glow, no tag). */
+.leaflet-marker-icon.fc-label-marker.is-stacked { opacity: 0 !important; pointer-events: none; }
+.leaflet-marker-icon.fc-label-marker.is-stacked .fc-glow-tag, .leaflet-marker-icon.fc-label-marker.is-stacked .fc-days-badge { display: none !important; }
+.fc-stack-count { position: absolute; right: -8px; top: -6px; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 11px; background: #0f172a; color: #fff; border: 2px solid #f8fafc; font: 900 12px/18px system-ui, sans-serif; text-align: center; box-shadow: 0 1px 4px rgba(0,0,0,.5); pointer-events: none; z-index: 2; }
+/* Calmer glow when zoomed out: a thin ring, not a red cloud. */
+.leaflet-marker-icon.fc-label-marker.is-glow:not(.is-z16):not(.is-z18) .fc-pin { filter: drop-shadow(0 0 2px var(--glow, #f97316)); }
+.fc-worker-stop.is-crowded { display: none !important; }
+/* 💬 18 Dec: a small "🆕" bubble right next to the thing that changed (replaces the big purple pop-up). */
+.fc-spot-tip { position: fixed; z-index: 4000; max-width: 240px; transform: translateX(-50%); padding: 7px 11px; border-radius: 12px; background: #0f172a; color: #f8fafc; border: 2px solid #38bdf8; font: 700 13px/1.3 system-ui, sans-serif; text-align: left; box-shadow: 0 4px 14px rgba(0,0,0,.45); animation: fc-spot-in .2s ease-out; }
+.fc-spot-tip.is-above { transform: translate(-50%, -100%); }
+.fc-spot-tip::after { content: ""; position: absolute; left: 50%; width: 10px; height: 10px; background: #0f172a; border: 2px solid #38bdf8; transform: translateX(-50%) rotate(45deg); }
+.fc-spot-tip.is-below::after { top: -7px; border-right: 0; border-bottom: 0; }
+.fc-spot-tip.is-above::after { bottom: -7px; border-left: 0; border-top: 0; }
+@keyframes fc-spot-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .fc-spot-tip { animation: none; } }
+/* 🔍 18 Dec: check the photos one by one, big (before, then after): ✓ Approve → next. */
+.fc-review-start { margin: 8px 12px 0; min-height: 48px; border-radius: 12px; border: 2px solid #38bdf8; background: #0c4a6e; color: #f0f9ff; font: 800 16px/1.2 system-ui, sans-serif; }
+.fc-media-tap { cursor: zoom-in; }
+.fc-media-approved { display: inline-block; margin: 4px 0; padding: 2px 8px; border-radius: 8px; background: #14532d; color: #bbf7d0; font-size: 13px; }
+.fc-review { position: fixed; inset: 0; z-index: 3400; display: flex; flex-direction: column; background: #000; color: #f8fafc; touch-action: pan-y; }
+.fc-review header { display: flex; align-items: center; gap: 10px; padding: calc(env(safe-area-inset-top, 0px) + 10px) 12px 10px; background: #0b1220; }
+.fc-review header b { font: 800 18px/1.2 system-ui, sans-serif; }
+.fc-review-ok { padding: 3px 9px; border-radius: 8px; background: #166534; color: #dcfce7; font: 800 14px/1.2 system-ui, sans-serif; }
+.fc-review-close { margin-left: auto; min-height: 44px; padding: 0 16px; border-radius: 12px; border: 2px solid #f8fafc; background: #1e293b; color: #fff; font: 800 16px/1 system-ui, sans-serif; }
+.fc-review-stage { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
+.fc-review-stage img, .fc-review-stage video { max-width: 100%; max-height: 100%; object-fit: contain; }
+.fc-review footer { display: grid; grid-template-columns: 1fr 1.4fr 1fr; gap: 8px; padding: 10px 10px calc(env(safe-area-inset-bottom, 0px) + 12px); background: #0b1220; }
+.fc-review footer:has(> :only-child) { grid-template-columns: 1fr; }
+.fc-review footer button { min-height: 56px; border-radius: 14px; border: 2px solid #475569; background: #1e293b; color: #f8fafc; font: 800 17px/1 system-ui, sans-serif; }
+.fc-review footer button:disabled { opacity: .4; }
+.fc-review footer .fc-review-approve { border-color: #22c55e; background: #15803d; color: #fff; }
+.fc-review-done { display: grid; gap: 12px; justify-items: center; text-align: center; padding: 24px; }
+.fc-review-done b { font: 800 26px/1.2 system-ui, sans-serif; }
+.fc-review-done span { color: #cbd5e1; font-size: 18px; }
+.fc-review-done button { min-height: 48px; padding: 0 18px; border-radius: 12px; border: 2px solid #94a3b8; background: #1e293b; color: #f8fafc; font: 700 16px/1 system-ui, sans-serif; }
+.jc-check-photos { display: block; width: 100%; margin: 8px 0 0; min-height: 50px; border-radius: 12px; border: 2px solid #38bdf8; background: #0c4a6e; color: #f0f9ff; font: 800 16px/1.2 system-ui, sans-serif; }

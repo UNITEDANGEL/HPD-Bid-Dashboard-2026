@@ -265,6 +265,11 @@ const ES: Record<string, string> = {
   "✅ Job done: tell my boss": "✅ Trabajo hecho: avisar a mi jefe",
   "📅 Return visit: only these places are left": "📅 Visita de regreso: solo quedan estos lugares",
   "Take a before and an after photo of each one.": "Toma una foto de antes y una de después de cada uno.",
+  "📲 Put this app on your phone": "📲 Pon esta app en tu teléfono",
+  "Your jobs open with one tap from your Home Screen.": "Tus trabajos se abren con un toque desde tu pantalla de inicio.",
+  "On iPhone: open this page in Safari.": "En iPhone: abre esta página en Safari.",
+  "Tap Share ⬆, then Add to Home Screen.": "Toca Compartir ⬆, luego Agregar a inicio.",
+  "Close": "Cerrar",
 };
 
 export function makeT(lang: Lang) {

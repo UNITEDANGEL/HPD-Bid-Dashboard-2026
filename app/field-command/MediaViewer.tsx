@@ -5,13 +5,13 @@
 // for the job, before and after, with whether it's safe in Drive yet. Videos play from the file kept for the Drive
 // backup (no whole video read into memory); an older video loads only when tapped.
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Skeleton from "./Skeleton";
 import { deleteFieldMedia, listFieldEvidenceLite, readFieldMedia, type FieldMediaLite } from "../../lib/field-photo-store";
 import { pairPhotos } from "../../lib/photo-pairs";
 import { inOrder, moveTo, readOrder, saveOrder } from "../../lib/photo-order";
 import { getVideoEntry, STATUS_EVENT } from "../../lib/video-backup";
-import { readOnlyGood, saveGood, saveOnlyGood } from "../../lib/best-photos";
+import { readGood, readOnlyGood, saveGood, saveOnlyGood } from "../../lib/best-photos";
 import RetakeReasons from "./RetakeReasons";
 
 const DOOR_LABEL: Record<string, string> = { no_access: "🚪 No access", refused_access: "🚫 Refused access", completed_by_others: "👷 Done by others", general: "📷 Other photo" };
@@ -23,7 +23,7 @@ type Item = FieldMediaLite & { url: string; inDrive: boolean; driveError: string
 export type WorkerFileRef = { id: string; side: "before" | "after"; taken?: string; where?: string; ok?: boolean };
 const isoOf = (t?: string) => { const n = Date.parse(t || ""); return Number.isFinite(n) ? new Date(n).toISOString() : ""; };
 
-export default function MediaViewer({ jobId, kind, onClose, workerFiles = [], onRetake, onApprove, onChanged }: { jobId: string; kind: "before" | "after" | "door"; onClose: () => void;
+export default function MediaViewer({ jobId, kind, review: startReview, onClose, workerFiles = [], onRetake, onApprove, onChanged }: { jobId: string; kind: "before" | "after" | "door"; review?: boolean; onClose: () => void;
   workerFiles?: WorkerFileRef[]; onRetake?: (fileId: string, note: string) => Promise<boolean>; onApprove?: (fileId: string, ok: boolean) => Promise<boolean>; onChanged?: () => void }) {
   const [asking, setAsking] = useState("");
   const [note, setNote] = useState("");
@@ -94,6 +94,72 @@ export default function MediaViewer({ jobId, kind, onClose, workerFiles = [], on
   const shown = tab === "door" ? (items || []).filter(isDoor) : inOrder((items || []).filter((x) => x.kind === tab), tab === "after" ? order.after : order.before);
   const pairs = pairPhotos(items || [], order);
   const count = (k: "before" | "after") => (items || []).filter((x) => x.kind === k).length;
+  // 🔍 18 Dec (owner: "I need to verify the images, nice large images ... when I click on them they become nice large ... a
+  // close button ... before images: next, next, approve; after images: next, next, next, approve"): one photo at a time,
+  // full screen. Before photos in your order, then the after photos. ✓ Approve marks it good (👍, your worker sees "Boss OK"
+  // on his) and goes to the next; Next ▶ / ◀ Back (or a swipe) move without approving; ✕ Close goes back to the list.
+  const reviewList = [...inOrder((items || []).filter((x) => x.kind === "before"), order.before), ...inOrder((items || []).filter((x) => x.kind === "after"), order.after)];
+  const [big, setBig] = useState<number | null>(null);
+  const [good, setGood] = useState<Set<string>>(() => readGood(jobId));
+  const [autoOpened, setAutoOpened] = useState(false);
+  useEffect(() => {
+    if (!startReview || autoOpened || items === null) return;
+    setAutoOpened(true);
+    if (!reviewList.length) return;
+    const first = reviewList.findIndex((x) => x.kind === (kind === "after" ? "after" : "before"));
+    setBig(first >= 0 ? first : 0);
+  }, [startReview, autoOpened, items]); // eslint-disable-line react-hooks/exhaustive-deps
+  const isGood = (x: Item) => Boolean(good.has(isoOf(x.capturedAt)) || fromWorker(x)?.ok);
+  const openBig = (x: Item) => { const i = reviewList.findIndex((y) => y.id === x.id); if (i >= 0) setBig(i); };
+  const step = (d: number) => setBig((i) => (i === null ? i : Math.max(0, Math.min(reviewList.length, i + d))));
+  const approveBig = () => {
+    if (big === null || big >= reviewList.length) return;
+    const x = reviewList[big];
+    saveGood(jobId, x.capturedAt, true);
+    setGood(readGood(jobId));
+    const w = fromWorker(x);
+    if (w && !w.ok && onApprove) void onApprove(w.id, true);
+    step(1);
+  };
+  const swipeRef = useRef({ x: 0 }).current;
+  const cur = big !== null && big < reviewList.length ? reviewList[big] : null;
+  const sideOf = (x: Item) => reviewList.filter((y) => y.kind === x.kind);
+  const approvedCount = reviewList.filter(isGood).length;
+  useEffect(() => {
+    if (big === null) return;
+    const key = (e: KeyboardEvent) => { if (e.key === "ArrowRight") step(1); else if (e.key === "ArrowLeft") step(-1); else if (e.key === "Escape") setBig(null); };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [big]); // eslint-disable-line react-hooks/exhaustive-deps
+  const bigView = big === null ? null : (
+    <div className="fc-review" role="dialog" aria-label="Check the photos one by one" data-hpd-smoke="fc-review"
+      onPointerDown={(e) => { swipeRef.x = e.clientX; }}
+      onPointerUp={(e) => { const dx = e.clientX - swipeRef.x; if (Math.abs(dx) > 70 && !(e.target as HTMLElement).closest("button,video")) step(dx < 0 ? 1 : -1); }}>
+      <header>
+        {cur ? <b data-hpd-smoke="fc-review-where">{cur.kind === "before" ? "Before" : "After"} {sideOf(cur).indexOf(cur) + 1} of {sideOf(cur).length}</b> : <b data-hpd-smoke="fc-review-where">All checked</b>}
+        {cur && isGood(cur) ? <span className="fc-review-ok" data-hpd-smoke="fc-review-is-ok">✓ Approved</span> : null}
+        <button type="button" className="fc-review-close" data-hpd-smoke="fc-review-close" onClick={() => setBig(null)}>✕ Close</button>
+      </header>
+      <div className="fc-review-stage">
+        {cur ? (cur.mediaType === "video"
+          ? (cur.url ? <video key={cur.id} src={cur.url} controls playsInline autoPlay muted preload="metadata" /> : <button type="button" className="fc-media-load" onClick={() => void loadOld(cur.id)}>🎥 Tap to load this video</button>)
+          : <img key={cur.id} src={cur.url} alt={`${cur.kind} photo`} data-hpd-smoke="fc-review-img" />) : (
+          <div className="fc-review-done" data-hpd-smoke="fc-review-done">
+            <b>✅ Photos checked</b>
+            <span>{approvedCount} of {reviewList.length} approved</span>
+            <button type="button" onClick={() => setBig(0)}>↺ Look again</button>
+          </div>
+        )}
+      </div>
+      {cur ? (
+        <footer>
+          <button type="button" data-hpd-smoke="fc-review-back" disabled={big === 0} onClick={() => step(-1)}>◀ Back</button>
+          <button type="button" className="fc-review-approve" data-hpd-smoke="fc-review-approve" onClick={approveBig}>✓ Approve</button>
+          <button type="button" data-hpd-smoke="fc-review-next" onClick={() => step(1)}>Next ▶</button>
+        </footer>
+      ) : <footer><button type="button" className="fc-review-approve" data-hpd-smoke="fc-review-finish" onClick={() => setBig(null)}>Done</button></footer>}
+    </div>
+  );
   return (
     <div className="fc-media-viewer" role="dialog" aria-label="Saved photos and videos" data-hpd-smoke="fc-media-viewer">
       <header>
@@ -113,6 +179,7 @@ export default function MediaViewer({ jobId, kind, onClose, workerFiles = [], on
           📄 AFFIDAVIT: only my 👍 photos ({goodCount} picked)
         </label>
       ) : null}
+      {reviewList.length ? <button type="button" className="fc-review-start" data-hpd-smoke="fc-review-start" onClick={() => setBig(0)}>🔍 Check them one by one, big ({approvedCount} of {reviewList.length} approved)</button> : null}
       {said ? <p className="fc-media-said" role="status" data-hpd-smoke="fc-media-said">{said}</p> : null}
       <div className="fc-media-viewer-body">
         {items === null ? <Skeleton rows={2} photo label="Loading photos" /> : tab === "pairs" ? (!pairs.length ? <p>No before/after photos on this phone yet.</p> : (
@@ -121,8 +188,8 @@ export default function MediaViewer({ jobId, kind, onClose, workerFiles = [], on
               <li key={i} data-hpd-smoke="fc-media-pair">
                 <b>Pair {i + 1}</b>
                 <div>
-                  {pr.before ? <figure><img src={pr.before.url} alt={`Before photo ${i + 1}`} /><figcaption>Before</figcaption></figure> : <figure className="is-missing"><figcaption>Before: none yet</figcaption></figure>}
-                  {pr.after ? <figure><img src={pr.after.url} alt={`After photo ${i + 1}`} /><figcaption>After</figcaption></figure> : <figure className="is-missing"><figcaption>After: none yet</figcaption></figure>}
+                  {pr.before ? <figure onClick={() => openBig(pr.before as Item)}><img src={pr.before.url} alt={`Before photo ${i + 1}`} /><figcaption>Before</figcaption></figure> : <figure className="is-missing"><figcaption>Before: none yet</figcaption></figure>}
+                  {pr.after ? <figure onClick={() => openBig(pr.after as Item)}><img src={pr.after.url} alt={`After photo ${i + 1}`} /><figcaption>After</figcaption></figure> : <figure className="is-missing"><figcaption>After: none yet</figcaption></figure>}
                 </div>
               </li>
             ))}
@@ -133,7 +200,8 @@ export default function MediaViewer({ jobId, kind, onClose, workerFiles = [], on
               <li key={x.id} data-hpd-smoke="fc-media-item" data-type={x.mediaType}>
                 {x.mediaType === "video"
                   ? (x.url ? <video src={x.url} controls playsInline preload="metadata" /> : <button type="button" className="fc-media-load" onClick={() => void loadOld(x.id)}>🎥 Tap to load this video</button>)
-                  : <img src={x.url} alt={`${tab} photo ${i + 1}`} />}
+                  : <img src={x.url} alt={`${tab} photo ${i + 1}`} className="fc-media-tap" data-hpd-smoke="fc-media-img" onClick={() => (tab === "door" ? undefined : openBig(x))} />}
+                {tab !== "door" && isGood(x) ? <b className="fc-media-approved" data-hpd-smoke="fc-media-approved">✓ Approved</b> : null}
                 {tab === "door" ? <b className="fc-media-door-kind" data-hpd-smoke="fc-media-door-kind">{DOOR_LABEL[x.kind] || "📷 Other photo"}</b> : <div className="fc-media-num" data-hpd-smoke="fc-media-num">
                   <b data-hpd-smoke="fc-media-num-n">#{i + 1}</b>
                   <button type="button" aria-label={`Make it number ${i}`} disabled={i === 0} data-hpd-smoke="fc-media-num-up" onClick={() => move(tab as "before" | "after", x.id, -1)}>◀ #{Math.max(1, i)}</button>
@@ -158,6 +226,7 @@ export default function MediaViewer({ jobId, kind, onClose, workerFiles = [], on
           </ol>
         )}
       </div>
+      {bigView}
     </div>
   );
 }

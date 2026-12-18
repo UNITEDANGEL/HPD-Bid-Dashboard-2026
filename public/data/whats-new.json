@@ -15,7 +15,41 @@
         "⏸ Can't finish today: come back later, with why (bring the glass…), a note and the day; the card shows it. ⚡ Much faster: the map no longer freezes when it moves; search finds a job in any tab.",
         "👷 I have arrived sends the job to your worker; his page has ➡ Next job. 🧪 The TEST job goes to his board too, and 👷 See it as your worker shows his screen.",
         "⛔ Refused access made simple: tap Who refused? → 👤 Tenant and the tenant's name + phone fill in by themselves; one tap for what they looked like; typing folded away; Go there / I have arrived step aside while you fill it.",
-        "🗂 A job sent to HPD stops lighting up when you're close: no near pulse, no pop-up, not the Next closest; it stays as a faint grey pin you can tap to open again."
+        "🗂 A job sent to HPD stops lighting up when you're close: no near pulse, no pop-up, not the Next closest; it stays as a faint grey pin you can tap to open again.",
+        "🧹 Calmer map: pins on top of each other become one pin with +N (zoom in to split them); thinner glow; your worker's stop times don't pile up.",
+        "💬 No more big purple update pop-up: a small 🆕 bubble points at the new thing, once.",
+        "🔍 Check the photos, big: each photo full screen with ◀ Back · ✓ Approve · Next ▶ · ✕ Close; before photos, then after; ends with X of Y approved. Tap any photo to see it big.",
+        "📲 Send him the worker app: one button on the job card's worker box; he taps Put this app on your phone and his My jobs icon opens straight to his jobs."
+      ],
+      "spots": [
+        {
+          "at": "fc-next-closest",
+          "text": "Next closest open job. Tap it to go there."
+        },
+        {
+          "at": "fc-stack-count",
+          "text": "+N = more jobs under this pin. Zoom in to see them."
+        },
+        {
+          "at": "jc-refused-rel-chips",
+          "text": "Tap 👤 Tenant: name and phone fill in by themselves."
+        },
+        {
+          "at": "jc-hold-open",
+          "text": "Come back later: put the job on hold with a reason and a date."
+        },
+        {
+          "at": "jc-close-photo-date",
+          "text": "Change the photo date here (backdate)."
+        },
+        {
+          "at": "jc-check-photos",
+          "text": "New: check each photo big, then ✓ Approve or Next."
+        },
+        {
+          "at": "jc-worker-app-send",
+          "text": "Send your worker his own app."
+        }
       ]
     },
     {

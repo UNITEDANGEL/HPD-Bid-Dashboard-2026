@@ -200,6 +200,7 @@ jobs:
           node scripts/test-worker-path.mjs
           node scripts/test-photo-date-question.mjs
           node scripts/test-worker-jobs-pull.mjs
+          node scripts/test-worker-app-link.mjs
           node scripts/test-auto-fix.mjs
           node scripts/test-bid-calc.mjs
           node scripts/test-costs.mjs
@@ -519,6 +520,9 @@ jobs:
             scripts/test-browser-open-on-me.mjs \
             scripts/test-browser-on-hold.mjs \
             scripts/test-browser-closed-ghost.mjs \
+            scripts/test-browser-map-stack.mjs \
+            scripts/test-browser-photo-review.mjs \
+            scripts/test-browser-worker-install.mjs \
             scripts/test-browser-second-try-ask.mjs \
             scripts/test-browser-door-photos.mjs \
             scripts/test-browser-vt-new-ask.mjs \

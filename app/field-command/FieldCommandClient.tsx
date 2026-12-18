@@ -1,5 +1,7 @@
 "use client";
 
+import { workerAppMessageBoth } from "../../lib/worker-app-link";
+import SpotTips from "./SpotTips";
 import { syncGood } from "../../lib/best-photos";
 import { cleanSpots, liveSpots, cleanTrail, cleanVisits, dayTrail, thinLine, trailStopHtml, workerNear, workerSpotHtml, type WorkerPoint, type WorkerSpot, type WorkerVisit } from "../../lib/worker-spot";
 import { atBuildingLine, dayInWords, finishedReport, hoursSheet, hoursText, nyTime, weekOf, workerShifts, type Shift } from "../../lib/worker-hours";
@@ -2291,9 +2293,8 @@ export default function FieldCommandClient() {
       setJustUpdated(true); window.setTimeout(() => setJustUpdated(false), 12000);
       // ✨ 3 Dec (owner: "flash the screen when everything is up to date ... a little chime"): one flash over the whole
       // screen, a chime, and what's new in a small note at the top (nothing to close; it fades by itself).
-      setUpdateFlash("✨ Updated: you have the newest version");
-      void loadWhatsNew().then((v) => { const top = Array.isArray(v) ? (v[0] as { title?: string } | undefined)?.title : ""; if (top) setUpdateFlash(`✨ Updated · ${top}`); });
-      window.setTimeout(() => setUpdateFlash(null), 5000);
+
+
       if (!playChime("fax-ok")) { const once = () => { playChime("fax-ok"); window.removeEventListener("pointerdown", once); }; window.addEventListener("pointerdown", once); window.setTimeout(() => window.removeEventListener("pointerdown", once), 15000); }
     }
     if (!seen) return;
@@ -2342,7 +2343,10 @@ export default function FieldCommandClient() {
   const [magicLeaving, setMagicLeaving] = useState(false);
   const [magicHold, setMagicHold] = useState(false);
   const magicSwipeRef = useRef<number | null>(null);
-  const magicUp = newItems.length > 0 && !selectedJob && !whatsNewOpen && !bidsOpen;
+  // 💬 18 Dec (owner: "take that out ... I'd rather have a little pop-up right next to the thing that was new"): the big
+  // purple pop-up is off; SpotTips points at each new thing instead. New items are just marked seen.
+  const magicUp = false;
+  useEffect(() => { if (newItems.length) seenNewItems(); }, [newItems.length, whatsNew]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (magicUp) { markNewItemsSeen(); setJustUpdated(false); } }, [magicUp, whatsNew]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!magicUp || magicHold) return;
@@ -3024,7 +3028,7 @@ export default function FieldCommandClient() {
   const [jobsLoadFailed, setJobsLoadFailed] = useState(false);
   const [mediaCounts, setMediaCounts] = useState<Record<string, { before: number; after: number; total: number; door?: number; beforeVideos?: number; afterVideos?: number; beforeDay?: string; afterDay?: string }>>({});
   // Up to 3 thumbnails per stage for the Media & Documents card.
-  const [mediaView, setMediaView] = useState<{ id: string; kind: "before" | "after" | "door" } | null>(null);
+  const [mediaView, setMediaView] = useState<{ id: string; kind: "before" | "after" | "door"; review?: boolean } | null>(null);
   const [mediaThumbs, setMediaThumbs] = useState<Record<string, { before: string[]; after: string[] }>>({});
   // 📸 16 Dec: every photo / video on the job with its time, for the pictures in the timeline.
   const [tlMedia, setTlMedia] = useState<Record<string, { id: string; kind: string; at: string; src: string; video: boolean }[]>>({});
@@ -4994,10 +4998,34 @@ export default function FieldCommandClient() {
             const hits = (r: DOMRect) => cells(r).some((c) => (grid.get(c) || []).some((k) => r.left < k.right + 4 && r.right > k.left - 4 && r.top < k.bottom + 2 && r.bottom > k.top - 2));
             const crowded: HTMLElement[] = [];
             const place = (els: HTMLElement[], rects: (DOMRect | null)[]) => els.forEach((el, n) => { const r = rects[n]; if (!r || !r.width) return; if (hits(r)) crowded.push(el); else add(r); });
+            // 🧹 18 Dec (owner: "I don't like this whole clutter on the map ... all the 72 hours, all the red overlapping each
+            // other"): big pins that sit on top of each other merge into the most urgent one, which shows "+N" (zoom in to
+            // split them); the ones under it drop their glow and tag. Same order as the tags: STOP, late / 24 h, lit, the rest.
+            box.querySelectorAll(".fc-stack-count").forEach((el) => el.remove());
+            const pins = [...box.querySelectorAll<HTMLElement>(".leaflet-marker-icon.fc-label-marker")];
+            pins.forEach((m) => m.classList.remove("is-stacked"));
+            const pinRank = (m: HTMLElement) => { const c = m.className; return /is-glow-stop/.test(c) ? 0 : /is-glow-(late|24h)/.test(c) ? 1 : /is-glow/.test(c) ? 2 : /is-focus/.test(c) ? 3 : 4; };
+            const pinOrder = pins.sort((x, y) => pinRank(x) - pinRank(y));
+            const pinRects = pinOrder.map((m) => { const body = m.querySelector<HTMLElement>(".fc-pin") || m; return off(m) ? null : body.getBoundingClientRect(); });
+            const keepers: { el: HTMLElement; r: DOMRect; n: number }[] = [];
+            const stacked: HTMLElement[] = [];
+            pinOrder.forEach((m, i) => {
+              const r = pinRects[i]; if (!r || !r.width) return;
+              // Covered by half or more of its width / height = on top of each other.
+              const k = keepers.find((x) => Math.min(r.right, x.r.right) - Math.max(r.left, x.r.left) > r.width * 0.5 && Math.min(r.bottom, x.r.bottom) - Math.max(r.top, x.r.top) > r.height * 0.5);
+              if (k && String(m.title || "").split(" ")[0] !== String(openJobKeyRef.current || "")) { k.n++; stacked.push(m); } else keepers.push({ el: m, r, n: 0 });
+            });
+            stacked.forEach((m) => m.classList.add("is-stacked"));
+            for (const k of keepers) if (k.n) { const s = document.createElement("span"); s.className = "fc-stack-count"; s.dataset.hpdSmoke = "fc-stack-count"; s.textContent = `+${k.n}`; k.el.appendChild(s); }
+            ordered.forEach((t, n) => { if (t.closest(".leaflet-marker-icon")?.classList.contains("is-stacked")) { tagRects[n] = null; crowded.push(t); } });
             place(ordered, tagRects);
             // The big pins' day badges and the pins themselves stay; the small dots' chips (16 Dec) give way to them, latest first.
             fixedRects.forEach((r) => { if (r && r.width) add(r); });
             place(chipsOrdered, chipRects);
+            // Your worker's stop times ("1 · 9:49a–9:58a"): one that would cover another hides (zoom in and it shows).
+            const stops = [...box.querySelectorAll<HTMLElement>(".fc-worker-stop")];
+            stops.forEach((t) => t.classList.remove("is-crowded"));
+            place(stops, rectOf(stops));
             crowded.forEach((el) => el.classList.add("is-crowded"));
           });
         };
@@ -6951,6 +6979,25 @@ export default function FieldCommandClient() {
       if (!r.ok) { setHours({ back, error: r.status === 401 ? "Sign in to Google on this phone (☰ → Google) to read your worker's hours." : d.error || "Couldn't read the hours right now." }); return; }
       setHours({ back, shifts: workerShifts(Array.isArray(d.jobs) ? d.jobs : []) });
     } catch { setHours({ back, error: "No signal? Try again." }); }
+  }
+  // 📲 18 Dec (owner: "give me the worker app so I can download it on the worker's phone"): one message to him with his
+  // app link (his open jobs ride along); he opens it and taps 📲 Put this app on your phone. WhatsApp when his number
+  // is saved, else the share sheet.
+  async function sendWorkerApp() {
+    const recent = jobs.filter((j) => { const at = Date.parse(String((j as Record<string, unknown>).WorkerSentAt || "")); return Number.isFinite(at) && Date.now() - at < 14 * 86400000 && !sentToHpd(j) && !isTestJob(jobId(j)); }).slice(0, 30);
+    const jobsIn: { id: string; pass: string }[] = [];
+    if (recent.length) setCrewMsg(`📲 Getting his ${recent.length} job${recent.length === 1 ? "" : "s"} ready…`);
+    for (const j of recent) { const id = jobId(j); const pass = workerPassRef.current[id] || (await workerPass(id)); if (pass) jobsIn.push({ id, pass }); }
+    const link = jobsIn.length ? workerListLink(window.location.origin, jobsIn) : `${window.location.origin}/worker/`;
+    const text = workerAppMessageBoth(link);
+    let wa = "";
+    try { wa = (localStorage.getItem("hpd-worker-wa") || "").replace(/\D/g, ""); } catch { /* private mode */ }
+    if (wa.length >= 10) {
+      try { window.open(`https://wa.me/${wa.length === 10 ? `1${wa}` : wa}?text=${encodeURIComponent(text)}`, "_blank", "noopener"); } catch { /* blocked */ }
+      setCrewMsg(`📲 WhatsApp opened with his app link${jobsIn.length ? ` (${jobsIn.length} jobs on it)` : ""}: tap the green arrow.`);
+      return;
+    }
+    await shareText(text, "Your HPD jobs app", (m) => setCrewMsg(m === "Sent." ? "📲 App link sent to your worker." : m === "📋 Copied." ? "📋 App link copied: paste it in a text to your worker." : m));
   }
   async function shareText(text: string, title: string, done: (m: string) => void) {
     const nav = navigator as Navigator & { share?: (d: { text: string; title?: string }) => Promise<void> };
@@ -11342,6 +11389,7 @@ ${link}`;
                     );
                   })}
                 </div>
+                {counts.before + counts.after ? <button type="button" className="jc-check-photos" data-hpd-smoke="jc-check-photos" onClick={() => setMediaView({ id, kind: counts.before ? "before" : "after", review: true })}>🔍 Check the photos, big: before, then after</button> : null}
                       {items.length ? (
                         <ul>
                           {items.map((it) => (
@@ -11704,6 +11752,7 @@ ${link}`;
                 })()}
                 {(workerChat[id] || []).some((m) => m.clock) || hours ? (
                   <div className="jc-worker-hours" data-hpd-smoke="jc-worker-hours">
+                    <button type="button" className="jc-email" data-hpd-smoke="jc-worker-app-send" onClick={() => void sendWorkerApp()}>📲 Send him the worker app</button>
                     {!hours ? <button type="button" className="jc-email" data-hpd-smoke="jc-hours-open" onClick={() => void openHours(0)}>🕘 His day today + ⏱ hours this week</button> : hours.busy ? <small>⏳ Reading your worker&apos;s clock in / out…</small> : hours.error ? <small className="is-error" data-hpd-smoke="jc-hours-error">⚠️ {hours.error}</small> : (() => {
                       const wk = weekOf(Date.now(), hours.back);
                       const sheet = hoursSheet(hours.shifts || [], wk);
@@ -12055,6 +12104,7 @@ ${link}`;
         );
       })() : null}
 
+      <SpotTips paused={bidsOpen} />
       {/* ✨ Magic popup (owner, 24 Nov: "every time there is an upgrade I want it to jump up on screen ... something very
           nice like a magic popup"): no longer waits behind the side tab; it pops up in the middle with sparkles, once per
           update (Got it, or a tap outside, marks it seen). */}
@@ -12100,7 +12150,7 @@ ${link}`;
           </div>
         </div>
       ) : null}
-      {sideOpen && justUpdated && !newItems.length && !selectedJob && !whatsNewOpen ? (
+      {/* 💬 18 Dec: no "App updated" banner either (owner: "it doesn't mean anything ... take that out"). */ false && sideOpen && justUpdated && !newItems.length && !selectedJob && !whatsNewOpen ? (
         <div className="fc-updated-banner" role="status" data-hpd-smoke="fc-updated-banner">
           <span>✨ App updated{whatsNew?.[0]?.items?.[0] ? `: ${whatsNew[0].items[0]}` : ""}</span>
           <button type="button" onClick={() => { setWhatsNewOpen(true); setJustUpdated(false); }}>What&apos;s new</button>
@@ -13559,7 +13609,7 @@ ${link}`;
           return true;
         }}
         onRetake={async (fileId, note, mark) => { const ok = await workerRetake(reviewFor, fileId, note, mark); if (ok && selectedJob && jobId(selectedJob) === reviewFor) void refreshMediaCounts(selectedJob); return ok; }} /> : null}
-      {mediaView ? <MediaViewer jobId={mediaView.id} kind={mediaView.kind} onClose={() => setMediaView(null)} workerFiles={workerFiles[mediaView.id] || []}
+      {mediaView ? <MediaViewer jobId={mediaView.id} kind={mediaView.kind} review={mediaView.review} onClose={() => setMediaView(null)} workerFiles={workerFiles[mediaView.id] || []}
         onRetake={(fileId, note) => workerRetake(mediaView.id, fileId, note)}
         onApprove={async (fileId, ok) => {
           const r = await fetch("/api/drive/worker-ok", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ jobId: mediaView.id, fileId, ok }) }).catch(() => null);

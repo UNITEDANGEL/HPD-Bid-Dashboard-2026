@@ -14,6 +14,7 @@ import { judgePhoto } from "../../lib/worker-photo-quality";
 import { finishByText, nyDay } from "../../lib/award-countdown";
 import { labelWorkerPhoto } from "../../lib/field-photo-store";
 import { keepLang, makeT, startLang, type Lang } from "../../lib/worker-lang";
+import WorkerInstall from "./WorkerInstall";
 import { dayOrder, metersBetween as apart, milesText, routeUrl, type Stop } from "../../lib/worker-route";
 import { smsHref } from "../../lib/tenant-text";
 import { buyText, materialList } from "../../lib/material-list";
@@ -643,6 +644,7 @@ export default function WorkerPage() {
       <div className="ios-content" style={{ fontSize: 20, lineHeight: 1.45 }}>
         {newJobBox}
         {alertsBox}
+        <WorkerInstall t={t} />
         <p style={{ fontSize: 17, opacity: 0.8, marginTop: 0 }}>{t("Tap a job to see the work and send its before and after photos.")}</p>
         {(() => {
           // 🗺 1 Dec idea 5: nearest first from where the phone is (straight-line), then one route button for the open jobs.
@@ -700,7 +702,7 @@ export default function WorkerPage() {
       <header className="ios-navbar"><h1 className="ios-large-title">Worker</h1></header>
       <div className="ios-content">{cut
         ? <p style={{ fontSize: 20, lineHeight: 1.4 }} data-hpd-smoke="worker-cut">{t("⚠️ This link got cut off on the way, so the job can't show. Ask your boss to send it again.")}</p>
-        : <p style={{ fontSize: 20, lineHeight: 1.4 }}>{t("Open the link your boss sent you. It shows the job: the address, the work and the photos to take.")}</p>}{newJobBox}{alertsBox}</div>
+        : <p style={{ fontSize: 20, lineHeight: 1.4 }}>{t("Open the link your boss sent you. It shows the job: the address, the work and the photos to take.")}</p>}{newJobBox}{alertsBox}<WorkerInstall t={t} /></div>
     </main>
   );
   const addr = `${job.address.replace(/,\s*\d{5}$/, "")}${job.apt ? `, apt ${job.apt.replace(/^apt\.?\s*/i, "")}` : ""}`;

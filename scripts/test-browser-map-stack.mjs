@@ -1,0 +1,36 @@
+// 🧹 18 Dec (owner: "I don't like this whole clutter on the map ... all the 72 hours, all the red overlapping each
+// other"): zoomed out, big pins sitting on top of each other merge: one shows "+N", the rest are hidden (no glow / tag),
+// no two shown pins cover each other, no two shown tags overlap; zoom in and they split again.
+import assert from "node:assert/strict";
+import { chromium } from "playwright";
+import { routePrivate } from "./private-route-for-tests.mjs";
+const baseUrl = process.env.BASE_URL || "http://localhost:3000";
+const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
+try {
+  const c = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: "block" });
+  await routePrivate(c);
+  await c.route(/hpd-status-worker\.[^/]+\.workers\.dev/, (r) => (r.request().method() === "POST" ? r.fulfill({ json: { ok: true } }) : r.fulfill({ json: { ok: true, overrides: {}, accepted: [] } })));
+  const page = await c.newPage();
+  await page.goto(`${baseUrl}/map/?view=all&map=1`, { waitUntil: "load", timeout: 180000 });
+  await page.waitForFunction(() => document.querySelectorAll(".leaflet-marker-icon").length > 3, null, { timeout: 120000 });
+  while (await page.locator('[data-hpd-smoke="fc-critical-snooze"]').count()) await page.locator('[data-hpd-smoke="fc-critical-snooze"]').first().click();
+  await page.waitForTimeout(3000);
+  const check = () => page.evaluate(() => {
+    const vis = (el) => { const s = getComputedStyle(el); return s.display !== "none" && s.visibility !== "hidden" && Number(s.opacity) > 0.05 && el.getBoundingClientRect().width > 0; };
+    const pins = [...document.querySelectorAll(".leaflet-marker-icon.fc-label-marker")].filter(vis).map((m) => (m.querySelector(".fc-pin") || m).getBoundingClientRect());
+    const tags = [...document.querySelectorAll(".leaflet-marker-icon .fc-glow-tag")].filter((t) => vis(t) && vis(t.closest(".leaflet-marker-icon"))).map((t) => t.getBoundingClientRect());
+    const half = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > a.width * 0.5 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > a.height * 0.5;
+    const over = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+    let pinPairs = 0, tagPairs = 0;
+    for (let i = 0; i < pins.length; i++) for (let j = i + 1; j < pins.length; j++) if (half(pins[i], pins[j]) || half(pins[j], pins[i])) pinPairs++;
+    for (let i = 0; i < tags.length; i++) for (let j = i + 1; j < tags.length; j++) if (over(tags[i], tags[j])) tagPairs++;
+    return { pins: pins.length, pinPairs, tagPairs, stacked: document.querySelectorAll(".is-stacked").length, counts: document.querySelectorAll('[data-hpd-smoke="fc-stack-count"]').length };
+  });
+  const out = await check();
+  assert.equal(out.pinPairs, 0, `no two shown pins on top of each other: ${JSON.stringify(out)}`);
+  assert.equal(out.tagPairs, 0, `no overlapping tags: ${JSON.stringify(out)}`);
+  if (out.stacked) assert.ok(out.counts > 0, "merged pins show +N");
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/map-stack.png` });
+  await c.close();
+  console.log(`PASS map stack: ${out.pins} pins shown, ${out.stacked} merged under ${out.counts} "+N" pins, no pins or tags on top of each other`);
+} finally { await browser.close(); }
