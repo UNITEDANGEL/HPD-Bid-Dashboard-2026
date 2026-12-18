@@ -35,6 +35,7 @@ try {
   // Arrive, start the visit, then Refused access.
   await page.locator('[data-hpd-smoke="jc-step-arrived"]').click();
   await page.locator('[data-hpd-smoke="jc-step-visit"]').click();
+  if (await page.locator('[data-hpd-smoke="jc-door-no"]').count()) await page.locator('[data-hpd-smoke="jc-door-no"]').click(); // 🔒 17 Dec: "No, I couldn't get in" first
   await page.locator("#fc-job-card .jc-step-choices button", { hasText: "Refused access" }).click();
   const q = page.locator('[data-hpd-smoke="jc-refused-questions"]');
   await q.waitFor({ timeout: 10000 });

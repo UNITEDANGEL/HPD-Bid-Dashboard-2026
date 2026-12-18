@@ -78,3 +78,23 @@ export function affidavitPhotoDays(rows: DateMatchRow[], days: AffidavitDays): M
   }
   return out;
 }
+
+// 🚪 18 Dec (owner, ER00862: "the image date says the day we took the image ... I need you to clearly ask me to update the no access
+// image for the same date as the second try"): on a No access / Refused / Done by others package, the worker's door photo can
+// come in as a BEFORE photo (his page saves it on the before side). When the job has no photo of that outcome yet, its before
+// photos ARE the outcome's photos: same title (NO ACCESS ...) and the try's date.
+export const OUTCOME_PHOTO_KINDS = ["no_access", "refused_access", "completed_by_others"];
+export function outcomeEvidence<T extends DateMatchRow>(rows: T[], outcome: string): T[] {
+  if (!OUTCOME_PHOTO_KINDS.includes(outcome)) return rows;
+  if (rows.some((r) => r.mediaType === "image" && r.kind === outcome)) return rows;
+  return rows.map((r) => (r.kind === "before" ? { ...r, kind: outcome } : r));
+}
+// The question to ask before the package: "the photo says <from>, put <to> on it?" (null = the dates already match).
+export function photoDateQuestion(rows: DateMatchRow[], days: AffidavitDays): { from: Date; to: Date; count: number } | null {
+  const ev = outcomeEvidence(rows, days.outcome);
+  const map = affidavitPhotoDays(ev, days);
+  if (!map.size) return null;
+  const first = ev.find((r) => map.has(r.id));
+  if (!first) return null;
+  return { from: new Date(first.capturedAt), to: map.get(first.id) as Date, count: map.size };
+}

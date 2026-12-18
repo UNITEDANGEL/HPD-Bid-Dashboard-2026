@@ -32,7 +32,7 @@ import { partialReasonFromSkips, skipsFromNote, skipsOf } from "../../lib/worker
 import { readOrder } from "../../lib/photo-order";
 import { bytesToDataUrl, saveFieldPacket } from "../../lib/field-packet-store";
 import { type FieldMedia, compactImageDataUrl, dataUrlToBytes, listFieldEvidence, redatePhotoCopies } from "../../lib/field-photo-store";
-import { affidavitPhotoDays } from "../../lib/photo-date-match";
+import { affidavitPhotoDays, outcomeEvidence, photoDateQuestion } from "../../lib/photo-date-match";
 import { visitRecordText } from "../../lib/visit-record";
 import { flushOverrideOutbox, queueOverrideSync } from "../../lib/override-sync";
 import { usePinchZoom } from "../../lib/use-pinch-zoom";
@@ -1494,6 +1494,16 @@ export default function PaperworkPage() {
       window.parent.postMessage({ type: "hpd-package-approved", job: form.jobId, emailed: Boolean(delivery?.emailed), message: delivery?.message || "" }, window.location.origin);
     } catch {}
   }, [embedded, packageApproved, delivery, form.jobId]);
+  // ⚡ 18 Dec: a quick close-out (No access / Refused / Done by others) opened on its own page: emailed → back to the map.
+  const quickBackRef = useRef(false);
+  useEffect(() => {
+    if (embedded || !packageApproved || !delivery?.emailed || delivery.working || quickBackRef.current) return;
+    if (!["no_access", "refused_access", "completed_by_others"].includes(String(outcome)) || correction) return;
+    quickBackRef.current = true;
+    setPdfStatus(`✅ ${form.jobId} closed out: the package is in your email and Drive. Back to the map…`);
+    const t = window.setTimeout(() => { window.location.href = "/map/?view=all&map=1"; }, 2200);
+    return () => window.clearTimeout(t);
+  }, [embedded, packageApproved, delivery, outcome, correction, form.jobId]);
   const [includePackageMedia, setIncludePackageMedia] = useState(true);
   const [includePackageSignature, setIncludePackageSignature] = useState(true);
   const [pdfStatus, setPdfStatus] = useState("");
@@ -1501,6 +1511,10 @@ export default function PaperworkPage() {
   // Opened from the 24 / 72-hour board (?vt=1; who to send to is in session storage "hpd-vt-send"): once the package is
   // made, email the signed copy to the vendor tracking person who sent the notice (two taps), and tick the board.
   const [vtSend, setVtSend] = useState<{ to: string; name: string; notice: string; subject: string; text: string; armed: boolean; status: string; sent: boolean } | null>(null);
+  // ⚡ 18 Dec (owner: "when I close out a refused affidavit it takes a while ... it doesn't need to show me all these extra
+  // steps, everything is in, I already told you everything is good"): No access / Refused / Done by others = the send button
+  // right under the job, no photo choice, no checklist, no form; once it's emailed, back to the map by itself.
+  const quickClose = !correction && !vtSend && ["no_access", "refused_access", "completed_by_others"].includes(String(outcome));
   useEffect(() => {
     const q = new URLSearchParams(window.location.search);
     const job = String(q.get("job") || "").toUpperCase();
@@ -1763,6 +1777,27 @@ export default function PaperworkPage() {
   const savedJob = useMemo(() => findJob(jobs, selectedId), [jobs, selectedId]);
   const lock = paperworkLock(savedJob);
   // Photos/videos saved on this phone after the package was emailed (and not sent since): offered as one tap.
+  // 📅 18 Dec (owner, ER00862: "I need you to clearly ask me to update the no access image for the same date as the second try"):
+  // when a photo's printed date isn't the affidavit's day, ask before the package: put the try's date on it, or keep its own.
+  const [photoDate, setPhotoDate] = useState<{ jobId: string; from: string; to: string; count: number } | null>(null);
+  const [photoDateChoice, setPhotoDateChoice] = useState<Record<string, "match" | "keep">>({});
+  const photoDateKey = (id: string, q: { to: string }) => `hpd-photo-date-${id.toUpperCase()}-${q.to}`;
+  const chosenPhotoDate = (id: string, q: { to: string } | null) => { if (!q) return ""; const k = photoDateKey(id, q); if (photoDateChoice[k]) return photoDateChoice[k]; try { return (localStorage.getItem(k) || "") as "" | "match" | "keep"; } catch { return ""; } };
+  const pickPhotoDate = (id: string, q: { to: string }, v: "match" | "keep") => { const k = photoDateKey(id, q); setPhotoDateChoice((o) => ({ ...o, [k]: v })); try { localStorage.setItem(k, v); } catch { /* private mode */ } };
+  const shortDay = (d: Date) => `${String(d.getMonth() + 1).padStart(2, "0")}/${String(d.getDate()).padStart(2, "0")}/${d.getFullYear()}`;
+  useEffect(() => {
+    if (!selectedId || outcome === "pending") { setPhotoDate(null); return; }
+    let live = true;
+    listFieldEvidence(selectedId).then((rows) => {
+      const q = photoDateQuestion(rows.map((m) => ({ id: m.id, kind: m.kind, mediaType: m.mediaType, capturedAt: m.capturedAt })), {
+        outcome, firstAttempt: parseFormDate(form.firstAttempt), secondAttempt: parseFormDate(form.secondAttempt),
+        workStart: parseFormDate(form.workStart), workComplete: parseFormDate(form.workComplete || form.fieldDate),
+      });
+      if (live) setPhotoDate(q ? { jobId: selectedId.toUpperCase(), from: shortDay(q.from), to: shortDay(q.to), count: q.count } : null);
+    }).catch(() => { if (live) setPhotoDate(null); });
+    return () => { live = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedId, outcome, form.firstAttempt, form.secondAttempt, form.workStart, form.workComplete, form.fieldDate]);
   const [lateMedia, setLateMedia] = useState<FieldMedia[]>([]);
   const [lateSend, setLateSend] = useState<{ working: boolean; message: string; error: string } | null>(null);
   const [lateSentAt, setLateSentAt] = useState("");
@@ -2919,13 +2954,30 @@ export default function PaperworkPage() {
       setForm(packageForm);
       // 3 Dec (owner, EQ30674): the photos print the same date as the affidavit (refused / no access tries /
       // done by others / work start and finish), even when the photo was taken on another day.
-      includedMedia = await redatePhotoCopies(includedMedia, affidavitPhotoDays(includedMedia, {
+      const photoDays = {
         outcome: activeOutcome,
         firstAttempt: parseFormDate(packageForm.firstAttempt),
         secondAttempt: parseFormDate(packageForm.secondAttempt),
         workStart: parseFormDate(packageForm.workStart),
         workComplete: parseFormDate(packageForm.workComplete || packageForm.fieldDate),
-      }));
+      };
+      const dateAsk = photoDateQuestion(includedMedia, photoDays);
+      if (dateAsk) {
+        const ask = { to: shortDay(dateAsk.to) };
+        const choice = chosenPhotoDate(jobId, ask);
+        if (!choice) {
+          setPhotoDate({ jobId: jobId.toUpperCase(), from: shortDay(dateAsk.from), to: ask.to, count: dateAsk.count });
+          setPdfStatus(`📅 First answer the photo date question: the photo says ${shortDay(dateAsk.from)}, the affidavit says ${ask.to}.`);
+          window.setTimeout(() => document.querySelector('[data-hpd-smoke="paperwork-photo-date"]')?.scrollIntoView({ block: "center", behavior: "smooth" }), 50);
+          return;
+        }
+        if (choice === "match") {
+          // His BEFORE photo on a No access / Refused / Done by others package is that outcome's photo: its title too.
+          const LABEL: Record<string, string> = { no_access: "No Access Evidence", refused_access: "Refused Access Evidence", completed_by_others: "Completed By Others Evidence" };
+          includedMedia = outcomeEvidence(includedMedia, activeOutcome).map((m) => (LABEL[m.kind] && m.evidenceLabel !== LABEL[m.kind] ? { ...m, evidenceLabel: LABEL[m.kind] } : m));
+          includedMedia = await redatePhotoCopies(includedMedia, affidavitPhotoDays(includedMedia, photoDays));
+        }
+      }
 
       const pdf = await generateAffidavitPdf({
         downloadPdf: false,
@@ -5758,7 +5810,7 @@ export default function PaperworkPage() {
         .paperwork-locked button { justify-self: start; }
       `}</style>
 
-      <section className={`paperwork-wrap${correction && packagePreview ? " is-fix-review" : ""}`} data-hpd-smoke="paperwork-package-page">
+      <section className={`paperwork-wrap${correction && packagePreview ? " is-fix-review" : ""}${quickClose && packagePreview && !packagePreview.printCopy ? " is-quick-close" : ""}`} data-hpd-smoke="paperwork-package-page">
         {embedded ? null : <header className="paperwork-topbar">
           <a className="paperwork-back" data-hpd-smoke="paperwork-map-link" href={mapBackHref}>← Map</a>
           <h1>{form.jobId ? `${form.jobId} package` : "Affidavit + invoice"}</h1>
@@ -6514,6 +6566,21 @@ export default function PaperworkPage() {
               {pdfStatus ? <p className="paperwork-correction-status" data-hpd-smoke="paperwork-correction-status" aria-live="polite">{pdfStatus}</p> : null}
             </div>
           ) : null}
+          {photoDate && photoDate.jobId === (form.jobId || selectedId).toUpperCase() ? (() => {
+            const choice = chosenPhotoDate(photoDate.jobId, photoDate);
+            const what = outcome === "no_access" ? "no access" : outcome === "refused_access" ? "refused access" : outcome === "completed_by_others" ? "done by others" : "";
+            return (
+              <section className="paperwork-photo-date" data-hpd-smoke="paperwork-photo-date" data-choice={choice || "ask"}>
+                <b>📅 The {what ? `${what} ` : ""}photo{photoDate.count === 1 ? "" : "s"} say{photoDate.count === 1 ? "s" : ""} <span>{photoDate.from}</span>. Your affidavit says <span>{photoDate.to}</span>.</b>
+                <p>Put {photoDate.to} on the photo{photoDate.count === 1 ? "" : "s"} in the email, so they match?</p>
+                <div>
+                  <button type="button" data-hpd-smoke="paperwork-photo-date-match" aria-pressed={choice === "match"} onClick={() => pickPhotoDate(photoDate.jobId, photoDate, "match")}>✅ Yes, put {photoDate.to}</button>
+                  <button type="button" data-hpd-smoke="paperwork-photo-date-keep" aria-pressed={choice === "keep"} onClick={() => pickPhotoDate(photoDate.jobId, photoDate, "keep")}>Keep {photoDate.from}</button>
+                </div>
+                {choice ? <small data-hpd-smoke="paperwork-photo-date-picked">{choice === "match" ? `✓ The photos in the email will say ${photoDate.to}${what ? ` and ${what.toUpperCase()}` : ""}. Your saved photos don't change.` : `✓ The photos keep ${photoDate.from}.`}</small> : null}
+              </section>
+            );
+          })() : null}
           {!packagePreview ? (
             <details className="paperwork-more-options" open={!autoGeneratePackage} data-hpd-smoke="paperwork-more-options">
             <summary>{autoGeneratePackage ? "More options: build now, PDF only, print copy" : "Make the package"}</summary>
@@ -6592,7 +6659,7 @@ export default function PaperworkPage() {
                 </div>
               ) : null}
 
-              {packageContents ? (() => {
+              {packageContents && !quickClose ? (() => {
                 const photos = packageContents.photos - (emailBeforeMedia ? 0 : packageContents.beforePhotos);
                 const videos = packageContents.videos - (emailBeforeMedia ? 0 : packageContents.beforeVideos);
                 const videoBytes = packageContents.videoBytes - (emailBeforeMedia ? 0 : packageContents.beforeVideoBytes);
@@ -6737,6 +6804,7 @@ export default function PaperworkPage() {
               ) : (
                 <>
                   {(() => {
+                    if (quickClose) return null;
                     const links = packagePreview.folderLinks;
                     const n = (section: string, stage: string) => links.filter((l) => l.section === section && l.path.startsWith(`${section === "video" ? "videos" : "images"}/${stage}/`)).length;
                     const needsPhotos = outcome === "work_completed" || outcome === "partial_work_completed";
@@ -6774,9 +6842,9 @@ export default function PaperworkPage() {
                         ? delivery.message
                         : packageApproved
                           ? google?.connected ? "✓ Sent" : "Save Copy Again"
-                          : google?.connected ? "📤 Everything's in: send package" : "Approve & Save"}
+                          : google?.connected ? (quickClose ? "📤 Send & close out" : "📤 Everything's in: send package") : "Approve & Save"}
                     </button>
-                    {!packageApproved && !delivery?.working ? (
+                    {!packageApproved && !delivery?.working && !quickClose ? (
                       <button type="button" className="paperwork-secondary pkg-not-done" data-hpd-smoke="paperwork-not-done" onClick={notDoneYet}>➕ Not done: back to the job</button>
                     ) : null}
                   </div>

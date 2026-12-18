@@ -242,6 +242,7 @@ const ES: Record<string, string> = {
   "Take after video": "Tomar video de después",
   "📷 Take the photo of the door": "📷 Toma la foto de la puerta",
   "✅ Done: your boss has it": "✅ Listo: tu jefe ya lo tiene",
+  "✅ Closed out. You are clocked out; your boss takes it from here.": "✅ Cerrado. Ya marcaste salida; tu jefe se encarga del resto.",
   "🟢 I'm at the building: clock in": "🟢 Estoy en el edificio: marcar entrada",
   "📷 Take the BEFORE photo": "📷 Toma la foto de ANTES",
   "▶ I'm in: start the job": "▶ Entré: empezar el trabajo",

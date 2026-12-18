@@ -343,6 +343,16 @@ try {
   await page.locator('[data-hpd-smoke="worker-nophoto"]').click();
   await page.waitForFunction(() => /Told your boss: no photo/.test(document.querySelector('[data-hpd-smoke="worker-nophoto"]')?.textContent || ""), null, { timeout: 10000 });
   assert.ok(chatLog.some((m) => m.text === "📵 HPD job EQ15240: I could not take a picture."), "no photo goes to the boss");
+  // 🚪 18 Dec (owner: "automatically check him out ... close out the job, send me the message, I'll take care of the rest"):
+  // refused + no photo = the visit closes by itself: one line to the boss, "Closed out" on his page.
+  await page.locator('[data-hpd-smoke="worker-closed-out"]').waitFor({ timeout: 15000 });
+  await page.waitForFunction(() => true);
+  for (let i = 0; i < 30 && !chatLog.some((m) => /^✅ HPD job EQ15240: visit closed · Refused access · no photo\. Boss, the rest is yours\.$/.test(m.text || "")); i++) await page.waitForTimeout(300);
+  assert.ok(chatLog.some((m) => /^✅ HPD job EQ15240: visit closed · Refused access · no photo\. Boss, the rest is yours\.$/.test(m.text || "")), JSON.stringify(chatLog.slice(-3)));
+  const closedMsgs = chatLog.filter((m) => /visit closed/.test(m.text || "")).length;
+  await page.reload({ waitUntil: "load" });
+  await page.locator('[data-hpd-smoke="worker-closed-out"]').waitFor({ timeout: 15000 });
+  assert.equal(chatLog.filter((m) => /visit closed/.test(m.text || "")).length, closedMsgs, "sent once, not again after a reload");
   // 📍 4 Dec: two places (bathroom and public hallway) = the worker is asked which one before the first photo; two spots of
   // one room (bathroom ceiling + bathroom wall) = the bathroom, picked by itself.
   for (const [id, full, auto] of [["EQ15291", "REPAIR THE CEILING AT THE BATHROOM.\nREPAIR THE FLOOR AT THE PUBLIC HALLWAY.", ""], ["EQ15292", "REPAIR THE CEILING AT THE BATHROOM. PATCH THE BATHROOM WALL.", "Bathroom"]]) {

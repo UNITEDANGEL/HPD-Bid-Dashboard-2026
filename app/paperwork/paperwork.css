@@ -162,3 +162,24 @@ main.hpd-paperwork-shell .paperwork-field input, main.hpd-paperwork-shell .paper
 main.hpd-paperwork-shell .paperwork-field input:focus, main.hpd-paperwork-shell .paperwork-field select:focus, main.hpd-paperwork-shell .paperwork-field textarea:focus { outline: none; border-color: #a5b4fc !important; box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.3), 0 0 22px rgba(129, 140, 248, 0.5) !important; }
 main.hpd-paperwork-shell .pkg-checklist, main.hpd-paperwork-shell .pkg-contents, main.hpd-paperwork-shell .pkg-photos { border-radius: 14px; box-shadow: 0 0 24px -10px rgba(99, 102, 241, 0.65); }
 main.hpd-paperwork-shell .pkg-checklist li.is-missing { text-shadow: 0 0 12px rgba(251, 191, 36, 0.6); }
+
+/* 📅 18 Dec: ask before the package when a photo's date isn't the affidavit's day (dark, readable). */
+.paperwork-photo-date { margin: 12px 0; padding: 14px; border-radius: 16px; background: #0b1220f2; border: 2px solid #ff9f0a; color: #f8fafc; display: grid; gap: 8px; }
+.paperwork-photo-date b { font-size: 18px; line-height: 1.35; }
+.paperwork-photo-date b span { color: #ffd60a; }
+.paperwork-photo-date p { margin: 0; font-size: 16px; color: #e2e8f0; }
+.paperwork-photo-date div { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.paperwork-photo-date button { min-height: 52px; border-radius: 14px; border: 2px solid #475569; background: #1e293b; color: #fff; font-size: 17px; font-weight: 800; }
+.paperwork-photo-date button[aria-pressed="true"] { border-color: #30d158; background: #14532d; }
+.paperwork-photo-date small { font-size: 15px; color: #86efac; font-weight: 700; }
+
+/* ⚡ 18 Dec: quick close-out (No access / Refused / Done by others): the job, then Send, then the pages; the form, the media
+   choice, the checklist and the long status line step aside. */
+.is-quick-close .package-charge-card, .is-quick-close .paperwork-advanced, .is-quick-close .pkg-contents, .is-quick-close .pkg-checklist, .is-quick-close .paperwork-more-options { display: none; }
+.is-quick-close .pkg-review { display: flex; flex-direction: column; }
+.is-quick-close .pkg-review > * { order: 10; }
+.is-quick-close .pkg-review > .pkg-review-head { order: 0; }
+.is-quick-close .pkg-review > .pkg-send-row { order: 1; }
+.is-quick-close .pkg-review > .pkg-delivery { order: 2; }
+.is-quick-close .pkg-review > .pkg-pages { order: 3; }
+.is-quick-close .pkg-review > .pkg-photos { order: 4; }

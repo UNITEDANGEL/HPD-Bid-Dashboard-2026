@@ -64,6 +64,7 @@ export default function WorkerPage() {
   const [stage, setStage] = useState<Stage>("");
   const [gate, setGate] = useState<Gate>("no_access");
   const [noPhoto, setNoPhoto] = useState(false);
+  const [closedOut, setClosedOut] = useState(false); // 🚪 18 Dec: No access / Refused / Done by others closed out by itself
   const [outcome, setOutcome] = useState<WorkerOutcomeKey | "">("");
   const [gateAt, setGateAt] = useState("");
   const [outcomeNote, setOutcomeNote] = useState("");
@@ -564,6 +565,23 @@ export default function WorkerPage() {
   // Opening a job from the list (or going back) only changes the # part: start the page fresh for it.
   const savedLink = (id: string) => { try { const h = localStorage.getItem(`hpd-worker-link-${id}`) || ""; return /^#o=/.test(h) ? h : ""; } catch { return ""; } };
   const go = (e: React.MouseEvent<HTMLAnchorElement>) => { e.preventDefault(); window.location.hash = new URL(e.currentTarget.href).hash; window.location.reload(); };
+  // 🚪 18 Dec (owner: "when the worker takes a picture and says no access, you need to automatically check him out ... if it's
+  // refused he takes a picture or he says refused, just close out the job, send me the message, I'll take care of the rest"):
+  // once his photo has reached the boss (or he said he couldn't take one), he is clocked out and the boss gets one line.
+  const photoIn = sentCount.before > 0 || items.some((x) => x.side === "before" && x.state === "sent");
+  useEffect(() => {
+    if (!job?.pass || stage !== "noaccess" || finished || items.some((x) => x.side === "after") || closedOut || clockBusy || !(photoIn || noPhoto)) return;
+    try { if (JSON.parse(localStorage.getItem(key(job.id)) || "{}").closedOut) { setClosedOut(true); return; } } catch { /* private mode */ }
+    setClosedOut(true);
+    void (async () => {
+      if (lastClock === "in") await clockIt("out");
+      const what = gate === "refused_access" ? "Refused access" : gate === "completed_by_others" ? "Done by others" : "No access";
+      const n = Math.max(items.filter((x) => x.side === "before").length, sentCount.before);
+      await talk(`✅ HPD job ${job.id}: visit closed · ${what} · ${noPhoto && !n ? "no photo" : `${n} photo${n === 1 ? "" : "s"} sent`}. Boss, the rest is yours.`);
+      try { const k = key(job.id); const o = JSON.parse(localStorage.getItem(k) || "{}"); localStorage.setItem(k, JSON.stringify({ ...o, closedOut: true })); } catch { /* private mode */ }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [job?.id, stage, photoIn, noPhoto, closedOut]);
   if (!ready) return <main className="ios-app" data-hpd-smoke="worker-loading"><Skeleton rows={4} photo label="Opening your jobs" /></main>;
   if (list) return (
     <main className="ios-app" data-hpd-smoke="worker-list">
@@ -830,6 +848,7 @@ export default function WorkerPage() {
         {step === "noaccess" ? (
           <section data-hpd-smoke="worker-noaccess" data-gate={gate} style={{ margin: "8px 0 12px", padding: 14, borderRadius: 16, border: `3px solid ${(GATES.find((g) => g.key === gate) || GATES[0]).color}`, background: "rgba(255,69,58,.08)" }}>
             <b style={{ display: "block", fontSize: 20 }}>{t((GATES.find((g) => g.key === gate) || GATES[0]).title)}</b>
+            {closedOut ? <p data-hpd-smoke="worker-closed-out" style={{ margin: "10px 0 0", padding: "12px 14px", borderRadius: 14, background: "rgba(48,161,78,.18)", border: "2px solid #30a14e", fontSize: 20, fontWeight: 800 }}>{t("✅ Closed out. You are clocked out; your boss takes it from here.")}</p> : null}
             {/* 🔁 3 Dec (plan): after No access the worker sees the day of the 2nd try (3 days later, like the affidavit). */}
             {gate === "no_access" ? (() => {
               const d0 = gateAt && Number.isFinite(Date.parse(gateAt)) ? new Date(gateAt) : new Date();

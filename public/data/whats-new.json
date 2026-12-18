@@ -3,6 +3,22 @@
   "versions": [
     {
       "date": "Dec 18, 2026",
+      "title": "⚡ Close out in one tap · no more \"How did it go?\"",
+      "items": [
+        "⚡ No access, Refused or Done by others: after the package is built you see the job, a big 📤 Send & close out, then the pages. No photo choice, no checklist, no form. Once it's emailed you're back on the map.",
+        "🤐 No \"How did it go?\" question after sending: your worker's messages already say what happened."
+      ]
+    },
+    {
+      "date": "Dec 18, 2026",
+      "title": "🚪 Worker closes out by himself · 📅 photo date asks you",
+      "items": [
+        "🚪 No access, Refused or Done by others: once your worker's photo reaches you (or he says he couldn't take one), he is clocked out and you get one message: visit closed, the rest is yours.",
+        "📅 Paperwork asks you when a photo's date isn't the affidavit's: \"The no access photo says 12/18/2026. Your affidavit says 07/28/2026. Put 07/28/2026 on it?\" Yes puts that date and NO ACCESS on the photo in the email."
+      ]
+    },
+    {
+      "date": "Dec 18, 2026",
       "title": "🪟 HPD's pages in a pop-up window",
       "items": [
         "🪟 Tapping one of HPD's pages opens a window in the middle of the screen (your card still shows around it), with − / + zoom and a red ✕ Close. Tap outside the window to close it too."

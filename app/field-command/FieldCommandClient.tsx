@@ -3202,7 +3202,8 @@ export default function FieldCommandClient() {
       }
       if (event.data.type !== "hpd-package-approved") return;
       closePackageSheetRef.current();
-      if (event.data.job) window.setTimeout(() => howWentRef.current(String(event.data.job)), 1800);
+      // 18 Dec (owner: "after, it asks me how did it go? It shouldn't ask me anything ... he already knows what happened"):
+      // no "How did it go?" after sending: the worker's chat and the outcome already say it.
       setMediaMessage(event.data.emailed ? `${event.data.job || "Job"} package approved and emailed ✓` : `${event.data.job || "Job"} package approved ✓`);
     }
     window.addEventListener("message", onMessage);

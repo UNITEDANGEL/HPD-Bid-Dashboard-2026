@@ -198,6 +198,7 @@ jobs:
           node scripts/test-worker-outcome.mjs
           node scripts/test-desc-tenant.mjs
           node scripts/test-worker-path.mjs
+          node scripts/test-photo-date-question.mjs
           node scripts/test-auto-fix.mjs
           node scripts/test-bid-calc.mjs
           node scripts/test-costs.mjs
@@ -432,6 +433,7 @@ jobs:
             scripts/test-browser-worker-live.mjs \
             scripts/test-browser-jc-pages.mjs \
             scripts/test-browser-route-worker.mjs \
+            scripts/test-browser-photo-date-ask.mjs \
             scripts/test-browser-map-done-not-sent.mjs \
             scripts/test-browser-work-completed-date.mjs \
             scripts/test-browser-map-overlap.mjs \

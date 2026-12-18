@@ -82,12 +82,11 @@ try {
   const named = await say("hey Mike, good news", /^🎉 /);
   assert.match(await page.locator('[data-hpd-smoke="fc-agent-who"]').innerText(), /Mike|Talking to you/);
   await say("Hey Mike", /^Yes\? I'm listening\.$/);
-  // 💬 After a package goes out: "How did it go at …?", and the answer is kept as the job's note.
+  // 🤐 18 Dec (owner: "after, it asks me how did it go? It shouldn't ask me anything"): no question after a package goes out.
   if (await page.locator('[data-hpd-smoke="fc-agent-close"]').count()) await page.locator('[data-hpd-smoke="fc-agent-close"]').click();
   await page.evaluate((job) => window.postMessage({ type: "hpd-package-approved", job, emailed: true }, location.origin), JOB);
-  await page.waitForFunction(() => /^How did it go at /.test(document.querySelector('[data-hpd-smoke="fc-agent-reply"]')?.textContent || ""), null, { timeout: 8000 });
-  await say("the tenant was happy, gate code 4521", new RegExp(`^📝 Saved on ${JOB}'s card`));
-  assert.match(await page.evaluate(() => localStorage.getItem("hpd-job-notes") || ""), /gate code 4521/);
+  await page.waitForTimeout(2600);
+  assert.doesNotMatch(await page.locator('[data-hpd-smoke="fc-agent-reply"]').first().textContent().catch(() => "") || "", /How did it go/, "no How did it go? after sending");
   // 🚗 A whole day hands-free: driving mode on and the day read out.
   await say("hands free day", /Today:|Nothing on|Your day/);
   assert.equal(await page.locator('[data-hpd-smoke="fc-agent-drive"]').getAttribute("aria-pressed"), "true");
