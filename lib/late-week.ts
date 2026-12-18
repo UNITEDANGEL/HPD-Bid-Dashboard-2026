@@ -25,12 +25,13 @@ export function lateNextWeek(jobs: Job[], today: string): LateJob[] {
     .sort((a, b) => a.days - b.days || a.id.localeCompare(b.id));
 }
 
-const short = (due: string) => { const [, m, d] = due.split("-"); return `${Number(m)}/${Number(d)}`; };
+// 18 Dec: a date over ~6 months back carries its year ("late since 12/20/25", not "12/20" on 18 Dec 2026).
+const short = (due: string, year = false) => { const [y, m, d] = due.split("-"); return `${Number(m)}/${Number(d)}${year ? `/${y.slice(2)}` : ""}`; };
 
 // "📋 Late list: 3 open jobs are due by next Friday: ER01234 (late since 11/18), ER05678 (due 11/24) and …. Plan the route."
 export function lateWeekLine(list: LateJob[]) {
   if (!list.length) return "";
-  const bits = list.slice(0, 4).map((x) => `${x.id} (${x.days < 0 ? `late since ${short(x.due)}` : x.days === 0 ? "due today" : `due ${short(x.due)}`})`);
+  const bits = list.slice(0, 4).map((x) => `${x.id} (${x.days < 0 ? `late since ${short(x.due, x.days < -180)}` : x.days === 0 ? "due today" : `due ${short(x.due)}`})`);
   const names = bits.length > 1 ? `${bits.slice(0, -1).join(", ")} and ${bits[bits.length - 1]}` : bits[0];
   const late = list.filter((x) => x.days < 0).length;
   return `📋 Late list: ${list.length} open job${list.length === 1 ? " is" : "s are"} due by next Friday${late ? ` (${late} already late)` : ""}: ${names}${list.length > 4 ? `, and ${list.length - 4} more` : ""}. Plan next week's route.`;

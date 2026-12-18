@@ -45,6 +45,8 @@ try {
   await page.goto(`${baseUrl}/map/?view=all&map=1`, { waitUntil: "load", timeout: 180000 });
   await page.waitForFunction(() => document.querySelectorAll(".leaflet-marker-icon, .fc-pin").length > 3, null, { timeout: 120000 });
   while (await page.locator('[data-hpd-smoke="fc-critical-snooze"]').count()) await page.locator('[data-hpd-smoke="fc-critical-snooze"]').click();
+  // One pop-up at a time (19 Nov): a helper line (Friday 1-5 PM late list, 6 PM day wrap ...) hides Claude's card; close it.
+  for (let i = 0; i < 10 && await page.locator('[data-hpd-smoke="fc-chat-nudge-close"]').count(); i++) { await page.locator('[data-hpd-smoke="fc-chat-nudge-close"]').first().dispatchEvent("click"); await page.waitForTimeout(300); }
   const card = page.locator('[data-hpd-smoke="fc-claude-live"]');
   await card.waitFor({ timeout: 20000 });
   const text = (await card.innerText()).replace(/\s+/g, " ");

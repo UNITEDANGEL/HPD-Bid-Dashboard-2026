@@ -69,7 +69,8 @@ United Angel Construction Corp` } });
   const docRows = board.locator('[data-hpd-smoke="fc-board-row"]');
   await docRows.first().waitFor();
   const nDocs = await docRows.count();
-  assert.ok(nDocs >= 5, `missing-documents rows: ${nDocs}`);
+  // Her lists get answered and leave the board (18 Dec: 2 open, 1 to send): at least one row, not a fixed count.
+  assert.ok(nDocs >= 1, `missing-documents rows: ${nDocs}`);
   assert.ok((await board.locator(".fc-board-row:not(.is-docs)").count()) === 0, "only missing documents");
   assert.match(await docRows.first().locator('[data-hpd-smoke="fc-board-want"]').innerText(), /They want: .+/);
   assert.match(await docRows.first().locator('[data-hpd-smoke="fc-board-clock"]').innerText(), /Waiting \d+ days|Sent · waiting/);
@@ -83,18 +84,23 @@ United Angel Construction Corp` } });
   assert.match(listText, /^Hello .+,\n\nThank you for the list\. Here is where each job stands:/);
   // Her lists change (new ones come in): check the known jobs only when they're on the list this opens.
   assert.match(listText, /[A-Z]{2}\d{5} \([^)]*\) - (affidavit and invoice|documents|photos) sent on \d+\/\d+\/\d+\./i, "at least one job with its paperwork on record and the date");
-  assert.match(listText, /[A-Z]{2}\d{5} \([^)]*\) - update: /, "jobs with nothing on record are left for you to fill in");
+  // Jobs with nothing on record are left for you to fill in ("update:"). 18 Dec: every job on her list had its papers
+  // sent, so there may be none; the Send check below runs only when there is one.
+  const toFill = /[A-Z]{2}\d{5} \([^)]*\) - update: /.test(listText);
   const has = (o) => listText.includes(`${o} (`);
   // Sent on its latest date (you may send it again: 20 Oct EP27450 went again).
   if (has("EP27450")) assert.match(listText, /EP27450 \([^)]*\) - affidavit and invoice sent on (10\/8\/26|\d+\/\d+\/\d+)\./i);
   if (has("EP18784")) assert.match(listText, /EP18784 \([^)]*\) - documents sent on \d+\/\d+\/\d+\./, "paperwork on record, with its date");
-  if (has("EP22713")) assert.match(listText, /EP22713 \([^)]*\) - update: /, "a group email about many jobs doesn't count as sent for this one");
+  // Its own PDF went 17 Dec (a dated "sent on" line is fine); a group email alone must not make it "sent".
+  if (has("EP22713")) assert.match(listText, /EP22713 \([^)]*\) - (update: |\w[\w ]* sent on \d+\/\d+\/\d+\.$)/m, "a group email about many jobs doesn't count as sent for this one");
   if (listText.includes("EO18305 (photos)")) assert.match(listText, /EO18305 \(photos\) - update: /, "she wants photos: an old affidavit PDF isn't photos sent");
   // EN07390: its PDF ("EN07390 AffF INVOICE.pdf") went to her 22 Oct with no text: the file name counts.
   if (has("EN07390")) assert.match(listText, /EN07390 \([^)]*\) - \w[\w ]* sent on \d+\/\d+\/\d+\./);
-  await listBox.locator('[data-hpd-smoke="fc-list-reply-send"]').click();
-  await listBox.locator('[data-hpd-smoke="fc-list-reply-send"]').click();
-  assert.match(await listBox.locator('[data-hpd-smoke="fc-list-reply-status"]').innerText(), /Fill in the lines that end with "update:"/);
+  if (toFill) {
+    await listBox.locator('[data-hpd-smoke="fc-list-reply-send"]').click();
+    await listBox.locator('[data-hpd-smoke="fc-list-reply-send"]').click();
+    assert.match(await listBox.locator('[data-hpd-smoke="fc-list-reply-status"]').innerText(), /Fill in the lines that end with "update:"/);
+  }
   if (shots) await page.screenshot({ path: `${shots}/board-6-gafur.png` });
   await listBox.locator("button", { hasText: "Close" }).click();
   await board.locator('[data-hpd-smoke="fc-board-show-all"]').click();

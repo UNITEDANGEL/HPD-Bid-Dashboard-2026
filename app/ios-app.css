@@ -113,6 +113,7 @@
 .ios-content {
   padding: 14px 16px 0;
   display: grid;
+  grid-template-columns: minmax(0, 1fr); /* 18 Dec: nothing inside can make the page wider than the phone */
   gap: 22px;
 }
 

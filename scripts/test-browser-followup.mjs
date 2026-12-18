@@ -11,6 +11,9 @@ const baseUrl = process.env.BASE_URL || "http://localhost:3000";
 const { followUpReport } = await loadLib("job-followup");
 const get = async (f) => (await fetch(`${baseUrl}/data/${f}`)).json();
 const [jobs, hpd, sent] = await Promise.all([get("COA_Fetcher_2026.json"), get("hpd_job_status.json"), get("sent_paperwork.json")]);
+// The page gets sent_paperwork.json through routePrivate, which keeps the sample job ER02330 open (not sent, 3 Dec):
+// the expected counts use the same file the page sees.
+delete sent.jobs.ER02330;
 const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date());
 const hpdFor = Object.fromEntries(jobs.map((j) => [j.OMO, { closedReason: hpd.jobs[j.OMO]?.closedReason || "" }]));
 const asked = await get("hpd_requests.json");
@@ -48,8 +51,8 @@ try {
     // 17 Dec (owner: "I need to know exactly what the description is"): every card shows HPD's description word for word.
     assert.ok(await overdueList.first().locator('[data-hpd-smoke="fc-follow-desc"]').count() + await overdueList.first().locator(".fc-fu-desc.is-none").count() === 1, "the description box on the card");
     assert.ok((await page.locator('[data-hpd-smoke="fc-follow-overdue-list"] [data-hpd-smoke="fc-follow-desc"]').count()) >= 1, "descriptions shown on the overdue cards");
-    // A row opens that job's card with its key dates.
-    await overdueList.first().locator("button").click();
+    // A row opens that job's card with its key dates (17 Dec: a 🗂 Job card button sits under it too; the row itself is tapped).
+    await overdueList.first().locator("button").first().click();
     await page.locator('[data-hpd-smoke="jc-key-dates"]').waitFor({ timeout: 10000 });
     assert.match(await page.locator('[data-hpd-smoke="jc-key-dates"]').innerText(), new RegExp(`${-first.daysLeft} days overdue`));
     await page.locator("#fc-job-card button[aria-label='Close']").first().click().catch(() => {});

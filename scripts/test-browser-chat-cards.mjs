@@ -45,6 +45,9 @@ try {
     if (window.speechSynthesis) window.speechSynthesis.speak = (u) => { setTimeout(() => u.onend?.(), 30); };
     if (sessionStorage.getItem("seeded")) return;
     localStorage.setItem("hpd-job-workflow-overrides-v2", JSON.stringify({ EQ15239: { Appointment: { date: today, start, end, state: "requested", contact: "Tenant", phone: "", note: "", reminder: 60 } } }));
+    // Lines tied to the clock (Friday 1-5 PM late list, Friday wrap, 6 PM day and route, morning bring list) have their
+    // own tests; marked seen so the run gives the same answer at any hour.
+    localStorage.setItem("hpd-nudges-seen", JSON.stringify(["late", "week", "day", "route", "bring"].map((k) => `${k}|${today}`)));
     sessionStorage.setItem("seeded", "1");
   }, { today, start, end });
   const page = await c.newPage();

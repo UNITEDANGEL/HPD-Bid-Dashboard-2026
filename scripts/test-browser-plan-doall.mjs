@@ -11,6 +11,12 @@ import { routePrivate } from "./private-route-for-tests.mjs";
 const baseUrl = process.env.BASE_URL || "http://localhost:3000";
 const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
 const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date());
+// The real plan empties when Claude has done its items (18 Dec: none left, no card, which is right), so the test brings
+// its own two items in upgrade-ideas.json (the rest of the file is the live one).
+const testPlan = { id: "test-plan-doall", title: "Next on the plan: test", items: [
+  { id: "test-plan-1", icon: "🧪", title: "Test item one", why: "First thing to do." },
+  { id: "test-plan-2", icon: "🧪", title: "Test item two", why: "Second thing to do." },
+] };
 const fake = (overrides, posted) => async (r) => {
   if (r.request().method() === "POST") { const b = r.request().postDataJSON(); posted.push(b); overrides[b.key] = { ...(overrides[b.key] || {}), ...b.patch }; return r.fulfill({ json: { ok: true } }); }
   return r.fulfill({ json: { ok: true, overrides, accepted: [] } });
@@ -18,6 +24,7 @@ const fake = (overrides, posted) => async (r) => {
 const open = async (overrides, posted) => {
   const c = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: "block" });
   await routePrivate(c);
+  await c.route(/\/data\/upgrade-ideas\.json/, async (r) => { const res = await r.fetch(); const d = await res.json().catch(() => ({})); return r.fulfill({ json: { ...d, plan: testPlan } }); });
   await c.route(/hpd-status-worker\.[^/]+\.workers\.dev/, fake(overrides, posted));
   await c.addInitScript(() => {
     try { localStorage.setItem("hpd-test-plan", "1"); localStorage.setItem("hpd-test-said-sync", "1"); } catch { /* private mode */ }
@@ -41,7 +48,7 @@ try {
   const overrides = { "CLAUDE-HEARTBEAT": { at: new Date().toISOString(), every: 9 } };
   const posted = [];
   const { c, page, errors } = await open(overrides, posted);
-  const plan = (await (await fetch(`${baseUrl}/data/upgrade-ideas.json`)).json()).plan;
+  const plan = testPlan;
   assert.ok(plan?.id && plan.items.length >= 2, "upgrade-ideas.json has the next plan items");
 
   // 1) 📋 Next on the plan, on the map.

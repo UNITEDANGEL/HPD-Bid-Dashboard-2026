@@ -38,8 +38,9 @@ try {
   await page.goto(`${baseUrl}/map/?view=all&map=1`, { waitUntil: "load" });
   await page.waitForFunction(() => document.querySelectorAll(".leaflet-marker-icon, .fc-pin").length > 15, null, { timeout: 120000 });
   while (await page.locator('[data-hpd-smoke="fc-critical-snooze"]').count()) await page.locator('[data-hpd-smoke="fc-critical-snooze"]').first().click();
-  // One thing at a time: the chip waits while a helper note shows.
-  for (let i = 0; i < 8 && await page.locator('[data-hpd-smoke="fc-chat-nudge-close"]').count(); i++) { await page.locator('[data-hpd-smoke="fc-chat-nudge-close"]').first().click(); await page.waitForTimeout(400); }
+  // One thing at a time: the chip waits while a helper note shows. The note may be kept hidden (e.g. under the Notices
+  // sheet, 1 Dec) yet still hold the chip back, so it is closed with a click event, not a tap on screen.
+  for (let i = 0; i < 8 && await page.locator('[data-hpd-smoke="fc-chat-nudge-close"]').count(); i++) { await page.locator('[data-hpd-smoke="fc-chat-nudge-close"]').first().dispatchEvent("click"); await page.waitForTimeout(400); }
   // The chip shows between the helper's notes (one thing at a time): tapped the moment it shows.
   const chipText = await page.evaluate(() => new Promise((ok) => { const t0 = Date.now(); const tick = () => { const c = document.querySelector('[data-hpd-smoke="fc-focus-chip"]'); if (c) { const t = c.textContent.replace(/\s+/g, " ").trim(); c.click(); ok(t); } else if (Date.now() - t0 > 20000) ok(""); else setTimeout(tick, 50); }; tick(); }));
   if (chipText) {
