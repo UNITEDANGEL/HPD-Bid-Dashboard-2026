@@ -1,5 +1,5 @@
 {
-"generatedAt": "2026-12-18T05:19:04.756380+00:00",
+"generatedAt": "2026-12-18T16:51:54.938258+00:00",
 "since": "2026/12/04",
 "jobs": {
 "EN04541": [
@@ -1013,6 +1013,14 @@
 "outcome": "",
 "subject": "Re: Closing of OMO",
 "via": "hpd-staff"
+},
+{
+"date": "2026-12-18",
+"to": "\"Gafur, Deoranie (HPD)\" <GafurD@hpd.nyc.gov>",
+"file": "EP04029 aff invoice.pdf",
+"outcome": "",
+"subject": "Re: [EXTERNAL] RE: Missing Documents",
+"via": "hpd-staff"
 }
 ],
 "EP04556": [
@@ -1395,6 +1403,16 @@
 "file": "EP07942 AFF INVOICE.pdf",
 "outcome": "",
 "subject": "Re: Status Update / Missing Documents",
+"via": "hpd-staff"
+}
+],
+"EP07952": [
+{
+"date": "2026-12-18",
+"to": "\"Gafur, Deoranie (HPD)\" <GafurD@hpd.nyc.gov>",
+"file": "EP07952 AFF INVOICE AEP.pdf",
+"outcome": "",
+"subject": "Re: [EXTERNAL] RE: Missing Documents",
 "via": "hpd-staff"
 }
 ],
@@ -2244,6 +2262,16 @@
 "via": "hpd-staff"
 }
 ],
+"EP17575": [
+{
+"date": "2026-12-18",
+"to": "\"Gafur, Deoranie (HPD)\" <GafurD@hpd.nyc.gov>",
+"file": "EP17575 AFF INVOICE.pdf",
+"outcome": "",
+"subject": "Re: [EXTERNAL] RE: Missing Documents",
+"via": "hpd-staff"
+}
+],
 "EP17868": [
 {
 "date": "2026-07-06",
@@ -2318,6 +2346,14 @@
 "file": "PHOTO-2025-12-10-14-14-02.jpg",
 "outcome": "",
 "subject": "Fwd: OMO No: EP18784 Issuer: DARNLEY SIMON Boro: Brooklyn Bldg Address: 227, 23 STREET",
+"via": "hpd-staff"
+},
+{
+"date": "2026-12-18",
+"to": "\"Gafur, Deoranie (HPD)\" <GafurD@hpd.nyc.gov>",
+"file": "EP18784 AFF INVOICE AEP.pdf",
+"outcome": "",
+"subject": "Re: OMO No: EP18784 Issuer: DARNLEY SIMON Boro: Brooklyn Bldg Address: 227, 23 STREET",
 "via": "hpd-staff"
 }
 ],
@@ -2561,6 +2597,16 @@
 "file": "EP22339 AFF INVOICE.pdf",
 "outcome": "",
 "subject": "Re: UNITED ANGEL CONSTRUCTION AFFIDAVIT INVOICES",
+"via": "hpd-staff"
+}
+],
+"EP22713": [
+{
+"date": "2026-12-18",
+"to": "\"Gafur, Deoranie (HPD)\" <GafurD@hpd.nyc.gov>",
+"file": "EP22713 AFF INVOICE AEP.pdf",
+"outcome": "",
+"subject": "Re: [EXTERNAL] RE: Missing Documents",
 "via": "hpd-staff"
 }
 ],
@@ -2907,6 +2953,14 @@
 "outcome": "",
 "subject": "OMO No: EP27310 Issuer: YVETTE CARRERO Boro: Brooklyn Bldg Address: 2026, NOSTRAND AVENUE  VIDEO-2026-07-02-13-32-12",
 "via": "hpd-staff"
+},
+{
+"date": "2026-12-18",
+"to": "\"Gafur, Deoranie (HPD)\" <GafurD@hpd.nyc.gov>",
+"file": "EP27310 AFF INVOICE AEP.pdf",
+"outcome": "",
+"subject": "Re: [EXTERNAL] RE: Missing Documents",
+"via": "hpd-staff"
 }
 ],
 "EP27382": [
@@ -3023,6 +3077,14 @@
 "date": "2026-12-17",
 "to": "\"Gafur, Deoranie (HPD)\" <GafurD@hpd.nyc.gov>",
 "file": "image001.png",
+"outcome": "",
+"subject": "Re: [EXTERNAL] OMO No: EP27489 Issuer: GEORGE FAHMY Boro: Brooklyn Bldg Address: 2026, NOSTRAND AVENUE",
+"via": "hpd-staff"
+},
+{
+"date": "2026-12-18",
+"to": "\"Gafur, Deoranie (HPD)\" <GafurD@hpd.nyc.gov>",
+"file": "EP27489 AFF INVOICE AEP.pdf",
 "outcome": "",
 "subject": "Re: [EXTERNAL] OMO No: EP27489 Issuer: GEORGE FAHMY Boro: Brooklyn Bldg Address: 2026, NOSTRAND AVENUE",
 "via": "hpd-staff"
@@ -20813,6 +20875,23 @@
 "subject": "SIGNED - EQ30674 - Refused Access - 770 UNION AVENUE, 10455"
 }
 ],
+"EQ30786": [
+{
+"date": "2026-12-18",
+"to": "\"Lewis, Joy-Ann (HPD)\" <LewisJ@hpd.nyc.gov>",
+"file": "SIGNED - EQ30786 - No Access.pdf",
+"outcome": "no_access",
+"subject": "Fwd: SIGNED - EQ30786 - No Access - 1567 NOSTRAND AVENUE, 11226",
+"via": "hpd-staff"
+},
+{
+"date": "2026-12-18",
+"to": "uac525@gmail.com",
+"file": "SIGNED - EQ30786 - No Access.pdf",
+"outcome": "no_access",
+"subject": "SIGNED - EQ30786 - No Access - 1567 NOSTRAND AVENUE, 11226"
+}
+],
 "EQ30854": [
 {
 "date": "2026-06-23",
@@ -21776,6 +21855,23 @@
 "via": "hpd-staff"
 }
 ],
+"ER00588": [
+{
+"date": "2026-12-18",
+"to": "\"Lewis, Joy-Ann (HPD)\" <LewisJ@hpd.nyc.gov>",
+"file": "SIGNED - ER00588 - Refused Access.pdf",
+"outcome": "refused_access",
+"subject": "Fwd: SIGNED - ER00588 - Refused Access - 3205 EMMONS AVENUE, 11235",
+"via": "hpd-staff"
+},
+{
+"date": "2026-12-18",
+"to": "uac525@gmail.com",
+"file": "SIGNED - ER00588 - Refused Access.pdf",
+"outcome": "refused_access",
+"subject": "SIGNED - ER00588 - Refused Access - 3205 EMMONS AVENUE, 11235"
+}
+],
 "ER00598": [
 {
 "date": "2026-08-17",
@@ -21835,6 +21931,23 @@
 "outcome": "",
 "subject": "OMO No: ER00857 Issuer: DARNLEY SIMON Boro: Brooklyn Bldg Address: 862, 50 STREET",
 "via": "hpd-staff"
+}
+],
+"ER00862": [
+{
+"date": "2026-12-18",
+"to": "\"Lewis, Joy-Ann (HPD)\" <LewisJ@hpd.nyc.gov>",
+"file": "SIGNED - ER00862 - No Access.pdf",
+"outcome": "no_access",
+"subject": "Fwd: SIGNED - ER00862 - No Access - 5225 14 AVENUE, 11219",
+"via": "hpd-staff"
+},
+{
+"date": "2026-12-18",
+"to": "uac525@gmail.com",
+"file": "SIGNED - ER00862 - No Access.pdf",
+"outcome": "no_access",
+"subject": "SIGNED - ER00862 - No Access - 5225 14 AVENUE, 11219"
 }
 ],
 "ER00898": [
@@ -21979,6 +22092,15 @@
 "file": "SIGNED - ER01531 - No Access.pdf",
 "outcome": "no_access",
 "subject": "SIGNED - ER01531 - No Access - 1019 WOODYCREST AVENUE, 10452"
+}
+],
+"ER01676": [
+{
+"date": "2026-12-18",
+"to": "uac525@gmail.com",
+"file": "SIGNED - ER01676 - Refused Access.pdf",
+"outcome": "refused_access",
+"subject": "SIGNED - ER01676 - Refused Access - 1333 51 STREET, 11219"
 }
 ],
 "ER01714": [
@@ -22672,6 +22794,23 @@
 "via": "hpd-staff"
 }
 ],
+"ER05425": [
+{
+"date": "2026-12-18",
+"to": "\"Lewis, Joy-Ann (HPD)\" <LewisJ@hpd.nyc.gov>",
+"file": "SIGNED - ER05425 - No Access.pdf",
+"outcome": "no_access",
+"subject": "Fwd: SIGNED - ER05425 - No Access - 105 AVENUE P, 11204",
+"via": "hpd-staff"
+},
+{
+"date": "2026-12-18",
+"to": "uac525@gmail.com",
+"file": "SIGNED - ER05425 - No Access.pdf",
+"outcome": "no_access",
+"subject": "SIGNED - ER05425 - No Access - 105 AVENUE P, 11204"
+}
+],
 "ER05441": [
 {
 "date": "2026-09-21",
@@ -23254,6 +23393,23 @@
 "file": "SIGNED - ER10017 - Refused Access.pdf",
 "outcome": "refused_access",
 "subject": "SIGNED - ER10017 - Refused Access - 671 GATES AVENUE, 11221"
+}
+],
+"ER10695": [
+{
+"date": "2026-12-18",
+"to": "\"Lewis, Joy-Ann (HPD)\" <LewisJ@hpd.nyc.gov>",
+"file": "BEFORE-01 - ER10695.jpg",
+"outcome": "refused_access",
+"subject": "Fwd: SIGNED - ER10695 - Refused Access - 1010 DORCHESTER ROAD, 11218",
+"via": "hpd-staff"
+},
+{
+"date": "2026-12-18",
+"to": "uac525@gmail.com",
+"file": "SIGNED - ER10695 - Refused Access.pdf",
+"outcome": "refused_access",
+"subject": "SIGNED - ER10695 - Refused Access - 1010 DORCHESTER ROAD, 11218"
 }
 ],
 "ER10920": [
