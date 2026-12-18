@@ -74,7 +74,7 @@ export function dayTrail(visits: WorkerVisit[], spots: WorkerSpot[], where: (job
   if (live && line.length && !spotStale(live.at)) line.push([live.lat, live.lng]);
   return { stops, line: line.length >= 2 ? line : [] };
 }
-export const trailStopHtml = (s: TrailStop) => `<div class="fc-worker-stop" data-hpd-smoke="fc-worker-stop" data-omo="${s.job}">${s.label}</div>`;
+export const trailStopHtml = (s: TrailStop) => `<div class="fc-worker-stop" data-hpd-smoke="fc-worker-stop" data-omo="${s.job}" data-n="${String(s.label).split(" ")[0]}">${s.label}</div>`;
 
 // 📏 17 Dec (recommend: "see who is closest when a new job or a 24-hour notice comes in"): every job card says how far
 // your worker is from this building, from his newest fresh spot (clocked in, seen in the last 15 minutes). Straight line.
