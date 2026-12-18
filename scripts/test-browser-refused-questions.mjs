@@ -52,6 +52,13 @@ try {
   assert.equal(await q.locator('[data-hpd-smoke="jc-refused-rel-chips"] button.is-picked').innerText(), "Super", "Super unless picked");
   await q.locator('[data-hpd-smoke="jc-refused-rel-chips"] button', { hasText: "Tenant" }).click();
   assert.equal(await page.locator('[data-hpd-smoke="jc-refused-rel"]').inputValue(), "TENANT");
+  // 🧾 18 Dec (owner: "if I click Tenant you should take the information and put it in the box automatically"): the
+  // job's tenant name / phone fill in by themselves; typing is folded under ✏️.
+  const tenantPhone = await page.locator('[data-hpd-smoke="jc-refused-phone"]').inputValue();
+  const tenantName = await page.locator('[data-hpd-smoke="jc-refused-name"]').inputValue();
+  if (tenantPhone) assert.match(await q.locator('[data-hpd-smoke="jc-refused-filled"]').innerText(), new RegExp(tenantPhone.replace(/\D/g, "").slice(-4)));
+  assert.equal(await page.locator('[data-hpd-smoke="jc-refused-phone"]').isVisible(), false, "typing folded");
+  await q.locator('[data-hpd-smoke="jc-refused-more"] summary').click();
   await page.locator('[data-hpd-smoke="jc-refused-phone"]').fill("718-555-0100");
   if (shots) await page.locator('[data-hpd-smoke="jc-refused-questions"]').screenshot({ path: `${shots}/refused-questions.png` });
   await page.locator('[data-hpd-smoke="jc-step-save-outcome"]').click();
@@ -77,7 +84,7 @@ try {
   // Who they are, their name and phone: out in the open (not folded), as picked on the card; not the super's name.
   assert.equal(await page.locator('[data-hpd-smoke="paperwork-refused-relationship"]').inputValue(), "TENANT", "tenant on the affidavit");
   assert.equal(await page.locator('[data-hpd-smoke="paperwork-refused-phone"]').inputValue(), "718-555-0100", "their phone on the affidavit");
-  assert.equal(await page.locator('[data-hpd-smoke="paperwork-refused-name"]').inputValue(), "", "no super's name for a tenant");
+  assert.equal(await page.locator('[data-hpd-smoke="paperwork-refused-name"]').inputValue(), tenantName, "the tenant's own name (filled from the job), not the super's");
   assert.ok(cardText.indexOf("2. Person who refused") < cardText.indexOf("3. Who refused"), cardText);
   if (shots) await card.screenshot({ path: `${shots}/refused-card.png` });
   assert.deepEqual(errors, []);

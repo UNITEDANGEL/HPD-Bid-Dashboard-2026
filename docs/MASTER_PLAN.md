@@ -13,6 +13,9 @@ the owner's tap. Dragon / ForexAgent is a separate program: never mixed in here.
 ---
 
 ## 🧹 18 Dec (afternoon): job card without repeats, worker gets jobs by himself, worker page clean
+- Refused access (owner: "make it very simple ... the other information should be gone ... if I click tenant you should have took the information and put it in the box automatically"): DONE (waiting for owner OK): Who refused? chips first; 👤 Tenant fills the tenant's name + phone from the job (✓ line); look chips; typing folded under ✏️; no Note; Go there / I have arrived hidden while open. Clip 5-refused-simple sent.
+- 75 Lenox ER11031 (owner: "we closed it out, still highlighted when I'm close ... get off the map, like a watermark in the back; we can always revive it"): DONE (waiting for owner OK): a job sent to HPD gets no near / next / visiting glow, no near or arrive pop-up, not the Next closest; its pin is a faint grey watermark (tap to open). Notice glows stay. Test: test-browser-closed-ghost.mjs.
+- Owner, 18 Dec: "test everything, send it to me for approval": clips / screenshots first, push only after his yes.
 - Job card (owner: "take out the job with the blue ... you describe the job like three times"): DONE: no 📋 summary box, no step-by-step rewrite; HPD's full text once, then HPD's pages right under it (pages 2-3; page 4 only for a long description).
 - Notices (owner: "this little box on the top keeps showing 24 ... list, change ... eating my space"): DONE: no "Showing" chip on top for notices.
 - Jobs bar (owner: "83 jobs all days list ... more options ... can't take that much space ... completely redesign"): DONE: one thin row, job groups as chips with counts, days = All / Today / 7 / 15 / 30 / 60 / 90 / This year / Custom (From – To).

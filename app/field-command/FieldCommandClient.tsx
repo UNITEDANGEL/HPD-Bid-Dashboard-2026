@@ -4169,7 +4169,9 @@ export default function FieldCommandClient() {
       }
       // A job never drops off the map while you work it: the open job, and any job worked
       // today, stay visible whatever its new status (until you archive it).
-      if (jobId(job) === openJobKey || (workedToday(job) && jobQueue(job) !== "archived" && !(status === "pending" && sentToHpd(job)))) return true;
+      // 🗂 18 Dec (owner: "off the map, like a watermark in the back; we can always revive it"): a job worked today and sent
+      // to HPD stays as a faint grey pin (is-closed-ghost), tap it to open.
+      if (jobId(job) === openJobKey || (workedToday(job) && jobQueue(job) !== "archived")) return true;
       // Due now (an appointment today or tomorrow, a no-access 2nd try that's due) shows whatever
       // the status and date filters; the borough and the search still apply.
       // The test job is always on the map (any status, date or borough filter); search still applies.
@@ -4847,11 +4849,16 @@ export default function FieldCommandClient() {
               const screen = map.latLngToContainerPoint(position);
               const nearLit = !litSpots.some((s) => s.id === jobId(job)) && litSpots.some((s) =>Math.abs(s.x - screen.x) < 112 && Math.abs(s.y - screen.y) < 44);
               const showLabel = !staleIdsRef.current.has(jobId(job)) && !nearLit && !underYou(screen) && reservePinLabel(screen.x, screen.y, occupied);
-              const here = onSite(job as Record<string, unknown>);
+              // 🗂 18 Dec (owner, ER11031 75 Lenox: "we closed it out, it's still highlighted when I'm close ... it should get off the
+              // map, like a watermark in the back; we can always revive it"): a job sent to HPD isn't "on site" and doesn't glow.
+              const closedPin = sentToHpd(job) && jobId(job) !== openJobKeyRef.current;
+              const glowRaw = glowRef.current.get(jobId(job));
+              const here = closedPin ? null : onSite(job as Record<string, unknown>);
               const finFu = followUpOf(job as Record<string, unknown>, followRef.current?.hpd?.[jobId(job)], followRef.current?.sent?.[jobId(job)], nyToday());
               const finMark = finFu.state === "done" || finFu.state === "hpd-closed" || jobQueue(job) === "completed" ? "done" : finFu.state === "sent" || value(job, ["PaperworkSentAt", "PackageEmailedAt"]) ? "sent" : "";
               // Sent / done: no more "🔥 Asked" on it (owner, 1 Dec: "they should not be overlapping once it's sent already, it should not be asked anymore"); a timed 24 / 72-hour notice still shows.
-              const glowHit = glowRef.current.get(jobId(job));
+              // Notice glows (Priority, 24 / 72 h…) stay on a sent job; only "near / next / visiting" go.
+              const glowHit = closedPin && glowRaw && /is-glow-(near|next)\b/.test(glowRaw.cls) ? undefined : glowRaw;
               const askedGone = Boolean(finMark && glowHit && /^🔥 (Asked|Docs)$/.test(glowHit.tag));
               const lit = glowHit || (here ? { tag: `${here.started ? "🔨 Working" : "📍 Visiting"} · ${duration(here.minutes)}`, cls: "is-glow is-glow-onsite" } : undefined);
               // 📍 Days left on the map (plan, 21 Nov): an awarded job not sent yet (HPD hasn't closed it) shows the days left to
@@ -4901,7 +4908,7 @@ export default function FieldCommandClient() {
               // The pin's tip sits on the building.
               const big = showLabel || Boolean(lit);
               const old = !lit && staleIdsRef.current.has(jobId(job)) ? " is-old" : "";
-              const icon = L.divIcon({ className: (big ? "fc-label-marker" : "fc-dot-marker") + zoomClass + old + (lit ? ` ${lit.cls}` : ""), html, iconSize: big ? [36, 42] : [18, 18], iconAnchor: big ? [18, 40] : [9, 9] });
+              const icon = L.divIcon({ className: (big ? "fc-label-marker" : "fc-dot-marker") + zoomClass + old + (lit ? ` ${lit.cls}` : "") + (closedPin && !lit ? " is-closed-ghost" : ""), html, iconSize: big ? [36, 42] : [18, 18], iconAnchor: big ? [18, 40] : [9, 9] });
               const marker = L.marker(position, { icon, title: lit ? `${title} - ${lit.tag}` : title, zIndexOffset: lit ? 3000 : showLabel ? 1000 : 0 });
               marker.on("click", (e: { originalEvent?: Event }) => {
                 // 📨 Tap the 🏁 tag to send (plan, 29 Nov): the blue "done, not sent" tag opens the paperwork preview right away
@@ -5482,7 +5489,7 @@ export default function FieldCommandClient() {
       const near: { omo: string; feet: number }[] = [];
       for (const job of jobs) {
         const id = jobId(job);
-        if (passingRef.current.has(id) || workflowStamps[id]?.arrived || value(job, ["FieldArrivedAt"]) || !["pending", "followup"].includes(jobQueue(job))) continue;
+        if (passingRef.current.has(id) || workflowStamps[id]?.arrived || value(job, ["FieldArrivedAt"]) || sentToHpd(job) || !["pending", "followup"].includes(jobQueue(job))) continue;
         const at = jobLatLng(job);
         if (!at) continue;
         const feet = distanceMiles({ lat, lng }, at) * 5280;
@@ -5513,7 +5520,7 @@ export default function FieldCommandClient() {
     let best: { job: JobRecord; meters: number } | null = null;
     for (const job of jobs) {
       const id = jobId(job);
-      if (askedArriveRef.current.has(id) || workflowStamps[id]?.arrived || value(job, ["FieldArrivedAt"]) || !["pending", "followup"].includes(jobQueue(job))) continue; // to do or a 2nd try
+      if (askedArriveRef.current.has(id) || workflowStamps[id]?.arrived || value(job, ["FieldArrivedAt"]) || sentToHpd(job) || !["pending", "followup"].includes(jobQueue(job))) continue; // to do or a 2nd try
       const travel = value(job, ["TravelStartedAt"]);
       const planned = route.has(id) || Boolean(travel && new Date(travel).toDateString() === today);
       const at = jobLatLng(job);
@@ -10883,25 +10890,36 @@ ${link}`;
                     ) : null}
                     {draft.outcome === "REFUSED_ACCESS" ? (
                       <div className="jc-refused-questions" data-hpd-smoke="jc-refused-questions">
-                        <label>👤 Person who refused (description)
-                          <input data-hpd-smoke="jc-refused-who" value={draft.who || ""} placeholder="MALE, TALL, DARK HAIR" onChange={(event) => setDraft({ who: event.target.value })} />
-                        </label>
-                        <div className="jc-refused-chips">{["Male, tall, dark hair", "Female, short, dark hair", "Male, short, gray hair"].map((d) => <button key={d} type="button" onClick={() => setDraft({ who: d })}>{d}</button>)}</div>
-                        {/* Who they are (owner, 25 Nov, ER00332: "I should have been able to pick Tenant instead of the super ... it
-                            could be the super, the tenant, the manager, and they could have a phone number"): blank = SUPER. */}
-                        <label>🏠 Who are they?
-                          <input data-hpd-smoke="jc-refused-rel" value={draft.rel || ""} placeholder="SUPER (or type anyone)" onChange={(event) => setDraft({ rel: event.target.value })} />
-                        </label>
-                        <div className="jc-refused-chips" data-hpd-smoke="jc-refused-rel-chips">{["Super", "Tenant", "Manager", "Owner", "Doorman"].map((r) => <button key={r} type="button" className={(draft.rel || "Super").toUpperCase() === r.toUpperCase() ? "is-picked" : undefined} onClick={() => setDraft({ rel: r.toUpperCase() })}>{r}</button>)}</div>
-                        <label>Their name (optional)
-                          <input data-hpd-smoke="jc-refused-name" value={draft.name || ""} placeholder="DID NOT PROVIDE" onChange={(event) => setDraft({ name: event.target.value })} />
-                        </label>
-                        <label>📞 Their phone (optional)
-                          <input data-hpd-smoke="jc-refused-phone" type="tel" inputMode="tel" value={draft.phone || ""} placeholder="DID NOT PROVIDE" onChange={(event) => setDraft({ phone: event.target.value })} />
-                        </label>
+                        {/* 🧾 18 Dec (owner: "once we click refused access make it very simple ... the other information should be gone;
+                            with the tenant, if I click it, take the information and put it in the box automatically"): who first
+                            (Tenant fills the tenant's name and phone from the job), what they look like, Save. Typing is folded. */}
+                        <b className="jc-refused-q">🏠 Who refused?</b>
+                        <div className="jc-refused-chips is-who" data-hpd-smoke="jc-refused-rel-chips">{["Tenant", "Super", "Manager", "Owner", "Doorman"].map((r) => <button key={r} type="button" data-rel={r.toUpperCase()} className={(draft.rel || "Super").toUpperCase() === r.toUpperCase() ? "is-picked" : undefined} onClick={() => {
+                          const tn = tenantInfo(selectedJob);
+                          if (r === "Tenant") setDraft({ rel: "TENANT", name: (tn.name || "").toUpperCase() || undefined, phone: tn.phone || undefined });
+                          else setDraft({ rel: r.toUpperCase(), ...((draft.rel || "").toUpperCase() === "TENANT" ? { name: undefined, phone: undefined } : {}) });
+                        }}>{r === "Tenant" ? "👤 Tenant" : r}</button>)}</div>
+                        {(draft.rel || "").toUpperCase() === "TENANT" && (draft.name || draft.phone) ? <p className="jc-refused-filled" data-hpd-smoke="jc-refused-filled">✓ {[draft.name, draft.phone].filter(Boolean).join(" · ")}</p> : null}
+                        <b className="jc-refused-q">👤 What did they look like?</b>
+                        <div className="jc-refused-chips">{["Male, tall, dark hair", "Female, short, dark hair", "Male, short, gray hair", "Female, tall, light hair"].map((d) => <button key={d} type="button" className={(draft.who || "").toUpperCase() === d.toUpperCase() ? "is-picked" : undefined} onClick={() => setDraft({ who: d })}>{d}</button>)}</div>
+                        <details className="jc-refused-more" data-hpd-smoke="jc-refused-more">
+                          <summary>✏️ Type it instead / name / phone</summary>
+                          <label>👤 Description
+                            <input data-hpd-smoke="jc-refused-who" value={draft.who || ""} placeholder="MALE, TALL, DARK HAIR" onChange={(event) => setDraft({ who: event.target.value })} />
+                          </label>
+                          <label>🏠 Who are they
+                            <input data-hpd-smoke="jc-refused-rel" value={draft.rel || ""} placeholder="SUPER (or type anyone)" onChange={(event) => setDraft({ rel: event.target.value })} />
+                          </label>
+                          <label>Their name
+                            <input data-hpd-smoke="jc-refused-name" value={draft.name || ""} placeholder="DID NOT PROVIDE" onChange={(event) => setDraft({ name: event.target.value })} />
+                          </label>
+                          <label>📞 Their phone
+                            <input data-hpd-smoke="jc-refused-phone" type="tel" inputMode="tel" value={draft.phone || ""} placeholder="DID NOT PROVIDE" onChange={(event) => setDraft({ phone: event.target.value })} />
+                          </label>
+                        </details>
                       </div>
                     ) : null}
-                    <label>Note (optional)<textarea value={draft.note} rows={2} onChange={(event) => setOutcomeDrafts((prev) => ({ ...prev, [id]: { ...draft, note: event.target.value } }))} /></label>
+                    {draft.outcome !== "REFUSED_ACCESS" ? <label>Note (optional)<textarea value={draft.note} rows={2} onChange={(event) => setOutcomeDrafts((prev) => ({ ...prev, [id]: { ...draft, note: event.target.value } }))} /></label> : null}
                     <button type="button" className="fc-next-action jc-glow" data-hpd-smoke="jc-step-save-outcome" disabled={Boolean(mediaBusy)} onClick={() => saveVisitOutcome(selectedJob, false)}>Save: {FIELD_OUTCOMES[draft.outcome]}<span aria-hidden="true">&rarr;</span></button>
                   </div>
                 ) : null;

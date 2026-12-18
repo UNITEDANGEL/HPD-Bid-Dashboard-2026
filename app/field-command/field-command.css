@@ -6542,3 +6542,15 @@ body:has(.fc-notice-chooser) :is(.fc-pc-where, .fc-map-hint-warn) { display: non
 .jc-hold-act .is-save { background: #b45309; border-color: #fde68a; }
 .jc-hold.is-on span { color: #fef3c7; font: 700 15px system-ui, sans-serif; }
 .jc-hold.is-on button { min-height: 44px; border-radius: 12px; border: 1px solid #4ade80; background: #14532d; color: #f0fdf4; font: 800 15px system-ui, sans-serif; }
+/* 🧾 18 Dec: Refused access, simple: who (Tenant fills in), what they looked like, the rest folded. */
+.jc-refused-q { display: block; margin: 8px 0 4px; font: 900 17px system-ui, sans-serif; color: #f8fafc; }
+.jc-refused-chips.is-who button { min-height: 46px; font-size: 16px; }
+.jc-refused-chips button.is-picked { background: #2563eb; border-color: #93c5fd; color: #fff; }
+.jc-refused-filled { margin: 4px 0; padding: 8px 10px; border-radius: 10px; background: #052e16; border: 1px solid #22c55e; color: #bbf7d0; font: 800 15px system-ui, sans-serif; }
+.jc-refused-more { margin-top: 8px; }
+.jc-refused-more summary { cursor: pointer; color: #93c5fd; font: 800 15px system-ui, sans-serif; padding: 6px 0; }
+/* 🗂 18 Dec: a job sent to HPD stays on the map as a faint watermark (tap it to open / revive), no glow, no tags. */
+.leaflet-marker-icon.is-closed-ghost { opacity: 0.32 !important; filter: grayscale(1); }
+.leaflet-marker-icon.is-closed-ghost .fc-days-badge, .leaflet-marker-icon.is-closed-ghost .fc-dot-days, .leaflet-marker-icon.is-closed-ghost .fc-glow-tag { display: none !important; }
+/* 🧾 18 Dec (owner: "once we click refused access ... the other information should be gone"): while an outcome form is open, Go there / I have arrived step aside. */
+.fc-job-sheet:has(.jc-refused-questions) li:has([data-hpd-smoke="jc-step-travel"]), .fc-job-sheet:has(.jc-refused-questions) li:has([data-hpd-smoke="jc-step-arrived"]), .fc-job-sheet:has(.jc-refused-questions) [data-hpd-smoke="jc-step-travel"], .fc-job-sheet:has(.jc-refused-questions) [data-hpd-smoke="jc-step-arrived"] { display: none !important; }

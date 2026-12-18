@@ -518,6 +518,7 @@ jobs:
             scripts/test-browser-second-try-now.mjs \
             scripts/test-browser-open-on-me.mjs \
             scripts/test-browser-on-hold.mjs \
+            scripts/test-browser-closed-ghost.mjs \
             scripts/test-browser-second-try-ask.mjs \
             scripts/test-browser-door-photos.mjs \
             scripts/test-browser-vt-new-ask.mjs \
