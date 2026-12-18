@@ -12,6 +12,10 @@ the owner's tap. Dragon / ForexAgent is a separate program: never mixed in here.
 **Owner rule (12 Nov):** do not build ideas on your own. Build only plan items, or an idea after the owner taps Build. Auto-upgrade stays within the plan.
 ---
 
+## 🔝 18 Dec: job card order + HPD page pop-up with a real Close
+- Owner: "when I click on the work description page it pops up on the top and doesn't want to go away; it needs an actual close button ... I can zoom into it and then it goes back down ... same thing with the other pages". Done: the page opens over everything with a top bar: 📄 Page N, − / + zoom, ✕ Close (red); tap the page = zoom in / tap again = back; Escape closes on the computer; the card behind doesn't scroll.
+- Owner: "the job number, award date, everything on top, then the picture, then everything on the bottom (a 72-hour notice, whatever it may be), after that the work description, then the tenant contact name and number, then the second page, the third page". Done: job # · status · address · dates → building picture → stop work / HPD waiting / sent / notices / next step + story / worker → work description → tenant contact → HPD's pages 2-4 → vendor tracking → the rest.
+
 ## ✅ 18 Dec: "do all the changes I told you" (the open list from 17 Dec)
 - 📞 Tenant from the end of HPD's description saved with the job data (scripts/privatize_public_data.mjs, lib/desc-tenant.ts): 11 jobs got their tenant phone.
 - 🛣 His real path: every spot his phone sends (on the way and clocked in, every 2 minutes) is kept for the day on the job's chat file (about 2 hours a job); your map's yellow line goes stop → his spots → next stop, on the streets (scripts/test-worker-path.mjs).

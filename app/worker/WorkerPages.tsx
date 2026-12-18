@@ -7,9 +7,22 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { pagePictures } from "../field-command/ItbPages";
 
+const zbtn = { width: 48, height: 48, borderRadius: 12, border: 0, background: "#1e293b", color: "#fff", fontSize: 24, fontWeight: 800 } as const;
+
 export default function WorkerPages({ pdfUrl, label }: { pdfUrl: string; label: (n: number) => string }) {
   const [pics, setPics] = useState<{ page: number; url: string }[] | null>(null);
   const [big, setBig] = useState<number | null>(null);
+  const [zoom, setZoom] = useState(1);
+  // Each page opens at full width; the page behind doesn't scroll; Escape closes (computer).
+  useEffect(() => {
+    if (big === null) return;
+    setZoom(1);
+    const html = document.documentElement, was = html.style.overflow;
+    html.style.overflow = "hidden";
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setBig(null); };
+    window.addEventListener("keydown", esc);
+    return () => { html.style.overflow = was; window.removeEventListener("keydown", esc); };
+  }, [big]);
   useEffect(() => {
     let live = true;
     const made: string[] = [];
@@ -32,11 +45,20 @@ export default function WorkerPages({ pdfUrl, label }: { pdfUrl: string; label: 
         ))}
       </div>
       {open && typeof document !== "undefined" ? createPortal((
-        <div role="dialog" aria-label={label(open.page)} data-hpd-smoke="worker-page-big" onClick={() => setBig(null)} style={{ position: "fixed", inset: 0, zIndex: 3000, background: "rgba(0,0,0,.92)", overflow: "auto", cursor: "zoom-out", WebkitOverflowScrolling: "touch" }}>
-          <img src={open.url} alt={label(open.page)} style={{ display: "block", width: "100%", height: "auto" }} />
-          <span style={{ position: "fixed", top: 12, right: 12, padding: "8px 14px", borderRadius: 999, background: "#0b1220", color: "#fff", fontWeight: 800, fontSize: 16 }}>✕ {label(open.page)}</span>
+        // 🔍 18 Dec (owner: "it popped up on the top and doesn't want to go away ... it needs an actual close button ... I can zoom
+        // into it and then it goes back down"): the page over everything, a bar with ✕ Close, − / + zoom, tap the page to zoom.
+        <div role="dialog" aria-modal="true" aria-label={label(open.page)} data-hpd-smoke="worker-page-big" style={{ position: "fixed", inset: 0, zIndex: 2147483000, background: "#05080f", display: "flex", flexDirection: "column" }}>
+          <div style={{ flex: "none", display: "flex", alignItems: "center", gap: 8, padding: "calc(env(safe-area-inset-top, 0px) + 8px) 10px 8px", background: "#0b1220", borderBottom: "1px solid #334155" }}>
+            <b style={{ color: "#fff", fontSize: 18, flex: 1 }}>📄 {label(open.page)}</b>
+            <button type="button" data-hpd-smoke="worker-page-zoom-out" aria-label="Smaller" onClick={() => setZoom((z) => Math.max(1, z - 0.5))} style={zbtn}>−</button>
+            <button type="button" data-hpd-smoke="worker-page-zoom-in" aria-label="Bigger" onClick={() => setZoom((z) => Math.min(4, z + 0.5))} style={zbtn}>+</button>
+            <button type="button" data-hpd-smoke="worker-page-close" onClick={() => setBig(null)} style={{ ...zbtn, width: "auto", padding: "0 16px", background: "#ef4444" }}>✕ Close</button>
+          </div>
+          <div data-hpd-smoke="worker-page-scroll" style={{ flex: 1, overflow: "auto", WebkitOverflowScrolling: "touch", touchAction: "pan-x pan-y pinch-zoom" }}>
+            <img src={open.url} alt={label(open.page)} data-hpd-smoke="worker-page-img" data-zoom={zoom} onClick={() => setZoom((z) => (z > 1 ? 1 : 2.5))} style={{ display: "block", width: `${zoom * 100}%`, maxWidth: "none", height: "auto", cursor: zoom > 1 ? "zoom-out" : "zoom-in" }} />
+          </div>
         </div>
-), document.body) : null}
+      ), document.body) : null}
     </>
   );
 }

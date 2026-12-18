@@ -3,13 +3,21 @@
   "versions": [
     {
       "date": "Dec 18, 2026",
+      "title": "🔝 Job card in your order",
+      "items": [
+        "🔝 Job number, address and dates on top, then the building picture, then notices and the next step, then the work description, then the tenant, then HPD's pages.",
+        "🔍 HPD's pages open with a ✕ Close button and − / + zoom; tap the page to zoom in, tap again to zoom back."
+      ]
+    },
+    {
+      "date": "Dec 18, 2026",
       "title": "✅ All the open changes",
       "items": [
         "🛣 Your worker's yellow line follows the streets he really drove (his phone's spots every 2 minutes).",
         "👷 Today's route: one button sends all of its jobs to your worker as one link.",
         "📞 No tenant phone? One button asks Vendor Tracking for it, and reminds you to follow up after 2 days. 11 jobs got their tenant phone from the end of HPD's description.",
         "📸 Your worker sees '📷 1 of 2 · 🎥 0 of 2' for the spot he's in, and a ✅ on each finished spot.",
-        "📄 Older jobs: their HPD invitations were found in your email, so their job cards show HPD's pages."
+        "📄 Older jobs: their HPD invitations were found in your email, so their job cards show HPD's pages."
       ]
     },
     {

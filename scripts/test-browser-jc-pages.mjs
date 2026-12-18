@@ -17,12 +17,13 @@ try {
   await page.goto(`${baseUrl}/field-command/?job=ER11127`, { waitUntil: "load", timeout: 180000 });
   const pages = page.locator('[data-hpd-smoke="jc-pages"]');
   await pages.waitFor({ timeout: 60000 });
-  // Right under the dates.
-  const order = await page.evaluate(() => {
-    const d = document.querySelector('[data-hpd-smoke="jc-dates-line"]'), p = document.querySelector('[data-hpd-smoke="jc-pages"]');
-    return d && p ? d.compareDocumentPosition(p) & Node.DOCUMENT_POSITION_FOLLOWING : 0;
-  });
-  assert.ok(order, "HPD's pages come after the dates");
+  // 🔝 18 Dec order: job # and dates → the building picture → the next step / notices → the work description → the tenant
+  // → HPD's pages.
+  const tops = await page.evaluate(() => Object.fromEntries(["jc-dates-line", "jc-hero-pic", "jc-flow", "jc-description", "jc-contact", "jc-pages"].map((k) => [k, document.querySelector(`[data-hpd-smoke="${k}"]`)?.getBoundingClientRect().top ?? null])));
+  const omoTop = await page.evaluate(() => document.querySelector("#fc-job-card .jc-omo")?.getBoundingClientRect().top ?? null);
+  const order = [omoTop, tops["jc-dates-line"], tops["jc-hero-pic"], tops["jc-flow"], tops["jc-description"], tops["jc-contact"], tops["jc-pages"]];
+  assert.ok(order.every((t) => t !== null), JSON.stringify({ omoTop, ...tops }));
+  assert.ok(order.every((t, i) => !i || t > order[i - 1]), `job # → dates → picture → next step → description → tenant → pages: ${JSON.stringify({ omoTop, ...tops })}`);
   await page.waitForFunction(() => document.querySelectorAll('[data-hpd-smoke="jc-pages"] img').length === 3, null, { timeout: 60000 });
   const thumb = await pages.locator('[data-page="3"]').boundingBox();
   assert.ok(thumb.height <= 140, `small picture (${thumb.height}px)`);
@@ -32,7 +33,26 @@ try {
   await big.waitFor({ timeout: 5000 });
   const box = await big.boundingBox();
   assert.ok(box.y <= 1 && box.height >= 850, `page 3 covers the whole screen (${JSON.stringify(box)})`);
-  await big.click();
+  // On top of everything (the card's own buttons are under it), with a Close button.
+  const onTop = await page.evaluate(() => { const r = document.querySelector('[data-hpd-smoke="worker-page-close"]').getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest('[data-hpd-smoke="worker-page-big"]') !== null; });
+  assert.ok(onTop, "the Close button is on top, not covered");
+  const img = page.locator('[data-hpd-smoke="worker-page-img"]');
+  const w1 = (await img.boundingBox()).width;
+  await img.click(); // tap = zoom in, stays open
+  await page.waitForFunction(() => document.querySelector('[data-hpd-smoke="worker-page-img"]')?.getAttribute("data-zoom") === "2.5");
+  assert.ok((await img.boundingBox()).width > w1 * 2, "zoomed in");
+  assert.equal(await big.count(), 1, "tapping the page doesn't close it");
+  await img.click(); // tap again = back to full width
+  await page.waitForFunction(() => document.querySelector('[data-hpd-smoke="worker-page-img"]')?.getAttribute("data-zoom") === "1");
+  await page.locator('[data-hpd-smoke="worker-page-zoom-in"]').click();
+  await page.waitForFunction(() => document.querySelector('[data-hpd-smoke="worker-page-img"]')?.getAttribute("data-zoom") === "1.5");
+  await page.locator('[data-hpd-smoke="worker-page-close"]').click();
+  await big.waitFor({ state: "detached", timeout: 5000 });
+  assert.equal(await page.evaluate(() => document.documentElement.style.overflow), "", "the page scrolls again");
+  // Page 2 too.
+  await pages.locator('[data-page="2"]').click();
+  await big.waitFor({ timeout: 5000 });
+  await page.keyboard.press("Escape");
   await big.waitFor({ state: "detached", timeout: 5000 });
   // The tenant from the end of HPD's description (not HPD's own 212-863 staff lines).
   const tel = await page.evaluate(() => [...document.querySelectorAll('a[href^="tel:"]')].map((a) => a.getAttribute("href").replace(/\D/g, "")).filter((d) => !/^1?212863/.test(d)).length);

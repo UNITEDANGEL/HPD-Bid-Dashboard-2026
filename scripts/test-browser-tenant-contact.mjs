@@ -80,11 +80,11 @@ try {
   await page.locator(".fc-job-sheet-close").click();
   await openJob(JOB);
   const box = page.locator('[data-hpd-smoke="jc-contact"]');
-  // First on the card: right under the address, before the job description.
+  // 🔝 18 Dec (owner's order): the work description, then the tenant contact name and number.
   assert.ok(await page.evaluate(() => {
     const b = document.querySelector('[data-hpd-smoke="jc-contact"]'), d = document.querySelector('[data-hpd-smoke="jc-description"]'), h = document.querySelector("#fc-job-card .jc-hero");
-    return !!(b && d && h && (h.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) && (b.compareDocumentPosition(d) & Node.DOCUMENT_POSITION_FOLLOWING));
-  }), "the contact box is between the address and the job");
+    return !!(b && d && h && (h.compareDocumentPosition(d) & Node.DOCUMENT_POSITION_FOLLOWING) && (d.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING));
+  }), "the contact box comes right after the job description");
   const call = box.locator('[data-hpd-smoke="jc-contact-call"]');
   assert.match(await call.innerText(), /📞 Call /);
   assert.match(await call.getAttribute("href"), /^tel:/);
