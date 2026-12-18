@@ -8,14 +8,16 @@ const today = "2026-12-14";
 const none = { before: 0, after: 0 };
 const step = (row, media = none, more = {}) => jobFlowStep({ row, media, today, ...more });
 
-// Your own visit: go -> I'm here -> before -> after -> save how it went -> papers -> payment -> closed.
+// Your own visit: go -> I'm here -> before -> after -> 🔍 check the photos -> save how it went -> papers -> payment -> closed.
 assert.equal(step({}).key, "go");
 assert.equal(step({ TravelStartedAt: T(8, 31) }).key, "arrive", "tapped directions: next is I'm here");
 assert.equal(step({ TravelStartedAt: "2026-12-10T13:00:00.000Z" }).key, "go", "an old 'on the way' doesn't count today");
 assert.equal(step({ FieldArrivedAt: T(8, 49) }).key, "before");
 assert.equal(step({ FieldArrivedAt: T(8, 49) }, { before: 3, after: 0 }).key, "after");
-assert.equal(step({ FieldArrivedAt: T(8, 49) }, { before: 3, after: 2 }).key, "record");
-assert.equal(step({ FieldOutcome: "WORK_COMPLETED" }, { before: 3, after: 2 }).key, "papers");
+assert.equal(step({ FieldArrivedAt: T(8, 49) }, { before: 3, after: 2 }).key, "look", "after photos in: 🔍 check them big first (18 Dec)");
+assert.equal(step({ FieldArrivedAt: T(8, 49) }, { before: 3, after: 2 }, { photosChecked: true }).key, "record");
+assert.equal(step({ FieldOutcome: "WORK_COMPLETED" }, { before: 3, after: 2 }).key, "look", "work completed: 🔍 check the photos big first");
+assert.equal(step({ FieldOutcome: "WORK_COMPLETED" }, { before: 3, after: 2 }, { photosChecked: true }).key, "papers");
 assert.equal(step({ FieldOutcome: "WORK_COMPLETED" }, none, { sentAt: T(14) }).key, "paid");
 assert.equal(step({}, none, { done: true }).key, "done");
 assert.deepEqual([step({}).stage, step({ TravelStartedAt: T(8) }).stage, step({ FieldArrivedAt: T(9) }).stage], [0, 1, 2]);
@@ -75,7 +77,7 @@ const sentW = { WorkerSentAt: T(8), FieldOutcome: "WORK_COMPLETED" };
 const s1 = step(sentW, { before: 2, after: 3 }, { review: { total: 2, approved: 1 } });
 assert.equal(s1.key, "check"); assert.equal(s1.label, "Check his work (1 left)");
 assert.equal(step(sentW, { before: 2, after: 3 }, { review: { total: 2, approved: 2 } }).key, "papers", "all approved: make the papers");
-assert.equal(step({ FieldOutcome: "WORK_COMPLETED" }, { before: 3, after: 2 }, { review: { total: 2, approved: 0 } }).key, "papers", "your own job (not sent to a worker): no gate");
+assert.equal(step({ FieldOutcome: "WORK_COMPLETED" }, { before: 3, after: 2 }, { review: { total: 2, approved: 0 }, photosChecked: true }).key, "papers", "your own job (not sent to a worker): no worker gate");
 // 🚪 16 Dec (owner, ER00255: "the job is marked description does not match ... send this job as no access").
 {
   const mm = [{ at: T(9), from: "worker", text: "Job done" }, { at: T(10), from: "boss", text: "Description does not match step is 6 x 36 not 11x36" }];

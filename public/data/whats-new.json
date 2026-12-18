@@ -19,7 +19,9 @@
         "🧹 Calmer map: pins on top of each other become one pin with +N (zoom in to split them); thinner glow; your worker's stop times don't pile up.",
         "💬 No more big purple update pop-up: a small 🆕 bubble points at the new thing, once.",
         "🔍 Check the photos, big: each photo full screen with ◀ Back · ✓ Approve · Next ▶ · ✕ Close; before photos, then after; ends with X of Y approved. Tap any photo to see it big.",
-        "📲 Send him the worker app: one button on the job card's worker box; he taps Put this app on your phone and his My jobs icon opens straight to his jobs."
+        "📲 Send him the worker app: one button on the job card's worker box; he taps Put this app on your phone and his My jobs icon opens straight to his jobs.",
+        "📖 HPD's description is first on the job card, right under the dates.",
+        "🔍 After the after photos, your card's next step is Check the photos (big, one by one), then 📄 Make the papers. Fixed: the card no longer says Job closed before the papers went to HPD."
       ],
       "spots": [
         {
@@ -49,6 +51,10 @@
         {
           "at": "jc-worker-app-send",
           "text": "Send your worker his own app."
+        },
+        {
+          "at": "jc-description",
+          "text": "HPD's description is now first on the card."
         }
       ]
     },

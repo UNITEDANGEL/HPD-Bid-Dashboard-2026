@@ -125,6 +125,12 @@ export default function MediaViewer({ jobId, kind, review: startReview, onClose,
   const cur = big !== null && big < reviewList.length ? reviewList[big] : null;
   const sideOf = (x: Item) => reviewList.filter((y) => y.kind === x.kind);
   const approvedCount = reviewList.filter(isGood).length;
+  // Went through to the end: the job card's next step moves on from 🔍 Check the photos.
+  useEffect(() => {
+    if (big === null || !reviewList.length || big < reviewList.length) return;
+    try { localStorage.setItem(`hpd-photos-checked-${jobId}`, new Date().toISOString()); } catch { /* private mode */ }
+    onChanged?.();
+  }, [big]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (big === null) return;
     const key = (e: KeyboardEvent) => { if (e.key === "ArrowRight") step(1); else if (e.key === "ArrowLeft") step(-1); else if (e.key === "Escape") setBig(null); };

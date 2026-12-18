@@ -8,7 +8,7 @@ export type StoryWho = "you" | "worker" | "tenant" | "app" | "hpd" | "job";
 export type TimelinePhoto = { id: string; src: string; video?: boolean };
 export type StoryLine = { at: string; icon: string; text: string; who: StoryWho; key: string; photos?: TimelinePhoto[]; kind?: string };
 export type TimelineMedia = { id: string; kind: string; at: string; src: string; video?: boolean; worker?: boolean };
-export type FlowStepKey = "go" | "arrive" | "before" | "after" | "record" | "papers" | "watch" | "his-reply" | "check" | "paid" | "done" | "noaccess" | "second";
+export type FlowStepKey = "go" | "arrive" | "before" | "after" | "record" | "papers" | "watch" | "his-reply" | "check" | "look" | "paid" | "done" | "noaccess" | "second";
 export type FlowStep = { key: FlowStepKey; icon: string; label: string; hint: string; turn: "you" | "worker" | "wait"; stage: number };
 
 export const FLOW_ROAD = ["Go", "On the way", "There", "Work", "Close out"] as const;
@@ -167,6 +167,7 @@ export function jobFlowStep(input: {
   msgs?: Msg[]; workerFinished?: boolean;
   review?: { total: number; approved: number }; // his items (reviewItems): you approve each one before the papers
   today?: string; // NY yyyy-mm-dd: an "on the way" from another day doesn't count
+  photosChecked?: boolean; // you went through the photos big, one by one (🔍), on this phone
 }): FlowStep {
   const r = input.row;
   const s = (k: string) => String(r[k] ?? "").trim();
@@ -197,9 +198,14 @@ export function jobFlowStep(input: {
     if (!opens || Date.now() >= opens) return { key: "second", icon: "🔁", label: "Start the 2nd try", hint: `${first ? `1st try ${fmt(first)}: no access · ` : ""}knock again: got in, still no access or refused`, turn: "you", stage: 3 };
     return { key: "second", icon: "🔒", label: `2nd try opens ${fmt(opens)}`, hint: "72 hours after the 1st, no Sundays · tap if it happened another day", turn: "you", stage: 3 };
   }
+  // 🔍 18 Dec: work completed with after photos: check them big before the papers.
+  if (input.media.after > 0 && !input.photosChecked && /^WORK_COMPLET/.test(outcome) && !(rv && rv.total > 0 && rv.approved >= rv.total)) return { key: "look", icon: "🔍", label: "Check the photos", hint: "Big, one by one: before, then after · ✓ Approve or Next", turn: "you", stage: 3 };
   if (CLOSED.test(outcome)) return { key: "papers", icon: "📄", label: "Make the papers", hint: "Filled in, signed and notarized for you", turn: "you", stage: 4 };
   const workerSent = Boolean(s("WorkerSentAt"));
   const youArrived = Boolean(s("FieldArrivedAt"));
+  // 🔍 18 Dec (owner: "if I say I have arrived I'm the one ... I need to verify the images, nice large images ... before:
+  // next, next, approve; after: next, next, approve"): with the after photos in, you check them big first, then save.
+  if (input.media.after > 0 && (!workerSent || youArrived) && !input.photosChecked) return { key: "look", icon: "🔍", label: "Check the photos", hint: "Big, one by one: before, then after · ✓ Approve or Next", turn: "you", stage: 3 };
   if (input.media.after > 0 && (!workerSent || youArrived)) return { key: "record", icon: "✅", label: "Save how it went", hint: "One tap: work completed, no access…", turn: "you", stage: 3 };
   // 🚗 18 Dec (owner: "Start the visit means the job goes to the worker AND we start heading there; when I arrive I tap
   // arrived"): you on the way yourself = the next step stays 📍 I'm here until his photos come in.

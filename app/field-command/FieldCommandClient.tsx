@@ -10240,6 +10240,41 @@ ${link}`;
                   ) : null}
                 </div>
               ) : null}
+              {/* 📖 18 Dec (owner: "I told you to bring the description up"): HPD's description is the first thing under the dates. */}
+              <section className="jc-description" aria-label="Job description" data-hpd-smoke="jc-description">
+                {/* The job first, in plain words (owner, 22 Oct: "the job description very nice and clear right there on top,
+                    and a summary"): what to do, how much, where in the building; HPD's own text below. */}
+                {(() => { const note = onSiteNote(selectedJob, jobs); return note ? <p className="jc-on-site" data-hpd-smoke="jc-on-site">{note}</p> : null; })()}
+                {/* 18 Dec (owner: "take out the job with the blue ... you describe the job like three times"): no summary box and no
+                    step-by-step rewrite; HPD's full text once, then HPD's pages right under it. */}
+                {/* 📖 Description once (plan, 4 Dec): the short summary above is the job; "Read all" opens HPD's full
+                    text with the ITB page link inside, instead of the summary, the text and the link sitting apart. */}
+                {hasScope ? (
+                  <>
+                    {/* 📖 17 Dec (owner: "I don't like it when I have to click the job description"): HPD's full text is shown
+                        right away, no tap. */}
+                    <div className="jc-read-all-box" data-hpd-smoke="jc-read-all-box">
+                      <b className="jc-read-all-title">📖 HPD&apos;s full text</b>
+                      <p className="jc-description-text is-open" data-hpd-smoke="jc-description-text">{scope}</p>
+                      {itbFileName(selectedJob) ? <button type="button" className="jc-itb-link" data-hpd-smoke="jc-itb-page" onClick={() => void openItbPage(selectedJob)}>📄 HPD&apos;s ITB page</button> : null}
+                    </div>
+                    {(() => { const f = value(selectedJob, ["ITBFile", "itbFile"]); return f ? <div className="jc-pages" data-hpd-smoke="jc-pages"><WorkerPages pdfUrl={itbPdfUrl(f)} label={(n) => `Page ${n}`} pages={scope.length > 1600 ? [2, 3, 4] : [2, 3]} /></div> : null; })()}
+                  </>
+                ) : (
+                  <>
+                    <p className="jc-description-text is-missing" data-hpd-smoke="jc-description-text">{scope}</p>
+                    {itbFileName(selectedJob) ? <button type="button" className="jc-itb-link" data-hpd-smoke="jc-itb-page" onClick={() => void openItbPage(selectedJob)}>📄 HPD&apos;s ITB page</button> : null}
+                  </>
+                )}
+                {hasScope && speechOk ? (
+                  <div className="jc-description-actions">
+                    <button type="button" className="jc-read" data-hpd-smoke="jc-description-read" onClick={() => { const sum = jobSummary(scope); const plain = [...sum.lines.map(lineText), ...(sum.where.length || sum.rooms.length ? [`Where: ${[...sum.where, ...sum.rooms].join(", ")}`] : [])].join(". "); setReading(readAloud(`${jobAddress(selectedJob)}. ${plain ? `The job: ${plain}. HPD says: ` : ""}${scope}`, () => setReading(false))); }}>
+                      {reading ? "🔊 Reading..." : "🔊 Read aloud"}
+                    </button>
+                    <button type="button" data-hpd-smoke="jc-description-stop" onClick={() => { stopReading(); setReading(false); }} disabled={!reading}>Stop</button>
+                  </div>
+                ) : null}
+              </section>
               <div className="jc-hero-pic" data-hpd-smoke="jc-hero-pic">
                 <BuildingHero key={id} id={id} address={jobAddress(selectedJob)} borough={String(jobBorough(selectedJob))} point={jobLatLng(selectedJob)} />
               </div>
@@ -10290,7 +10325,7 @@ ${link}`;
               {(() => {
                 // 📤 / ✅ Sent or done, said first on the card (owner, 1 Dec: "if a job has been sent or completed it needs to be clearly marked").
                 const fu = followUpOf(selectedJob as Record<string, unknown>, followRef.current?.hpd?.[jobId(selectedJob)], followRef.current?.sent?.[jobId(selectedJob)], nyToday());
-                const done = fu.state === "done" || fu.state === "hpd-closed" || jobQueue(selectedJob) === "completed";
+                const done = fu.state === "hpd-closed" || ((fu.state === "done" || jobQueue(selectedJob) === "completed") && (sentToHpd(selectedJob) || Boolean(fu.sentAt))); // 18 Dec: after photos saved ≠ "Job closed" until the papers went to HPD
                 const sentAt = fu.sentAt || String(value(selectedJob, ["PaperworkSentAt", "PackageEmailedAt"]) || "");
                 if (!done && !sentAt) return null;
                 const md = (iso: string) => { const t = Date.parse(iso); return Number.isFinite(t) ? new Date(t).toLocaleDateString("en-US", { timeZone: "America/New_York", month: "numeric", day: "numeric" }) : ""; };
@@ -10415,7 +10450,7 @@ ${link}`;
                 const id = jobId(selectedJob);
                 const row = selectedJob as Record<string, unknown>;
                 const fu = followUpOf(row, followRef.current?.hpd?.[id], followRef.current?.sent?.[id], nyToday());
-                const done = fu.state === "done" || fu.state === "hpd-closed" || jobQueue(selectedJob) === "completed";
+                const done = fu.state === "hpd-closed" || ((fu.state === "done" || jobQueue(selectedJob) === "completed") && (sentToHpd(selectedJob) || Boolean(fu.sentAt))); // 18 Dec: after photos saved ≠ "Job closed" until the papers went to HPD
                 const sentAt = fu.sentAt || String(value(selectedJob, ["PaperworkSentAt", "PackageEmailedAt"]) || "");
                 const msgs = workerChat[id] || [];
                 const moves = workerMoves({ msgs, files: workerFiles[id] || [], rec: row, sentAt: String(row.WorkerSentAt || "") });
@@ -10426,7 +10461,7 @@ ${link}`;
                 const story = jobTimeline({ row, msgs, moves, hpdAsk: askT, sentAt, closed: done && hpdRec?.closedReason ? { reason: hpdRec.closedReason, at: hpdRec.closedAt } : null,
                   // A photo is the worker's when his Drive list has that side within a minute of it.
                   media: (tlMedia[id] || []).map((m) => ({ ...m, worker: (workerFiles[id] || []).some((f) => f.side === m.kind && Math.abs(Date.parse(f.taken || "") - Date.parse(m.at)) < 60000) })) });
-                const step = jobFlowStep({ row, media: counts, done, sentAt, msgs, workerFinished: moves.some((m) => m.tone === "done"), today: nyToday(), review: reviewCount(workerFiles[id] || []) });
+                const step = jobFlowStep({ row, media: counts, done, sentAt, msgs, workerFinished: moves.some((m) => m.tone === "done"), today: nyToday(), review: reviewCount(workerFiles[id] || []), photosChecked: (() => { try { return Boolean(localStorage.getItem(`hpd-photos-checked-${id}`)); } catch { return false; } })() });
                 const toChat = () => { setCrewOpen(true); window.setTimeout(() => { document.querySelector('[data-hpd-smoke="jc-chat"]')?.scrollIntoView({ block: "center", behavior: "smooth" }); (document.querySelector('[data-hpd-smoke="jc-chat-input"]') as HTMLTextAreaElement | null)?.focus({ preventScroll: true }); }, 120); };
                 const label = <><span aria-hidden="true">{step.icon}</span> {step.label}</>;
                 const cls = `jc-flow-go is-${step.turn}`;
@@ -10439,6 +10474,7 @@ ${link}`;
                       if (step.key === "arrive") markArrived(selectedJob);
                       else if (step.key === "before" || step.key === "after") requestMediaUpload(step.key);
                       else if (step.key === "record") document.querySelector('[data-hpd-smoke="jc-steps"]')?.scrollIntoView({ block: "start", behavior: "smooth" });
+                      else if (step.key === "look" || (step.key === "check" && counts.before + counts.after > 0)) setMediaView({ id, kind: counts.before ? "before" : "after", review: true });
                       else if (step.key === "check" && (workerFiles[id] || []).length) setReviewFor(id);
                       else if (step.key === "watch" || step.key === "his-reply" || step.key === "check") toChat();
                     }}>{label}</button>;
@@ -10663,40 +10699,6 @@ ${link}`;
                   ) : <p>Use Start over to clear everything and run it again.</p>}
                 </div>
               ) : null}
-              <section className="jc-description" aria-label="Job description" data-hpd-smoke="jc-description">
-                {/* The job first, in plain words (owner, 22 Oct: "the job description very nice and clear right there on top,
-                    and a summary"): what to do, how much, where in the building; HPD's own text below. */}
-                {(() => { const note = onSiteNote(selectedJob, jobs); return note ? <p className="jc-on-site" data-hpd-smoke="jc-on-site">{note}</p> : null; })()}
-                {/* 18 Dec (owner: "take out the job with the blue ... you describe the job like three times"): no summary box and no
-                    step-by-step rewrite; HPD's full text once, then HPD's pages right under it. */}
-                {/* 📖 Description once (plan, 4 Dec): the short summary above is the job; "Read all" opens HPD's full
-                    text with the ITB page link inside, instead of the summary, the text and the link sitting apart. */}
-                {hasScope ? (
-                  <>
-                    {/* 📖 17 Dec (owner: "I don't like it when I have to click the job description"): HPD's full text is shown
-                        right away, no tap. */}
-                    <div className="jc-read-all-box" data-hpd-smoke="jc-read-all-box">
-                      <b className="jc-read-all-title">📖 HPD&apos;s full text</b>
-                      <p className="jc-description-text is-open" data-hpd-smoke="jc-description-text">{scope}</p>
-                      {itbFileName(selectedJob) ? <button type="button" className="jc-itb-link" data-hpd-smoke="jc-itb-page" onClick={() => void openItbPage(selectedJob)}>📄 HPD&apos;s ITB page</button> : null}
-                    </div>
-                    {(() => { const f = value(selectedJob, ["ITBFile", "itbFile"]); return f ? <div className="jc-pages" data-hpd-smoke="jc-pages"><WorkerPages pdfUrl={itbPdfUrl(f)} label={(n) => `Page ${n}`} pages={scope.length > 1600 ? [2, 3, 4] : [2, 3]} /></div> : null; })()}
-                  </>
-                ) : (
-                  <>
-                    <p className="jc-description-text is-missing" data-hpd-smoke="jc-description-text">{scope}</p>
-                    {itbFileName(selectedJob) ? <button type="button" className="jc-itb-link" data-hpd-smoke="jc-itb-page" onClick={() => void openItbPage(selectedJob)}>📄 HPD&apos;s ITB page</button> : null}
-                  </>
-                )}
-                {hasScope && speechOk ? (
-                  <div className="jc-description-actions">
-                    <button type="button" className="jc-read" data-hpd-smoke="jc-description-read" onClick={() => { const sum = jobSummary(scope); const plain = [...sum.lines.map(lineText), ...(sum.where.length || sum.rooms.length ? [`Where: ${[...sum.where, ...sum.rooms].join(", ")}`] : [])].join(". "); setReading(readAloud(`${jobAddress(selectedJob)}. ${plain ? `The job: ${plain}. HPD says: ` : ""}${scope}`, () => setReading(false))); }}>
-                      {reading ? "🔊 Reading..." : "🔊 Read aloud"}
-                    </button>
-                    <button type="button" data-hpd-smoke="jc-description-stop" onClick={() => { stopReading(); setReading(false); }} disabled={!reading}>Stop</button>
-                  </div>
-                ) : null}
-              </section>
               {/* 👤 The tenant first (owner, 29 Oct: "the first thing I need to do on the job is to contact the tenant; once we
                   made contact it should log it; even no answer; what we send through the app logs on the job card
                   permanently"): reached or not, one tap to call or text, and every call, text, reply and appointment kept
