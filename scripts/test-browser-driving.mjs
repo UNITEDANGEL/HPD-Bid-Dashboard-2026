@@ -16,6 +16,8 @@ try {
   await c.route(/hpd-status-worker\.[^/]+\.workers\.dev/, (r) => (r.request().method() === "POST" ? r.fulfill({ json: { ok: true } }) : r.fulfill({ json: { ok: true, overrides: {}, accepted: [] } })));
   await c.addInitScript(() => {
     window.__said = []; window.__queue = []; window.__starts = 0;
+    // Lines tied to the clock (Friday 1-5 PM late list, Friday wrap, 6 PM day and route, morning bring list) have their own tests.
+    { const d = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date()); localStorage.setItem("hpd-nudges-seen", JSON.stringify(["late", "week", "day", "route", "bring"].map((k) => `${k}|${d}`))); }
     if (window.speechSynthesis) window.speechSynthesis.speak = (u) => { window.__said.push(u.text); setTimeout(() => u.onend?.(), 40); };
     window.SpeechRecognition = window.webkitSpeechRecognition = class {
       start() { window.__starts += 1; setTimeout(() => { const text = window.__queue.shift(); if (text) this.onresult?.({ results: [Object.assign([{ transcript: text }], { isFinal: true })], resultIndex: 0 }); this.onend?.(); }, 120); }
@@ -46,6 +48,8 @@ try {
   assert.match(await page.locator('[data-hpd-smoke="fc-chat-nudge-text"]').innerText(), /Looks like you're driving/);
   assert.equal(await nudge.locator('[data-hpd-smoke="fc-face"]').getAttribute("data-mode"), "talking", "the helper's face says it");
   // 2) On.
+  // Driving past a job may put its "Passing a job" card on top (one card at a time): Not now, then the offer is there.
+  if (await page.locator('[data-hpd-smoke="fc-pass-no"]').isVisible().catch(() => false)) await page.locator('[data-hpd-smoke="fc-pass-no"]').click();
   await page.locator('[data-hpd-smoke="fc-chat-nudge-go"]').click();
   await page.locator('[data-hpd-smoke="fc-agent-driving"]').waitFor({ timeout: 10000 });
   assert.match(await page.locator('[data-hpd-smoke="fc-agent-reply"]').innerText(), /Driving mode on/);
