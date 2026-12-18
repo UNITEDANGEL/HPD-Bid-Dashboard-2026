@@ -1,14 +1,7 @@
 {
   "note": "Claude's next upgrade ideas, shown in the app (🤖 Claude > 💡 Ideas, or ask the chat \"give me ideas\"). 👍 Do it turns one into a request. Claude keeps this list fresh: take out what was built, add new ones. Plain words, no tenant data. \"plan\" = the next items of docs/MASTER_PLAN.md: the app asks the owner \"✅ Do all\" and sends them as one request (\"(plan) Do all, in order ...\"); when they are live, put the next plan items here with a new id.",
-  "updated": "2026-12-17",
+  "updated": "2026-12-18",
   "ideas": [
-    {
-      "id": "ask-missing-after-photo",
-      "icon": "📩",
-      "kind": "add",
-      "title": "Ask for the missing after photo, one tap",
-      "why": "Next to the red \"🚪 left without an after photo\" line on the job card, one button sends your worker \"Send the after photo of: …\" in his chat, so you don't type it."
-    },
     {
       "id": "left-places-first-next-day",
       "icon": "🌅",
@@ -22,6 +15,20 @@
       "kind": "add",
       "title": "Return visits on your route",
       "why": "A job you sent back for its 🚫 places shows a small \"📅 return visit\" tag on its map pin and in Today, so it isn't forgotten until the photos come in."
+    },
+    {
+      "id": "after-photo-asked-still-missing",
+      "icon": "⏰",
+      "kind": "add",
+      "title": "Still no after photo the next day",
+      "why": "When you asked your worker for an after photo and it still hasn't come by the next morning, the job card says \"asked yesterday, still missing\" so it doesn't slip."
+    },
+    {
+      "id": "after-photo-came-in-alert",
+      "icon": "📸",
+      "kind": "add",
+      "title": "Alert when the missing after photo comes in",
+      "why": "After you tap 📩 Ask him for the after photo, your phone tells you as soon as that photo arrives, so you know the job is ready for the paperwork."
     },
     {
       "id": "return-visit-done-alert",

@@ -2,6 +2,13 @@
   "note": "Plain-words list of changes, newest first. Add an entry with every change (shown in the app: tap the version at the bottom of the map).",
   "versions": [
     {
+      "date": "Dec 18, 2026",
+      "title": "📩 Ask for the missing after photo, one tap",
+      "items": [
+        "📩 Under the red \"🚪 left without an after photo\" line on the job card, a new button \"Ask him for the after photo\" sends your worker \"Send the after photo of: …\" in his chat. After you tap it, the card says you asked; the line goes away when the photo comes in."
+      ]
+    },
+    {
       "date": "Dec 17, 2026",
       "title": "🚪 Places he left without a photo, on the job card",
       "items": [

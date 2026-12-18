@@ -143,6 +143,23 @@ try {
   assert.equal((await leftLine.innerText()).trim(), "🚪 left without an after photo: Public hall", "the door's after photo came in: only the hall");
   const leftLook = await leftLine.evaluate((el) => ({ color: getComputedStyle(el).color, font: parseFloat(getComputedStyle(el).fontSize), right: el.getBoundingClientRect().right }));
   assert.ok(leftLook.color === "rgb(255, 155, 148)" && leftLook.font >= 15 && leftLook.right <= 390, JSON.stringify(leftLook));
+  // 📩 18 Dec (auto upgrade): one tap sends "Send the after photo of: Public hall" in his chat; then it says you asked.
+  let said = null;
+  await p4.route(/\/api\/drive\/worker-chat-boss$/, (r) => {
+    const b = JSON.parse(r.request().postData() || "{}");
+    if (b.text) said = b.text;
+    return r.fulfill({ json: { messages: said ? [{ at: new Date().toISOString(), from: "boss", text: said }] : [] } });
+  });
+  const askBtn = p4.locator('[data-hpd-smoke="jc-ask-after"]');
+  await askBtn.waitFor({ timeout: 10000 });
+  const askLook = await askBtn.evaluate((el) => ({ h: el.getBoundingClientRect().height, font: parseFloat(getComputedStyle(el).fontSize), right: el.getBoundingClientRect().right, color: getComputedStyle(el).color }));
+  assert.ok(askLook.h >= 44 && askLook.font >= 16 && askLook.right <= 390, JSON.stringify(askLook));
+  assert.match(await askBtn.innerText(), /📩 Ask him for the after photo$/);
+  await askBtn.click();
+  await p4.locator('[data-hpd-smoke="jc-ask-after-done"]').waitFor({ timeout: 10000 });
+  assert.equal(said, "Send the after photo of: Public hall");
+  assert.equal(await p4.locator('[data-hpd-smoke="jc-ask-after"]').count(), 0, "button gone once asked");
+  await p4.unroute(/\/api\/drive\/worker-chat-boss$/);
   await p4.evaluate(() => localStorage.setItem("t-kind", "in"));
   await p4.goto(`${baseUrl}/map/?omo=${JOB}&view=all&r=2`, { waitUntil: "load", timeout: 180000 });
   await p4.locator("#fc-job-card").waitFor({ timeout: 60000 });
