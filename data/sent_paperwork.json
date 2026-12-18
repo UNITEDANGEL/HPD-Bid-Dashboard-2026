@@ -1,5 +1,5 @@
 {
-"generatedAt": "2026-12-18T16:51:54.938258+00:00",
+"generatedAt": "2026-12-18T21:14:15.447828+00:00",
 "since": "2026/12/04",
 "jobs": {
 "EN04541": [
@@ -22475,6 +22475,23 @@
 "via": "hpd-staff"
 }
 ],
+"ER03900": [
+{
+"date": "2026-12-18",
+"to": "\"Lewis, Joy-Ann (HPD)\" <LewisJ@hpd.nyc.gov>",
+"file": "SIGNED - ER03900 - Refused Access.pdf",
+"outcome": "refused_access",
+"subject": "Fwd: SIGNED - ER03900 - Refused Access - 475 16 STREET, 11215",
+"via": "hpd-staff"
+},
+{
+"date": "2026-12-18",
+"to": "uac525@gmail.com",
+"file": "SIGNED - ER03900 - Refused Access.pdf",
+"outcome": "refused_access",
+"subject": "SIGNED - ER03900 - Refused Access - 475 16 STREET, 11215"
+}
+],
 "ER04056": [
 {
 "date": "2026-09-02",
@@ -23427,6 +23444,40 @@
 "file": "SIGNED - ER10920 - Refused Access.pdf",
 "outcome": "refused_access",
 "subject": "SIGNED - ER10920 - Refused Access - 620 EAST 178 STREET, 10457"
+}
+],
+"ER11031": [
+{
+"date": "2026-12-18",
+"to": "\"Lewis, Joy-Ann (HPD)\" <LewisJ@hpd.nyc.gov>",
+"file": "BEFORE-01 - ER11031.jpg",
+"outcome": "refused_access",
+"subject": "Fwd: SIGNED - ER11031 - Refused Access - 116 LENOX ROAD, 11226",
+"via": "hpd-staff"
+},
+{
+"date": "2026-12-18",
+"to": "uac525@gmail.com",
+"file": "SIGNED - ER11031 - Refused Access.pdf",
+"outcome": "refused_access",
+"subject": "SIGNED - ER11031 - Refused Access - 116 LENOX ROAD, 11226"
+}
+],
+"ER11177": [
+{
+"date": "2026-12-18",
+"to": "\"Lewis, Joy-Ann (HPD)\" <LewisJ@hpd.nyc.gov>",
+"file": "AFTER VIDEO-02 - ER11177.mp4",
+"outcome": "work_completed",
+"subject": "Fwd: SIGNED - ER11177 - Work Completed - 1055 OCEAN AVENUE, 11226",
+"via": "hpd-staff"
+},
+{
+"date": "2026-12-18",
+"to": "uac525@gmail.com",
+"file": "SIGNED - ER11177 - Work Completed.pdf",
+"outcome": "work_completed",
+"subject": "SIGNED - ER11177 - Work Completed - 1055 OCEAN AVENUE, 11226"
 }
 ],
 "ER11402": [
