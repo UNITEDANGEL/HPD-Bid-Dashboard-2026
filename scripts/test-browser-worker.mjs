@@ -76,6 +76,10 @@ try {
   await page.locator('[data-hpd-smoke="worker-video-file-before"]').setInputFiles({ name: "v.mp4", mimeType: "video/mp4", buffer: Buffer.from("video") });
   await page.locator('[data-hpd-smoke="worker-photo-file-after"]').setInputFiles({ name: "c.jpg", mimeType: "image/jpeg", buffer: Buffer.from("z") });
   await page.waitForFunction(() => document.querySelectorAll('[data-hpd-smoke="worker-item"]').length === 4, null, { timeout: 5000 });
+  // 📸 18 Dec: the count for the spot he is in, on the side he is on (after): 1 of 2 photos, 0 of 2 videos, no ✅ yet.
+  await page.waitForFunction(() => document.querySelector('[data-hpd-smoke="worker-spot-count"]')?.getAttribute("data-photos") === "1", null, { timeout: 5000 });
+  assert.match(await page.locator('[data-hpd-smoke="worker-spot-count"]').innerText(), /Here: 📷 1 of 2 · 🎥 0 of 2$/);
+  assert.equal(await page.locator('[data-hpd-smoke="worker-spot-full"]').count(), 0);
   assert.equal(await page.locator('[data-hpd-smoke="worker-item"][data-side="before"]').count(), 3);
   // The video can finish before the photos (28 Nov: CI saw it first), so the labels are compared in any order.
   assert.deepEqual((await page.locator('[data-hpd-smoke="worker-item"] b').allInnerTexts()).sort(), ["BEFORE · Kitchen", "BEFORE · Kitchen", "BEFORE 🎥 · Kitchen", "AFTER · Kitchen"].sort());

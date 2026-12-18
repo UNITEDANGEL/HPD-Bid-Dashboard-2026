@@ -1,7 +1,7 @@
 "use client";
 
 import { syncGood } from "../../lib/best-photos";
-import { cleanSpots, cleanVisits, dayTrail, trailStopHtml, workerNear, workerSpotHtml, type WorkerSpot, type WorkerVisit } from "../../lib/worker-spot";
+import { cleanSpots, cleanTrail, cleanVisits, dayTrail, thinLine, trailStopHtml, workerNear, workerSpotHtml, type WorkerPoint, type WorkerSpot, type WorkerVisit } from "../../lib/worker-spot";
 import { atBuildingLine, dayInWords, finishedReport, hoursSheet, hoursText, nyTime, weekOf, workerShifts, type Shift } from "../../lib/worker-hours";
 import Link from "next/link";
 import { Fragment, memo, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactElement, type MouseEvent as ReactMouseEvent } from "react";
@@ -5125,6 +5125,7 @@ export default function FieldCommandClient() {
   const workerDrawnRef = useRef("");
   // 🧭 Your worker's day (plan 8 Dec): today's clock in / out per job, joined in order by a thin dashed line.
   const [workerVisits, setWorkerVisits] = useState<WorkerVisit[]>([]);
+  const [workerPath, setWorkerPath] = useState<WorkerPoint[]>([]); // 🛣 18 Dec: his real path today
   const workerTrailLayerRef = useRef<any>(null); // eslint-disable-line @typescript-eslint/no-explicit-any
   useEffect(() => {
     let live = true, off = false;
@@ -5134,7 +5135,7 @@ export default function FieldCommandClient() {
         const r = await fetch("/api/drive/worker-spots", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: "{}" });
         if (r.status === 401 || r.status === 404) { off = true; return; }
         const d = await r.json().catch(() => ({}));
-        if (live && r.ok) { setWorkerSpots(cleanSpots(d.spots)); setWorkerVisits(cleanVisits(d.visits)); }
+        if (live && r.ok) { setWorkerSpots(cleanSpots(d.spots)); setWorkerVisits(cleanVisits(d.visits)); setWorkerPath(cleanTrail(d.trail)); }
       } catch { /* no signal: next minute */ }
     };
     void read();
@@ -5148,7 +5149,7 @@ export default function FieldCommandClient() {
     void import("leaflet").then((m) => {
       const L = (m as any).default || m; // eslint-disable-line @typescript-eslint/no-explicit-any
       if (!live || mapRef.current !== map) return;
-      const trail = dayTrail(workerVisits, workerSpots, (omo) => { const j = jobsRef.current.find((x) => jobId(x) === omo); return j ? jobLatLng(j) : null; });
+      const trail = dayTrail(workerVisits, workerSpots, (omo) => { const j = jobsRef.current.find((x) => jobId(x) === omo); return j ? jobLatLng(j) : null; }, workerPath);
       // 🎬 15 Dec (owner: "no flickering"): the job list refreshes several times while the app opens; redraw the dots
       // only when what they show changed, so they don't blink off and on.
       const drawn = JSON.stringify([trail, workerSpots.map((s) => [s.job, s.lat, s.lng, workerSpotHtml(s)])]);
@@ -5159,8 +5160,8 @@ export default function FieldCommandClient() {
       // 🛣 17 Dec (owner: "why is it a straight line, you should've followed my path"): his day's line follows the streets
       // between his stops (the free road router, same as your route); a faint dashed line only until the streets load.
       const trailLine = trail.line.length ? L.polyline(trail.line, { color: "#ff9f0a", weight: 3, opacity: 0.45, dashArray: "6 8", interactive: false, className: "fc-worker-trail" }) : null;
-      if (trailLine && trail.line.length <= 25) {
-        void fetchRoadRoute(trail.line.map(([lat, lng]) => ({ lat, lng }))).then((road) => {
+      if (trailLine) {
+        void fetchRoadRoute(thinLine(trail.line).map(([lat, lng]) => ({ lat, lng }))).then((road) => {
           if (!road || road.path.length < 2 || !workerTrailLayerRef.current?.hasLayer?.(trailLine)) return; // still the line on the map
           trailLine.setLatLngs(road.path);
           trailLine.setStyle({ opacity: 0.95, weight: 5, dashArray: null, lineJoin: "round" });
@@ -5184,7 +5185,7 @@ export default function FieldCommandClient() {
       }))).addTo(map) : null;
     });
     return () => { live = false; };
-  }, [workerSpots, workerVisits, jobs, routeMapReady]);
+  }, [workerSpots, workerVisits, workerPath, jobs, routeMapReady]);
   // 🖐 One-hand mode (idea list): search, filters, boroughs and the map buttons move down by the thumb. Kept on the phone.
   const [oneHand, setOneHand] = useState(false);
   useEffect(() => { try { setOneHand(localStorage.getItem("hpd-one-hand") === "1"); } catch { /* private mode */ } }, []);
@@ -6857,10 +6858,10 @@ export default function FieldCommandClient() {
   }
   useEffect(() => { try { const b = JSON.parse(localStorage.getItem("hpd-worker-basket") || "[]"); if (Array.isArray(b)) setBasket(b.filter((x) => x && typeof x.id === "string")); } catch { /* private mode */ } }, []);
   const keepBasket = (b: { id: string; apt?: string; phone?: string; name?: string }[]) => { setBasket(b); try { localStorage.setItem("hpd-worker-basket", JSON.stringify(b)); } catch { /* private mode */ } };
-  async function sendBasket() {
+  async function sendBasket(list: { id: string; apt?: string; phone?: string; name?: string }[] = basket) {
     const jobsIn: { id: string; pass: string; apt?: string; phone?: string; name?: string }[] = [];
-    setCrewMsg(`Getting the upload passes for ${basket.length} job${basket.length === 1 ? "" : "s"}…`);
-    for (const b of basket) { const pass = workerPassRef.current[b.id] || (await workerPass(b.id)); if (!pass) { setCrewMsg("Sign in to Google in the app first (☰ → Google): the worker's photos go to the job cards through it."); return; } jobsIn.push({ id: b.id, pass, apt: b.apt, phone: b.phone, name: b.name }); }
+    setCrewMsg(`Getting the upload passes for ${list.length} job${list.length === 1 ? "" : "s"}…`);
+    for (const b of list) { const pass = workerPassRef.current[b.id] || (await workerPass(b.id)); if (!pass) { setCrewMsg("Sign in to Google in the app first (☰ → Google): the worker's photos go to the job cards through it."); return; } jobsIn.push({ id: b.id, pass, apt: b.apt, phone: b.phone, name: b.name }); }
     const link = workerListLink(window.location.origin, jobsIn);
     const text = `Your HPD jobs (${jobsIn.length}): ${jobsIn.map((j) => j.id).join(", ")}
 Open the link, tap a job, take the before and after photos there:
@@ -9964,7 +9965,8 @@ ${link}`;
             const center = mapRef.current?.getCenter();
             if (center && center.lat > 40.49 && center.lat < 40.92 && center.lng > -74.26 && center.lng < -73.7) return {point:{lat:center.lat,lng:center.lng},label:'map center (location not set)'};
             return {point:OFFICE_LOCATION,label:'the office, 120-17 91st Ave (location not set)'};
-          }} openRequest={routeOpenRequest} buildRequest={routeBuildRequest} closeRequest={routeCloseRequest} onOpenChange={setRouteOpen} onNavigate={rememberNavigation} onPreview={drawDayRoute} onSelect={id => {setSelectedJob(jobs.find(job=>jobId(job)===id)||null);setSheetExpanded(false);}} />
+          }} openRequest={routeOpenRequest} buildRequest={routeBuildRequest} closeRequest={routeCloseRequest} onOpenChange={setRouteOpen} onSendWorker={(ids) => { const list = ids.map((id) => jobs.find((x) => jobId(x) === id)).filter((x): x is JobRecord => Boolean(x)).map((x) => { const t = tenantInfo(x); return { id: jobId(x), apt: t.apt || undefined, phone: t.phone || undefined, name: t.name || undefined }; }); if (list.length) void sendBasket(list); }} onNavigate={rememberNavigation} onPreview={drawDayRoute} onSelect={id => {setSelectedJob(jobs.find(job=>jobId(job)===id)||null);setSheetExpanded(false);}} />
+          {routeOpen && crewMsg && !selectedJob ? <p className="fc-route-worker-msg" role="status" data-hpd-smoke="fc-route-worker-msg">{crewMsg}</p> : null}
         </div>
         {agendaOpen ? <aside className="fc-appointment-agenda" aria-label="Today's appointments">
           <header><strong>Today&apos;s appointments</strong><button type="button" aria-label="Close appointments" onClick={() => setAgendaOpen(false)}>&times;</button></header>
@@ -10487,6 +10489,19 @@ ${link}`;
                         </div>
                       ) : null}
                     </>) : <p className="jc-contact-none" data-hpd-smoke="jc-contact-nophone">No tenant phone on this job yet{privateOk === false ? ": sign in below to see it" : ""}.</p>}
+                    {/* 📞 18 Dec: no phone → ask Vendor Tracking (email drafted, you tap Send); after 2 days with no phone, a follow-up. */}
+                    {!tenant.phone && !tenant.commonArea && privateOk !== false && !isTestJob(jobId(selectedJob)) ? (() => {
+                      const asked = String((selectedJob as Record<string, unknown>).VtPhoneAskedAt || "");
+                      const t0 = Date.parse(asked);
+                      const days = Number.isFinite(t0) ? Math.floor((Date.now() - t0) / 86400000) : -1;
+                      const when = Number.isFinite(t0) ? new Date(t0).toLocaleDateString("en-US", { timeZone: "America/New_York", weekday: "short", month: "numeric", day: "numeric" }) : "";
+                      return (
+                        <button type="button" className={`jc-vt jc-phone-ask${days >= 2 ? " is-hot" : ""}`} data-hpd-smoke="jc-phone-ask" data-asked={asked ? "1" : "0"} data-follow={days >= 2 ? "1" : "0"} disabled={days >= 0 && days < 2}
+                          onClick={() => setEmailFor({ job: emailJobOf(selectedJob), vt: true, line: "phone" })}>
+                          {days < 0 ? "📞 Ask Vendor Tracking for the tenant's phone" : days < 2 ? `✉️ Asked Vendor Tracking ${when} · follow-up in ${2 - days} day${2 - days === 1 ? "" : "s"}` : `⏰ Follow up: ask again for the phone (asked ${when})`}
+                        </button>
+                      );
+                    })() : null}
                     {!tenant.phone && privateOk === false ? <form className="fc-signin-form" method="post" action="/api/drive/start?back=%2Fmap%2F%3Fview%3Dall%26map%3D1" data-hpd-smoke="jc-tenant-signin"><button type="submit">🔑 Sign in with Google</button></form> : null}
                     {asking ? (
                       <div className="jc-contact-ask" data-hpd-smoke="jc-contact-ask">
@@ -13296,7 +13311,7 @@ ${link}`;
           </div>
         );
       })() : null}
-      {emailFor ? <EmailSheet people={emailList} job={emailFor.job} vt={!!emailFor.vt} visitDate={emailFor.visitDate || ""} line={emailFor.line || "touch"} onClose={() => setEmailFor(null)} onSent={(line) => setOutcomeMessage(`✉️ ${line}`)} /> : null}
+      {emailFor ? <EmailSheet people={emailList} job={emailFor.job} vt={!!emailFor.vt} visitDate={emailFor.visitDate || ""} line={emailFor.line || "touch"} onClose={() => setEmailFor(null)} onSent={(line) => { setOutcomeMessage(`✉️ ${line}`); if (emailFor.line === "phone" && emailFor.job?.omo) { const id = emailFor.job.omo, VtPhoneAskedAt = new Date().toISOString(); setJobs((rows) => rows.map((r) => (jobId(r) === id ? { ...r, VtPhoneAskedAt } : r))); setSelectedJob((j) => (j && jobId(j) === id ? { ...j, VtPhoneAskedAt } : j)); void fetch(`${HPD_STATUS_WORKER_URL.replace(/\/$/, "")}/override`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: id, merge: true, patch: { VtPhoneAskedAt } }) }).catch(() => {}); } }} /> : null}
       {reviewFor ? <WorkerReview jobId={reviewFor} files={workerFiles[reviewFor] || []} papersHref={paperworkNextHref(reviewFor, "WORK_COMPLETED")} onClose={() => setReviewFor("")}
         onApprove={async (fileId, ok) => {
           const r = await fetch("/api/drive/worker-ok", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ jobId: reviewFor, fileId, ok }) }).catch(() => null);

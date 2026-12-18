@@ -12,7 +12,7 @@ import { fetchWeather, type Weather } from '../../lib/weather';
 import { eligibleRouteJobs, planDay, routeShareText, routeTime, scheduleStops, validRouteSettings, type RouteJob, type RoutePoint, type RouteSettings } from '../../lib/day-route';
 
 const KEY='hpd-today-route-v1';
-export default function TodayRoute({jobs,mapReady,getOrigin,onPreview,onSelect,onNavigate,openRequest=0,closeRequest=0,buildRequest=0,onOpenChange}: {buildRequest?:number;jobs:RouteJob[];mapReady:boolean;getOrigin:()=>{point:RoutePoint;label:string};onPreview:(jobs:RouteJob[],origin:RoutePoint,numbers?:number[],done?:RouteJob[])=>Promise<RoadRoute|null>|void;onSelect:(id:string)=>void;onNavigate:(id:string)=>void;openRequest?:number;closeRequest?:number;onOpenChange?:(open:boolean)=>void}) {
+export default function TodayRoute({jobs,mapReady,getOrigin,onPreview,onSelect,onNavigate,openRequest=0,closeRequest=0,buildRequest=0,onOpenChange,onSendWorker}: {onSendWorker?:(ids:string[])=>void;buildRequest?:number;jobs:RouteJob[];mapReady:boolean;getOrigin:()=>{point:RoutePoint;label:string};onPreview:(jobs:RouteJob[],origin:RoutePoint,numbers?:number[],done?:RouteJob[])=>Promise<RoadRoute|null>|void;onSelect:(id:string)=>void;onNavigate:(id:string)=>void;openRequest?:number;closeRequest?:number;onOpenChange?:(open:boolean)=>void}) {
   const [open,setOpen]=useState(false);
   // Another map button opened its own screen: close the route panel. The map knows whether it's open.
   useEffect(()=>{if(closeRequest)setOpen(false);},[closeRequest]);
@@ -66,6 +66,8 @@ export default function TodayRoute({jobs,mapReady,getOrigin,onPreview,onSelect,o
     <button className="fc-route-toggle" type="button" aria-expanded={open} onClick={()=>{setOpen(!open);if(!origin)setOrigin(getOrigin());else if(!open)showRoute();}}>Today&apos;s route {done.length?`(${done.length}/${selected.length+done.length} done)`:selected.length?`(${selected.length})`:''}<span aria-hidden="true">{open?'⌄':'⌃'}</span></button>
     {open&&<div className="fc-route-body" ref={bodyRef}>
       {ids.length>0&&<button type="button" className="fc-route-clear" data-hpd-smoke="fc-route-clear" onClick={()=>setIds([])}>Clear route</button>}
+      {/* 👷 18 Dec (owner: "send the jobs to the worker, much quicker"): the route's open jobs to your worker in one tap (one link). */}
+      {onSendWorker&&selected.length>0&&<button type="button" className="fc-route-worker" data-hpd-smoke="fc-route-worker" onClick={()=>onSendWorker(selected.map(j=>j.id))}>👷 Send these {selected.length} job{selected.length===1?'':'s'} to my worker</button>}
       <details open={!ids.length}><summary>Plan settings · {settings.start}-{settings.end}</summary><div className="fc-route-settings">
         <label>Day<input aria-label="Route day" type="date" value={settings.date} onChange={e=>setSettings({...settings,date:e.target.value})}/></label>
         <label>Area<select aria-label="Route area" value={settings.borough} onChange={e=>setSettings({...settings,borough:e.target.value})}><option value="ALL">All boroughs</option>{Object.entries({MN:'Manhattan',BK:'Brooklyn',QN:'Queens',BX:'Bronx',SI:'Staten Island'}).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>

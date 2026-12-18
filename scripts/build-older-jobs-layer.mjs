@@ -24,14 +24,18 @@ for (let i = 0; i < mine.length; i += 150) {
   if (!res.ok) throw new Error(`Open Data HTTP ${res.status}`);
   rows.push(...(await res.json()));
 }
+// 📄 18 Dec: each older job's HPD invitation (the newest encrypted PDF for that OMO), so its job card shows HPD's pages.
+const itbOf = {};
+for (const f of fs.readdirSync(path.join(ROOT, "public", "private", "itb")).filter((f) => /^[A-Z]{2}\d{5}_.*\.pdf\.enc$/.test(f)).sort()) itbOf[f.slice(0, 7)] = f.replace(/\.enc$/, "");
 const mdy = (iso) => (iso ? `${iso.slice(5, 7)}/${iso.slice(8, 10)}/${iso.slice(2, 4)}` : "");
 const jobs = rows.map((r) => {
   const p = pip[r.omonumber] || null;
   return {
     OMO: r.omonumber, BuildingAddress: `${r.housenumber || ""} ${r.streetname || ""}${r.zip ? `, ${r.zip}` : ""}`.trim(),
     ApartmentUnit: r.apartment || "", Borough: r.boro || "", AwardDate: mdy(r.omoawarddate), AwardAmount: r.omoawardamount || "",
-    JobDescription: scrubPublic((r.omodescription || "").toUpperCase()), // public file: tenant names / phones masked HpdClosedReason: r.omostatusreason || "",
+    JobDescription: scrubPublic((r.omodescription || "").toUpperCase()), HpdClosedReason: r.omostatusreason || "", // public file: tenant names / phones masked
     Latitude: r.latitude ? Number(r.latitude) : null, Longitude: r.longitude ? Number(r.longitude) : null,
+    ...(itbOf[r.omonumber] ? { ITBFile: itbOf[r.omonumber] } : {}),
     Paid: p ? p.status : "", PaidAmount: p ? p.paid : 0, Source: "2024-2025 (HPD Open Data + PIP)",
   };
 }).sort((a, b) => a.OMO.localeCompare(b.OMO));

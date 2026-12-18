@@ -108,7 +108,7 @@ function mergeInto(store, omo, priv) {
 function readJson(p) { return JSON.parse(fs.readFileSync(p, "utf8")); }
 function writeJson(p, v, pretty) { fs.writeFileSync(p, pretty ? JSON.stringify(v, null, 2) : JSON.stringify(v)); }
 
-function main() {
+async function main() {
   keyMissing();
   fs.mkdirSync(PRIVATE_DIR, { recursive: true });
   const bundle = fs.existsSync(BUNDLE) ? JSON.parse(decrypt(fs.readFileSync(BUNDLE)).toString("utf8")) : { jobs: {}, bids: {} };
@@ -134,6 +134,19 @@ function main() {
     });
     writeJson(p, out, /\n {2}"/.test(raw.slice(0, 200)));
   }
+  // 📞 18 Dec (owner, ER11127: "the tenant's number is on the last page, at the bottom; sometimes on the second page"):
+  // a job with no tenant phone gets the tenant HPD wrote at the end of the description (after the affidavit note).
+  const { tenantFromDescription } = await (await import("./daily-report.mjs")).loadLib("desc-tenant");
+  let fromDesc = 0;
+  for (const saved of Object.values(bundle.jobs)) {
+    if (saved.TenantPhone || saved.ItbTenantPhone) continue;
+    const t = tenantFromDescription(saved.ItbPage3Description || saved.JobDescription || saved.Job_Description || "");
+    if (!t) continue;
+    saved.ItbTenantPhone = t.phone;
+    if (t.name && (!saved.TenantName || String(saved.TenantName).trim().length < 2)) saved.ItbTenantName = t.name;
+    fromDesc++;
+  }
+  if (fromDesc) console.log(`tenant from the end of HPD's description: ${fromDesc} job(s)`);
   // File names were never private (an earlier run saved some by mistake): drop them from the bundle, now that
   // both job files are done.
   for (const saved of Object.values(bundle.jobs)) for (const k of Object.keys(saved)) if (FILE_FIELD.test(k)) delete saved[k];
@@ -217,4 +230,4 @@ function parseCsvLine(line) {
 }
 const csvCell = (c) => (/[",\n]/.test(c) ? `"${c.replace(/"/g, '""')}"` : c);
 
-if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname.replace(/^\/(\w:)/, "$1"))) main();
+if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname.replace(/^\/(\w:)/, "$1"))) await main();

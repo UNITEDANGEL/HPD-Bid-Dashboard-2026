@@ -12,6 +12,15 @@ the owner's tap. Dragon / ForexAgent is a separate program: never mixed in here.
 **Owner rule (12 Nov):** do not build ideas on your own. Build only plan items, or an idea after the owner taps Build. Auto-upgrade stays within the plan.
 ---
 
+## ✅ 18 Dec: "do all the changes I told you" (the open list from 17 Dec)
+- 📞 Tenant from the end of HPD's description saved with the job data (scripts/privatize_public_data.mjs, lib/desc-tenant.ts): 11 jobs got their tenant phone.
+- 🛣 His real path: every spot his phone sends (on the way and clocked in, every 2 minutes) is kept for the day on the job's chat file (about 2 hours a job); your map's yellow line goes stop → his spots → next stop, on the streets (scripts/test-worker-path.mjs).
+- 📸 Per spot: "Here: 📷 1 of 2 · 🎥 0 of 2" for the spot he is in; ✅ on every spot with 2 photos + 2 videos. His own spot names were already there (✏️ Other).
+- 📜 His visits and photos on your job card timeline: already there since 16 Dec (pictures in the timeline).
+- 👷 Today's route → "Send these N jobs to my worker": one link with every route job, each with its own upload pass (scripts/test-browser-route-worker.mjs).
+- 📞 No tenant phone → "Ask Vendor Tracking for the tenant's phone" (email drafted to Lewis + copies, you tap Send); the card then says when you asked, and after 2 days turns into "⏰ Follow up: ask again".
+- 📄 Older awards: the invitations searched in Gmail (scripts/fetch-older-itbs.py, read only) and saved encrypted; older job cards now carry their invitation (HPD's pages). Also fixed: HPD's closing reason on older jobs was dropped by a comment slip on 17 Dec.
+
 ## 📖 17 Dec (late): job description open right away
 - Owner: "I don't like it when I have to click the job description. Make that better." Done: on the job card the work step by step is open and HPD's full text shows right under the summary; the "Read all" button is gone.
 

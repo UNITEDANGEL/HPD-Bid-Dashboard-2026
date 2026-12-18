@@ -74,6 +74,8 @@ const ES: Record<string, string> = {
   "📷 At the door: take the BEFORE photos first: tap 📷 Photo.": "📷 En la puerta: primero toma las fotos de ANTES: toca 📷 Foto.",
   "▶ Started. Take the BEFORE photos first: tap 📷 Photo.": "▶ Empezado. Primero toma las fotos de ANTES: toca 📷 Foto.",
   "Taking photos in:": "Tomando fotos en:",
+  "Here:": "Aquí:",
+  "of": "de",
   "✏️ Other": "✏️ Otro",
   "e.g. Back bedroom closet": "ej. Clóset del cuarto de atrás",
   "Moving to another room? Tap it first. Use the same spot for its before and after.": "¿Pasas a otro cuarto? Tócalo primero. Usa el mismo lugar para su antes y después.",

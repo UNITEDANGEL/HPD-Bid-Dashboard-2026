@@ -63,6 +63,8 @@ export const VT_LINES: VtLine[] = [
   { key: "touch", label: "🤝 In touch · going on a day", text: (o, d) => `We are in touch on OMO# ${o}. We are going ${d || "this week"} and will try to get it done that day.` },
   { key: "progress", label: "🚧 Work in progress", text: (o) => `The work on OMO# ${o} is in progress. We will send the affidavit and invoice as soon as it is finished.` },
   { key: "nextweek", label: "📅 Scheduled next week", text: (o, d) => `OMO# ${o} is scheduled for next week${d ? ` (${d})` : ""}. We will update you after the visit.` },
+  // 📞 18 Dec (owner: ask Vendor Tracking for the tenant's phone when HPD's work order has none; follow up after 2 days).
+  { key: "phone", label: "📞 Need the tenant's phone", text: (o) => `HPD's work order for OMO# ${o} has no phone number for the tenant. Could you please send us the tenant's contact phone, so we can set a day for access?` },
   { key: "tenant", label: "📞 Waiting on the tenant", text: (o) => `We are calling the tenant on OMO# ${o} to set a day for access. We will let you know the day as soon as it is set.` },
 ];
 

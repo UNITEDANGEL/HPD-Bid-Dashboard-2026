@@ -143,6 +143,38 @@ export function spotProps(spot, at) {
   if (lat === null || lng === null) return null;
   return { hpdSpot: `${Math.round(lat * 1e5) / 1e5},${Math.round(lng * 1e5) / 1e5}`, hpdSpotAt: at, hpdSpotDay: nyDate(new Date(at)) };
 }
+// 🛣 18 Dec (owner: "why is it a straight line, you should've followed my path"): his spots of the day (2 minutes apart, on the
+// way and clocked in) kept as a short trail on the job's chat file, so the owner's map draws the streets he really took.
+// 9 letters a point (New York minute + lat / lng from 40.4,-74.3 in 11 m steps, base 36), 13 a key, 4 keys: about 2 hours.
+const TRAIL_KEYS = ["hpdTr0", "hpdTr1", "hpdTr2", "hpdTr3"];
+const TRAIL_PER_KEY = 13;
+const nyMinute = (at) => { const [h, m] = new Date(at).toLocaleTimeString("en-GB", { timeZone: "America/New_York", hour12: false, hour: "2-digit", minute: "2-digit" }).split(":").map(Number); return (h % 24) * 60 + m; };
+const b36 = (n) => n.toString(36).padStart(3, "0");
+export function trailProps(prev, spot, at) {
+  const lat = num(spot?.lat, 40.4, 41.0), lng = num(spot?.lng, -74.3, -73.6);
+  if (lat === null || lng === null) return {};
+  const day = nyDate(new Date(at));
+  const p = prev || {};
+  const old = p.hpdTrDay === day ? TRAIL_KEYS.map((k) => String(p[k] || "")).join("") : "";
+  const pts = (old.match(/.{9}/g) || []).concat(b36(nyMinute(at)) + b36(Math.round((lat - 40.4) * 1e4)) + b36(Math.round((lng + 74.3) * 1e4))).slice(-TRAIL_KEYS.length * TRAIL_PER_KEY);
+  const out = { hpdTrDay: day };
+  TRAIL_KEYS.forEach((k, i) => { const v = pts.slice(i * TRAIL_PER_KEY, (i + 1) * TRAIL_PER_KEY).join(""); out[k] = v || null; });
+  return out;
+}
+export function trailFrom(files, day = nyDate()) {
+  const out = [];
+  for (const f of files || []) {
+    const p = f?.appProperties || {};
+    const job = String(p.hpdJob || "");
+    if (!JOB_ID.test(job) || p.hpdTrDay !== day) continue;
+    for (const c of TRAIL_KEYS.map((k) => String(p[k] || "")).join("").match(/.{9}/g) || []) {
+      const min = parseInt(c.slice(0, 3), 36), la = parseInt(c.slice(3, 6), 36), ln = parseInt(c.slice(6, 9), 36);
+      if (![min, la, ln].every(Number.isFinite) || min >= 1440) continue;
+      out.push({ job, min, lat: Math.round((40.4 + la / 1e4) * 1e5) / 1e5, lng: Math.round((-74.3 + ln / 1e4) * 1e5) / 1e5 });
+    }
+  }
+  return out.sort((a, b) => a.min - b.min);
+}
 export function spotsFrom(files, now = Date.now()) {
   const out = [];
   for (const f of files || []) {
@@ -221,10 +253,12 @@ async function setSpot({ call, findOne, jobFolder }, job, spot, at, extra = null
   const dir = await jobFolder(job, false);
   const id = dir ? await findOne(`'${dir}' in parents and appProperties has { key='hpdKind' and value='${CHAT_KIND}' }`) : "";
   if (!validId(id)) return false;
-  if (near) {
+  const point = spot && Number.isFinite(Number(spot.lat)) && Number.isFinite(Number(spot.lng));
+  if (near || point) {
     const g = await call(`${DRIVE}/files/${id}?fields=appProperties`);
     const prev = g.ok ? (await g.json().catch(() => ({})))?.appProperties : null;
-    Object.assign(props, nearProps(prev, near.dist, at, near.kind));
+    if (near) Object.assign(props, nearProps(prev, near.dist, at, near.kind));
+    if (point) Object.assign(props, trailProps(prev, spot, at)); // 🛣 his real path
   }
   const r = await call(`${DRIVE}/files/${id}?fields=id`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ appProperties: props }) });
   return r.ok;
@@ -318,7 +352,7 @@ export async function handleWorkerOwner(request, action, authHeaders, fetcher, e
       const r = await call(`${DRIVE}/files?${new URLSearchParams({ q, fields: "files(appProperties)", pageSize: "50" })}`);
       if (!r.ok) fail(`Could not read Google Drive (HTTP ${r.status}).`);
       const files = (await r.json()).files;
-      return reply({ spots: spotsFrom(files), visits: visitsFrom(files) });
+      return reply({ spots: spotsFrom(files), visits: visitsFrom(files), trail: trailFrom(files) });
     }
     if (action === "worker-ticket") {
       if (!JOB_ID.test(job)) fail("Invalid job.", 400);
