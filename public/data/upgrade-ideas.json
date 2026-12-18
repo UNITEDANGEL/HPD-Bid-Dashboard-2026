@@ -1,7 +1,21 @@
 {
   "note": "Claude's next upgrade ideas, shown in the app (🤖 Claude > 💡 Ideas, or ask the chat \"give me ideas\"). 👍 Do it turns one into a request. Claude keeps this list fresh: take out what was built, add new ones. Plain words, no tenant data. \"plan\" = the next items of docs/MASTER_PLAN.md: the app asks the owner \"✅ Do all\" and sends them as one request (\"(plan) Do all, in order ...\"); when they are live, put the next plan items here with a new id.",
-  "updated": "2026-12-16",
+  "updated": "2026-12-17",
   "ideas": [
+    {
+      "id": "ask-missing-after-photo",
+      "icon": "📩",
+      "kind": "add",
+      "title": "Ask for the missing after photo, one tap",
+      "why": "Next to the red \"🚪 left without an after photo\" line on the job card, one button sends your worker \"Send the after photo of: …\" in his chat, so you don't type it."
+    },
+    {
+      "id": "left-places-first-next-day",
+      "icon": "🌅",
+      "kind": "add",
+      "title": "His missing photos first, the next day",
+      "why": "When your worker opens his page the morning after a Clock out anyway, the places with no after photo sit at the top of his list, so he takes them before anything else."
+    },
     {
       "id": "return-visit-on-route",
       "icon": "🗺",
@@ -739,13 +753,6 @@
   "plan": {
     "id": "2026-12-16-a",
     "title": "Next on the plan: finish the Can't do places",
-    "items": [
-      {
-        "id": "plan-clockout-left-on-card",
-        "icon": "🚪",
-        "title": "Places he left without a photo, on the job card",
-        "why": "When your worker taps Clock out anyway, the job card's 👷 Crew line shows \"🚪 left without an after photo: Bathroom\" in red until the photo comes in, so you see it even without the alert."
-      }
-    ]
+    "items": []
   }
 }

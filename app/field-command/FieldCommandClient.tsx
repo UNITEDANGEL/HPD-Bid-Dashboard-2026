@@ -11229,7 +11229,13 @@ ${link}`;
                   const unread = chatUnread(id);
                   const placesLeft = (workerFiles[id] || []).length ? crewPlaces(selectedJob).filter((p) => (!p.before || !p.after) && !p.skip).length : 0;
                   const bits = [unread ? `💬 ${unread} new` : msgs.length ? `💬 ${msgs.length}` : "", onSite ? "🕘 on site" : day.length ? "🕘 clocked out" : "", finished ? "🧾 finished" : "", placesLeft ? `📍 ${placesLeft} need${placesLeft === 1 ? "s" : ""} a photo` : ""].filter(Boolean);
-                  return <button type="button" className={`jc-crew-toggle${crewOpen ? " is-open" : ""}`} data-hpd-smoke="jc-crew-toggle" aria-expanded={crewOpen} onClick={() => setCrewOpen((v) => !v)}><b>👷 Crew</b><span data-hpd-smoke="jc-crew-toggle-sum">{bits.length ? bits.join(" · ") : "Send to your worker · chat · hours"}</span><i aria-hidden="true">{crewOpen ? "▴" : "▾"}</i></button>;
+                  // 🚪 Plan item 32 (18 Dec, auto upgrade): after 🔴 Clock out anyway, the places he left without an after photo
+                  // (WorkerClockLeft on the shared record) show in red here until each one's after photo comes in.
+                  const rec = selectedJob as Record<string, unknown>;
+                  const filesNow = workerFiles[id] || [];
+                  const leftNoAfter = String(rec.WorkerClockKind || "") === "out" ? String(rec.WorkerClockLeft || "").split("·").map((s) => s.trim()).filter(Boolean)
+                    .filter((p) => !filesNow.some((f) => f.side === "after" && String(f.where || "").trim().toLowerCase() === p.toLowerCase())) : [];
+                  return <button type="button" className={`jc-crew-toggle${crewOpen ? " is-open" : ""}`} data-hpd-smoke="jc-crew-toggle" aria-expanded={crewOpen} onClick={() => setCrewOpen((v) => !v)}><b>👷 Crew</b><span data-hpd-smoke="jc-crew-toggle-sum">{bits.length ? bits.join(" · ") : "Send to your worker · chat · hours"}{leftNoAfter.length ? <strong className="jc-crew-left" data-hpd-smoke="jc-crew-left">🚪 left without an after photo: {leftNoAfter.join(" · ")}</strong> : null}</span><i aria-hidden="true">{crewOpen ? "▴" : "▾"}</i></button>;
                 })()}
                 <div className="jc-crew-box" data-hpd-smoke="jc-crew-box" hidden={!crewOpen}>
                 {(() => {

@@ -3,6 +3,13 @@
   "versions": [
     {
       "date": "Dec 17, 2026",
+      "title": "🚪 Places he left without a photo, on the job card",
+      "items": [
+        "🚪 When your worker taps Clock out anyway, the job card's 👷 Crew line now says in red which places have no after photo yet. It goes away by itself as each after photo comes in, so you see it even if you missed the alert."
+      ]
+    },
+    {
+      "date": "Dec 17, 2026",
       "title": "📖 Job description: no more tapping",
       "items": [
         "📖 The job card shows the work step by step and HPD's full text right away, no Read all button to tap."

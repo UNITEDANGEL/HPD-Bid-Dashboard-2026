@@ -130,6 +130,25 @@ try {
   const rowLook = await rowTag.evaluate((el) => ({ font: parseFloat(getComputedStyle(el).fontSize), bg: getComputedStyle(el).backgroundColor, right: el.getBoundingClientRect().right }));
   assert.ok(rowLook.font >= 13 && rowLook.bg === "rgb(234, 88, 12)" && rowLook.right <= 400, JSON.stringify(rowLook));
   await p3.close();
+  // 🚪 Plan item 32: he tapped Clock out anyway with the door + public hall missing an after photo; the door's came in since,
+  // so the folded Crew line shows only the public hall, in red. Clocked back in = no red line.
+  const p4 = await c.newPage();
+  p4.on("pageerror", (e) => errors.push(e.message));
+  await p4.addInitScript((job) => { try { localStorage.setItem("hpd-job-workflow-overrides-v2", JSON.stringify({ [job]: { WorkerClockKind: localStorage.getItem("t-kind") || "out", WorkerClockAt: new Date(Date.now() - 20 * 60000).toISOString(), WorkerClockLeft: "Building entrance door · Public hall" } })); } catch { /* */ } }, JOB);
+  await p4.goto(`${baseUrl}/map/?omo=${JOB}&view=all`, { waitUntil: "load", timeout: 180000 });
+  await p4.locator("#fc-job-card").waitFor({ timeout: 60000 });
+  const leftLine = p4.locator('[data-hpd-smoke="jc-crew-left"]');
+  await p4.waitForFunction(() => /📍 1 needs a photo/.test(document.querySelector('[data-hpd-smoke="jc-crew-toggle-sum"]')?.textContent || ""), null, { timeout: 30000 });
+  await leftLine.waitFor({ timeout: 10000 });
+  assert.equal((await leftLine.innerText()).trim(), "🚪 left without an after photo: Public hall", "the door's after photo came in: only the hall");
+  const leftLook = await leftLine.evaluate((el) => ({ color: getComputedStyle(el).color, font: parseFloat(getComputedStyle(el).fontSize), right: el.getBoundingClientRect().right }));
+  assert.ok(leftLook.color === "rgb(255, 155, 148)" && leftLook.font >= 15 && leftLook.right <= 390, JSON.stringify(leftLook));
+  await p4.evaluate(() => localStorage.setItem("t-kind", "in"));
+  await p4.goto(`${baseUrl}/map/?omo=${JOB}&view=all&r=2`, { waitUntil: "load", timeout: 180000 });
+  await p4.locator("#fc-job-card").waitFor({ timeout: 60000 });
+  await p4.waitForFunction(() => /📍 1 needs a photo/.test(document.querySelector('[data-hpd-smoke="jc-crew-toggle-sum"]')?.textContent || ""), null, { timeout: 30000 });
+  assert.equal(await p4.locator('[data-hpd-smoke="jc-crew-left"]').count(), 0, "clocked back in: no red line");
+  await p4.close();
   // One room (bathroom wash basin + bathroom pipe) = the worker's page picks it by itself, so no list here either.
   await page.goto(`${baseUrl}/map/?omo=${ONE}&view=all`, { waitUntil: "load", timeout: 180000 });
   await page.locator("#fc-job-card").waitFor({ timeout: 60000 });
