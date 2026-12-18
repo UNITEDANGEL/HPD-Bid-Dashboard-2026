@@ -510,7 +510,10 @@ export default function WorkerPage() {
   // bathroom / public hallway...), the address and the day it was taken.
   const buildingSpot = (j: WorkerJob) => j.where || (j.apt ? `Apt ${j.apt.replace(/^apt\.?\s*/i, "")}` : "");
   const place = (j: WorkerJob) => `${j.address.replace(/,\s*\d{5}$/, "")}${j.apt ? `, apt ${j.apt.replace(/^apt\.?\s*/i, "")}` : ""}`;
-  function addFiles(side: "before" | "after", e: React.ChangeEvent<HTMLInputElement>) {
+  // 18 Dec: a room's own 📷 button passes its room, so the photo is filed there even if another room was picked last.
+  function addFiles(side: "before" | "after", e: React.ChangeEvent<HTMLInputElement>, room?: string) {
+    const here = room || spot;
+    if (room) { setSpot(room); setSpotAuto(false); }
     const fl = Array.from(e.target.files || []);
     e.target.value = "";
     void (async () => {
@@ -519,12 +522,12 @@ export default function WorkerPage() {
       for (const f0 of fl) {
         const video = f0.type.startsWith("video/") || /\.(mov|mp4|m4v|3gp|webm)$/i.test(f0.name);
         // 🌑 Too dark / blurry (30 Nov): shown with the reason; the worker retakes it or sends it anyway (a dark basement).
-        if (!video) { const v = await judgePhoto(f0); if (!v.ok) { bad.push({ key: `${f0.size}-${f0.lastModified}-${Math.random().toString(36).slice(2, 7)}`, side, file: f0, url: URL.createObjectURL(f0), reason: v.reason || "Not clear.", spot }); continue; } }
-        good.push(await makeItem(side, f0, video, spot, good));
+        if (!video) { const v = await judgePhoto(f0); if (!v.ok) { bad.push({ key: `${f0.size}-${f0.lastModified}-${Math.random().toString(36).slice(2, 7)}`, side, file: f0, url: URL.createObjectURL(f0), reason: v.reason || "Not clear.", spot: here }); continue; } }
+        good.push(await makeItem(side, f0, video, here, good));
       }
       if (bad.length) setDoubt((o) => [...o, ...bad]);
       if (good.length) { setItems((o) => [...o, ...good]); save({ ...done, [side === "before" ? "Before photos" : "After photos"]: true }, finished); }
-      setMsg(bad.length ? `📷 ${t(bad[0].reason.replace(/, then retake\.$/, "."))} ${t("Look at it below: 📷 Retake or Send anyway.")}` : good.length ? `✓ ${good.length} ${side.toUpperCase()}${spot ? ` (${spot})` : ""} ${t("added.")}` : "");
+      setMsg(bad.length ? `📷 ${t(bad[0].reason.replace(/, then retake\.$/, "."))} ${t("Look at it below: 📷 Retake or Send anyway.")}` : good.length ? `✓ ${good.length} ${side.toUpperCase()}${here ? ` (${here})` : ""} ${t("added.")}` : "");
       if (job?.pass) { for (const x of good) await keepItem(x); for (const x of good) await send(x); }
     })();
   }
@@ -1031,7 +1034,7 @@ export default function WorkerPage() {
                       {(() => { const camSide: "before" | "after" | "" = !b ? "before" : step === "finish" && !a ? "after" : ""; return camSide ? (
                         <label data-hpd-smoke="worker-room-cam" data-room={r} data-side={camSide} onClick={() => { setSpot(r); setSpotAuto(false); setTyping(false); try { const k = key(job.id); const o = JSON.parse(localStorage.getItem(k) || "{}"); localStorage.setItem(k, JSON.stringify({ ...o, spot: r })); } catch { /* private mode */ } }}
                           style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", minWidth: 70, borderRadius: 12, fontSize: 24, lineHeight: 1.1, fontWeight: 800, background: camSide === "before" ? "#ff9f0a" : "#30a14e", color: camSide === "before" ? "#111" : "#fff", cursor: "pointer" }}>📷<small style={{ fontSize: 13 }}>{t(camSide === "before" ? "Before" : "After")}</small>
-                          <input type="file" accept="image/*" capture="environment" multiple hidden data-hpd-smoke="worker-room-cam-file" onChange={(e) => addFiles(camSide, e)} />
+                          <input type="file" accept="image/*" capture="environment" multiple hidden data-hpd-smoke="worker-room-cam-file" onChange={(e) => addFiles(camSide, e, r)} />
                         </label>
                       ) : null; })()}
                     </>}
