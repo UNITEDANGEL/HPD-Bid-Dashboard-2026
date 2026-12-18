@@ -9,7 +9,28 @@
         "👷 Today's route: one button sends all of its jobs to your worker as one link.",
         "📞 No tenant phone? One button asks Vendor Tracking for it, and reminds you to follow up after 2 days. 11 jobs got their tenant phone from the end of HPD's description.",
         "📸 Your worker sees '📷 1 of 2 · 🎥 0 of 2' for the spot he's in, and a ✅ on each finished spot.",
-        "📄 Older jobs: their HPD invitations were found in your email, so their job cards show HPD's pages."
+        "📄 Older jobs: their HPD invitations were found in your email, so their job cards show HPD's pages."
+      ]
+    },
+    {
+      "date": "Dec 18, 2026",
+      "title": "🌅 His missing photos first, the next day",
+      "items": [
+        "🌅 When your worker left without an after photo, the next day his job page shows those places at the very top in red, each with a big camera button, so he takes them before anything else. Each one goes away as its photo comes in. In Spanish too."
+      ]
+    },
+    {
+      "date": "Dec 18, 2026",
+      "title": "📩 Ask for the missing after photo, one tap",
+      "items": [
+        "📩 Under the red \"🚪 left without an after photo\" line on the job card, a new button \"Ask him for the after photo\" sends your worker \"Send the after photo of: …\" in his chat. After you tap it, the card says you asked; the line goes away when the photo comes in."
+      ]
+    },
+    {
+      "date": "Dec 17, 2026",
+      "title": "🚪 Places he left without a photo, on the job card",
+      "items": [
+        "🚪 When your worker taps Clock out anyway, the job card's 👷 Crew line now says in red which places have no after photo yet. It goes away by itself as each after photo comes in, so you see it even if you missed the alert."
       ]
     },
     {

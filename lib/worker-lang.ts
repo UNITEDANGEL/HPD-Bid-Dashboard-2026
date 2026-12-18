@@ -44,6 +44,8 @@ const ES: Record<string, string> = {
   "🔴 Leaving: clock out": "🔴 Me voy: marcar salida",
   "🚪 Before you go: no AFTER photo yet for": "🚪 Antes de irse: falta la foto de DESPUÉS de",
   "Tap a place to take its AFTER photo now.": "Toque un lugar para tomar su foto de DESPUÉS ahora.",
+  "🌅 First today: the AFTER photos you didn't take": "🌅 Primero hoy: las fotos de DESPUÉS que no tomó",
+  "You left without them. Take them before anything else.": "Se fue sin ellas. Tómelas antes que nada.",
   "✅ Every place has its after photo.": "✅ Cada lugar tiene su foto de después.",
   "🔴 Clock out anyway": "🔴 Marcar salida de todos modos",
   "🔴 Clock out now": "🔴 Marcar salida ahora",
