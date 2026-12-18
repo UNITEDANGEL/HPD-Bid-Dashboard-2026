@@ -62,6 +62,7 @@ import {
   invoiceChangeAmount,
   isNoWorkOutcome,
   noWorkServiceChargeForJob,
+  noWorkServiceChargeForAmount,
   paperworkOutcomeFromJob,
   paperworkOutcomeFromValue,
 } from "../../lib/paperwork";
@@ -2169,6 +2170,14 @@ export default function PaperworkPage() {
     setForm(includePackageSignature ? nextForm : { ...nextForm, signer: "" });
   }
 
+  // 💵 18 Dec (ER11031 / ER10695): the screen shows the service charge for a no-work outcome even when the page first filled
+  // in the bid (it opened before the outcome was known).
+  useEffect(() => {
+    if (!isNoWorkOutcome(outcome)) return;
+    const bid = amountNumber(form.bidAmount), now = amountNumber(form.amount);
+    if (bid && (!now || now === bid)) setForm((f) => ({ ...f, amount: formatCurrency(noWorkServiceChargeForAmount(bid)) }));
+  }, [outcome, form.bidAmount, form.amount]); // eslint-disable-line react-hooks/exhaustive-deps
+
   function chooseOutcome(value: string) {
     outcomeTouchedRef.current = true;
     clearPackagePreview();
@@ -2345,7 +2354,12 @@ export default function PaperworkPage() {
     const archiveJobId = activeForm.jobId || selectedId;
     const borough = activeForm.borough || (selectedJob ? getJobBorough(selectedJob) : "");
     const bidValue = amountNumber(activeForm.bidAmount || activeForm.amount);
-    const chargeValue = amountNumber(activeForm.amount || activeForm.bidAmount);
+    // 💵 18 Dec (owner, ER11031: "the invoice was supposed to be 100 instead of the bid amount ... the service charge"):
+    // a no-work package (refused / no access / done by others) charges the service charge, not the bid, unless an amount
+    // other than the bid was typed in.
+    const typedCharge = amountNumber(activeForm.amount || activeForm.bidAmount);
+    const chargeValue = isNoWorkOutcome(outcome) && (!typedCharge || typedCharge === bidValue)
+      ? noWorkServiceChargeForAmount(bidValue || typedCharge) : typedCharge;
     const bidAmount = pdfMoney(bidValue);
     const chargeAmount = pdfMoney(chargeValue);
     lastChargeRef.current = { jobId, amount: chargeValue };
@@ -5890,6 +5904,17 @@ export default function PaperworkPage() {
                 <b>{form.amount || "$0.00"}</b>
               </div>
               <button type="button" data-hpd-smoke="paperwork-change-job" onClick={() => setShowJobPicker(true)}>Change job or type</button>
+            </div>
+          ) : null}
+          {/* ❓ 18 Dec (owner, ER10695: the package said Pending; the outcome was never saved): no outcome = ask it first, big. */}
+          {selectedId && !showJobPicker && outcome === "pending" ? (
+            <div className="paperwork-ask-outcome" data-hpd-smoke="paperwork-ask-outcome">
+              <b>What happened at {form.jobId}?</b>
+              <div>
+                {([["refused_access", "⛔ Refused access"], ["no_access", "🔒 No access"], ["completed_by_others", "👥 Done by others"], ["work_completed", "✅ Work done"]] as const).map(([k, label]) => (
+                  <button key={k} type="button" data-hpd-smoke={`paperwork-ask-${k}`} onClick={() => chooseOutcome(k)}>{label}</button>
+                ))}
+              </div>
             </div>
           ) : null}
           <div style={selectedId && !showJobPicker ? { display: "none" } : undefined}>

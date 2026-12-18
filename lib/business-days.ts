@@ -4,8 +4,9 @@
 
 const TZ = "America/New_York";
 const MONDAY_BY_HOUR = 10; // "first thing Monday"
+const PARTS_FMT = new Intl.DateTimeFormat("en-US", { timeZone: TZ, weekday: "short", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hourCycle: "h23" }); // ⚡ made once
 const parts = (t: number) => {
-  const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: TZ, weekday: "short", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hourCycle: "h23" }).formatToParts(new Date(t)).map((x) => [x.type, x.value]));
+  const p = Object.fromEntries(PARTS_FMT.formatToParts(new Date(t)).map((x) => [x.type, x.value]));
   return { day: p.weekday, y: Number(p.year), m: Number(p.month), d: Number(p.day), h: Number(p.hour) };
 };
 // New York City holidays (HPD is closed): a notice is not due on one. Saturday holidays are kept on Friday, Sunday ones

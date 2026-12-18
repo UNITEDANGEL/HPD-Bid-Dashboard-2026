@@ -9,8 +9,9 @@ export type JobRow = { id: string; address: string; borough: string; status: str
   // The tenant (29 Oct): reached / tried / nothing yet / a public-area job.
   contact?: { tone: "none" | "try" | "ok" | "common"; tries: number; phone: boolean; lastAt?: string; triesToday?: number; reachedToday?: boolean } };
 type Tab = "todo" | "closeout" | "secondtry" | "waiting" | "all";
-type Days = "15" | "30" | "60" | "90" | "year" | "all";
-const DAYS: [Days, string][] = [["all", "All"], ["15", "15 days"], ["30", "30 days"], ["60", "60 days"], ["90", "90 days"], ["year", "This year"]];
+type Days = "today" | "7" | "15" | "30" | "60" | "90" | "year" | "all" | "custom";
+// 18 Dec (owner: "in the custom I need more options"): Today, 7 days and Custom (from – to) too.
+const DAYS: [Days, string][] = [["all", "All"], ["today", "Today"], ["7", "7 days"], ["15", "15 days"], ["30", "30 days"], ["60", "60 days"], ["90", "90 days"], ["year", "This year"], ["custom", "Custom…"]];
 
 // "1/15/26", "01/15/2026", "2026-01-15" -> a day number (NaN if unreadable).
 const dayNum = (v: string) => {
@@ -47,25 +48,32 @@ export default function JobsList({ rows, onOpen, onClose, initialTab, onTab, onS
   });
   const setDays = (d: Days) => { setDaysState(d); try { localStorage.setItem("hpd-jobs-days", d); } catch { /* private mode */ } };
   const year = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date()).slice(0, 4);
+  const [range, setRangeState] = useState<{ from: string; to: string }>(() => {
+    try { const v = JSON.parse(localStorage.getItem("hpd-jobs-range") || "{}"); return { from: String(v.from || ""), to: String(v.to || "") }; } catch { return { from: "", to: "" }; }
+  });
+  const setRange = (r: { from: string; to: string }) => { setRangeState(r); try { localStorage.setItem("hpd-jobs-range", JSON.stringify(r)); } catch { /* private mode */ } };
   const inDays = (r: JobRow) => {
     if (days === "all") return true;
     const n = dayNum(r.award);
     if (!Number.isFinite(n)) return false;
     if (days === "year") return new Date(n * 86400000).toISOString().slice(0, 4) === year;
+    if (days === "today") return n === today;
+    if (days === "custom") { const a = dayNum(range.from), z = dayNum(range.to); return (!Number.isFinite(a) || n >= a) && (!Number.isFinite(z) || n <= z); }
     return today - n <= Number(days);
   };
-  const inRange = useMemo(() => rows.filter(inDays), [rows, days, today]); // eslint-disable-line react-hooks/exhaustive-deps
+  const inRange = useMemo(() => rows.filter(inDays), [rows, days, today, range.from, range.to]); // eslint-disable-line react-hooks/exhaustive-deps
   const shown = useMemo(() => {
     const term = q.trim().toUpperCase();
-    return inRange
-      .filter((r) => tab === "all" || r.group === tab)
+    // 🔎 18 Dec: typing a job # or address searches every tab and every day (it said "No job matches" for a job in 2nd try).
+    return (term ? rows : inRange)
+      .filter((r) => term || tab === "all" || r.group === tab)
       .filter((r) => !term || r.id.includes(term) || r.address.toUpperCase().includes(term))
       .filter((r) => !toReach || needsCall(r))
       .sort((a, b) => (dayNum(a.due) || 1e9) - (dayNum(b.due) || 1e9));
-  }, [inRange, tab, q, toReach]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [inRange, rows, tab, q, toReach]); // eslint-disable-line react-hooks/exhaustive-deps
   // The map above shows these jobs.
   const shownKey = shown.map((r) => r.id).join(",");
-  useEffect(() => { onShown?.(`${tab}|${days}|${q.trim()}${toReach ? "|reach" : ""}`, shownKey ? shownKey.split(",") : []); }, [tab, days, q, shownKey, toReach]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { onShown?.(`${tab}|${days}${days === "custom" ? `:${range.from}-${range.to}` : ""}|${q.trim()}${toReach ? "|reach" : ""}`, shownKey ? shownKey.split(",") : []); }, [tab, days, q, shownKey, toReach, range.from, range.to]); // eslint-disable-line react-hooks/exhaustive-deps
   const count = (t: Tab) => (t === "all" ? inRange.length : inRange.filter((r) => r.group === t).length);
   const tabs: [Tab, string][] = [["todo", "🔨 To do"], ["closeout", "📋 Close out"], ["secondtry", "🔒 2nd try"], ["waiting", "⏳ Waiting on HPD"], ["all", "All open"]];
   return (
@@ -73,12 +81,25 @@ export default function JobsList({ rows, onOpen, onClose, initialTab, onTab, onS
       <header>
         <strong data-hpd-smoke="fc-jobs-title">🔨 {mini ? `${shown.length} jobs` : `Jobs · ${shown.length} on the map`}</strong>
         {mini ? (
-          <select className="fc-jobs-days-pick" aria-label="Awarded in" data-hpd-smoke="fc-jobs-days-pick" value={days} onChange={(e) => setDays(e.target.value as Days)}>
-            {DAYS.map(([k, label]) => <option key={k} value={k}>{k === "all" ? "All days" : label}</option>)}
-          </select>
+          <>
+            {/* 18 Dec (owner: "make it better ... more options ... you cannot take that much space"): one thin row, the job
+                groups as small chips with their counts, then the days. */}
+            <div className="fc-jobs-mini-tabs" role="tablist" data-hpd-smoke="fc-jobs-mini-tabs">
+              {tabs.map(([k, label]) => <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? "is-on" : ""} data-hpd-smoke={`fc-jobs-mini-${k}`} onClick={() => { setTabState(k); onTab?.(k); }}>{label.replace("Waiting on HPD", "Waiting").replace("All open", "All")} <b>{count(k)}</b></button>)}
+            </div>
+            <select className="fc-jobs-days-pick" aria-label="Awarded in" data-hpd-smoke="fc-jobs-days-pick" value={days} onChange={(e) => setDays(e.target.value as Days)}>
+              {DAYS.map(([k, label]) => <option key={k} value={k}>{k === "all" ? "All days" : label}</option>)}
+            </select>
+          </>
         ) : null}
         <button type="button" className="fc-jobs-fold" data-hpd-smoke="fc-jobs-fold" aria-pressed={mini} onClick={() => onMini?.(!mini)}>{mini ? "☰ List" : "🗺 Map"}</button>
         <button type="button" aria-label="Close" data-hpd-smoke="fc-jobs-close" onClick={onClose}>{mini ? "✕" : "Close"}</button>
+        {days === "custom" ? (
+          <div className="fc-jobs-range" data-hpd-smoke="fc-jobs-range">
+            <label>From<input type="date" data-hpd-smoke="fc-jobs-range-from" value={range.from} onChange={(e) => setRange({ ...range, from: e.target.value })} /></label>
+            <label>To<input type="date" data-hpd-smoke="fc-jobs-range-to" value={range.to} onChange={(e) => setRange({ ...range, to: e.target.value })} /></label>
+          </div>
+        ) : null}
       </header>
       <div className="fc-summary-body">
         <div className="fc-notif-tabs" role="tablist">

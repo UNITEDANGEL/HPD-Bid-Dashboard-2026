@@ -80,27 +80,22 @@ try {
   await card.waitFor({ timeout: 20000 });
   assert.match(await card.innerText(), new RegExp(stop.OMO));
   await page.waitForFunction(() => !document.querySelector('[data-hpd-smoke="jc-step-arrived"]'), null, { timeout: 15000 });
-  // The job first: plain lines above HPD's full text.
-  const sum = card.locator('[data-hpd-smoke="jc-job-sum"]');
-  await sum.waitFor();
-  assert.ok((await sum.locator("li").count()) >= 1, "at least one plain line");
-  // 📖 17 Dec (owner: "I don't like it when I have to click the job description"): the work step by step and HPD's full
-  // text are open right away under the summary; no Read all tap.
+  // 📖 18 Dec (owner: "take out the job with the blue ... you describe the job like three times"): HPD's full text once,
+  // open with no tap; no summary box, no step-by-step rewrite; HPD's pages right under the text.
   assert.equal(await card.locator('[data-hpd-smoke="jc-read-all"]').count(), 0, "no Read all button to tap");
+  assert.equal(await card.locator('[data-hpd-smoke="jc-job-sum"]').count(), 0, "no blue summary box");
+  assert.equal(await card.locator('[data-hpd-smoke="jc-job-more"]').count(), 0, "no step-by-step rewrite");
   const full = card.locator('[data-hpd-smoke="jc-read-all-box"] [data-hpd-smoke="jc-description-text"]');
+  await full.waitFor();
   assert.ok(await full.isVisible(), "HPD's full text shows without a tap");
-  const [sumTop, fullTop] = await Promise.all([sum.boundingBox(), full.boundingBox()]);
-  assert.ok(sumTop.y < fullTop.y, "the summary is above HPD's text");
-  const more = card.locator('[data-hpd-smoke="jc-job-more"]');
-  if (await more.count()) assert.equal(await more.getAttribute("open"), "", "the work step by step is open");
-  if (shots) { await sum.scrollIntoViewIfNeeded(); await page.screenshot({ path: `${shots}/arrive-card.png` }); }
-  const sumText = (await sum.innerText()).replace(/\s+/g, " ");
+  if (shots) { await full.scrollIntoViewIfNeeded(); await page.screenshot({ path: `${shots}/arrive-card.png` }); }
+  const sumText = (await full.innerText()).replace(/\s+/g, " ");
   // Closed: it doesn't ask again for this job.
   await page.locator(".fc-job-sheet-close").click();
   await page.waitForTimeout(1500);
   assert.equal(await ask.count(), 0, "asks once");
   assert.deepEqual(errors, []);
-  console.log(`PASS arrive: at ${stop.OMO} (route stop) -> "Have you arrived?" -> Yes opened the job with the arrival saved; card starts with "${sumText.slice(0, 80)}" above HPD's text`);
+  console.log(`PASS arrive: at ${stop.OMO} (route stop) -> "Have you arrived?" -> Yes opened the job with the arrival saved; HPD's text once: "${sumText.slice(0, 80)}"`);
   await c.close();
 } finally {
   await browser.close();

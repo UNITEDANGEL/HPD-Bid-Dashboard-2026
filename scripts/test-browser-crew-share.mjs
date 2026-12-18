@@ -141,7 +141,7 @@ try {
   assert.match(t1, new RegExp(`^HPD job ${JOB}\\n👷 Open your job \\(navigate, the work, clock in, photos\\): https?://\\S+/worker/#o=\\S+\\n📍 1207 1 AVENUE`));
   assert.equal((t1.match(/https?:\/\//g) || []).length, 1, "one link only");
   assert.equal(await page.evaluate(() => (window.__shared.files || []).length), 0, "no separate PDF");
-  assert.match(await page.locator('[data-hpd-smoke="jc-crew-send"]').innerText(), /one link/);
+  assert.match(await page.locator('[data-hpd-smoke="jc-crew-send"]').innerText(), /one link|Sent to your worker/);
   assert.ok(t1.includes(`&k=${PASS}`), "the link carries the job's upload pass");
   assert.match(t1, /\nThe work:\n• /);
   // 👷 Finish-by date (plan, 21 Nov): HPD's completion date in plain words with the days left / late.

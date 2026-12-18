@@ -4894,6 +4894,20 @@ html[data-text-size="1.3"] #fc-job-card, html[data-text-size="1.3"] .fc-package-
 .fc-app .fc-jobs-sheet.is-mini header strong { white-space: nowrap; font-size: 17px; }
 .fc-jobs-days-pick { min-width: 0; min-height: 44px; padding: 0 8px; border-radius: 12px; border: 1px solid #475569; background: #111827; color: #f8fafc; font: 800 15px system-ui, sans-serif; }
 .fc-app .fc-jobs-sheet.is-mini header button { min-height: 44px; padding: 0 12px; }
+/* 🔨 18 Dec (owner: "make it better ... more options ... you cannot take that much space"): one thin row: count, the job
+   groups as chips (scroll sideways), days, List, ✕. Custom days = a From / To line under it. */
+.fc-app .fc-jobs-sheet.is-mini header { display: flex !important; flex-wrap: wrap; gap: 5px !important; padding: 5px 6px !important; align-items: center; }
+.fc-app .fc-jobs-sheet.is-mini header strong { font-size: 15px !important; flex: none; }
+.fc-app .fc-jobs-sheet.is-mini header button, .fc-app .fc-jobs-sheet.is-mini .fc-jobs-days-pick { min-height: 38px !important; padding: 0 9px !important; font-size: 14px !important; flex: none; }
+.fc-app .fc-jobs-sheet.is-mini .fc-jobs-days-pick { max-width: 96px; }
+.fc-jobs-mini-tabs { display: flex; gap: 4px; flex: 1 1 0; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.fc-jobs-mini-tabs::-webkit-scrollbar { display: none; }
+.fc-app .fc-jobs-mini-tabs button { min-height: 38px !important; padding: 0 9px !important; border-radius: 19px; border: 1px solid #475569; background: #111827; color: #e2e8f0; font: 800 13.5px system-ui, sans-serif !important; white-space: nowrap; }
+.fc-app .fc-jobs-mini-tabs button.is-on { background: #2563eb; border-color: #93c5fd; color: #fff; }
+.fc-jobs-mini-tabs button b { color: inherit; opacity: .85; }
+.fc-jobs-range { flex: 1 0 100%; display: flex; gap: 6px; }
+.fc-jobs-range label { flex: 1; display: flex; align-items: center; gap: 4px; color: #e2e8f0; font: 800 13px system-ui, sans-serif; }
+.fc-jobs-range input { flex: 1; min-width: 0; min-height: 36px; border-radius: 10px; border: 1px solid #475569; background: #0f172a; color: #f8fafc; color-scheme: dark; padding: 0 6px; }
 
 /* 🧪 Lead abatement bid: HPD's estimate. */
 .fc-bid-lead { display: grid; gap: 6px; margin: 6px 0; padding: 10px 12px; border-radius: 12px; background: #fef9c3; border: 1px solid #facc15; color: #422006; }
@@ -6478,3 +6492,53 @@ body:has(.fc-notice-chooser) :is(.fc-pc-where, .fc-map-hint-warn) { display: non
 /* 👷 18 Dec: the route's jobs to your worker in one tap. */
 .fc-route-worker { display:block; width:100%; min-height:52px; margin:0 0 10px; border:0; border-radius:12px; background:#0a84ff; color:#fff; font:800 17px system-ui; }
 .fc-route-worker-msg { position:fixed; left:12px; right:12px; bottom:96px; z-index:1400; margin:0; padding:12px 14px; border-radius:12px; background:#0b1220f2; color:#fff; font:700 16px system-ui; border:1px solid #0a84ff; }
+
+/* 🧰 18 Dec (owner: "completely redesign this ... those blue icons with the little round hat"): the pin is a rounded square in
+   the status color (light on top, deeper below), a white edge and a short point onto the building; the symbol stands upright. */
+.fc-pin .fc-pin-head { left: 2px; top: 0; width: 32px; height: 32px; border-radius: 11px; transform: none; border: 2px solid #fff;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--pin) 78%, #fff) 0%, var(--pin) 45%, color-mix(in srgb, var(--pin) 72%, #000) 100%);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, .55), inset 0 1px 0 rgba(255, 255, 255, .45); }
+.fc-pin .fc-pin-head svg { width: 19px; height: 19px; transform: none; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .35)); }
+.fc-pin::after { content: ""; position: absolute; left: 12px; top: 29px; width: 12px; height: 12px; background: color-mix(in srgb, var(--pin) 72%, #000);
+  clip-path: polygon(0 0, 100% 0, 50% 100%); filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .5)); pointer-events: none; }
+.fc-pin.is-test .fc-pin-head { border-radius: 11px; }
+
+/* 📄 18 Dec (owner, ER10695): a saved No access / Refused / Done by others = the job and one Close out button; HPD's text, the
+   tenant box and the pages step aside (the steps and photos stay lower down). */
+.fc-job-sheet.is-close-only .jc-description, .fc-job-sheet.is-close-only .jc-contact, .fc-job-sheet.is-close-only .jc-pages, .fc-job-sheet.is-close-only .jc-vt { display: none !important; }
+.jc-close-only { display: grid; gap: 4px; margin: 10px 0; padding: 16px; border-radius: 18px; background: linear-gradient(135deg, #14532d, #166534); border: 2px solid #4ade80; color: #f0fdf4; text-decoration: none; box-shadow: 0 6px 18px rgba(0,0,0,.35); }
+.jc-close-only b { font: 900 19px system-ui, sans-serif; }
+.jc-close-only span { font: 900 22px system-ui, sans-serif; color: #fff; }
+.jc-close-only small { font: 700 14px system-ui, sans-serif; color: #bbf7d0; }
+.jc-close-only-wrap { display: grid; gap: 8px; margin: 10px 0; }
+.jc-close-only-wrap .jc-close-only { margin: 0; }
+.jc-close-photo-date { display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; align-items: center; padding: 10px 12px; border-radius: 14px; background: #0b1220; border: 1px solid #334155; color: #f8fafc; font: 800 16px system-ui, sans-serif; }
+.jc-close-photo-date input { min-height: 44px; border-radius: 10px; border: 1px solid #475569; background: #1e293b; color: #fff; color-scheme: dark; padding: 0 8px; font: 800 16px system-ui, sans-serif; }
+.jc-close-photo-date small { grid-column: 1 / -1; color: #cbd5e1; font: 600 13px system-ui, sans-serif; }
+.jc-close-edit { min-height: 48px; border-radius: 14px; border: 1px solid #64748b; background: #1e293b; color: #f8fafc; font: 800 16px system-ui, sans-serif; }
+/* 🔁 18 Dec: 2nd try now: the three answers, big. */
+.jc-second-now { display: grid; gap: 8px; margin-bottom: 10px; }
+.jc-second-now b { font: 900 19px system-ui, sans-serif; color: #f8fafc; }
+.jc-second-now button { min-height: 54px; border-radius: 14px; font: 900 18px system-ui, sans-serif; color: #fff; border: 2px solid #475569; background: #1e293b; }
+.jc-second-now button.is-in { background: #166534; border-color: #4ade80; }
+.jc-second-now small { color: #cbd5e1; }
+/* ➡ 18 Dec: after opening, the next closest job, one tap. */
+.fc-next-closest { position: fixed; left: 50%; transform: translateX(-50%); top: calc(env(safe-area-inset-top, 0px) + 132px); z-index: 640; display: flex; align-items: center; gap: 6px; padding: 9px 12px; border-radius: 999px; border: 2px solid #38bdf8; background: #0b1220; color: #f8fafc; font: 800 15px system-ui, sans-serif; box-shadow: 0 4px 14px rgba(0,0,0,.4); white-space: nowrap; }
+.fc-next-closest b { color: #7dd3fc; }
+.fc-next-closest span { margin-left: 4px; padding: 2px 6px; border-radius: 999px; background: #1e293b; color: #cbd5e1; }
+/* 18 Dec (owner: "we already arrived, why is I have arrived still there"): close-out mode hides the finished steps. */
+.fc-job-sheet.is-close-only .jc-step.is-done { display: none !important; }
+/* ⏸ 18 Dec: come back later (ER11031 glass). */
+.jc-hold-open { width: 100%; min-height: 48px; margin-top: 8px; border-radius: 14px; border: 2px solid #f59e0b; background: #1c1407; color: #fde68a; font: 900 16px system-ui, sans-serif; }
+.jc-hold { display: grid; gap: 8px; margin-top: 8px; padding: 12px; border-radius: 14px; border: 2px solid #f59e0b; background: #1c1407; color: #fef3c7; }
+.jc-hold b { font: 900 17px system-ui, sans-serif; color: #fde68a; }
+.jc-hold-why { display: flex; flex-wrap: wrap; gap: 6px; }
+.jc-hold-why button { min-height: 42px; padding: 0 10px; border-radius: 999px; border: 1px solid #a16207; background: #292009; color: #fef3c7; font: 800 14px system-ui, sans-serif; }
+.jc-hold-why button[aria-pressed="true"] { background: #f59e0b; color: #111827; border-color: #fde68a; }
+.jc-hold textarea, .jc-hold input { width: 100%; border-radius: 10px; border: 1px solid #a16207; background: #0b1220; color: #f8fafc; color-scheme: dark; padding: 8px; font: 700 15px system-ui, sans-serif; }
+.jc-hold label { display: grid; gap: 4px; font: 800 14px system-ui, sans-serif; }
+.jc-hold-act { display: flex; gap: 8px; }
+.jc-hold-act button { flex: 1; min-height: 46px; border-radius: 12px; border: 1px solid #475569; background: #1e293b; color: #f8fafc; font: 800 15px system-ui, sans-serif; }
+.jc-hold-act .is-save { background: #b45309; border-color: #fde68a; }
+.jc-hold.is-on span { color: #fef3c7; font: 700 15px system-ui, sans-serif; }
+.jc-hold.is-on button { min-height: 44px; border-radius: 12px; border: 1px solid #4ade80; background: #14532d; color: #f0fdf4; font: 800 15px system-ui, sans-serif; }

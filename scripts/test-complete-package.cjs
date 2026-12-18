@@ -38,20 +38,21 @@ const output = path.join(root, 'output/pdf/complete-package-test');
 fs.mkdirSync(output, { recursive: true });
 // Synthetic packaging fixture only, never uploaded to a real job or Drive.
 const imageBytes = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/l9sAAAAASUVORK5CYII=', 'base64');
-async function run(outcome, awardDate, broken = false) {
+async function run(outcome, awardDate, broken = false, typed = '100') {
   const saved = [], statuses = [], requested = [], forms = [];
   const media = ['before', 'after', 'general'].map((kind, i) => ({ id: `TEST-${i}`, jobId: 'TEST-PACKAGE', kind, mediaType: 'image', evidenceLabel: kind === 'general' ? 'Building exterior' : `${kind} TEST ONLY`, name: `TEST-ONLY-${kind}.png`, type: 'image/png', size: imageBytes.length, capturedAt: '2026-09-15T12:00:00Z', dataUrl: broken && i === 0 ? '' : `data:image/png;base64,${imageBytes.toString('base64')}`, stamped: false }));
   const context = { ...pdf, ...paperwork, ...noAccess, ...tenantContact, ...materials, ...descriptionQuality, drawInvoicePage, checkPaperwork, signatureBytes, visitRecordText, signatureRef: { current: `data:image/png;base64,${imageBytes.toString('base64')}` }, calendarDay, console, Uint8Array, ArrayBuffer, TextEncoder, Date, Buffer, Blob, File, URL,
     ...oldJobDates, correction: null, datesOkKey: '', measuredAll: {}, // 📏 sizes kept with the job (none here)
     emailMediaCopies: async rows => rows,
     affidavitPhotoDays: photoDateLib.affidavitPhotoDays, redatePhotoCopies: async rows => rows, // no canvas here
+    photoDateQuestion: photoDateLib.photoDateQuestion, outcomeEvidence: photoDateLib.outcomeEvidence, shortDay: (d) => `${d.getMonth() + 1}/${d.getDate()}/${d.getFullYear()}`, chosenPhotoDate: () => 'match', setPhotoDate() {}, // 📅 18 Dec: answered Yes
     bestPhotos: bestPhotoLib.bestPhotos, readGood: () => new Set(), readOnlyGood: () => false, packageLeftOutRef: { current: 0 },
     beforeAfterPairs: pairLib.beforeAfterPairs, readOrder: () => [], beforeAfterPdf: pairLib.beforeAfterPdf, compactImageDataUrl: async (d) => d, cantDoPhotos: pairLib.cantDoPhotos, cantDoLines: pairLib.cantDoLines, skipsFromNote: workerOutcomeLib.skipsFromNote, skipsOf: workerOutcomeLib.skipsOf, loadJobNotes: () => [], // 📷 16 Dec: no Can't do here
     fitEmailVideos: async rows => rows,
     packageBusyRef: { current: false }, setPackageBusy() {},
     assertEmailPackageSize: size => assert.ok(size > 0 && size <= 18000000),
     outcome, selectedId: 'TEST-PACKAGE', selectedJob: { OMO: 'TEST-PACKAGE', AwardDate: awardDate },
-    form: { jobId: 'TEST-PACKAGE', address: '100 SAMPLE STREET', borough: 'Queens', location: 'APT 2A', amount: '100', bidAmount: '630', invoiceNo: 'TEST-INVOICE', signer: '', fieldDate: '2026-09-15', workStart: '2026-09-10', workComplete: '2026-09-15', firstAttempt: '2026-09-10', secondAttempt: '2026-09-15', description: 'TEST ONLY - SAMPLE REPAIR', notes: 'TEST ONLY', deniedName: 'SAMPLE PERSON', deniedRelationship: 'TENANT', deniedDescription: 'TEST ONLY', deniedPhone: '', tenantPhone: '', phone1Date: '', phone2Date: '', phoneNote: '', partialReason: 'TEST ONLY', partialWorkDone: 'TEST ONLY', materialsText: '', affidavitReason: 'TEST ONLY' },
+    form: { jobId: 'TEST-PACKAGE', address: '100 SAMPLE STREET', borough: 'Queens', location: 'APT 2A', amount: typed, bidAmount: '630', invoiceNo: 'TEST-INVOICE', signer: '', fieldDate: '2026-09-15', workStart: '2026-09-10', workComplete: '2026-09-15', firstAttempt: '2026-09-10', secondAttempt: '2026-09-15', description: 'TEST ONLY - SAMPLE REPAIR', notes: 'TEST ONLY', deniedName: 'SAMPLE PERSON', deniedRelationship: 'TENANT', deniedDescription: 'TEST ONLY', deniedPhone: '', tenantPhone: '', phone1Date: '', phone2Date: '', phoneNote: '', partialReason: 'TEST ONLY', partialWorkDone: 'TEST ONLY', materialsText: '', affidavitReason: 'TEST ONLY' },
     fetch: async url => { requested.push(url); return { ok: true, arrayBuffer: async () => fs.readFileSync(path.join(root, 'public', url)) }; },
     setPdfStatus: value => statuses.push(value), saveFieldPacket: async value => saved.push(value), listFieldEvidence: async () => media,
     bytesToDataUrl: (bytes, mime) => `data:${mime};base64,${Buffer.from(bytes).toString('base64')}`,
@@ -64,6 +65,8 @@ async function run(outcome, awardDate, broken = false) {
   context.formRef = { current: context.form }; // the form on screen (a build that waited re-reads it, 15 Nov)
   new Function(`with (this) { ${source} }`).call(context);
   await context.generate(true, false);
+  // 💵 18 Dec (ER11031): the form still had the bid ($630) when Refused was picked: the invoice charges the $100 service charge.
+  if (typed === '630') assert.equal(context.lastChargeRef.current?.amount, outcome === 'work_completed' ? 630 : 100, `charge for ${outcome}`);
   const pendingPackage = context.pendingCompletePackageRef.current;
   if (pendingPackage) {
     const record = pendingPackage.folderEntries.find(entry => entry.section === 'record');
@@ -109,6 +112,8 @@ async function run(outcome, awardDate, broken = false) {
 }
 (async () => {
   for (const awardDate of ['2026-08-27', '2026-08-28']) for (const outcome of ['work_completed', 'partial_work_completed', 'no_access', 'refused_access', 'completed_by_others']) await run(outcome, awardDate);
+  for (const o of ['refused_access', 'no_access', 'work_completed']) await run(o, '2026-08-28', false, '630');
+  console.log('PASS: a no-work package charges the $100 service charge even when the bid was filled in (ER11031)');
   await run('work_completed', '2026-08-28', true);
   await run('work_completed', '');
   console.log('PASS: unreadable media blocks complete package');

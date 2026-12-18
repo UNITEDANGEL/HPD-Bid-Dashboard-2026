@@ -1,7 +1,7 @@
 "use client";
 
 import { syncGood } from "../../lib/best-photos";
-import { cleanSpots, cleanTrail, cleanVisits, dayTrail, thinLine, trailStopHtml, workerNear, workerSpotHtml, type WorkerPoint, type WorkerSpot, type WorkerVisit } from "../../lib/worker-spot";
+import { cleanSpots, liveSpots, cleanTrail, cleanVisits, dayTrail, thinLine, trailStopHtml, workerNear, workerSpotHtml, type WorkerPoint, type WorkerSpot, type WorkerVisit } from "../../lib/worker-spot";
 import { atBuildingLine, dayInWords, finishedReport, hoursSheet, hoursText, nyTime, weekOf, workerShifts, type Shift } from "../../lib/worker-hours";
 import Link from "next/link";
 import { Fragment, memo, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactElement, type MouseEvent as ReactMouseEvent } from "react";
@@ -1159,10 +1159,12 @@ const FLASK_ICON_PATH =
   '<path d="M9.5 3.5h5M10.5 3.5v5.2L5.6 17.3A1.9 1.9 0 0 0 7.3 20.2h9.4a1.9 1.9 0 0 0 1.7-2.9L13.5 8.7V3.5" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>' +
   '<path d="M7.6 15h8.8l1.4 2.6a.8.8 0 0 1-.7 1.2H6.9a.8.8 0 0 1-.7-1.2z" fill="#fff"/>';
 
+// 🧰 18 Dec (owner: "change the icons, those blue icons with the little round hat ... make it better"): a toolbox, not a hard hat.
 const HARDHAT_ICON_PATH =
-  '<path d="M4 12.5A8 8 0 0 1 20 12.5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/>' +
-  '<rect x="2.5" y="12" width="19" height="2.6" rx="1.3" fill="#fff"/>' +
-  '<rect x="11" y="6.5" width="2" height="3.5" rx="1" fill="#fff"/>';
+  '<path d="M9 9V6.6A1.6 1.6 0 0 1 10.6 5h2.8A1.6 1.6 0 0 1 15 6.6V9" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/>' +
+  '<rect x="3" y="9" width="18" height="11" rx="2.4" fill="#fff"/>' +
+  '<rect x="3" y="13" width="18" height="1.8" fill="var(--pin, #2563eb)"/>' +
+  '<rect x="10.5" y="12" width="3" height="3.8" rx=".8" fill="#fff" stroke="var(--pin, #2563eb)" stroke-width="1"/>';
 
 function boroughLabelHtml(label: string, dark: boolean) {
   const style = dark
@@ -1261,6 +1263,11 @@ export default function FieldCommandClient() {
   // The map follows you from the moment it opens; dragging the map pauses it, Me resumes it.
   const followMeRef = useRef(true);
   const centeredOnMeRef = useRef(false);
+  const [nextClosest, setNextClosest] = useState<{ id: string; miles: number } | null>(null); // 📍 18 Dec: shown after opening
+  const [holdFor, setHoldFor] = useState(""); // ⏸ 18 Dec: come back later
+  const [holdDraft, setHoldDraft] = useState({ why: "", note: "", back: "" });
+  const frameMeAndNextRef = useRef<(lat: number, lng: number) => void>(() => {});
+  const nextPendingRef = useRef(false); // located before the jobs came in: frame once they do
   const pointsRef = useRef<{ job: JobRecord; lng: number; lat: number }[]>([]);
   const renderMarkersRef = useRef<() => void>(() => {});
   const [jobs, setJobs] = useState<JobRecord[]>([]);
@@ -1537,6 +1544,8 @@ export default function FieldCommandClient() {
   // 20 Nov (owner: "I need to give the tenant's phone number" to the worker): ticked by default; untick to leave it out.
   const [crewOpen, setCrewOpen] = useState(false); // 👷 6 Dec plan: crew tools in one folded box
   const [crewMsg, setCrewMsg] = useState("");
+  const [workerWa, setWorkerWa] = useState(""); // 📲 18 Dec: the worker's WhatsApp number, saved once on this phone
+  useEffect(() => { try { setWorkerWa((localStorage.getItem("hpd-worker-wa") || "").replace(/\D/g, "")); } catch { /* private mode */ } }, []);
   // 🗺 Jobs opens on the map (owner, 8 Nov: "when I click Jobs it should show me the jobs, not the list first; I can
   // choose to see the list"): the list folded to its bar, ☰ List opens it. ("hpd-jobs-open" = "list" opens the list.)
   const jobsMapFirst = () => { try { return localStorage.getItem("hpd-jobs-open") !== "list"; } catch { return true; } };
@@ -3213,7 +3222,30 @@ export default function FieldCommandClient() {
   const pendingMediaKindRef = useRef<FieldMediaKind>("before");
 
   // Tapping Waze / Google is recorded on the job itself: "On the way", with the date and time.
+  // 📲 18 Dec (owner: "If I say start the visit that means it automatically needs to send the job to the worker ... to his
+  // page, and the WhatsApp link as a backup"): Go there (Waze / Google) and Start visit mark the job sent to the worker (his app
+  // pulls it and his phone gets the New job alert); Start visit also opens your WhatsApp chat with him when his number is saved.
+  function autoSendWorker(job: JobRecord, openWa: boolean) {
+    const id = jobId(job);
+    // 🧪 18 Dec (owner: "a test one ... for the worker ... so we're not playing with the real job cards"): only TEST-0001
+    // goes to his board among test jobs (a real job in test mode doesn't).
+    if (isTestJob(id) && id !== TEST_JOB_ID) return;
+    const was = Date.parse(String((job as Record<string, unknown>).WorkerSentAt || ""));
+    const fresh = Number.isFinite(was) && Date.now() - was < 12 * 3600000;
+    let wa = "";
+    try { wa = (localStorage.getItem("hpd-worker-wa") || "").replace(/\D/g, ""); } catch { /* private mode */ }
+    if (openWa && wa.length >= 10 && workerPassRef.current[id]) {
+      try { window.open(`https://wa.me/${wa.length === 10 ? `1${wa}` : wa}?text=${encodeURIComponent(crewMessage(job).text)}`, "_blank", "noopener"); } catch { /* blocked */ }
+    }
+    if (fresh) return;
+    const WorkerSentAt = new Date().toISOString();
+    setJobs((rows) => rows.map((r) => (jobId(r) === id ? { ...r, WorkerSentAt } : r)));
+    void fetch(`${HPD_STATUS_WORKER_URL.replace(/\/$/, "")}/override`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: id, merge: true, patch: { WorkerSentAt } }) }).catch(() => {});
+    setCrewMsg(`📲 ${id} sent to your worker: it's on his job list and his phone tells him.${openWa && wa.length >= 10 ? " WhatsApp opened too: tap the green arrow." : ""}`);
+  }
+
   function recordTravel(job: JobRecord, via: "Waze" | "Google") {
+    autoSendWorker(job, false);
     const id = jobId(job);
     const now = new Date().toISOString();
     const latest = { ...job, ...(readSharedWorkflowOverrides()[id] || {}) };
@@ -4941,16 +4973,25 @@ export default function FieldCommandClient() {
             const box = map.getContainer() as HTMLElement;
             const chips = [...box.querySelectorAll<HTMLElement>(".fc-dot-days")];
             chips.forEach((t) => t.classList.remove("is-crowded"));
-            const fits = (t: HTMLElement) => {
-              const r = t.getBoundingClientRect();
-              if (!r.width) return;
-              if (kept.some((k) => r.left < k.right + 4 && r.right > k.left - 4 && r.top < k.bottom + 2 && r.bottom > k.top - 2)) { t.classList.add("is-crowded"); return; }
-              kept.push(r);
-            };
-            tags.sort((x, y) => rank(x) - rank(y)).forEach(fits);
+            // ⚡ 18 Dec (owner: "look how slow and lagging it is"): measure every tag once (one layout), decide, then hide the
+            // crowded ones in one go; a grid of 120 px cells instead of checking each tag against all others. Was ~5 s per move.
+            const off = (el: HTMLElement) => !el.offsetParent && el.style.position !== "fixed";
+            const ordered = tags.sort((x, y) => rank(x) - rank(y));
+            const chipsOrdered = chips.sort((x, y) => Number(x.dataset.days) - Number(y.dataset.days));
+            const fixedEls = [...box.querySelectorAll<HTMLElement>(".fc-days-badge, .fc-label-marker")];
+            const rectOf = (els: HTMLElement[]) => els.map((el) => (off(el) ? null : el.getBoundingClientRect()));
+            const tagRects = rectOf(ordered), fixedRects = rectOf(fixedEls), chipRects = rectOf(chipsOrdered);
+            const CELL = 120, grid = new Map<string, DOMRect[]>();
+            const cells = (r: DOMRect) => { const out: string[] = []; for (let x = Math.floor((r.left - 4) / CELL); x <= Math.floor((r.right + 4) / CELL); x++) for (let y = Math.floor((r.top - 2) / CELL); y <= Math.floor((r.bottom + 2) / CELL); y++) out.push(`${x},${y}`); return out; };
+            const add = (r: DOMRect) => { for (const c of cells(r)) { const a = grid.get(c); if (a) a.push(r); else grid.set(c, [r]); } kept.push(r); };
+            const hits = (r: DOMRect) => cells(r).some((c) => (grid.get(c) || []).some((k) => r.left < k.right + 4 && r.right > k.left - 4 && r.top < k.bottom + 2 && r.bottom > k.top - 2));
+            const crowded: HTMLElement[] = [];
+            const place = (els: HTMLElement[], rects: (DOMRect | null)[]) => els.forEach((el, n) => { const r = rects[n]; if (!r || !r.width) return; if (hits(r)) crowded.push(el); else add(r); });
+            place(ordered, tagRects);
             // The big pins' day badges and the pins themselves stay; the small dots' chips (16 Dec) give way to them, latest first.
-            box.querySelectorAll<HTMLElement>(".fc-days-badge, .fc-label-marker").forEach((b) => { const r = b.getBoundingClientRect(); if (r.width) kept.push(r); });
-            chips.sort((x, y) => Number(x.dataset.days) - Number(y.dataset.days)).forEach(fits);
+            fixedRects.forEach((r) => { if (r && r.width) add(r); });
+            place(chipsOrdered, chipRects);
+            crowded.forEach((el) => el.classList.add("is-crowded"));
           });
         };
 
@@ -5136,7 +5177,11 @@ export default function FieldCommandClient() {
         const r = await fetch("/api/drive/worker-spots", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: "{}" });
         if (r.status === 401 || r.status === 404) { off = true; return; }
         const d = await r.json().catch(() => ({}));
-        if (live && r.ok) { setWorkerSpots(cleanSpots(d.spots)); setWorkerVisits(cleanVisits(d.visits)); setWorkerPath(cleanTrail(d.trail)); }
+        if (live && r.ok) {
+          const visits = cleanVisits(d.visits);
+          const closed = (omo: string) => { const j = jobsRef.current.find((x) => jobId(x) === omo) as Record<string, unknown> | undefined; return Boolean(j && (j.PackageEmailedAt || j.PaperworkSentAt || j.HpdClosedReason || j.PackageApprovedAt)); };
+          setWorkerSpots(liveSpots(cleanSpots(d.spots), visits, closed)); setWorkerVisits(visits); setWorkerPath(cleanTrail(d.trail));
+        }
       } catch { /* no signal: next minute */ }
     };
     void read();
@@ -5276,7 +5321,9 @@ export default function FieldCommandClient() {
         if (!centeredOnMeRef.current) {
           // Opening the app: go straight to where you are.
           centeredOnMeRef.current = true;
-          if (followMeRef.current) mapRef.current.setView([latitude, longitude], Math.max(mapRef.current.getZoom(), 15));
+          // 📍 18 Dec (owner: "auto zoom to my location every time I open it ... on the job where I am and pointing me to the
+          // next closest job"): you and the closest open job (not the one you're standing at) framed together.
+          if (followMeRef.current && !openJobKeyRef.current) frameMeAndNextRef.current(latitude, longitude);
         } else if (followMeRef.current) {
           // Follow mode: keep the map on you as you move.
           mapRef.current.panTo([latitude, longitude], { animate: true });
@@ -5293,7 +5340,13 @@ export default function FieldCommandClient() {
       watchIdRef.current = navigator.geolocation.watchPosition(onFix, onFail, { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 });
     };
     start();
-    const back = () => { if (document.visibilityState === "visible") start(); };
+    // 📍 18 Dec: coming back to the app after a minute = back to you (and the next closest job), not where the map was left.
+    let hiddenAt = 0;
+    const back = () => {
+      if (document.visibilityState !== "visible") { hiddenAt = Date.now(); return; }
+      if (hiddenAt && Date.now() - hiddenAt > 60000 && !openJobKeyRef.current) { centeredOnMeRef.current = false; followMeRef.current = true; }
+      start();
+    };
     document.addEventListener("visibilitychange", back);
     return () => {
       document.removeEventListener("visibilitychange", back);
@@ -6014,6 +6067,9 @@ export default function FieldCommandClient() {
 
   function markArrived(job: JobRecord) {
     const id = jobId(job);
+    // 👷 18 Dec (owner: "if I say I have arrived ... you need to send that link to the worker automatically"): on his board
+    // by itself (his app pulls it), WhatsApp opens too when his number is saved.
+    autoSendWorker(job, true);
     saveWorkflowStamp(job, "arrived");
     const saveArrivalAt = (latitude: number, longitude: number, accuracy: number) => {
       lastPositionRef.current = { lat: latitude, lng: longitude };
@@ -6040,6 +6096,28 @@ export default function FieldCommandClient() {
       (kind: LocateFail) => { const patch = { FieldVisitHistory: visitHistoryWith(job, "Arrived (no location)", null) }; try { writeSharedWorkflowPatch(id, patch); } catch { /* full */ } mergeWorkflowPatchIntoScreen(id, patch); setOutcomeMessage(`Arrived. Time saved; location wasn't available. ${locateHelp(kind)}`); },
     );
   }
+
+  // 📍 18 Dec (owner: "auto zoom to my location every time I open it ... on the job where I am and pointing me to the
+  // next closest job"): you and the closest open job (not the one you're standing at) framed together.
+  frameMeAndNextRef.current = (latitude: number, longitude: number) => {
+    const map = mapRef.current;
+    if (!map) return;
+    if (!jobsRef.current.length) { nextPendingRef.current = true; map.setView([latitude, longitude], Math.max(map.getZoom(), 15)); return; }
+    nextPendingRef.current = false;
+    const mi = (a: { lat: number; lng: number }) => Math.hypot((a.lat - latitude) * 69, (a.lng - longitude) * 52.4);
+    const next = jobsRef.current
+      .filter((j) => { const r = j as Record<string, unknown>; return !(r.PackageEmailedAt || r.PaperworkSentAt || r.HpdClosedReason || r.PackageApprovedAt); })
+      .map((j) => ({ j, p: jobLatLng(j) })).filter((x): x is { j: JobRecord; p: { lat: number; lng: number } } => Boolean(x.p))
+      .map((x) => ({ ...x, d: mi(x.p) })).filter((x) => x.d > 0.06 && x.d < 8).sort((a, c) => a.d - c.d)[0];
+    if (next) {
+      map.fitBounds([[latitude, longitude], [next.p.lat, next.p.lng]], { ...roomyPad(map, [40, 140], [60, jobsMiniRef.current ? 190 : 220]), maxZoom: 16 });
+      setNextClosest({ id: jobId(next.j), miles: next.d });
+    } else map.setView([latitude, longitude], Math.max(map.getZoom(), 15));
+  };
+  useEffect(() => {
+    const me = lastPositionRef.current;
+    if (nextPendingRef.current && me && jobs.length && followMeRef.current && !openJobKeyRef.current) frameMeAndNextRef.current(me.lat, me.lng);
+  }, [jobs]);
 
   function locateMe() {
     followMeRef.current = true;
@@ -6567,6 +6645,21 @@ export default function FieldCommandClient() {
   }
 
   // From a guided step the photo/video buttons open right inside that step, glowing.
+  // 📅 18 Dec: a No access / Refused / Done by others job: every photo of the door (and the worker's before photos) gets the day.
+  async function changeDoorPhotoDate(job: JobRecord, day: string) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return;
+    setMediaBusy("before");
+    try {
+      let n = 0;
+      for (const kind of ["before", "no_access", "refused_access", "completed_by_others"] as FieldMediaKind[]) n += await redateFieldEvidence(jobId(job), kind, day).catch(() => 0);
+      await refreshMediaCounts(job);
+      const [y, m, d] = day.split("-");
+      setMediaMessage(`📅 ${n} photo${n === 1 ? "" : "s"} now say ${m}/${d}/${y}; the package uses that date.`);
+    } finally {
+      setMediaBusy(null);
+    }
+  }
+
   async function changeMediaDate(job: JobRecord, kind: "before" | "after", day: string) {
     if (!day) return;
     setMediaBusy(kind);
@@ -8117,7 +8210,7 @@ ${link}`;
         // With the tenant's phone on file: "on my way" in one tap too (26 Oct), before you drive.
         const raw = (t.name || "").split(/\s+/)[0];
         const hi = raw && raw.length > 1 ? `Hi ${raw[0].toUpperCase()}${raw.slice(1).toLowerCase()}` : "Hello";
-        const onWay = t.phone && !t.commonArea ? [{ label: "🚚 Text: on my way", href: smsHref(t.phone, `${hi}, this is Jot from United Angel Construction. We are on the way to ${where} for the HPD repair. See you soon.`) }] : [];
+        const onWay: { label: string; href: string }[] = []; void hi; // 18 Dec (owner: "take out the on my way, tell the tenant"): no on-my-way text
         showPanel({ heard, reply: `${where} (${jobId(j)}). Pick Waze or Google.${onWay.length ? " Tap \"on my way\" first to let the tenant know." : ""}`, actions: [{ label: "Waze", href: wazeHref(j), id: jobId(j), via: "Waze" }, { label: "Google Maps", href: directionsHref(j), id: jobId(j), via: "Google" }, ...onWay] });
         speak(sayOmo(`${where}. Pick Waze or Google.`), 200);
         return;
@@ -9981,14 +10074,36 @@ ${link}`;
           const id = jobId(selectedJob);
           const scope = jobScope(selectedJob);
           const tenant = tenantInfo(selectedJob);
-          const stamps = workflowStamps[id] || {};
           const counts: { before: number; after: number; total: number; door?: number; beforeVideos?: number; afterVideos?: number; beforeDay?: string; afterDay?: string } = mediaCounts[id] || { before: 0, after: 0, total: 0 };
+          // 🚪 18 Dec (owner, ER10695: "we already arrived, we already did the refused access, why is I have arrived still on the
+          // job card ... take that out"): a photo, the worker's clock-in or his No access / Refused / Done by others = arrived and
+          // the visit started, so those two steps are done by themselves.
+          const stamps = (() => {
+            const s0 = workflowStamps[id] || {};
+            if (s0.arrived && s0.visit) return s0;
+            const r = selectedJob as Record<string, unknown>;
+            const seen = String(r.WorkerOutcomeAt || r.WorkerClockAt || "");
+            const been = counts.total > 0 || (counts.door || 0) > 0 || Boolean(r.WorkerOutcome) || r.WorkerClockKind === "in" || r.WorkerClockKind === "out" || r.WorkerClockKind === "done";
+            if (!been) return s0;
+            const at = seen && Number.isFinite(Date.parse(seen)) ? seen : counts.beforeDay && Number.isFinite(Date.parse(counts.beforeDay)) ? counts.beforeDay : new Date().toISOString();
+            return { ...s0, arrived: s0.arrived || at, visit: s0.visit || at };
+          })();
           const next = nextFieldAction(stamps, counts, jobStatus(selectedJob));
           const draft = outcomeDrafts[id] || { outcome: "", note: "" };
-          const paperworkHref = paperworkNextHref(id, value(selectedJob, ["WorkflowStatus", "workflowStatus", "FieldOutcome", "fieldOutcome"]));
+          const paperworkHref = paperworkNextHref(id, (() => { const f = String(value(selectedJob, ["FieldOutcome", "fieldOutcome"]) || ""); return ["NO_ACCESS_1_WAITING_72H", "REFUSED_ACCESS", "WORK_COMPLETED_BY_OTHERS", "WORK_COMPLETED", "PARTIAL_WORK"].includes(f) ? f : value(selectedJob, ["WorkflowStatus", "workflowStatus", "FieldOutcome", "fieldOutcome"]); })());
           const hasScope = scope !== SCOPE_MISSING;
+          // 📄 18 Dec (owner, ER10695: "we already recorded everything, we got refused ... it still shows the job, HPD's full text,
+          // not contacted yet, the pages ... I have to go all the way down and tap Affidavit + Invoice"): a saved No access /
+          // Refused / Done by others not sent yet = the card is just the job and one big Close out button on top.
+          const workerSaid = ({ no_access: "NO_ACCESS_1_WAITING_72H", refused_access: "REFUSED_ACCESS", completed_by_others: "WORK_COMPLETED_BY_OTHERS" } as Record<string, string>)[String(value(selectedJob, ["WorkerOutcome"]) || "")] || "";
+          const savedField = String(value(selectedJob, ["FieldOutcome", "fieldOutcome"]) || "");
+          // His Refused / No access / Done by others counts too when nothing else was saved (owner: "he already knows what happened").
+          const closeOnlyOutcome = ["NO_ACCESS_1_WAITING_72H", "REFUSED_ACCESS", "WORK_COMPLETED_BY_OTHERS", "WORK_COMPLETED", "PARTIAL_WORK"].includes(savedField) ? savedField : workerSaid;
+          const closeOnly = ["NO_ACCESS_1_WAITING_72H", "REFUSED_ACCESS", "WORK_COMPLETED_BY_OTHERS"].includes(closeOnlyOutcome)
+            && !value(selectedJob, ["PaperworkSentAt", "PackageEmailedAt"]) && changeOutcomeFor !== id
+            && (closeOnlyOutcome !== "NO_ACCESS_1_WAITING_72H" || Boolean(value(selectedJob, ["NoAccessSecondAttemptAt", "noAccessSecondAttemptAt"]))); // no access: both tries first
           return (
-            <div ref={jobSheetRef} id="fc-job-card" className={`fc-job-sheet fc-job-sheet-flow${cardMore ? "" : " is-lean"}${sheetScrolled ? " is-scrolled" : ""}`} aria-label="Selected job" onScroll={(e) => { const on = e.currentTarget.scrollTop > 24; if (on !== sheetScrolled) setSheetScrolled(on); }}>
+            <div ref={jobSheetRef} id="fc-job-card" className={`fc-job-sheet fc-job-sheet-flow${closeOnly ? " is-close-only" : ""}${cardMore ? "" : " is-lean"}${sheetScrolled ? " is-scrolled" : ""}`} aria-label="Selected job" onScroll={(e) => { const on = e.currentTarget.scrollTop > 24; if (on !== sheetScrolled) setSheetScrolled(on); }}>
               <button type="button" className="fc-sheet-handle" aria-label={sheetExpanded ? "Collapse job details" : "Expand job details"} aria-expanded={sheetExpanded} onTouchStart={(event) => { sheetTouchStart.current = event.touches[0].clientY; }} onTouchEnd={(event) => {
                 const start = sheetTouchStart.current;
                 sheetTouchStart.current = null;
@@ -10046,6 +10161,31 @@ ${link}`;
                   </button>
                 );
               })()}
+              {closeOnly ? (
+                <div className="jc-close-only-wrap" data-hpd-smoke="jc-close-only-wrap">
+                  <a className="jc-close-only" data-hpd-smoke="jc-close-only" href={paperworkNextHref(id, closeOnlyOutcome)} onClick={packageLinkClick(id, paperworkNextHref(id, closeOnlyOutcome))}>
+                    <b>{closeOnlyOutcome === "REFUSED_ACCESS" ? "⛔ Refused access" : closeOnlyOutcome === "WORK_COMPLETED_BY_OTHERS" ? "👥 Done by others" : "🔒 No access"} {savedField === closeOnlyOutcome ? "is saved" : "· your worker said so"}</b>
+                    <span>📄 Close out: affidavit + invoice →</span>
+                    <small>Built for you with your signature and the notary; you check it and tap Send.</small>
+                  </a>
+                  {/* ✏️ 18 Dec (owner: "an option on the side to update, edit anything ... the dates, multiple attempts, refused access"):
+                      opens the saved outcome with its dates and who to change; the package uses the new ones. */}
+                  <button type="button" className="jc-close-edit" data-hpd-smoke="jc-close-edit" onClick={() => {
+                    const ch = document.querySelector<HTMLButtonElement>('[data-hpd-smoke="jc-change-outcome"]');
+                    if (ch) ch.click(); else document.querySelector('[data-hpd-smoke="jc-steps"]')?.scrollIntoView({ behavior: "smooth", block: "start" });
+                  }}>✏️ Edit the outcome, dates or who</button>
+                  {/* 📅 18 Dec (owner, ER10695: "we should be able to update the date on that image to a back date ... today we keep
+                      this date but that's the option we need"): the date printed on this job's door / before photos, right here. */}
+                  {counts.total > 0 || (counts.door || 0) > 0 ? (
+                    <label className="jc-close-photo-date" data-hpd-smoke="jc-close-photo-date">
+                      📅 Date on the photo{counts.total + (counts.door || 0) === 1 ? "" : "s"}
+                      <input type="date" data-hpd-smoke="jc-close-photo-date-input" max={newYorkDay(new Date().toISOString())} defaultValue={counts.beforeDay || newYorkDay(new Date().toISOString())} disabled={Boolean(mediaBusy)}
+                        onChange={(event) => void changeDoorPhotoDate(selectedJob, event.target.value)} />
+                      <small>Today stays unless you pick another day (for a backdated affidavit).</small>
+                    </label>
+                  ) : null}
+                </div>
+              ) : null}
               <div className="jc-hero-pic" data-hpd-smoke="jc-hero-pic">
                 <BuildingHero key={id} id={id} address={jobAddress(selectedJob)} borough={String(jobBorough(selectedJob))} point={jobLatLng(selectedJob)} />
               </div>
@@ -10240,7 +10380,7 @@ ${link}`;
                   : step.key === "papers" ? <a className={cls} data-hpd-smoke="jc-flow-next" data-step={step.key} href={paperworkHref}>{label}</a>
                   // 🚪 16 Dec: description doesn't match: the paperwork opens on No access, dated the day it was found.
                   : step.key === "noaccess" ? <a className={`${cls} is-noaccess`} data-hpd-smoke="jc-flow-next" data-step={step.key} href={`/paperwork/?job=${encodeURIComponent(id)}&outcome=no_access${(() => { const mm = descMismatch({ msgs, row }); return mm?.at ? `&noAccessAt=${encodeURIComponent(mm.at)}` : ""; })()}`}>{label}</a>
-                  : step.key === "second" ? <button type="button" className={`${cls} is-noaccess`} data-hpd-smoke="jc-flow-next" data-step={step.key} aria-expanded={naPickFor === id} onClick={() => setNaPickFor(naPickFor === id ? "" : id)}>{label}</button>
+                  : step.key === "second" ? <button type="button" className={`${cls} is-noaccess`} data-hpd-smoke="jc-flow-next" data-step={step.key} aria-expanded={naPickFor === id} onClick={() => { if (naPickFor !== id && step.icon === "🔁") markArrived(selectedJob); setNaPickFor(naPickFor === id ? "" : id); }}>{label}</button>
                   : <button type="button" className={cls} data-hpd-smoke="jc-flow-next" data-step={step.key} disabled={step.key === "paid" || step.key === "done" || (["before", "after"].includes(step.key) && Boolean(mediaBusy))} onClick={() => {
                       if (step.key === "arrive") markArrived(selectedJob);
                       else if (step.key === "before" || step.key === "after") requestMediaUpload(step.key);
@@ -10288,6 +10428,15 @@ ${link}`;
                       const na = naDaysFor(selectedJob);
                       return (
                         <div className="jc-na-days is-second" data-hpd-smoke="jc-na-days-second">
+                          {step.icon === "🔁" ? (
+                            <div className="jc-second-now" data-hpd-smoke="jc-second-now">
+                              <b>🚪 2nd try now: did you get in?</b>
+                              <button type="button" className="is-in" data-hpd-smoke="jc-second-now-in" onClick={() => { setNaPickFor(""); gotInOnSecondTry(selectedJob); }}>🚪 Got in: start the job</button>
+                              <button type="button" className="is-no" data-hpd-smoke="jc-second-now-no" onClick={() => { setNaPickFor(""); saveSecondNoAccess(selectedJob, nyToday()); }}>🔒 Still no access: save today</button>
+                              <button type="button" className="is-no" data-hpd-smoke="jc-second-now-refused" onClick={() => { setNaPickFor(""); setJobOutcome(selectedJob, "REFUSED_ACCESS", "2nd try: refused access", false); }}>⛔ Refused access</button>
+                              <small>Happened another day? Pick it below.</small>
+                            </div>
+                          ) : null}
                           <small>{na.note}</small>
                           {na.choices.length ? <span className="jc-na-chips">{na.choices.map((d) => <button key={d} type="button" data-hpd-smoke="jc-na-day2" data-day={d} onClick={() => saveSecondNoAccess(selectedJob, d)}>🔒 {naDayLabel(d)}</button>)}</span>
                             : <b>The 2nd try opens {naDayLabel(na.suggest)}.</b>}
@@ -10296,6 +10445,47 @@ ${link}`;
                       );
                     })() : null}
                     <small className="jc-flow-hint" data-hpd-smoke="jc-flow-hint">{step.turn === "worker" ? "⚪ " : step.turn === "you" ? "🔵 Your turn · " : ""}{step.hint}</small>
+                    {(() => {
+                      // ⏸ 18 Dec (owner, ER11031: "we have to come back ... change the glass ... we measured the small piece of glass,
+                      // we need to go bring it and install it ... put the job on hold"): Come back later, with why and when; it stays open.
+                      const r = selectedJob as Record<string, unknown>;
+                      const fo = String(r.FieldOutcome || "");
+                      if (["REFUSED_ACCESS", "WORK_COMPLETED_BY_OTHERS", "WORK_COMPLETED"].includes(fo) || r.PackageEmailedAt || r.PaperworkSentAt) return null;
+                      const hold = r.OnHoldAt && !r.OnHoldClearedAt ? { reason: String(r.OnHoldReason || ""), back: String(r.ComeBackOn || "") } : null;
+                      const started = Boolean(stamps.visit || stamps.arrived || counts.before > 0 || r.VisitStartedAt || r.FieldArrivedAt);
+                      if (hold) return (
+                        <div className="jc-hold is-on" data-hpd-smoke="jc-hold-on">
+                          <b>⏸ On hold · come back {hold.back ? naDayLabel(hold.back) : "soon"}</b>
+                          <span>{hold.reason}</span>
+                          <button type="button" data-hpd-smoke="jc-hold-clear" onClick={() => { const patch = { OnHoldClearedAt: new Date().toISOString(), StatusOverride: "Work in progress" }; try { writeSharedWorkflowPatch(id, patch); } catch {} mergeWorkflowPatchIntoScreen(id, patch); }}>▶ We're back: continue the job</button>
+                        </div>
+                      );
+                      if (!started) return null;
+                      if (holdFor !== id) return <button type="button" className="jc-hold-open" data-hpd-smoke="jc-hold-open" onClick={() => { setHoldFor(id); setHoldDraft({ why: "", note: "", back: naWorkDay(new Date(Date.parse(`${nyToday()}T16:00:00Z`) + 86400000).toISOString().slice(0, 10)) }); }}>⏸ Can't finish today: come back later</button>;
+                      const WHY = ["🪟 Bring the glass (measured)", "🧰 Bring material / parts", "🙋 Tenant asked for another day", "⏰ Out of time today", "🔧 Needs another trade"];
+                      return (
+                        <div className="jc-hold" data-hpd-smoke="jc-hold-form">
+                          <b>⏸ Why are you coming back?</b>
+                          <div className="jc-hold-why">{WHY.map((w) => <button key={w} type="button" aria-pressed={holdDraft.why === w} data-hpd-smoke="jc-hold-why" onClick={() => setHoldDraft((d) => ({ ...d, why: w }))}>{w}</button>)}</div>
+                          <textarea rows={2} data-hpd-smoke="jc-hold-note" placeholder="Note (e.g. glass 14 x 22 in, kitchen window)" value={holdDraft.note} onChange={(e) => setHoldDraft((d) => ({ ...d, note: e.target.value }))} />
+                          <label>📅 Come back on <input type="date" data-hpd-smoke="jc-hold-date" min={nyToday()} value={holdDraft.back} onChange={(e) => setHoldDraft((d) => ({ ...d, back: e.target.value }))} /></label>
+                          <div className="jc-hold-act">
+                            <button type="button" className="is-save" data-hpd-smoke="jc-hold-save" disabled={!holdDraft.why && !holdDraft.note.trim()} onClick={() => {
+                              const reason = [holdDraft.why, holdDraft.note.trim()].filter(Boolean).join(" · ");
+                              const now = new Date().toISOString();
+                              const latest = { ...selectedJob, ...(readSharedWorkflowOverrides()[id] || {}) };
+                              const history = Array.isArray(latest.FieldVisitHistory) ? latest.FieldVisitHistory : [];
+                              const patch = { OnHoldAt: now, OnHoldReason: reason, ComeBackOn: holdDraft.back, OnHoldClearedAt: "", StatusOverride: `On hold: come back ${holdDraft.back}`, FieldVisitHistory: [...history, { recordedAt: now, outcome: null, note: `⏸ On hold: ${reason} · come back ${holdDraft.back}` }] };
+                              try { writeSharedWorkflowPatch(id, patch); } catch {}
+                              mergeWorkflowPatchIntoScreen(id, patch);
+                              setHoldFor("");
+                              setOutcomeMessage(`⏸ ${id} on hold: ${reason}. Come back ${naDayLabel(holdDraft.back)}; it stays open with your photos.`);
+                            }}>Save: come back later</button>
+                            <button type="button" onClick={() => setHoldFor("")}>Cancel</button>
+                          </div>
+                        </div>
+                      );
+                    })()}
                     {(() => {
                       // 📷 16 Dec (job-card idea 5): the photos on top, one tap to look (the worker's and yours).
                       const wf = workerFiles[id] || [];
@@ -10366,6 +10556,8 @@ ${link}`;
                 const moves = workerMoves({ msgs: workerChat[id] || [], files: workerFiles[id] || [], rec: row, sentAt: String(row.WorkerSentAt || "") });
                 const now0 = workerNow(moves);
                 if (!now0) return null;
+                // 👷 18 Dec (owner, ER10695: "the worker already closed his job"): a sent / closed job = no live worker box.
+                if (row.PackageEmailedAt || row.PaperworkSentAt || row.HpdClosedReason) return null;
                 // 🚪 16 Dec (owner, ER00255: "The job is not done"): his Job done doesn't count when the description doesn't match.
                 const mmLive = descMismatch({ msgs: workerChat[id] || [], row });
                 const now = mmLive && now0.tone === "done" ? { tone: "bad" as typeof now0.tone, text: "NOT DONE · description doesn't match → send as No access" } : now0;
@@ -10410,6 +10602,8 @@ ${link}`;
                     <p className="jc-test-actions">
                       <button type="button" data-hpd-smoke="jc-test-move-here" onClick={() => moveTestJob(true)}>📍 Move test job here</button>
                       {testJobLocation() ? <button type="button" data-hpd-smoke="jc-test-move-back" onClick={() => moveTestJob(false)}>↩ Back to 100 Gold St</button> : null}
+                      {/* 👷 18 Dec: see the test job the way your worker sees it, on this phone. */}
+                      <button type="button" data-hpd-smoke="jc-test-worker-view" onClick={() => { const link = crewMessage(selectedJob).link; if (workerPassRef.current[TEST_JOB_ID]) window.open(link, "_blank"); else setOutcomeMessage("👷 Getting the worker pass for the test job… tap again in a second."); }}>👷 See it as your worker</button>
                       <button type="button" data-hpd-smoke="jc-test-reset" onClick={() => void resetTestJob(selectedJob)}>{armedTap === "reset-test" ? "✅ Tap again: reset" : "🔄 Reset test job"}</button>
                     </p>
                   ) : <p>Use Start over to clear everything and run it again.</p>}
@@ -10419,20 +10613,8 @@ ${link}`;
                 {/* The job first, in plain words (owner, 22 Oct: "the job description very nice and clear right there on top,
                     and a summary"): what to do, how much, where in the building; HPD's own text below. */}
                 {(() => { const note = onSiteNote(selectedJob, jobs); return note ? <p className="jc-on-site" data-hpd-smoke="jc-on-site">{note}</p> : null; })()}
-                {hasScope ? (() => {
-                  const sum = jobSummary(scope);
-                  const where = [...sum.where, ...sum.rooms];
-                  return (
-                    <div className="jc-job-sum" data-hpd-smoke="jc-job-sum">
-                      <b>📋 The job</b>
-                      <ul>{sum.lines.length ? sum.lines.map((l) => <li key={l.key}>{lineText(l)}</li>) : <li>{scope.replace(/\s+/g, " ").split(/(?<=\.)\s/)[0].slice(0, 140)}</li>}</ul>
-                      {where.length ? <p data-hpd-smoke="jc-job-where">📍 {where.join(" · ")}</p> : null}
-                      {/* 🔎 The work in detail on the job card too (2 Dec): the same steps, sizes, materials, watch out and
-                          On site list as the bid, for the day of the work (the bid's dates and prices left out). */}
-                      {(() => { const d = bidDetail(scope).sections.filter((x) => ["steps", "sizes", "materials", "watch", "site"].includes(x.key)); return d.length ? <details open className="fc-job-more jc-job-more" data-hpd-smoke="jc-job-more"><summary>🔎 The work in detail: step by step, materials, what to measure and photograph</summary><BidDetail sections={d} /></details> : null; })()}
-                    </div>
-                  );
-                })() : null}
+                {/* 18 Dec (owner: "take out the job with the blue ... you describe the job like three times"): no summary box and no
+                    step-by-step rewrite; HPD's full text once, then HPD's pages right under it. */}
                 {/* 📖 Description once (plan, 4 Dec): the short summary above is the job; "Read all" opens HPD's full
                     text with the ITB page link inside, instead of the summary, the text and the link sitting apart. */}
                 {hasScope ? (
@@ -10444,6 +10626,7 @@ ${link}`;
                       <p className="jc-description-text is-open" data-hpd-smoke="jc-description-text">{scope}</p>
                       {itbFileName(selectedJob) ? <button type="button" className="jc-itb-link" data-hpd-smoke="jc-itb-page" onClick={() => void openItbPage(selectedJob)}>📄 HPD&apos;s ITB page</button> : null}
                     </div>
+                    {(() => { const f = value(selectedJob, ["ITBFile", "itbFile"]); return f ? <div className="jc-pages" data-hpd-smoke="jc-pages"><WorkerPages pdfUrl={itbPdfUrl(f)} label={(n) => `Page ${n}`} pages={scope.length > 1600 ? [2, 3, 4] : [2, 3]} /></div> : null; })()}
                   </>
                 ) : (
                   <>
@@ -10513,7 +10696,6 @@ ${link}`;
                             const where = jobAddress(selectedJob).replace(/,\s*\d{5}$/, "");
                             const me = "this is Jot from United Angel Construction";
                             const quick: [string, string][] = [
-                              ["🚚 On the way", `${hi}, ${me}. We are on the way to ${where} for the HPD repair. See you soon.`],
                               ["⏱ 15 min late", `${hi}, ${me}. We are running about 15 minutes late to ${where}. Sorry for the wait.`],
                               ["📅 Tomorrow?", `${hi}, ${me}. Can we come to ${where} tomorrow for the HPD repair? Please reply with a good time.`],
                               ["✅ Please confirm", `${hi}, ${me}. Please confirm our appointment at ${where}. Reply YES to confirm or tell us a better time.`],
@@ -10622,7 +10804,6 @@ ${link}`;
               {/* 📄 17 Dec (owner, ER11127: "after the images of the building, work start date, completion date, and then the work
                   description page as a little button so I can push it and make it bigger"): HPD's own pages 2-4 as small pictures
                   (the tenant is often at the bottom of the last one); one tap = full screen, one more tap = back. */}
-              {(() => { const f = value(selectedJob, ["ITBFile", "itbFile"]); return f ? <div className="jc-pages" data-hpd-smoke="jc-pages"><WorkerPages pdfUrl={itbPdfUrl(f)} label={(n) => `Page ${n}`} /></div> : null; })()}
               {(() => {
                 const omo = id;
                 // 📣 Update vendor tracking (owner, 9 Nov: "every job card I should have the option to send a message to
@@ -10809,7 +10990,7 @@ ${link}`;
                       <div>
                         <b>Start visit</b>
                         <small>{stamps.visit ? `Started ${formatSavedTime(stamps.visit)}` : savedOutcome ? "Skipped" : "Head to the job site; read the description above"}</small>
-                        {current === 1 ? <button type="button" className="fc-next-action jc-glow" data-hpd-smoke="jc-step-visit" onClick={() => saveWorkflowStamp(selectedJob, "visit")}>Start visit<span aria-hidden="true">&rarr;</span></button> : null}
+                        {current === 1 ? <button type="button" className="fc-next-action jc-glow" data-hpd-smoke="jc-step-visit" onClick={() => { autoSendWorker(selectedJob, true); saveWorkflowStamp(selectedJob, "visit"); }}>Start visit<span aria-hidden="true">&rarr;</span></button> : null}
                       </div>
                     </li>
                     <li className={stepClass(2)}>
@@ -11338,6 +11519,18 @@ ${link}`;
                         if (!got) { setCrewMsg("Sign in to Google in the app first (☰ → Google): the worker's photos go to the job card through it."); return; }
                       }
                       const { text } = crewMessage(selectedJob);
+                      // 📲 18 Dec (owner: "this should be one push ... it should already go to the link, my WhatsApp link too"): with his
+                      // WhatsApp number saved, one push opens your WhatsApp chat with him, the job link typed in; the job is marked sent
+                      // (his app's New job alert goes out by itself).
+                      const wa = (() => { try { return (localStorage.getItem("hpd-worker-wa") || "").replace(/\D/g, ""); } catch { return ""; } })();
+                      if (wa.length >= 10) {
+                        const WorkerSentAt = new Date().toISOString();
+                        setJobs((rows) => rows.map((r) => (jobId(r) === id ? { ...r, WorkerSentAt } : r)));
+                        void fetch(`${HPD_STATUS_WORKER_URL.replace(/\/$/, "")}/override`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: id, merge: true, patch: { WorkerSentAt } }) }).catch(() => {});
+                        window.open(`https://wa.me/${wa.length === 10 ? `1${wa}` : wa}?text=${encodeURIComponent(text)}`, "_blank", "noopener");
+                        setCrewMsg("📲 WhatsApp opened with the job link: tap the green arrow. It's on your worker's job list and his app tells him.");
+                        return;
+                      }
                       const nav = navigator as Navigator & { share?: (d: { title: string; text?: string; files?: File[] }) => Promise<void>; canShare?: (d: { files?: File[]; text?: string }) => boolean };
                       // 1 Dec (owner: "he should get all the links at the same time ... the work description and everything"; "one
                       // link ... there's multiple links, I don't like that"): HPD's description pages (drawn when the card opened) go in
@@ -11346,7 +11539,13 @@ ${link}`;
                       const withPages = Boolean(pages && pages.length && nav.canShare && nav.canShare({ files: pages, text }));
                       if (nav.share) { try { await nav.share(withPages ? { title: `HPD job ${id}`, text, files: pages! } : { title: `HPD job ${id}`, text }); const WorkerSentAt = new Date().toISOString(); setJobs((rows) => rows.map((r) => (jobId(r) === id ? { ...r, WorkerSentAt } : r))); void fetch(`${HPD_STATUS_WORKER_URL.replace(/\/$/, "")}/override`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: id, merge: true, patch: { WorkerSentAt } }) }).catch(() => {}); setCrewMsg(`Sent to your worker in one message: the job link (navigate, the work, clock in, photos)${withPages ? ` and HPD's ${pages!.length} description page${pages!.length === 1 ? "" : "s"}` : ", the work and HPD's description"}. It goes in the worker's job list by itself.`); } catch (e) { setCrewMsg((e as Error)?.name === "NotAllowedError" ? "✓ Link ready: tap 👷 Send to a worker once more." : ""); } }
                       else { try { await navigator.clipboard.writeText(text); setCrewMsg("Copied: paste it in a text to your worker."); } catch { setCrewMsg(text); } }
-                    }}>👷 Send to a worker (one link)</button>
+                    }}>{(selectedJob as Record<string, unknown>).WorkerSentAt ? `✓ Sent to your worker ${new Date(String((selectedJob as Record<string, unknown>).WorkerSentAt)).toLocaleString("en-US", { timeZone: "America/New_York", month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" })} · send again` : workerWa ? "📲 Send to my worker (WhatsApp)" : "👷 Send to a worker (one link)"}</button>
+                    {workerWa ? null : (
+                      <form className="jc-worker-wa" data-hpd-smoke="jc-worker-wa" onSubmit={(e) => { e.preventDefault(); const v = String(new FormData(e.currentTarget).get("wa") || "").replace(/\D/g, ""); if (v.length < 10) { setCrewMsg("Type his WhatsApp number (10 digits)."); return; } try { localStorage.setItem("hpd-worker-wa", v); } catch { /* private mode */ } setWorkerWa(v); setCrewMsg("✓ Saved: from now on one push sends the job to his WhatsApp."); }}>
+                        <label>📲 His WhatsApp number (once): <input name="wa" type="tel" inputMode="tel" placeholder="(347) 555-0123" data-hpd-smoke="jc-worker-wa-input" /></label>
+                        <button type="submit" data-hpd-smoke="jc-worker-wa-save">Save</button>
+                      </form>
+                    )}
                     {/* 💬 26 Nov: the chat with the worker replaces the WhatsApp button (owner: "instead of WhatsApp ... a chat"). */}
                     <div className="jc-chat" data-hpd-smoke="jc-chat" onPointerDown={() => chatSeenNow(id)}>
                       <b>💬 Chat with your worker</b>
@@ -13609,6 +13808,12 @@ ${link}`;
           onClose={() => { setBoardOpen(false); setBoardWithMap(false); setSelectedJob(null); setFollowFilter("notices"); setNoticeKind((k) => k || "priority"); setNoticeChooser(false); setNoticeMini(true); setTrayOpen(false); }}
         />
       ) : null}
+      {nextClosest && !selectedJob && !boardOpen && !noticesOpen && !bidsOpen && !jobsOpen ? (
+        <button type="button" className="fc-next-closest" data-hpd-smoke="fc-next-closest" onClick={() => { const j = jobs.find((x) => jobId(x) === nextClosest.id); setNextClosest(null); if (j) setSelectedJob(j); }}>
+          ➡ Next closest: <b>{nextClosest.id}</b> · {nextClosest.miles < 0.2 ? `${Math.round(nextClosest.miles * 5280)} ft` : `${nextClosest.miles.toFixed(1)} mi`}
+          <span role="button" aria-label="Hide" data-hpd-smoke="fc-next-closest-x" onClick={(e) => { e.stopPropagation(); setNextClosest(null); }}>✕</span>
+        </button>
+      ) : null}
       {summaryToday && todayMini && !boardOpen && !selectedJob && !noticesOpen && !noticeChooser && !bidsOpen ? (
         <button type="button" className={`fc-today-mini${dueToday.length ? " is-hot" : ""}`} data-hpd-smoke="fc-today-mini" aria-label="Open today's summary" onClick={() => setTodayMini(false)}>
           <span aria-hidden="true">☀️</span> Today{dueToday.length ? <b data-hpd-smoke="fc-today-mini-count">{dueToday.length}</b> : null}
@@ -13643,11 +13848,13 @@ ${link}`;
           </button>
         </div>
       ) : null}
-      {followFilter && !followOpen && !(followFilter === "notices" && noticeChooser) ? (
+      {/* 18 Dec (owner: "this little box on the top keeps showing 24 ... list, change ... it's eating my space ... take that out"):
+          no Showing chip and no thin notices bar for notices; the pins stay on the map, the Notices button opens the chooser. */}
+      {followFilter && followFilter !== "notices" && !followOpen ? (
         <div className="fc-follow-active" data-hpd-smoke="fc-follow-active">
-          <span>Showing: <b>{followFilter === "notices" && noticeKind ? `${NOTICE_KINDS.find((k) => k.key === noticeKind)?.icon} ${NOTICE_KINDS.find((k) => k.key === noticeKind)?.short}: ${filteredJobs.length} on map${noticeSets[noticeKind].size > filteredJobs.length ? ` (of ${noticeSets[noticeKind].size})` : ""}` : followFilter === "notices" ? `Notices: ${filteredJobs.length} on map${openRejections.filter((r) => !r.onMap).length ? ` · ${openRejections.filter((r) => !r.onMap).length} older` : ""}` : ({ notices: "HPD notices", "hpd-asked": "HPD asked for paperwork", overdue: "Overdue", "due-week": "Due this week", recent: "Awarded last 30 days", sent: "Waiting on HPD", "hpd-closed": "Closed at HPD" } as const)[followFilter]}</b>{followFilter === "notices" ? null : ` · ${filteredJobs.length} jobs`}</span>
-          {followFilter === "notices" ? <button type="button" className="fc-follow-active-list" data-hpd-smoke="fc-notices-list" onClick={() => setNoticesOpen(true)}>List</button> : null}
-          {followFilter === "notices" ? <button type="button" className="fc-follow-active-list" data-hpd-smoke="fc-notices-change" onClick={() => { setNoticesOpen(false); setSelectedJob(null); setNoticeChooser(true); if (!noticeKind) setNoticeKind("all"); }}>Change</button> : null}
+          <span>Showing: <b>{(followFilter as string) === "notices" && noticeKind ? `${NOTICE_KINDS.find((k) => k.key === noticeKind)?.icon} ${NOTICE_KINDS.find((k) => k.key === noticeKind)?.short}: ${filteredJobs.length} on map${noticeSets[noticeKind].size > filteredJobs.length ? ` (of ${noticeSets[noticeKind].size})` : ""}` : (followFilter as string) === "notices" ? `Notices: ${filteredJobs.length} on map${openRejections.filter((r) => !r.onMap).length ? ` · ${openRejections.filter((r) => !r.onMap).length} older` : ""}` : ({ notices: "HPD notices", "hpd-asked": "HPD asked for paperwork", overdue: "Overdue", "due-week": "Due this week", recent: "Awarded last 30 days", sent: "Waiting on HPD", "hpd-closed": "Closed at HPD" } as const)[followFilter]}</b>{(followFilter as string) === "notices" ? null : ` · ${filteredJobs.length} jobs`}</span>
+          {(followFilter as string) === "notices" ? <button type="button" className="fc-follow-active-list" data-hpd-smoke="fc-notices-list" onClick={() => setNoticesOpen(true)}>List</button> : null}
+          {(followFilter as string) === "notices" ? <button type="button" className="fc-follow-active-list" data-hpd-smoke="fc-notices-change" onClick={() => { setNoticesOpen(false); setSelectedJob(null); setNoticeChooser(true); if (!noticeKind) setNoticeKind("all"); }}>Change</button> : null}
           <button type="button" onClick={() => { setFollowFilter(""); setNoticeKind(""); }} aria-label="Stop the follow-up filter">✕</button>
         </div>
       ) : null}

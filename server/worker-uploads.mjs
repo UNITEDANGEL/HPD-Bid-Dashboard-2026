@@ -10,7 +10,7 @@ import { handleDriveVideos } from "./drive-videos.mjs";
 import { onMyWayText, sendSms, smsReady, usPhone } from "./tenant-sms.mjs";
 
 export const WORKER_OWNER_ACTIONS = ["worker-ticket", "worker-list", "worker-file", "worker-done", "worker-chat-boss", "worker-retake", "worker-ok", "worker-hours", "worker-spots"];
-export const WORKER_PUBLIC_ACTIONS = ["worker-start", "worker-piece", "worker-chat"];
+export const WORKER_PUBLIC_ACTIONS = ["worker-start", "worker-piece", "worker-chat", "worker-jobs"];
 
 const DRIVE = "https://www.googleapis.com/drive/v3";
 const UPLOAD = "https://www.googleapis.com/upload/drive/v3/files";
@@ -474,11 +474,30 @@ export async function stampWorkerStarted(env, fetcher, job, at = new Date().toIS
 
 // The worker's phone (no sign-in): only with a valid pass for that job. getAccess() renews the owner's Google access
 // from the saved, encrypted sign-in.
+// 📲 18 Dec (owner: "Start the visit means the job is sent to the worker ... it should automatically go to the worker's page,
+// he should see which job came in today"): the jobs sent to him (WorkerSentAt on the job's shared entry, last 45 days, not
+// sent to HPD or closed), newest first, at most 30. Job number and the time only; his phone asks with a pass it already has.
+export function workerJobsFrom(overrides, now = Date.now()) {
+  return Object.entries(overrides || {})
+    .filter(([id, v]) => JOB_ID.test(id) && v && typeof v === "object" && v.WorkerSentAt && now - Date.parse(v.WorkerSentAt) < PASS_DAYS * 86400000
+      && !v.PaperworkSentAt && !v.PackageEmailedAt && !v.HpdClosedReason)
+    .map(([id, v]) => ({ id, sentAt: String(v.WorkerSentAt) }))
+    .sort((a, b) => b.sentAt.localeCompare(a.sentAt))
+    .slice(0, 30);
+}
 export async function handleWorkerPublic(request, action, env, fetcher, getAccess, isOwner = async () => false) {
   try {
     const job = String(request.headers.get("X-HPD-Job") || "").toUpperCase();
     if (!(await checkPass(env, job, request.headers.get("X-HPD-Pass")))) fail("This link has no upload pass or it ended: ask your boss to send the job again.", 403);
     if (action === "worker-piece") return handleDriveVideos(request, "video-piece", {}, fetcher);
+    if (action === "worker-jobs") {
+      const status = String(env?.HPD_STATUS_WORKER_URL || "https://hpd-status-worker.uac525.workers.dev").replace(/\/$/, "");
+      const r = await fetcher(`${status}/overrides`, { signal: AbortSignal.timeout(15000) });
+      if (!r.ok) fail("Could not read your jobs right now.", 502);
+      const d = await r.json().catch(() => ({}));
+      const jobs = workerJobsFrom(d?.overrides);
+      return reply({ jobs: await Promise.all(jobs.map(async (j) => ({ ...j, pass: await makePass(env, j.id) }))) });
+    }
     if (action === "worker-chat") {
       let b = {};
       try { b = JSON.parse(await request.text() || "{}"); } catch { fail("Invalid request.", 400); }

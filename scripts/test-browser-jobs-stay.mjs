@@ -42,6 +42,25 @@ try {
   await page.locator('[data-hpd-smoke="fc-jobs-days-pick"]').selectOption("60");
   const sixty = await jobsTitle();
   assert.ok(fifteen <= sixty && sixty <= all, `15 (${fifteen}) <= 60 (${sixty}) <= all (${all})`);
+  // 🔨 18 Dec (owner: "more options ... you cannot take that much space"): the job groups as chips in the same thin row;
+  // Today / 7 days / Custom (From – To) in the days.
+  const sheetH = (await sheet.boundingBox()).height;
+  assert.ok(sheetH < 64, `thin row (${sheetH}px)`);
+  for (const k of ["todo", "closeout", "secondtry", "waiting", "all"]) assert.equal(await page.locator(`[data-hpd-smoke="fc-jobs-mini-${k}"]`).count(), 1, `chip ${k}`);
+  const opts = await page.locator('[data-hpd-smoke="fc-jobs-days-pick"] option').evaluateAll((o) => o.map((x) => x.value));
+  for (const v of ["today", "7", "custom"]) assert.ok(opts.includes(v), `days option ${v}`);
+  const startTab = await page.evaluate(() => ["todo", "closeout", "secondtry", "waiting", "all"].find((k) => document.querySelector(`[data-hpd-smoke="fc-jobs-mini-${k}"]`)?.getAttribute("aria-selected") === "true") || "all");
+  await page.locator('[data-hpd-smoke="fc-jobs-mini-all"]').click();
+  assert.equal(await page.locator('[data-hpd-smoke="fc-jobs-mini-all"]').getAttribute("aria-selected"), "true");
+  assert.ok(await sheet.evaluate((e) => e.classList.contains("is-mini")), "a chip keeps the map");
+  await page.locator('[data-hpd-smoke="fc-jobs-days-pick"]').selectOption("custom");
+  await page.locator('[data-hpd-smoke="fc-jobs-range-from"]').fill("2026-12-01");
+  await page.locator('[data-hpd-smoke="fc-jobs-range-to"]').fill("2026-12-31");
+  const dec = await jobsTitle();
+  assert.ok(dec <= all, `custom December (${dec}) <= all`);
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/jobs-bar.png` });
+  await page.locator(`[data-hpd-smoke="fc-jobs-mini-${startTab}"]`).click();
+  await page.locator('[data-hpd-smoke="fc-jobs-days-pick"]').selectOption("60");
   // ☰ List when you want it; 🗺 Map folds it again.
   await page.locator('[data-hpd-smoke="fc-jobs-fold"]').click();
   assert.ok(!(await sheet.evaluate((e) => e.classList.contains("is-mini"))));

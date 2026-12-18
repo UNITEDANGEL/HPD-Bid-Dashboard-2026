@@ -21,10 +21,10 @@ try {
   // → HPD's pages.
   const tops = await page.evaluate(() => Object.fromEntries(["jc-dates-line", "jc-hero-pic", "jc-flow", "jc-description", "jc-contact", "jc-pages"].map((k) => [k, document.querySelector(`[data-hpd-smoke="${k}"]`)?.getBoundingClientRect().top ?? null])));
   const omoTop = await page.evaluate(() => document.querySelector("#fc-job-card .jc-omo")?.getBoundingClientRect().top ?? null);
-  const order = [omoTop, tops["jc-dates-line"], tops["jc-hero-pic"], tops["jc-flow"], tops["jc-description"], tops["jc-contact"], tops["jc-pages"]];
+  const order = [omoTop, tops["jc-dates-line"], tops["jc-hero-pic"], tops["jc-flow"], tops["jc-description"], tops["jc-pages"], tops["jc-contact"]];
   assert.ok(order.every((t) => t !== null), JSON.stringify({ omoTop, ...tops }));
-  assert.ok(order.every((t, i) => !i || t > order[i - 1]), `job # → dates → picture → next step → description → tenant → pages: ${JSON.stringify({ omoTop, ...tops })}`);
-  await page.waitForFunction(() => document.querySelectorAll('[data-hpd-smoke="jc-pages"] img').length === 3, null, { timeout: 60000 });
+  assert.ok(order.every((t, i) => !i || t > order[i - 1]), `job # → dates → picture → next step → HPD's text → pages → tenant: ${JSON.stringify({ omoTop, ...tops })}`);
+  await page.waitForFunction(() => document.querySelectorAll('[data-hpd-smoke="jc-pages"] img').length >= 2, null, { timeout: 60000 });
   const thumb = await pages.locator('[data-page="3"]').boundingBox();
   assert.ok(thumb.height <= 140, `small picture (${thumb.height}px)`);
   await pages.locator('[data-page="3"]').scrollIntoViewIfNeeded();
@@ -58,7 +58,7 @@ try {
   await big.waitFor({ timeout: 5000 });
   await page.mouse.click(8, vp.height / 2); // tap outside the window = close
   await big.waitFor({ state: "detached", timeout: 5000 });
-  await pages.locator('[data-page="4"]').click();
+  await pages.locator('[data-page="3"]').click(); // page 4 only for a long description (18 Dec)
   await big.waitFor({ timeout: 5000 });
   await page.keyboard.press("Escape");
   await big.waitFor({ state: "detached", timeout: 5000 });

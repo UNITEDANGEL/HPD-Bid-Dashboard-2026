@@ -24,6 +24,7 @@ import { photoChecklist } from "../../lib/photo-checklist";
 import { getLocation } from "../../lib/locate";
 import WorkerMap from "./WorkerMap";
 import WorkerPages from "./WorkerPages";
+import { tenantFromDescription } from "../../lib/desc-tenant";
 import { dropMedia, dropMsg, keepMedia, keepMsg, signalProblem, waitingMedia, waitingMsgs } from "../../lib/worker-outbox";
 import { autoRegisterPush, pushState, turnOnPush, type PushState } from "../../lib/push";
 
@@ -64,7 +65,8 @@ export default function WorkerPage() {
   const [stage, setStage] = useState<Stage>("");
   const [gate, setGate] = useState<Gate>("no_access");
   const [noPhoto, setNoPhoto] = useState(false);
-  const [closedOut, setClosedOut] = useState(false); // 🚪 18 Dec: No access / Refused / Done by others closed out by itself
+  const [closedOut, setClosedOut] = useState(false);
+  const [waitAt, setWaitAt] = useState<"" | "outside" | "door">(""); // ⏳ 18 Dec: where he waits after clocking in // 🚪 18 Dec: No access / Refused / Done by others closed out by itself
   const [outcome, setOutcome] = useState<WorkerOutcomeKey | "">("");
   const [gateAt, setGateAt] = useState("");
   const [outcomeNote, setOutcomeNote] = useState("");
@@ -126,7 +128,9 @@ export default function WorkerPage() {
   // 🚪 Plan 10 Dec (clock-out check): Clock out with a place still missing its AFTER photo = the page names it first.
   const [outCheck, setOutCheck] = useState(false);
   const [list, setList] = useState<WorkerListJob[] | null>(null);
-  const [listRows, setListRows] = useState<Record<string, { address: string; by: string; where: string; lat?: number; lng?: number }>>({});
+  const [listRows, setListRows] = useState<Record<string, { address: string; by: string; where: string; award?: string; lat?: number; lng?: number }>>({});
+  // 📲 18 Dec: when the boss sent each job (from the boss's Start visit / Send), for "🆕 came in today" and the order.
+  const [sentMap, setSentMap] = useState<Record<string, string>>({});
   // 🗺 1 Dec idea 5: the day in order (nearest first from where the phone is) and one route button.
   const [order, setOrder] = useState<{ ids: string[]; from: { lat: number; lng: number } | null } | null>(null);
   const [orderBusy, setOrderBusy] = useState(false);
@@ -186,14 +190,14 @@ export default function WorkerPage() {
       setReady(true);
       void fetch("/data/COA_Fetcher_2026.json").then((r) => r.json()).then((d) => {
         const rows: Record<string, unknown>[] = Array.isArray(d) ? d : d?.jobs || [];
-        const out: Record<string, { address: string; by: string; where: string; lat?: number; lng?: number }> = {};
+        const out: Record<string, { address: string; by: string; where: string; award?: string; lat?: number; lng?: number }> = {};
         for (const x of all) {
           const row = rows.find((y) => String(y.OMO || "") === x.id);
           if (!row) { out[x.id] = { address: "", by: "", where: "" }; continue; }
           const s = (k: string) => String(row[k] || "").trim();
           const text = ["ItbPage3Description", "JobDescription", "Job_Description"].map(s).sort((a, b) => b.length - a.length)[0];
           const lat = Number(row.Latitude ?? row.latitude), lng = Number(row.Longitude ?? row.longitude);
-          out[x.id] = { address: s("BuildingAddress").replace(/,\s*\d{5}$/, ""), by: s("WorkCompletionDate"), where: workWhere(text, x.apt) || "", ...(Number.isFinite(lat) && Number.isFinite(lng) && (lat || lng) ? { lat, lng } : {}) };
+          out[x.id] = { address: s("BuildingAddress").replace(/,\s*\d{5}$/, ""), by: s("WorkCompletionDate"), award: s("AwardDate"), where: workWhere(text, x.apt) || "", ...(Number.isFinite(lat) && Number.isFinite(lng) && (lat || lng) ? { lat, lng } : {}) };
         }
         setListRows(out);
         try { localStorage.setItem("hpd-worker-rows", JSON.stringify(out)); } catch { /* private mode / full */ }
@@ -582,6 +586,55 @@ export default function WorkerPage() {
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [job?.id, stage, photoIn, noPhoto, closedOut]);
+  // 📲 18 Dec (owner: "Start the visit means the job is sent to the worker ... it should automatically go to the worker's page,
+  // he should see which job came in today"): his phone asks for the jobs the boss sent him (with a pass it already has),
+  // adds them to his list by itself, and keeps when each one came in. On open and every 10 minutes.
+  useEffect(() => {
+    try { const m = JSON.parse(localStorage.getItem("hpd-worker-sent") || "{}"); if (m && typeof m === "object") setSentMap(m); } catch { /* private mode */ }
+    const pull = async () => {
+      let stored = "";
+      try { stored = localStorage.getItem("hpd-worker-list") || ""; } catch { return; }
+      const one = readWorkerHash(window.location.hash);
+      const have = readWorkerList(stored) || [];
+      const auth = one?.pass ? { id: one.id, pass: one.pass } : have[have.length - 1];
+      if (!auth) return;
+      const r = await fetch("/api/drive/worker-jobs", { method: "POST", headers: { "X-HPD-Job": auth.id, "X-HPD-Pass": auth.pass, "Content-Type": "application/json" }, body: "{}" }).catch(() => null);
+      if (!r?.ok) return;
+      const d = await r.json().catch(() => null) as { jobs?: { id: string; pass: string; sentAt: string }[] } | null;
+      const jobs = Array.isArray(d?.jobs) ? d!.jobs!.filter((j) => j && typeof j.id === "string" && typeof j.pass === "string") : [];
+      if (!jobs.length) return;
+      const merged = addToWorkerList(stored, jobs.map((j) => ({ id: j.id, pass: j.pass })));
+      let map: Record<string, string> = {};
+      try {
+        map = { ...(JSON.parse(localStorage.getItem("hpd-worker-sent") || "{}") || {}), ...Object.fromEntries(jobs.map((j) => [j.id, String(j.sentAt || "")])) };
+        if (merged) localStorage.setItem("hpd-worker-list", merged);
+        localStorage.setItem("hpd-worker-sent", JSON.stringify(map));
+      } catch { /* private mode */ }
+      setSentMap(map);
+      setList((prev) => (prev ? readWorkerList(merged) || prev : prev));
+    };
+    void pull();
+    const t = window.setInterval(() => void pull(), 10 * 60000);
+    return () => window.clearInterval(t);
+  }, []);
+  // New jobs in the list: their address, where and dates from the public job list.
+  useEffect(() => {
+    if (!list || list.every((x) => listRows[x.id])) return;
+    void fetch("/data/COA_Fetcher_2026.json").then((r) => r.json()).then((d) => {
+      const rows: Record<string, unknown>[] = Array.isArray(d) ? d : d?.jobs || [];
+      const add: typeof listRows = {};
+      for (const x of list) {
+        if (listRows[x.id]) continue;
+        const row = rows.find((y) => String(y.OMO || "") === x.id);
+        if (!row) { add[x.id] = { address: "", by: "", where: "" }; continue; }
+        const s = (k: string) => String(row[k] || "").trim();
+        const text = ["ItbPage3Description", "JobDescription", "Job_Description"].map(s).sort((a, b) => b.length - a.length)[0];
+        const lat = Number(row.Latitude ?? row.latitude), lng = Number(row.Longitude ?? row.longitude);
+        add[x.id] = { address: s("BuildingAddress").replace(/,\s*\d{5}$/, ""), by: s("WorkCompletionDate"), award: s("AwardDate"), where: workWhere(text, x.apt) || "", ...(Number.isFinite(lat) && Number.isFinite(lng) && (lat || lng) ? { lat, lng } : {}) };
+      }
+      setListRows((old) => ({ ...old, ...add }));
+    }).catch(() => undefined);
+  }, [list]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!ready) return <main className="ios-app" data-hpd-smoke="worker-loading"><Skeleton rows={4} photo label="Opening your jobs" /></main>;
   if (list) return (
     <main className="ios-app" data-hpd-smoke="worker-list">
@@ -610,17 +663,29 @@ export default function WorkerPage() {
             </div>
           );
         })()}
-        {(order ? order.ids.map((id) => list.find((x) => x.id === id)!).filter(Boolean) : list).map((x, i, shown) => {
+        {(order ? order.ids.map((id) => list.find((x) => x.id === id)!).filter(Boolean) : [...list].sort((a, b) => String(sentMap[b.id] || "").localeCompare(String(sentMap[a.id] || "")))).map((x, i, shown) => {
           const r = listRows[x.id];
           let st: { finished?: boolean; sent?: { before?: number; after?: number } } = {};
           try { st = JSON.parse(localStorage.getItem(key(x.id)) || "{}"); } catch { /* private mode */ }
           const b = Number(st.sent?.before) || 0, a = Number(st.sent?.after) || 0;
           return (
             <a key={x.id} href={`/worker/${savedLink(x.id) || workerJobHash(x)}`} onClick={go} data-hpd-smoke="worker-list-job" data-job={x.id} style={{ display: "block", margin: "10px 0", padding: 14, borderRadius: 16, border: `3px solid ${st.finished ? "#30a14e" : "#0a84ff"}`, color: "inherit", textDecoration: "none" }}>
-              <b style={{ fontSize: 22 }}>{st.finished ? "✅ " : ""}{x.id}</b>
+              {/* 🗂 18 Dec (owner: "label those jobs with the dates ... a little job card in that job list"). */}
+              {(() => {
+                const sent = sentMap[x.id] ? new Date(sentMap[x.id]) : null;
+                const nyd = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(d);
+                const today = sent && nyd(sent) === nyd(new Date());
+                return (
+                  <span style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                    <b style={{ fontSize: 22 }}>{st.finished ? "✅ " : ""}{x.id}</b>
+                    {sent ? <span data-hpd-smoke="worker-list-sent" data-today={today ? "1" : "0"} style={{ padding: "3px 10px", borderRadius: 999, fontSize: 15, fontWeight: 900, background: today ? "#ff9f0a" : "rgba(10,132,255,.22)", color: today ? "#1c1300" : "inherit" }}>{today ? t("🆕 Came in today") : `📅 ${t("Sent")} ${sent.toLocaleDateString("en-US", { timeZone: "America/New_York", month: "numeric", day: "numeric" })}`}</span> : null}
+                  </span>
+                );
+              })()}
               <span style={{ display: "block" }}>📍 {r ? r.address || t("Tap to open the job") : "…"}{x.apt ? `, apt ${x.apt}` : ""}</span>
               {order && r?.lat !== undefined && r?.lng !== undefined ? (() => { const prev = i ? listRows[shown[i - 1].id] : null; const from = i ? (prev?.lat !== undefined && prev?.lng !== undefined ? { lat: prev.lat, lng: prev.lng } : null) : order.from; return from ? <small data-hpd-smoke="worker-day-dist" style={{ display: "block", fontSize: 16, fontWeight: 800, color: "#30d158" }}>{i + 1}. 🚗 {milesText(apart(from, { lat: r.lat!, lng: r.lng! }))}</small> : null; })() : null}
               {r?.where ? <span style={{ display: "block", fontSize: 17 }}>🚪 {r.where}</span> : null}
+              {r?.award ? <small data-hpd-smoke="worker-list-award" style={{ display: "block", fontSize: 16, opacity: 0.85 }}>🏆 {t("Awarded")} {r.award.replace(/^(\d{4})-(\d{2})-(\d{2}).*/, "$2/$3/$1").replace(/(\d+\/\d+)\/\d{2}(\d{2})$/, "$1/$2")}</small> : null}
               <small style={{ display: "block", fontSize: 16, opacity: 0.8 }}>{r?.by ? `⏰ ${finishByText(r.by, nyDay())} · ` : ""}📸 {b} {t("before")} · {a} {t("after")} {t("sent")}{st.finished ? ` · ${t("done")}` : ""}</small>
             </a>
           );
@@ -651,8 +716,19 @@ export default function WorkerPage() {
   return (
     <main className="ios-app" data-hpd-smoke="worker-job">
       <div className="ios-statusbar-spacer" />
-      {listHash ? <a href={`/worker/${listHash}`} onClick={go} data-hpd-smoke="worker-back-list" style={{ display: "inline-block", margin: "4px 16px 0", fontSize: 18, fontWeight: 700, color: "#0a84ff", textDecoration: "none" }}>{t("‹ All my jobs")}</a> : null}
-      {langBtn}
+      {(() => {
+        // ➡ 18 Dec (owner: "he should be able to click the next job and it should pop up"): the next job on his board, not done yet.
+        const all = (listHash ? readWorkerList(listHash) : null) || [];
+        const doneOf = (id: string) => { try { const o = JSON.parse(localStorage.getItem(key(id)) || "{}"); return Boolean(o.finished || o.closedOut); } catch { return false; } };
+        const nx = [...all].sort((a, c) => String(sentMap[c.id] || "").localeCompare(String(sentMap[a.id] || ""))).find((x) => x.id !== job.id && !doneOf(x.id));
+        return (
+          <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 8, margin: "4px 16px 0" }}>
+      {listHash ? <a href={`/worker/${listHash}`} onClick={go} data-hpd-smoke="worker-back-list" style={{ display: "inline-block", fontSize: 18, fontWeight: 700, color: "#0a84ff", textDecoration: "none" }}>{t("‹ All my jobs")}</a> : null}
+            {nx ? <a href={`/worker/${savedLink(nx.id) || workerJobHash(nx)}`} onClick={go} data-hpd-smoke="worker-next-job" data-job={nx.id} style={{ padding: "10px 14px", borderRadius: 14, background: "#0a84ff", color: "#fff", fontSize: 18, fontWeight: 900, textDecoration: "none", whiteSpace: "nowrap" }}>{t("Next job")} ➡ {nx.id}</a> : null}
+            <span style={{ marginLeft: "auto", display: "flex" }}>{langBtn}</span>
+          </div>
+        );
+      })()}
       {zoomPic ? <div role="dialog" data-hpd-smoke="worker-zoom" onClick={() => setZoomPic("")} style={{ position: "fixed", inset: 0, zIndex: 3000, background: "rgba(0,0,0,.92)", display: "grid", placeItems: "center", cursor: "zoom-out" }}><img src={zoomPic} alt="" style={{ maxWidth: "100%", maxHeight: "100%" }} /></div> : null}
       <header className="ios-navbar"><span className="ios-navbar-eyebrow">{t("Your job")}</span><h1 className="ios-large-title" data-hpd-smoke="worker-id">{job.id}</h1></header>
       {bossPhone ? <p data-hpd-smoke="worker-boss-phone" style={{ margin: "0 16px 8px", padding: "8px 12px", borderRadius: 12, background: "rgba(255, 204, 0, 0.18)", fontSize: 15 }}>👑 Your phone (the boss): opening the link here does not count as the worker.</p> : null}
@@ -661,6 +737,24 @@ export default function WorkerPage() {
             Street View of the spot, so the worker knows the front door before getting there. A link, no paid picture. */}
         {spotAt && step === "" ? <WorkerMap at={spotAt} label={t("Map: you and the job")} /> : null}
         <p data-hpd-smoke="worker-address"><strong style={{ display: "block", fontSize: 27, lineHeight: 1.2 }}>📍 {job.address ? addr : lookup === "missing" ? t("Address not found: call your boss") : t("Loading the job…")}</strong>{job.by ? <><br /><span data-hpd-smoke="worker-finish-by">{t("⏰ HPD expects it done by")} {byLang(/\(\d+ days? (left|late)\)|due today/.test(job.by) ? job.by : finishByText(job.by, nyDay()))}</span></> : null}</p>
+        {/* 🚪 18 Dec (owner: "if it's a public hallway job write it clearly ... if it's an apartment put nice clear big words
+            apartment number, right on the top with the tenant's name and contact, under the address"). */}
+        {(() => {
+          const txt = `${job.where || ""} ${(job.full || "").slice(0, 700)}`;
+          const pub = !job.apt && /PUBLIC\s+HALL|HALLWAY|STAIR|COMMON\s+AREA|LOBBY|CELLAR|BASEMENT|BOILER\s+ROOM|ROOF|COURTYARD|BULKHEAD/i.test(txt);
+          const pubWord = /HALL/i.test(txt) ? "PUBLIC HALLWAY" : /STAIR/i.test(txt) ? "PUBLIC STAIRS" : /CELLAR|BASEMENT/i.test(txt) ? "BASEMENT" : /ROOF|BULKHEAD/i.test(txt) ? "ROOF" : "PUBLIC AREA";
+          const apt = (job.apt || "").replace(/^apt\.?\s*/i, "");
+          const fromDesc = job.tenant?.phone ? null : tenantFromDescription(job.full || "");
+          const tn = job.tenant?.phone ? { name: job.tenant.name || "", phone: job.tenant.phone } : fromDesc?.phone ? { name: fromDesc.name || "", phone: fromDesc.phone } : null;
+          if (!pub && !apt && !tn) return null;
+          const d = (p: string) => { const x = p.replace(/\D/g, "").slice(-10); return x.length === 10 ? `(${x.slice(0, 3)}) ${x.slice(3, 6)}-${x.slice(6)}` : p; };
+          return (
+            <div data-hpd-smoke="worker-unit" data-kind={pub ? "public" : "apt"} style={{ margin: "0 0 10px", padding: "12px 14px", borderRadius: 16, background: pub ? "rgba(191,90,242,.16)" : "rgba(10,132,255,.16)", border: `3px solid ${pub ? "#bf5af2" : "#0a84ff"}` }}>
+              <b data-hpd-smoke="worker-unit-label" style={{ display: "block", fontSize: 28, lineHeight: 1.15, letterSpacing: 0.3 }}>{pub ? `🏢 ${t(pubWord)}` : apt ? `🚪 ${t("APARTMENT")} ${apt.toUpperCase()}` : ""}</b>
+              {tn && !pub ? <a href={tel(tn.phone)} data-hpd-smoke="worker-unit-tenant" style={{ display: "block", marginTop: 6, fontSize: 21, fontWeight: 800, color: "inherit", textDecoration: "none", overflowWrap: "anywhere" }}>👤 {tn.name || t("Tenant")} · 📞 <u>{d(tn.phone)}</u></a> : null}
+            </div>
+          );
+        })()}
         {/* 🌅 18 Dec (auto upgrade, "his missing photos first, the next day"): he clocked out anyway on an earlier day with
             places still missing their AFTER photo = they sit at the very top of his page, each with its camera button,
             so he takes them before anything else. Each one goes away as its photo comes in. */}
@@ -718,7 +812,7 @@ export default function WorkerPage() {
         {/* 📜 17 Dec (owner: "the time has to be there. The timeline is the most important thing, should be on the top"):
             every visit, what he found and what he sent, with the day and the time, newest at the bottom. */}
         {(() => {
-          const ev = chat.filter((m) => m.from === "worker" && (m.clock || /^(🟢|🔴|🚗|▶|🏁|✅|🚪|🚫|👷|🔁|📝|⛔|↩|📵)/u.test(m.text))).slice(-12);
+          const ev = chat.filter((m) => m.from === "worker" && (m.clock || /^(🟢|🔴|🚗|▶|🏁|✅|🚪|🚫|👷|🔁|📝|⛔|↩|📵|⏳|🛎)/u.test(m.text))).slice(-12);
           if (!ev.length && !nB && !nA) return null;
           const tm = (iso: string) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? "" : d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }); };
           const dy = (iso: string) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString(lang === "es" ? "es-US" : "en-US", { weekday: "short", month: "numeric", day: "numeric" }); };
@@ -748,14 +842,7 @@ export default function WorkerPage() {
         {job.work.length ? <><h2>{t("The work")}</h2><ul data-hpd-smoke="worker-work">{job.work.map((w, i) => <li key={i}>{w}</li>)}</ul></> : null}
         {job.revisit?.length ? <div data-hpd-smoke="worker-revisit" data-places={job.revisit.length} style={{ margin: "0 0 12px", padding: "12px 14px", borderRadius: 14, border: "3px solid #ff9f0a", background: "rgba(255,159,10,.14)" }}><b style={{ display: "block", fontSize: 21 }}>{t("📅 Return visit: only these places are left")}</b><span style={{ display: "block", fontSize: 21, fontWeight: 800, margin: "4px 0" }}>{askPlaces.join(" · ")}</span><span style={{ fontSize: 17 }}>{t("Take a before and an after photo of each one.")}</span></div> : null}
         {job.where ? <p data-hpd-smoke="worker-where" style={{ padding: "12px 14px", borderRadius: 12, background: "rgba(10,132,255,.12)", fontWeight: 700 }}>{t("🚪 Where:")} {job.where}</p> : null}
-        {job.pass && lastClock !== "in" ? (
-          <div data-hpd-smoke="worker-onway" style={{ marginTop: 10, padding: 12, borderRadius: 14, border: "2px solid #ff9f0a", background: "rgba(255,159,10,.1)" }}>
-            <b style={{ display: "block", fontSize: 18, marginBottom: 8 }}>{t("🚗 On my way? Tell the tenant:")}</b>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 6 }}>
-              {[10, 20, 30, 45].map((m) => <button key={m} type="button" disabled={wayBusy} data-hpd-smoke="worker-onway-btn" data-min={m} onClick={() => void onMyWay(m)} style={{ minHeight: 52, borderRadius: 12, border: 0, background: "#ff9f0a", color: "#111", fontSize: 18, fontWeight: 900, opacity: wayBusy ? 0.6 : 1 }}>{m} {t("min")}</button>)}
-            </div>
-          </div>
-        ) : null}
+        {/* 🚗 18 Dec (owner: "take out the On my way, tell the tenant. I don't need to tell the tenant anything"): gone. */}
         {job.pass && (visitStarted || step !== "") ? (
           <div data-hpd-smoke="worker-clock" data-state={lastClock || "none"} style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginTop: 10 }}>
             <button type="button" disabled={clockBusy} data-hpd-smoke="worker-clock-in" onClick={() => void clockIt("in")} style={{ ...big, marginTop: 0, fontSize: 18, padding: 14, background: lastClock === "in" ? "#6e6e73" : "#30a14e" }}>{clockBusy ? "…" : lastClock === "in" ? <>{t("🟢 Clocked in")}{clockedFor ? <span data-hpd-smoke="worker-clock-timer" style={{ display: "block", fontSize: 24, fontVariantNumeric: "tabular-nums" }}>⏱ {clockedFor}</span> : null}</> : t("🟢 Clock in: start my time")}</button>
@@ -794,6 +881,17 @@ export default function WorkerPage() {
           <section data-hpd-smoke="worker-gate" style={{ margin: "8px 0 12px", padding: 14, borderRadius: 16, border: "3px solid #0a84ff", background: "rgba(10,132,255,.08)" }}>
             <b style={{ display: "block", fontSize: 22 }}>{t("📍 Visit started: what did you find?")}</b>
             <p style={{ margin: "6px 0 0", fontSize: 17, opacity: 0.85 }}>{t("Pick one. It goes in the job's timeline for your boss.")}</p>
+            {/* ⏳ 18 Dec (owner: "I see he's clocked in but I have no clue where he's at ... waiting outside, or inside but can't
+                get to the apartment door"): where he is while he waits, one tap, the boss sees it live on the job card. */}
+            <div data-hpd-smoke="worker-wait-row" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginTop: 10 }}>
+              {([["outside", "⏳", "⏳ Waiting outside the building", "waiting outside the building to get in"], ["door", "🛎", "🛎 Inside, at the apartment door", "inside the building, waiting at the apartment door"]] as const).map(([k, icon, label, words]) => (
+                <button key={k} type="button" data-hpd-smoke={`worker-wait-${k}`} aria-pressed={waitAt === k} disabled={outcomeBusy} style={{ ...big, marginTop: 0, fontSize: 16, padding: "12px 8px", background: waitAt === k ? "#ff9f0a" : "#3a3a3c", color: waitAt === k ? "#111" : "#fff", display: "flex", alignItems: "center", justifyContent: "center" }} onClick={async () => {
+                  const ok = job.pass ? await talk(`${icon} HPD job ${job.id}: ${words}`) : true;
+                  if (ok) { setWaitAt(k); setMsg(t("✓ Your boss sees where you are.")); } else setMsg(t("Not sent: no signal? Tap again."));
+                }}>{t(label)}</button>
+              ))}
+            </div>
+            <b style={{ display: "block", fontSize: 18, marginTop: 12 }}>{t("Then:")}</b>
             <button type="button" data-hpd-smoke="worker-start" style={{ ...big, background: "#30a14e" }} onClick={() => { goStage("work", `▶ HPD job ${job.id}: I got in, starting the work.`); setMsg(t(nB > 0 ? "▶ Job started. Do the work, then tap 🏁 I finished." : spot ? "▶ Started. Take the BEFORE photos first: tap 📷 Photo." : "▶ Started. Take the BEFORE photos first: tap where you are, then 📷.")); }}>{t("▶ I got in: start the work")}</button>
             <div data-hpd-smoke="worker-gate-row" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginTop: 10 }}>
             {GATES.map((g) => (
@@ -822,7 +920,7 @@ export default function WorkerPage() {
         ) : null}
         {/* 📄 17 Dec (owner: "the description page needs to be there ... it could be multiple pages ... where the tenant's contact
             information is"): HPD's own pages, as HPD wrote them; the typed words stay under them. */}
-        {itbFile && job.pass ? <div data-hpd-smoke="worker-itb" style={{ margin: "10px 0" }}><h2 style={{ margin: "0 0 6px", fontSize: 20 }}>{t("📄 HPD's pages · tap to open")}</h2><WorkerPages pdfUrl={`/api/private/itb/${encodeURIComponent(itbFile)}?job=${encodeURIComponent(job.id)}&pass=${encodeURIComponent(job.pass)}`} label={(n) => `${t("Page")} ${n}`} /></div> : null}
+        {itbFile && job.pass ? <div data-hpd-smoke="worker-itb" style={{ margin: "10px 0" }}><h2 style={{ margin: "0 0 6px", fontSize: 20 }}>{t("📄 HPD's pages · tap to open")}</h2><WorkerPages pdfUrl={`/api/private/itb/${encodeURIComponent(itbFile)}?job=${encodeURIComponent(job.id)}&pass=${encodeURIComponent(job.pass)}`} label={(n) => `${t("Page")} ${n}`} pages={(job.full || "").length > 1600 ? [2, 3, 4] : [2, 3]} /></div> : null}
         {job.full ? <details open data-hpd-smoke="worker-full"><summary style={{ fontWeight: 700 }}>{t("📄 HPD's full description")}</summary><p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", fontSize: 17 }}>{job.full}</p></details> : null}
         {/* 🛒 3 Dec (plan): the same store list as the boss's job card, so the worker brings the right material without calling. */}
         {(() => { const buy = materialList(job.full || job.work.join(". "), measuredHere); return buy.length ? <details open data-hpd-smoke="worker-buy"><summary style={{ fontWeight: 700 }}>{t("🛒 What to buy")}</summary><small data-hpd-smoke="worker-buy-from">{Object.keys(measuredHere).length ? t("From the size the boss measured, rounded up with 10% extra.") : t("From HPD's sizes (about), rounded up with 10% extra.")}</small><ul style={{ fontSize: 17 }}>{buy.map((b) => <li key={b.item + b.unit}>{buyText(b)}</li>)}</ul></details> : null; })()}

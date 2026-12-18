@@ -29,6 +29,10 @@ export function workerMoves({ msgs = [], files = [], rec = {}, sentAt = "" }: { 
     else if (m.clock?.kind === "out") add(m.at, "🕔", "Clocked out", "msg");
     else if (m.onway || /^🚗 On my way/.test(text)) add(m.at, "🚗", text.replace(/^🚗\s*/, "").replace(/ · /g, ", ") || "On my way", "go");
     else if (out1) add(m.at, out1.icon, `${out1.label}${/Note: (.+)$/.exec(text) ? `: “${/Note: (.+)$/.exec(text)![1].slice(0, 60)}”` : ""}`, "bad");
+    // ⏳ 18 Dec (owner: "I see he's clocked in but I have no clue where he's at ... waiting to get inside the building or at the
+    // apartment door"): where he is waiting, from his two buttons.
+    else if (/^⏳ HPD job \S+: waiting outside/.test(text)) add(m.at, "⏳", "Waiting outside the building to get in", "on");
+    else if (/^🛎 HPD job \S+: inside/.test(text)) add(m.at, "🛎", "Inside the building, waiting at the apartment door", "on");
     else if (m.done || /^HPD job \S+ is done\./.test(text)) add(m.at, "✅", "Job done", "done");
     else if (/starting the work/i.test(text)) add(m.at, "🔨", "Started the work", "on");
     else if (text.trim()) add(m.at, "💬", `“${text.trim().replace(/\s+/g, " ").slice(0, 70)}${text.trim().length > 70 ? "…" : ""}”`, "msg");
@@ -116,6 +120,7 @@ export function workerNow(moves: LiveMove[]) {
   const done = moves.find((m) => m.tone === "done");
   if (done && done === top) return { tone: "done" as LiveTone, text: "Finished the job" };
   if (top.tone === "bad") return { tone: "bad" as LiveTone, text: `${top.icon} ${top.text}` };
+  if ((top.icon === "⏳" || top.icon === "🛎") && lastClock?.icon !== "🕔") return { tone: "on" as LiveTone, text: `Clocked in · ${top.icon} ${top.text}` };
   if (lastClock?.icon === "🕘") return { tone: "on" as LiveTone, text: "On site now" };
   if (top.tone === "go") return { tone: "go" as LiveTone, text: "On his way" };
   return { tone: top.tone, text: `${top.icon} ${top.text}` };

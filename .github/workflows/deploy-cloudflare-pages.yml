@@ -199,6 +199,7 @@ jobs:
           node scripts/test-desc-tenant.mjs
           node scripts/test-worker-path.mjs
           node scripts/test-photo-date-question.mjs
+          node scripts/test-worker-jobs-pull.mjs
           node scripts/test-auto-fix.mjs
           node scripts/test-bid-calc.mjs
           node scripts/test-costs.mjs
@@ -514,6 +515,9 @@ jobs:
             scripts/test-browser-claude-live.mjs \
             scripts/test-browser-refused-questions.mjs \
             scripts/test-browser-affidavit-only.mjs \
+            scripts/test-browser-second-try-now.mjs \
+            scripts/test-browser-open-on-me.mjs \
+            scripts/test-browser-on-hold.mjs \
             scripts/test-browser-second-try-ask.mjs \
             scripts/test-browser-door-photos.mjs \
             scripts/test-browser-vt-new-ask.mjs \

@@ -183,3 +183,9 @@ main.hpd-paperwork-shell .pkg-checklist li.is-missing { text-shadow: 0 0 12px rg
 .is-quick-close .pkg-review > .pkg-delivery { order: 2; }
 .is-quick-close .pkg-review > .pkg-pages { order: 3; }
 .is-quick-close .pkg-review > .pkg-photos { order: 4; }
+
+/* ❓ 18 Dec: no outcome yet = the question first, big and dark. */
+.paperwork-ask-outcome { margin: 12px 0; padding: 14px; border-radius: 16px; background: #0b1220; border: 2px solid #f59e0b; color: #f8fafc; display: grid; gap: 10px; }
+.paperwork-ask-outcome b { font-size: 20px; }
+.paperwork-ask-outcome div { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.paperwork-ask-outcome button { min-height: 58px; border-radius: 14px; border: 2px solid #475569; background: #1e293b; color: #fff; font-size: 18px; font-weight: 900; }

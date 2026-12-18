@@ -85,3 +85,13 @@ export function workerNear(spots: WorkerSpot[], building: { lat: number; lng: nu
   const far = miles < 0.1 ? "right by this building" : `${miles < 10 ? miles.toFixed(1) : Math.round(miles)} mi away`;
   return { text: `👷 Your worker is ${far} (at ${live.job}, ${seenAgo(live.at, now)})`, miles: Math.round(miles * 10) / 10, job: live.job };
 }
+
+// 👷 18 Dec (owner, ER10695: "the worker already closed his job, where do you still have him over there?"): his live dot
+// stays only while he is on a job: gone once he clocked out of it (after that spot) or the job's package is sent / closed.
+export function liveSpots(spots: WorkerSpot[], visits: WorkerVisit[], closed: (job: string) => boolean): WorkerSpot[] {
+  return spots.filter((sp) => {
+    if (closed(sp.job)) return false;
+    const at = Date.parse(sp.at);
+    return !visits.some((v) => v.job === sp.job && v.out && Date.parse(v.out) >= at - 60000 && (!v.in || Date.parse(v.in) <= Date.parse(v.out)));
+  });
+}

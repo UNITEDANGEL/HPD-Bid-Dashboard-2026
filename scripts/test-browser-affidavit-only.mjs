@@ -45,9 +45,19 @@ try {
   // Saved: the shortcut goes, arrive / visit read Skipped, the package is the next step.
   await box.waitFor({ state: "detached", timeout: 5000 });
   await page.locator('[data-hpd-smoke="jc-step-package"]').waitFor({ timeout: 5000 });
+  // 📄 18 Dec (owner, ER10695): saved Refused = Close out on top; HPD's text, the tenant box and the pages step aside.
+  {
+    const closeOnly = page.locator('[data-hpd-smoke="jc-close-only"]');
+    await closeOnly.waitFor({ timeout: 5000 });
+    assert.match(await closeOnly.innerText(), /Refused access is saved[\s\S]*Close out: affidavit \+ invoice/);
+    assert.match(await closeOnly.getAttribute("href"), /paperwork/);
+    for (const k of ["jc-description", "jc-contact", "jc-pages"]) assert.equal(await page.locator(`[data-hpd-smoke="${k}"]`).first().isVisible().catch(() => false), false, `${k} steps aside`);
+    assert.equal(await page.locator('[data-hpd-smoke="jc-step-arrived"]').count(), 0, "no I have arrived once Refused is saved");
+    assert.equal(await page.locator('[data-hpd-smoke="jc-close-edit"]').count(), 1, "✏️ Edit beside Close out");
+  }
   assert.equal(await page.locator('[data-hpd-smoke="jc-step-arrived"]').count(), 0, "arrive not asked");
   assert.equal(await page.locator('[data-hpd-smoke="jc-step-travel"]').count(), 0, "no Go there");
-  assert.match(await page.locator('[data-hpd-smoke="jc-steps"]').innerText(), /Skipped: outcome saved for the affidavit/);
+  assert.doesNotMatch(await page.locator('[data-hpd-smoke="jc-steps"]').innerText(), /Skipped: outcome saved/, "finished steps hidden (18 Dec: compact close-out)");
   // 🔒 3 Dec (owner: "it needs to be written closed"): a saved outcome = CLOSED on top of the steps.
   assert.match(await page.locator('[data-hpd-smoke="jc-closed"]').innerText(), /^🔒?\s*CLOSED[\s\S]*Refused access[\s\S]*paperwork is next/);
   assert.match(await page.locator('[data-hpd-smoke="jc-step-package"]').getAttribute("href"), /paperwork/);
@@ -56,14 +66,14 @@ try {
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date());
   const nyDay = (n) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date(Date.now() - n * 86400000));
   const past = new Date(`${nyDay(4)}T12:00:00Z`).getUTCDay() === 0 ? nyDay(5) : nyDay(4); // not a Sunday: No access skips Sundays (owner, 17 Dec)
-  await page.locator('[data-hpd-smoke="jc-change-outcome"]').click();
+  await page.locator('[data-hpd-smoke="jc-close-edit"]').click();
   await box.waitFor({ timeout: 5000 });
   assert.match(await box.innerText(), /Change what happened[\s\S]*Saved: Refused access/);
   assert.equal(await box.locator('[data-hpd-smoke="jc-outcome-date"]').inputValue(), today, "saved date filled in");
   assert.equal(await box.locator('[data-hpd-smoke="jc-refused-who"]').inputValue(), "MALE, TALL, DARK HAIR", "who filled in");
   await page.locator('[data-hpd-smoke="jc-change-outcome-cancel"]').click();
   await box.waitFor({ state: "detached", timeout: 5000 });
-  await page.locator('[data-hpd-smoke="jc-change-outcome"]').click();
+  await page.locator('[data-hpd-smoke="jc-close-edit"]').click();
   await page.locator('[data-hpd-smoke="jc-affidavit-work_completed_by_others"]').click();
   await box.locator('[data-hpd-smoke="jc-outcome-date"]').fill(past);
   await box.locator('[data-hpd-smoke="jc-step-save-outcome"]').click();
@@ -73,7 +83,7 @@ try {
   await box.waitFor({ state: "detached", timeout: 5000 });
   await page.locator('[data-hpd-smoke="jc-step-package"]').waitFor({ timeout: 5000 });
   // No access from the change: starts at the 1st try on the day picked.
-  await page.locator('[data-hpd-smoke="jc-change-outcome"]').click();
+  await page.locator('[data-hpd-smoke="jc-close-edit"]').click();
   await page.locator('[data-hpd-smoke="jc-affidavit-no_access_1_waiting_72h"]').click();
   assert.match(await box.innerText(), /starts again at the 1st try/);
   await box.locator('[data-hpd-smoke="jc-outcome-date"]').fill(past);

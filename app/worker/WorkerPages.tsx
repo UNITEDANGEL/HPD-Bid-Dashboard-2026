@@ -9,7 +9,9 @@ import { pagePictures } from "../field-command/ItbPages";
 
 const zbtn = { width: 44, height: 44, borderRadius: 12, border: 0, background: "#1e293b", color: "#fff", fontSize: 24, fontWeight: 800 } as const;
 
-export default function WorkerPages({ pdfUrl, label }: { pdfUrl: string; label: (n: number) => string }) {
+// 📄 18 Dec (owner: "page 4 is not needed, only when the description is longer ... any page after the third page is not a work
+// description"): pages 2 and 3 by default; the caller adds 4 for a long description.
+export default function WorkerPages({ pdfUrl, label, pages = [2, 3] }: { pdfUrl: string; label: (n: number) => string; pages?: number[] }) {
   const [pics, setPics] = useState<{ page: number; url: string }[] | null>(null);
   const [big, setBig] = useState<number | null>(null);
   const [zoom, setZoom] = useState(1);
@@ -26,12 +28,12 @@ export default function WorkerPages({ pdfUrl, label }: { pdfUrl: string; label: 
   useEffect(() => {
     let live = true;
     const made: string[] = [];
-    void pagePictures(pdfUrl, [2, 3, 4]).then((got) => {
+    void pagePictures(pdfUrl, pages).then((got) => {
       const list = got.map((p) => { const url = URL.createObjectURL(p.blob); made.push(url); return { page: p.page, url }; });
       if (live) setPics(list);
     }).catch(() => { if (live) setPics([]); });
     return () => { live = false; made.forEach((u) => URL.revokeObjectURL(u)); };
-  }, [pdfUrl]);
+  }, [pdfUrl, pages.join(",")]); // eslint-disable-line react-hooks/exhaustive-deps
   if (pics && !pics.length) return null;
   const open = pics?.find((p) => p.page === big);
   return (

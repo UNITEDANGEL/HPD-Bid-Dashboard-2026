@@ -37,28 +37,15 @@ try {
   // Close: the notices stay on the map, and only the map shows (owner, 10 Dec: "once I hide it, it should go away … I
   // should be on the map"): no big Notices box, just the one-line "Showing" chip.
   await board.locator('[data-hpd-smoke="fc-board-close"]').click();
-  const chip = page.locator('[data-hpd-smoke="fc-follow-active"]');
-  await chip.waitFor({ timeout: 10000 });
-  await page.waitForTimeout(800);
+  // 18 Dec (owner: "this little box on the top keeps showing 24 ... list, change ... it's eating my space, take it out"): after
+  // Close only the map: no "Showing" chip on top, no Notices box; the notice pins stay.
+  await page.waitForTimeout(1500);
+  assert.equal(await page.locator('[data-hpd-smoke="fc-follow-active"]').count(), 0, "no Showing chip on top");
   assert.equal(await page.locator('[data-hpd-smoke="fc-notice-chooser"]').count(), 0, "the Notices box is gone after Close");
-  assert.ok((await chip.boundingBox()).height < 90, "the chip is one slim line");
   const pins = await page.locator(".leaflet-marker-icon, .fc-pin").count();
   assert.ok(pins > 0 && pins < allPins, `only the notice jobs on the map: ${pins} of ${allPins}`);
-  assert.match(await chip.innerText(), /24 \/ 72 h|Priority/); // the pick it opened on (⏱ 24 / 72 h since 20 Nov)
-  // Change brings the thin Notices bar back; its ✕ Hide takes it away again, the pins stay.
-  await chip.locator('[data-hpd-smoke="fc-notices-change"]').click();
-  const bar = page.locator('[data-hpd-smoke="fc-notice-chooser"]');
-  await bar.waitFor({ timeout: 10000 });
-  const hide = bar.locator('[data-hpd-smoke="fc-notice-chooser-close"]');
-  assert.ok(await hide.isVisible(), "the thin bar has a ✕ Hide button");
-  assert.match(await hide.innerText(), /Hide/);
-  await hide.click();
-  await chip.waitFor({ timeout: 10000 });
-  assert.equal(await bar.count(), 0, "✕ Hide takes the Notices box off the screen");
-  assert.equal(await page.locator('[data-hpd-smoke="fc-notice-tray"]').count(), 0, "the to-do list goes with it");
-  assert.equal(await page.locator(".leaflet-marker-icon, .fc-pin").count(), pins, "the notice pins stay on the map");
   assert.deepEqual(errors, []);
-  console.log(`PASS notices on the map: the board opens below the map, ⬆/🗺 switches, ✅ Done tab; Close leaves just the map with ${pins} notice jobs (of ${allPins}); ✕ Hide removes the Notices box`);
+  console.log(`PASS notices on the map: the board opens below the map, ⬆/🗺 switches, ✅ Done tab; Close leaves just the map with ${pins} notice jobs (of ${allPins}), no Showing chip on top`);
 } finally {
   await browser.close();
 }

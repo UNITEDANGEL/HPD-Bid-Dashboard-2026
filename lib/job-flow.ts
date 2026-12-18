@@ -188,12 +188,23 @@ export function jobFlowStep(input: {
   }
   // 🔒 16 Dec (owner: "when I say no access, I want to save the date for once, and the next step should be the next no
   // access date, on the bottom button"): 1st no access saved, the 2nd isn't: the big button asks for the 2nd date.
-  if (outcome === "NO_ACCESS_1_WAITING_72H" && !s("NoAccessSecondAttemptAt") && !s("noAccessSecondAttemptAt")) return { key: "second", icon: "🔒", label: "2nd no access: pick the date", hint: "3+ days after the 1st, no Sundays · then the affidavit", turn: "you", stage: 3 };
+  // 🔁 18 Dec (owner, EQ30786: "we're at this location for the second attempt; it should tell me to start the second attempt,
+  // not ask me to pick a date"): once the 72 hours are up, the big button starts the 2nd try (did you get in?).
+  if (outcome === "NO_ACCESS_1_WAITING_72H" && !s("NoAccessSecondAttemptAt") && !s("noAccessSecondAttemptAt")) {
+    const first = t(s("NoAccessFirstAttemptAt") || s("noAccessFirstAttemptAt"));
+    const opens = first ? first + 72 * 3600000 : 0;
+    const fmt = (n: number) => new Date(n).toLocaleDateString("en-US", { timeZone: "America/New_York", month: "numeric", day: "numeric" });
+    if (!opens || Date.now() >= opens) return { key: "second", icon: "🔁", label: "Start the 2nd try", hint: `${first ? `1st try ${fmt(first)}: no access · ` : ""}knock again: got in, still no access or refused`, turn: "you", stage: 3 };
+    return { key: "second", icon: "🔒", label: `2nd try opens ${fmt(opens)}`, hint: "72 hours after the 1st, no Sundays · tap if it happened another day", turn: "you", stage: 3 };
+  }
   if (CLOSED.test(outcome)) return { key: "papers", icon: "📄", label: "Make the papers", hint: "Filled in, signed and notarized for you", turn: "you", stage: 4 };
   const workerSent = Boolean(s("WorkerSentAt"));
   const youArrived = Boolean(s("FieldArrivedAt"));
   if (input.media.after > 0 && (!workerSent || youArrived)) return { key: "record", icon: "✅", label: "Save how it went", hint: "One tap: work completed, no access…", turn: "you", stage: 3 };
-  if (workerSent && !youArrived) {
+  // 🚗 18 Dec (owner: "Start the visit means the job goes to the worker AND we start heading there; when I arrive I tap
+  // arrived"): you on the way yourself = the next step stays 📍 I'm here until his photos come in.
+  const youGoing = Boolean(s("TravelStartedAt")) && !input.media.before && !input.workerFinished;
+  if (workerSent && !youArrived && !youGoing) {
     if (input.workerFinished || input.media.after > 0) return { key: "check", icon: "👀", label: "Check his photos", hint: "He's done: look, then save how it went", turn: "you", stage: 3 };
     const last = (input.msgs || []).filter((m) => !m.clock && String(m.text || "").trim()).slice(-1)[0];
     if (last?.from === "boss") return { key: "his-reply", icon: "⏳", label: "Waiting for his reply", hint: "His answer shows up here by itself", turn: "worker", stage: 3 };

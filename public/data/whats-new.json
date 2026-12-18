@@ -3,6 +3,21 @@
   "versions": [
     {
       "date": "Dec 18, 2026",
+      "title": "🧹 Cleaner job card · jobs go to your worker by themselves",
+      "items": [
+        "📄 Job card: HPD's text once with its pages right under it; no blue summary repeating it. A saved No access / Refused = one big 📄 Close out button on top, nothing else in the way; a photo or your worker's tap counts as arrived.",
+        "👷 Start visit sends the job to your worker: it shows in his app with 🆕 Came in today, and WhatsApp opens as a backup once his number is saved on the card.",
+        "🛎 Your worker taps ⏳ Waiting outside or 🛎 At the apartment door; you see it live on the card. His page: APARTMENT / PUBLIC HALLWAY big on top with the tenant, no On my way box, no sideways scrolling.",
+        "🔨 Jobs bar: one thin row with To do / Close out / 2nd try / Waiting chips and more days (Today, 7 days, Custom from–to). New map pins: a toolbox, no hard hat. No Showing box on top for notices.",
+        "❓ A package with no outcome asks What happened? first, in big buttons.",
+        "🔁 2nd no-access try: the big button says Start the 2nd try, then Got in / Still no access / Refused, no date picking. 📅 Change the date on the photo right under Close out, ✏️ Edit beside it.",
+        "📍 Opening the app goes to you and shows ➡ the next closest job. 👷 Your worker's dot leaves a job once he clocked out or it's sent.",
+        "⏸ Can't finish today: come back later, with why (bring the glass…), a note and the day; the card shows it. ⚡ Much faster: the map no longer freezes when it moves; search finds a job in any tab.",
+        "👷 I have arrived sends the job to your worker; his page has ➡ Next job. 🧪 The TEST job goes to his board too, and 👷 See it as your worker shows his screen."
+      ]
+    },
+    {
+      "date": "Dec 18, 2026",
       "title": "⚡ Close out in one tap · no more \"How did it go?\"",
       "items": [
         "⚡ No access, Refused or Done by others: after the package is built you see the job, a big 📤 Send & close out, then the pages. No photo choice, no checklist, no form. Once it's emailed you're back on the map.",

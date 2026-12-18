@@ -309,12 +309,11 @@ try {
   // 🚗 1 Dec idea 1: On my way: one tap, the tenant's phone and the minutes go to the server; a second tap doesn't text again.
   { const keep = chatLog.filter((m) => !m.clock); chatLog.length = 0; chatLog.push(...keep); } // the real server keeps each job's chat apart
   await page.locator('[data-hpd-smoke="worker-list-job"][data-job="EQ15240"]').click();
-  await page.locator('[data-hpd-smoke="worker-onway"]').waitFor({ timeout: 30000 });
-  await page.locator('[data-hpd-smoke="worker-onway-btn"][data-min="20"]').click();
-  await page.waitForFunction(() => /tenant got a text/.test(document.querySelector('[data-hpd-smoke="worker-msg"]')?.textContent || ""), null, { timeout: 15000 });
-  assert.equal(onways[0].job, "EQ15240"); assert.equal(onways[0].minutes, 20); assert.equal(onways[0].phone, "7185550100");
-  await page.locator('[data-hpd-smoke="worker-onway-btn"][data-min="10"]').click();
-  await page.waitForFunction(() => /Already told/.test(document.querySelector('[data-hpd-smoke="worker-msg"]')?.textContent || ""), null, { timeout: 15000 });
+  // 18 Dec (owner: "take out the On my way, tell the tenant"): gone; under the address the APARTMENT / PUBLIC HALLWAY line.
+  await page.locator('[data-hpd-smoke="worker-address"]').waitFor({ timeout: 30000 });
+  assert.equal(await page.locator('[data-hpd-smoke="worker-onway"]').count(), 0, "no On my way box");
+  assert.match(await page.locator('[data-hpd-smoke="worker-unit"]').innerText(), /APARTMENT|PUBLIC|718\) 555-0100/, "the unit or the tenant on top");
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1), "no sideways scrolling");
   // 🚪 2 Dec (owner 20261202183948: "bigger display of the address ... no access, refused access or work done by others ... he
   // might not be able to take a picture, that's OK, just write I could not take image"): big address; 3 choices at the door.
   assert.ok(await page.locator('[data-hpd-smoke="worker-address"] strong').evaluate((e) => parseFloat(getComputedStyle(e).fontSize)) >= 26, "big address");

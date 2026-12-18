@@ -57,7 +57,7 @@ try {
   // The big button: 2nd no access.
   const next = page.locator('[data-hpd-smoke="jc-flow-next"]');
   await page.waitForFunction(() => document.querySelector('[data-hpd-smoke="jc-flow-next"]')?.getAttribute("data-step") === "second");
-  assert.match(await next.innerText(), /2nd no access: pick the date/);
+  assert.match(await next.innerText(), /Start the 2nd try|2nd try opens/);
   await next.click();
   const second = page.locator('[data-hpd-smoke="jc-na-days-second"]');
   await second.waitFor();
