@@ -2,16 +2,10 @@
   "note": "Plain-words list of changes, newest first. Add an entry with every change (shown in the app: tap the version at the bottom of the map).",
   "versions": [
     {
-      "date": "Dec 19, 2026",
-      "title": "📅 Return visits stay on your map",
-      "items": [
-        "📅 A job you sent back to your worker for his 🚫 places now shows a purple \"📅 return visit\" tag on its map pin, and Today has a \"📅 Return visits\" list, until his after photo of those places comes in."
-      ]
-    },
-    {
       "date": "Dec 18, 2026",
       "title": "🧹 Cleaner job card · jobs go to your worker by themselves",
       "items": [
+        "📅 A job you sent back to your worker for his 🚫 places now shows a purple \"📅 return visit\" tag on its map pin, and Today has a \"📅 Return visits\" list, until his after photo of those places comes in.",
         "📄 Job card: HPD's text once with its pages right under it; no blue summary repeating it. A saved No access / Refused = one big 📄 Close out button on top, nothing else in the way; a photo or your worker's tap counts as arrived.",
         "👷 Start visit sends the job to your worker: it shows in his app with 🆕 Came in today, and WhatsApp opens as a backup once his number is saved on the card.",
         "🛎 Your worker taps ⏳ Waiting outside or 🛎 At the apartment door; you see it live on the card. His page: APARTMENT / PUBLIC HALLWAY big on top with the tenant, no On my way box, no sideways scrolling.",
