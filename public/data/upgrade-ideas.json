@@ -3,11 +3,18 @@
   "updated": "2026-12-18",
   "ideas": [
     {
-      "id": "return-visit-on-route",
-      "icon": "🗺",
+      "id": "return-visit-getting-old",
+      "icon": "⏳",
       "kind": "add",
-      "title": "Return visits on your route",
-      "why": "A job you sent back for its 🚫 places shows a small \"📅 return visit\" tag on its map pin and in Today, so it isn't forgotten until the photos come in."
+      "title": "Return visit getting old",
+      "why": "When a 📅 return visit has waited 3 days with no photos, its tag on the map turns red and says how many days, so you call your worker."
+    },
+    {
+      "id": "return-visit-in-route",
+      "icon": "🛣",
+      "kind": "add",
+      "title": "Return visits in your route",
+      "why": "When you plan the day's route, jobs with a 📅 return visit waiting are added as stops, so your worker passes by while he's in the area."
     },
     {
       "id": "after-photo-asked-still-missing",

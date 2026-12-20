@@ -4888,6 +4888,9 @@ export default function FieldCommandClient() {
                 + (finMark && (showLabel || lit) && (askedGone || !(lit && (showLabel || /is-glow-(24h|near|stop)/.test(lit.cls)))) ? `<span class="fc-fin-tag is-${finMark}" data-hpd-smoke="fc-fin-tag" data-mark="${finMark}">${finLine(job, finMark, finFu.sentAt, finFu.state === "hpd-closed")}</span>` : "")
                 // 📍 Plan item 20: the worker is here and one of HPD's places still has no before / after photo.
                 + ((() => { const n = here ? placesLeftRef.current.get(jobId(job)) || 0 : 0; return n ? `<span class="fc-places-left${accessAnswerLine(job as Record<string, unknown>, nyToday())?.tag ? " is-low" : ""}" data-hpd-smoke="fc-places-left" data-left="${n}">📍 ${n} place${n === 1 ? "" : "s"} left</span>` : ""; })())
+                // 📅 19 Dec: a return visit for his 🚫 places is still waiting for its photos (only when no 📍 tag is there; also on a
+                // partial job already sent to HPD, since the rest still has to be done).
+                + ((() => { const rv = (here && placesLeftRef.current.get(jobId(job))) ? 0 : returnVisitRef.current.get(jobId(job)) || 0; return rv ? `<span class="fc-return-visit-tag${accessAnswerLine(job as Record<string, unknown>, nyToday())?.tag ? " is-low" : ""}" data-hpd-smoke="fc-return-visit-tag" data-left="${rv}">📅 return visit</span>` : ""; })())
                 // The notice tag only where there's room (10 Nov: "overlapping pins information"): close pins stay lit
                 // without piling their words on each other; zoom in and each gets its tag.
                 + (lit && !askedGone && (showLabel || /is-glow-(24h|near|stop)/.test(lit.cls)) ? `<span class="fc-glow-tag">${lit.tag}</span>` : "")
@@ -7221,6 +7224,39 @@ ${link}`;
     renderMarkersRef.current?.();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [jobs, workerFiles, workerChat]);
+  // 📅 Idea (auto upgrade 19 Dec): a job you sent back to your worker for its 🚫 places (📅 Return visit) keeps a small
+  // "📅 return visit" tag on its map pin and in Today until his AFTER photo of each of those places comes in.
+  const returnVisitRef = useRef(new Map<string, number>());
+  useEffect(() => {
+    const next = new Map<string, number>();
+    for (const job of jobs) {
+      const id = jobId(job);
+      const r = job as Record<string, unknown>;
+      const sentAt = String(r.ReturnVisitAt || "");
+      if (!id || !sentAt || String(r.HpdClosedReason || "").trim()) continue; // HPD closed it = nothing to go back for
+      const places = String(r.ReturnVisitPlaces || "").split(" · ").map((x) => x.trim()).filter(Boolean);
+      const since = Date.parse(sentAt);
+      const files = workerFiles[id] || [];
+      const waiting = places.filter((place) => !files.some((f) => f.side === "after" && String(f.where || "").trim().toLowerCase() === place.toLowerCase()
+        && (!f.taken || Number.isNaN(since) || Number.isNaN(Date.parse(String(f.taken))) || Date.parse(String(f.taken)) >= since))).length;
+      if (waiting > 0 || !places.length) next.set(id, Math.max(waiting, 1));
+    }
+    const key = (m: Map<string, number>) => [...m].sort().join();
+    if (key(next) === key(returnVisitRef.current)) return;
+    returnVisitRef.current = next;
+    renderMarkersRef.current?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [jobs, workerFiles]);
+  // 📅 Today: the return visits still waiting for his photos get their own list (none = no list).
+  function returnVisitRows(): [string, SummaryRow[], string][] {
+    const rows = [...returnVisitRef.current.keys()].map((id) => {
+      const j = jobs.find((x) => jobId(x) === id) as Record<string, unknown> | undefined;
+      const at = String(j?.ReturnVisitAt || "");
+      const day = at ? new Date(at).toLocaleDateString("en-US", { timeZone: "America/New_York", month: "numeric", day: "numeric" }) : "";
+      return { id, address: j ? jobAddress(j as JobRecord).replace(/,\s*\d{5}$/, "") : "", text: `Sent ${day}${j?.ReturnVisitPlaces ? `: ${String(j.ReturnVisitPlaces)}` : ""}` };
+    });
+    return rows.length ? [["📅 Return visits", rows, "None."]] : [];
+  }
 
   async function handleMediaFiles(files: FileList | null, fromPhone = false) {
     if (!selectedJob || !files?.length) return;
@@ -13695,7 +13731,7 @@ ${link}`;
           <div className="fc-money-sheet fc-won-sheet" role="dialog" aria-label="Today" data-hpd-smoke="fc-won-sheet">
             <header><b>🏆 Today · {new Date().toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })}</b><button type="button" aria-label="Close" data-hpd-smoke="fc-won-close" onClick={() => setWonOpen(false)}>✕</button></header>
             <p className={`fc-won-hero${won.length ? " is-won" : ""}`} data-hpd-smoke="fc-won-hero">{won.length ? <>🎉 You won {won.length} job{won.length === 1 ? "" : "s"} today{wonSum ? ` · ${dollars(wonSum)}` : ""}</> : "No award yet today"}</p>
-            {won.length ? <ul className="fc-money-jobs" data-hpd-smoke="fc-won-list">{won.map((j) => <li key={jobId(j)}><button type="button" data-hpd-smoke="fc-won-job" onClick={() => { setWonOpen(false); setSelectedJob(j); }}><b>🏆 {jobId(j)}</b><span>{jobAddress(j).replace(/,\s*\d{5}$/, "")}</span>{(() => { const n = placesLeftRef.current.get(jobId(j)) || 0; return n ? <em className="fc-places-left-row" data-hpd-smoke="fc-today-places-left" data-left={n}>📍 {n} place{n === 1 ? "" : "s"} left</em> : null; })()}<b>{jobAwardAmount(j) ? dollars(jobAwardAmount(j)) : ""}</b></button></li>)}</ul> : null}
+            {won.length ? <ul className="fc-money-jobs" data-hpd-smoke="fc-won-list">{won.map((j) => <li key={jobId(j)}><button type="button" data-hpd-smoke="fc-won-job" onClick={() => { setWonOpen(false); setSelectedJob(j); }}><b>🏆 {jobId(j)}</b><span>{jobAddress(j).replace(/,\s*\d{5}$/, "")}</span>{(() => { const n = placesLeftRef.current.get(jobId(j)) || 0; return n ? <em className="fc-places-left-row" data-hpd-smoke="fc-today-places-left" data-left={n}>📍 {n} place{n === 1 ? "" : "s"} left</em> : null; })()}{(() => { const rv = returnVisitRef.current.get(jobId(j)) || 0; return rv ? <em className="fc-return-visit-row" data-hpd-smoke="fc-today-return-visit" data-left={rv}>📅 return visit · {rv} place{rv === 1 ? "" : "s"}</em> : null; })()}<b>{jobAwardAmount(j) ? dollars(jobAwardAmount(j)) : ""}</b></button></li>)}</ul> : null}
             <div className="fc-money-tiles fc-won-tiles">
               <p data-hpd-smoke="fc-won-closed"><small>Closed today</small><b>{moneyNow.todayJobs.length}</b><span>{dollars(moneyNow.today)}</span></p>
               <p data-hpd-smoke="fc-won-bids"><small>Bids sent</small><b>{bidsSent}</b><span>today</span></p>
@@ -14047,12 +14083,12 @@ ${link}`;
                 <span key={label} className={n ? "has" : ""}><b>{n}</b>{label}</span>
               ))}
             </div>
-            {([["Today", summary.visited, "Nothing recorded today."], ["Ready to close out", summary.closeOut, "None."], ["Tomorrow", summary.tomorrow, "Nothing due."]] as [string, SummaryRow[], string][]).map(([title, rows, none]) => (
+            {([["Today", summary.visited, "Nothing recorded today."], ["Ready to close out", summary.closeOut, "None."], ["Tomorrow", summary.tomorrow, "Nothing due."], ...returnVisitRows()] as [string, SummaryRow[], string][]).map(([title, rows, none]) => (
               <section key={title}>
                 <h3>{title} <small>({rows.length})</small></h3>
                 {rows.length ? rows.map((row, index) => (
                   <button type="button" key={`${row.id}-${index}`} onClick={() => { const job = jobs.find((j) => jobId(j) === row.id); setSummaryOpen(false); if (job) openIssueJob(job); }}>
-                    <b>{row.id}</b> <span>{row.address}</span>{(() => { const n = placesLeftRef.current.get(row.id) || 0; return n ? <em className="fc-places-left-row" data-hpd-smoke="fc-today-places-left" data-left={n}>📍 {n} place{n === 1 ? "" : "s"} left</em> : null; })()}<small>{row.text}</small>
+                    <b>{row.id}</b> <span>{row.address}</span>{(() => { const n = placesLeftRef.current.get(row.id) || 0; return n ? <em className="fc-places-left-row" data-hpd-smoke="fc-today-places-left" data-left={n}>📍 {n} place{n === 1 ? "" : "s"} left</em> : null; })()}{(() => { const rv = returnVisitRef.current.get(row.id) || 0; return rv ? <em className="fc-return-visit-row" data-hpd-smoke="fc-today-return-visit" data-left={rv}>📅 return visit · {rv} place{rv === 1 ? "" : "s"}</em> : null; })()}<small>{row.text}</small>
                   </button>
                 )) : <p>{none}</p>}
               </section>

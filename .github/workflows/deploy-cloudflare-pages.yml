@@ -408,6 +408,7 @@ jobs:
             scripts/test-browser-crew-share.mjs \
             scripts/test-browser-crew-places.mjs \
             scripts/test-browser-return-visit.mjs \
+            scripts/test-browser-return-visit-tag.mjs \
             scripts/test-browser-stats.mjs \
             scripts/test-browser-route.mjs \
             scripts/test-browser-next-stop.mjs \
