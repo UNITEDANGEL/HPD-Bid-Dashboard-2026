@@ -3,11 +3,18 @@
   "updated": "2026-12-18",
   "ideas": [
     {
-      "id": "return-visit-getting-old",
-      "icon": "⏳",
+      "id": "return-visit-days-on-card",
+      "icon": "⌛",
       "kind": "add",
-      "title": "Return visit getting old",
-      "why": "When a 📅 return visit has waited 3 days with no photos, its tag on the map turns red and says how many days, so you call your worker."
+      "title": "Waiting days on the job card",
+      "why": "The \"📅 Return visit sent\" line on the job card also says how many days it has waited with no photos, in red after 3 days, so you see it when you open the job."
+    },
+    {
+      "id": "return-visit-remind-from-today",
+      "icon": "📩",
+      "kind": "add",
+      "title": "Remind your worker from Today",
+      "why": "Next to a red 📅 return visit in Today, one button sends your worker \"Still waiting for the photos of: …\" in his chat, so you don't type it."
     },
     {
       "id": "return-visit-in-route",
