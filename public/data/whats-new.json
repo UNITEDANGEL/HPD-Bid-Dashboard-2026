@@ -21,7 +21,10 @@
         "🔍 Check the photos, big: each photo full screen with ◀ Back · ✓ Approve · Next ▶ · ✕ Close; before photos, then after; ends with X of Y approved. Tap any photo to see it big.",
         "📲 Send him the worker app: one button on the job card's worker box; he taps Put this app on your phone and his My jobs icon opens straight to his jobs.",
         "📖 HPD's description is first on the job card, right under the dates.",
-        "🔍 After the after photos, your card's next step is Check the photos (big, one by one), then 📄 Make the papers. Fixed: the card no longer says Job closed before the papers went to HPD."
+        "🔍 After the after photos, your card's next step is Check the photos (big, one by one), then 📄 Make the papers. Fixed: the card no longer says Job closed before the papers went to HPD.",
+        "🧩 Every job card has the same layout: dates, Street View picture, HPD's ITB page, HPD's full text, then next step, tenant, photos, what happened, job info.",
+        "📖 HPD's full text is easier to read: same words, one line each, the apartment on its own 📍 line.",
+        "🧹 A done/sent job says it once on top, not seven times. No-work jobs show the service charge as profit, and no after-photo warning."
       ],
       "spots": [
         {
@@ -55,6 +58,10 @@
         {
           "at": "jc-description",
           "text": "HPD's description is now first on the card."
+        },
+        {
+          "at": "jc-pages",
+          "text": "HPD's ITB page now comes right after the picture."
         }
       ]
     },

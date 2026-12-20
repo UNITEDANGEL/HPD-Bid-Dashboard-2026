@@ -19,11 +19,11 @@ try {
   await pages.waitFor({ timeout: 60000 });
   // 🔝 18 Dec (owner: "bring the description up"): job # and dates → HPD's text and its pages → the building picture → the
   // next step → the tenant.
-  const tops = await page.evaluate(() => Object.fromEntries(["jc-dates-line", "jc-hero-pic", "jc-flow", "jc-description", "jc-contact", "jc-pages"].map((k) => [k, document.querySelector(`[data-hpd-smoke="${k}"]`)?.getBoundingClientRect().top ?? null])));
+  const tops = await page.evaluate(() => Object.fromEntries(["jc-dates-line", "jc-hero-pic", "jc-flow", "jc-description", "jc-contact", "jc-pages", "jc-read-all-box"].map((k) => [k, document.querySelector(`[data-hpd-smoke="${k}"]`)?.getBoundingClientRect().top ?? null])));
   const omoTop = await page.evaluate(() => document.querySelector("#fc-job-card .jc-omo")?.getBoundingClientRect().top ?? null);
-  const order = [omoTop, tops["jc-dates-line"], tops["jc-description"], tops["jc-pages"], tops["jc-hero-pic"], tops["jc-flow"], tops["jc-contact"]];
+  const order = [omoTop, tops["jc-dates-line"], tops["jc-hero-pic"], tops["jc-pages"], tops["jc-read-all-box"], tops["jc-flow"], tops["jc-contact"]]; // 20 Dec: picture after the dates, HPD's pages, then their text
   assert.ok(order.every((t) => t !== null), JSON.stringify({ omoTop, ...tops }));
-  assert.ok(order.every((t, i) => !i || t > order[i - 1]), `job # → dates → HPD's text → pages → picture → next step → tenant: ${JSON.stringify({ omoTop, ...tops })}`);
+  assert.ok(order.every((t, i) => !i || t > order[i - 1]), `job # → dates → picture → HPD's pages → HPD's text → next step → tenant: ${JSON.stringify({ omoTop, ...tops })}`);
   await page.waitForFunction(() => document.querySelectorAll('[data-hpd-smoke="jc-pages"] img').length >= 2, null, { timeout: 60000 });
   const thumb = await pages.locator('[data-page="3"]').boundingBox();
   assert.ok(thumb.height <= 140, `small picture (${thumb.height}px)`);

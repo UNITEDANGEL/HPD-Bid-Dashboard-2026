@@ -62,9 +62,10 @@ const SAY: Record<Exclude<PhotoVerdict, "ok">, string> = { blurry: "looks blurry
 
 // counts: all before/after photos and videos; items: the photos that were looked at. work: the job was worked on, so
 // HPD needs both before and after.
-export function summarizePhotoCheck(items: PhotoCheckItem[], counts: { before: number; after: number }, work: boolean): PhotoCheckSummary {
+// noWork (20 Dec, ER11031): no access / refused / done by others need no before or after photo, so none is asked for.
+export function summarizePhotoCheck(items: PhotoCheckItem[], counts: { before: number; after: number }, work: boolean, noWork = false): PhotoCheckSummary {
   const problems: string[] = [];
-  if (work || counts.before || counts.after) {
+  if (!noWork && (work || counts.before || counts.after)) {
     if (!counts.before) problems.push("No before photo yet. HPD needs one.");
     if (!counts.after) problems.push("No after photo yet. HPD needs one.");
   }

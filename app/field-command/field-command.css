@@ -6593,3 +6593,34 @@ body:has(.fc-notice-chooser) :is(.fc-pc-where, .fc-map-hint-warn) { display: non
 .fc-review-done span { color: #cbd5e1; font-size: 18px; }
 .fc-review-done button { min-height: 48px; padding: 0 18px; border-radius: 12px; border: 2px solid #94a3b8; background: #1e293b; color: #f8fafc; font: 700 16px/1 system-ui, sans-serif; }
 .jc-check-photos { display: block; width: 100%; margin: 8px 0 0; min-height: 50px; border-radius: 12px; border: 2px solid #38bdf8; background: #0c4a6e; color: #f0f9ff; font: 800 16px/1.2 system-ui, sans-serif; }
+
+/* 🧩 20 Dec (owner: "make all job cards a similar layout ... use test as sample ... move google street image after award done"):
+   one order on every job card, whatever its state. Top: name, dates, picture, HPD's text; then the next step, the tenant,
+   the photos, what happened, job info; the test note last. Anything not listed keeps its place in the middle (order 50). */
+.fc-job-sheet.fc-job-sheet-flow { display: flex; flex-direction: column; }
+.fc-job-sheet.fc-job-sheet-flow > * { order: 50; flex-shrink: 0; }
+.fc-job-sheet.fc-job-sheet-flow > .fc-sheet-handle { order: 1; }
+.fc-job-sheet.fc-job-sheet-flow > .jc-top-strip { order: 2; }
+.fc-job-sheet.fc-job-sheet-flow > .fc-job-read { order: 3; }
+.fc-job-sheet.fc-job-sheet-flow > .fc-job-sheet-close { order: 4; }
+.fc-job-sheet.fc-job-sheet-flow > .jc-hero { order: 5; }
+.fc-job-sheet.fc-job-sheet-flow > .jc-dates-line { order: 6; }
+.fc-job-sheet.fc-job-sheet-flow > .jc-hero-pic { order: 7; }
+.fc-job-sheet.fc-job-sheet-flow > .jc-description { order: 8; }
+.fc-job-sheet.fc-job-sheet-flow > .jc-hpd-bar { order: 9; }
+.fc-job-sheet.fc-job-sheet-flow > .jc-fin-banner { order: 10; }
+.fc-job-sheet.fc-job-sheet-flow > .jc-flow { order: 11; }
+.fc-job-sheet.fc-job-sheet-flow > .jc-contact { order: 12; }
+.fc-job-sheet.fc-job-sheet-flow > .jc-status-media { order: 13; }
+.fc-job-sheet.fc-job-sheet-flow > .jc-steps { order: 14; }
+.fc-job-sheet.fc-job-sheet-flow > .jc-info { order: 60; }
+.fc-job-sheet.fc-job-sheet-flow > .jc-test-banner { order: 90; }
+.fc-job-sheet.fc-job-sheet-flow > .jc-footer { order: 99; }
+/* 🧹 20 Dec (owner, ER11031: done/sent was said 7 times): once the card shows its ✅ DONE / 📤 SENT line on top, the other
+   places that only repeat it step aside; the history, "See what you sent" and the buttons stay. */
+.fc-job-sheet-flow:has(> .jc-fin-banner) .jc-contact-status,
+.fc-job-sheet-flow:has(> .jc-fin-banner) .jc-closed,
+.fc-job-sheet-flow:has(> .jc-fin-banner) .jc-status-line.is-approved,
+.fc-job-sheet-flow:has(> .jc-fin-banner) .jc-left.is-all-done,
+.fc-job-sheet-flow:has(> .jc-fin-banner) .jc-flow[data-step="done"] .jc-road-bubble,
+.fc-job-sheet-flow:has(> .jc-fin-banner) .jc-flow[data-step="done"] [data-hpd-smoke="jc-flow-next"] { display: none !important; }

@@ -201,6 +201,7 @@ jobs:
           node scripts/test-photo-date-question.mjs
           node scripts/test-worker-jobs-pull.mjs
           node scripts/test-worker-app-link.mjs
+          node scripts/test-hpd-text.mjs
           node scripts/test-auto-fix.mjs
           node scripts/test-bid-calc.mjs
           node scripts/test-costs.mjs

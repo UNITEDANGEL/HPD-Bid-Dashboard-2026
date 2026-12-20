@@ -12,6 +12,11 @@ the owner's tap. Dragon / ForexAgent is a separate program: never mixed in here.
 **Owner rule (12 Nov):** do not build ideas on your own. Build only plan items, or an idea after the owner taps Build. Auto-upgrade stays within the plan.
 ---
 
+## 🧩 20 Dec: one job card layout (owner: "lets make all job card similar layout ... use test as sample ... move google street image after award done ... hpd itb page next after the google image ... hpd full text make better")
+- DONE (clip 11, waiting OK): one order on every card set in CSS (flex order on .fc-job-sheet-flow): dates → Street View → HPD ITB pages → HPD full text (lib/hpd-text.ts: tag, 📍 where, one line each, normal capitals) → next step → tenant → photos → what happened → job info → test note.
+- DONE: finished cards say DONE/SENT once (repeats hidden when jc-fin-banner shows); banner date for a plain day no longer shifts back (ER11031 "12/17" → 12/18); no-work profit uses the $100/$300 service charge; no "No after photo yet" on no access / refused / done by others.
+- ER11031: nothing to redo; the $100 package with the cabinet-door photo went to Joy-Ann Lewis 12/18 12:24 PM.
+
 ## 🧹 18 Dec (afternoon): job card without repeats, worker gets jobs by himself, worker page clean
 - Map clutter (owner: "I don't like this whole clutter on the map ... all the 72 hours, all the red overlapping each other"): DONE (batch, waiting OK): pins on top of each other merge into the most urgent one with +N; thin glow when zoomed out; worker stop times don't stack. Test: test-browser-map-stack.mjs.
 - Update pop-up (owner: "I don't like this thing that keeps popping up ... the purple one ... I'd rather have a little pop-up right next to the thing that was new"): DONE (batch): no big purple pop-up, no "App updated" bar or flash; SpotTips = a small 🆕 bubble next to the new thing (whats-new "spots"), once; none on a fresh install. Test: test-browser-newupdate.mjs.

@@ -11,7 +11,7 @@ import { PHOTO_REASONS, photoReasonNote, savedPhotoReason } from "../../lib/phot
 
 // 📸 Photo check on the job card: looks at the before/after photos on this phone (blurry, dark, washed out, missing)
 // so a bad one is taken again at the building, not after HPD rejects the paperwork.
-export default function PhotoCheck({ jobId, before, after, total, work }: { jobId: string; before: number; after: number; total: number; work: boolean }) {
+export default function PhotoCheck({ jobId, before, after, total, work, noWork = false }: { jobId: string; before: number; after: number; total: number; work: boolean; noWork?: boolean }) {
   const [summary, setSummary] = useState<PhotoCheckSummary | null>(null);
   const [busy, setBusy] = useState(0);
   // "Say why there is no photo": one tap saves a reason on the job notes.
@@ -40,7 +40,7 @@ export default function PhotoCheck({ jobId, before, after, total, work }: { jobI
       }
       if (stop) return;
       setBusy(0);
-      setSummary(summarizePhotoCheck(items, { before, after }, work));
+      setSummary(summarizePhotoCheck(items, { before, after }, work, noWork));
       const fresh = seen.current ? rows.filter((r) => !seen.current!.has(r.id)) : [];
       seen.current = new Set(rows.map((r) => r.id));
       const newest = fresh.sort((a, b) => String(b.capturedAt || "").localeCompare(String(a.capturedAt || "")))[0];
@@ -48,7 +48,7 @@ export default function PhotoCheck({ jobId, before, after, total, work }: { jobI
       if (item) { const text = photoComment(item.verdict, item.kind); setSay({ text, good: item.verdict === "ok" }); speak(text, 300); }
     })();
     return () => { stop = true; };
-  }, [jobId, before, after, total, work]);
+  }, [jobId, before, after, total, work, noWork]);
 
   if (!work && !before && !after) return null;
   const good = summary?.good;

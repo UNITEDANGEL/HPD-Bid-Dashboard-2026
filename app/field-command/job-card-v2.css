@@ -1335,3 +1335,15 @@
 /* 📖 17 Dec: HPD's full text shown right away (no Read all tap). */
 #fc-job-card .jc-read-all-title { color: var(--jc-amber); font-size: 17px; font-weight: 800; }
 #fc-job-card .jc-read-all-box .jc-description-text { color: var(--jc-text); font-size: 16px; line-height: 1.45; white-space: pre-line; margin: 0; }
+
+/* 📖 20 Dec (owner: "hpd full text make better"): HPD's pages first, then their words one line each, easy to read. */
+#fc-job-card .jc-pages { display: grid; gap: 8px; padding: 12px; border-radius: 14px; background: rgba(0, 0, 0, 0.2); margin: 0 0 12px; }
+#fc-job-card .jc-pages-title { color: var(--jc-amber); font-size: 17px; font-weight: 800; }
+#fc-job-card .jc-pages .jc-itb-link { min-height: 44px; font-size: 15px; }
+#fc-job-card .jc-read-all-title { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+#fc-job-card .jc-hpd-tag { font-size: 12px; font-weight: 800; color: #fde68a; background: rgba(251, 191, 36, 0.14); border: 1px solid rgba(251, 191, 36, 0.4); border-radius: 999px; padding: 2px 9px; letter-spacing: .02em; }
+#fc-job-card .jc-read-all-box .jc-description-text { white-space: normal; display: grid; gap: 8px; }
+#fc-job-card .jc-hpd-where { margin: 0; padding: 8px 12px; border-radius: 12px; background: rgba(59, 155, 255, 0.14); border: 1px solid rgba(59, 155, 255, 0.4); color: #dbeafe; font-size: 17px; font-weight: 800; }
+#fc-job-card .jc-hpd-lines { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+#fc-job-card .jc-hpd-lines li { position: relative; padding: 0 0 0 18px; color: var(--jc-text); font-size: 17px; font-weight: 600; line-height: 1.4; }
+#fc-job-card .jc-hpd-lines li::before { content: ""; position: absolute; left: 3px; top: .55em; width: 7px; height: 7px; border-radius: 50%; background: var(--jc-amber); }

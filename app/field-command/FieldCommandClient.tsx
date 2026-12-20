@@ -2,6 +2,7 @@
 
 import { workerAppMessageBoth } from "../../lib/worker-app-link";
 import SpotTips from "./SpotTips";
+import { hpdTextParts } from "../../lib/hpd-text";
 import { syncGood } from "../../lib/best-photos";
 import { cleanSpots, liveSpots, cleanTrail, cleanVisits, dayTrail, thinLine, trailStopHtml, workerNear, workerSpotHtml, type WorkerPoint, type WorkerSpot, type WorkerVisit } from "../../lib/worker-spot";
 import { atBuildingLine, dayInWords, finishedReport, hoursSheet, hoursText, nyTime, weekOf, workerShifts, type Shift } from "../../lib/worker-hours";
@@ -72,7 +73,7 @@ import { canReadAloud, readAloud, stopReading } from "../../lib/read-aloud";
 import { visitLocationFields, type GpsFix } from "../../lib/visit-record";
 import { MAX_REQUEST_VIDEO_BYTES, uploadRequestVideo, videoStillFrames } from "../../lib/request-video";
 import { adoptServerOverrides, flushOverrideOutbox, mergeOverrideMaps, queueOverrideSync, readOutbox } from "../../lib/override-sync";
-import { fetchServerWorkflowOverrides, getJobDescription, HPD_STATUS_WORKER_URL, startOverPatch } from "../../lib/paperwork";
+import { fetchServerWorkflowOverrides, getJobDescription, HPD_STATUS_WORKER_URL, noWorkServiceChargeForAmount, startOverPatch } from "../../lib/paperwork";
 import { longestCleanDescription } from "../../lib/description-quality";
 import { checkImageFile } from "../../lib/photo-quality";
 import { clearFieldEvidence, countAllFieldEvidence, listFieldEvidenceLite, redateFieldEvidence, saveFieldPhotos, type FieldMediaKind } from "../../lib/field-photo-store";
@@ -10253,12 +10254,18 @@ ${link}`;
                   <>
                     {/* 📖 17 Dec (owner: "I don't like it when I have to click the job description"): HPD's full text is shown
                         right away, no tap. */}
+                    {/* 📄 20 Dec (owner: "hpd itb page needs to be next after the google image"): HPD's pages first, then their text. */}
+                    {(() => { const f = value(selectedJob, ["ITBFile", "itbFile"]); return f ? <div className="jc-pages" data-hpd-smoke="jc-pages"><b className="jc-pages-title">📄 HPD&apos;s ITB page</b><WorkerPages pdfUrl={itbPdfUrl(f)} label={(n) => `Page ${n}`} pages={scope.length > 1600 ? [2, 3, 4] : [2, 3]} />{itbFileName(selectedJob) ? <button type="button" className="jc-itb-link" data-hpd-smoke="jc-itb-page" onClick={() => void openItbPage(selectedJob)}>Open the whole ITB page</button> : null}</div> : itbFileName(selectedJob) ? <button type="button" className="jc-itb-link" data-hpd-smoke="jc-itb-page" onClick={() => void openItbPage(selectedJob)}>📄 HPD&apos;s ITB page</button> : null; })()}
+                    {/* 📖 20 Dec (owner: "hpd full text make better"): HPD's words unchanged, one line each, normal capitals, where on its own line. */}
+                    {(() => { const t = hpdTextParts(scope); return (
                     <div className="jc-read-all-box" data-hpd-smoke="jc-read-all-box">
-                      <b className="jc-read-all-title">📖 HPD&apos;s full text</b>
-                      <p className="jc-description-text is-open" data-hpd-smoke="jc-description-text">{scope}</p>
-                      {itbFileName(selectedJob) ? <button type="button" className="jc-itb-link" data-hpd-smoke="jc-itb-page" onClick={() => void openItbPage(selectedJob)}>📄 HPD&apos;s ITB page</button> : null}
+                      <b className="jc-read-all-title">📖 HPD&apos;s full text{t.tag ? <span className="jc-hpd-tag">⚡ {t.tag}</span> : null}</b>
+                      <div className="jc-description-text is-open" data-hpd-smoke="jc-description-text">
+                        {t.where ? <p className="jc-hpd-where">📍 {t.where}</p> : null}
+                        <ul className="jc-hpd-lines">{t.lines.map((l, i) => <li key={i}>{l}</li>)}</ul>
+                      </div>
                     </div>
-                    {(() => { const f = value(selectedJob, ["ITBFile", "itbFile"]); return f ? <div className="jc-pages" data-hpd-smoke="jc-pages"><WorkerPages pdfUrl={itbPdfUrl(f)} label={(n) => `Page ${n}`} pages={scope.length > 1600 ? [2, 3, 4] : [2, 3]} /></div> : null; })()}
+                    ); })()}
                   </>
                 ) : (
                   <>
@@ -10328,7 +10335,8 @@ ${link}`;
                 const done = fu.state === "hpd-closed" || ((fu.state === "done" || jobQueue(selectedJob) === "completed") && (sentToHpd(selectedJob) || Boolean(fu.sentAt))); // 18 Dec: after photos saved ≠ "Job closed" until the papers went to HPD
                 const sentAt = fu.sentAt || String(value(selectedJob, ["PaperworkSentAt", "PackageEmailedAt"]) || "");
                 if (!done && !sentAt) return null;
-                const md = (iso: string) => { const t = Date.parse(iso); return Number.isFinite(t) ? new Date(t).toLocaleDateString("en-US", { timeZone: "America/New_York", month: "numeric", day: "numeric" }) : ""; };
+                // 20 Dec: a plain day ("2026-12-18") is that day; read as midnight UTC it showed the day before in New York (ER11031 "sent 12/17").
+                const md = (iso: string) => { const d = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso.trim()); if (d) return `${Number(d[2])}/${Number(d[3])}`; const t = Date.parse(iso); return Number.isFinite(t) ? new Date(t).toLocaleDateString("en-US", { timeZone: "America/New_York", month: "numeric", day: "numeric" }) : ""; };
                 return <p className={`jc-fin-banner is-${done ? "done" : "sent"}`} data-hpd-smoke="jc-fin-banner" data-mark={done ? "done" : "sent"}>{done ? `✅ DONE · ${fu.status}` : `📤 ${finOutcome(selectedJob) ? `${finOutcome(selectedJob).toUpperCase()} · ` : ""}SENT TO HPD`}{sentAt && md(sentAt) ? ` · paperwork sent ${md(sentAt)}` : ""}{done ? "" : " · waiting for HPD to close it"}</p>;
               })()}
               {(() => {
@@ -11466,7 +11474,10 @@ ${link}`;
                   // 💵 Profit per job (1 Dec idea 3): award − receipts − worker hours on this job × the hourly pay; red when it lost money.
                   const clocks = (workerChat[id] || []).filter((m) => m.clock && (m.clock.kind === "in" || m.clock.kind === "out")).map((m) => ({ at: m.at, kind: m.clock!.kind as "in" | "out", dist: m.clock!.dist }));
                   const minutes = workerShifts([{ job: id, clocks }]).reduce((n, x) => n + x.minutes, 0);
-                  const pr = jobProfit({ award: jobAwardAmount(selectedJob), costs: readCosts((selectedJob as Record<string, unknown>).JobCosts), workerMinutes: minutes, rate: workerRate, closed: value(selectedJob, ["FieldOutcome", "fieldOutcome"]) === "WORK_COMPLETED" });
+                  const outNow = String(value(selectedJob, ["FieldOutcome", "fieldOutcome"]) || "");
+                  // 20 Dec (ER11031 said "Profit so far: $390" on a $100 refused access): a no-work job is paid the service charge, not the bid.
+                  const noWorkPay = /REFUSED|COMPLETED_BY_OTHERS/.test(outNow) || (/NO_ACCESS/.test(outNow) && (sentToHpd(selectedJob) || Boolean(value(selectedJob, ["NoAccessSecondAttemptAt"]))));
+                  const pr = jobProfit({ award: noWorkPay ? noWorkServiceChargeForAmount(jobAwardAmount(selectedJob)) : jobAwardAmount(selectedJob), costs: readCosts((selectedJob as Record<string, unknown>).JobCosts), workerMinutes: minutes, rate: workerRate, closed: outNow === "WORK_COMPLETED" || (noWorkPay && sentToHpd(selectedJob)) });
                   if (!pr) return null;
                   const keep = () => { const n = Number(rateDraft.replace(/[^0-9.]/g, "")); if (n > 0 && n < 500) { saveWorkerRate(n); setWorkerRate(n); setRateDraft(""); } };
                   return (
@@ -11836,7 +11847,7 @@ ${link}`;
                     ))}
                   </div>
                 ) : null}
-                <PhotoCheck jobId={id} before={counts.before} after={counts.after} total={counts.total} work={["WORK_STARTED", "WORK_COMPLETED", "PARTIAL_WORK"].includes(value(selectedJob, ["FieldOutcome", "fieldOutcome"]))} />
+                <PhotoCheck jobId={id} before={counts.before} after={counts.after} total={counts.total} work={["WORK_STARTED", "WORK_COMPLETED", "PARTIAL_WORK"].includes(value(selectedJob, ["FieldOutcome", "fieldOutcome"]))} noWork={/NO_ACCESS|REFUSED|COMPLETED_BY_OTHERS/.test(String(value(selectedJob, ["FieldOutcome", "fieldOutcome"]) || ""))} />
                 <JobNotes jobId={id} address={jobAddress(selectedJob)} />
               </div>
 
@@ -11850,7 +11861,7 @@ ${link}`;
                 });
                 if (!left || jobQueue(selectedJob) === "archived") return null;
                 return (
-                  <section className="jc-left" data-hpd-smoke="jc-left" aria-label="Paperwork left for this job">
+                  <section className={`jc-left${left.allDone ? " is-all-done" : ""}`} data-hpd-smoke="jc-left" aria-label="Paperwork left for this job">
                     <strong>{left.allDone ? "✅ All paperwork done for this job" : `📋 ${left.left} thing${left.left === 1 ? "" : "s"} left for this job`}</strong>
                     <ul>{left.items.map((item) => <li key={item.key} className={item.done ? "is-done" : ""}><span aria-hidden="true">{item.done ? "✓" : "○"}</span> {item.label}: {item.detail}</li>)}</ul>
                     {left.next ? <a className="jc-left-go" data-hpd-smoke="jc-left-go" href={left.next.href} onClick={left.next.key === "affidavit" ? packageLinkClick(id, left.next.href) : undefined}>Next: {left.next.label} →</a> : null}
