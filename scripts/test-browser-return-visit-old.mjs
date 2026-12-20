@@ -1,5 +1,6 @@
 // ⏳ Idea (auto upgrade 20 Dec): a 📅 return visit that has waited 3 days or more with no photos turns red on the map pin
 // and in Today, and says how many days ("📅 return visit · 4 days"), so the owner calls the worker.
+// ⌛ Idea (auto upgrade 20 Dec): the job card's "📅 Return visit sent" line says the same ("⌛ 4 days with no photos"), red.
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 import { routePrivate } from "./private-route-for-tests.mjs";
@@ -15,7 +16,8 @@ try {
     const c = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: "block" });
     await routePrivate(c);
     await c.route(/hpd-status-worker\.[^/]+\.workers\.dev/, (r) => r.fulfill({ json: { ok: true, overrides: {}, accepted: [] } }));
-    await c.route(/\/api\/drive\/worker-(chat-boss|hours|spots)$/, (r) => r.fulfill({ json: { messages: [], jobs: [], spots: [], visits: [] } }));
+    await c.route(/\/api\/drive\/worker-(hours|spots)$/, (r) => r.fulfill({ json: { messages: [], jobs: [], spots: [], visits: [] } }));
+    await c.route(/\/api\/drive\/worker-chat-boss$/, (r) => r.fulfill({ json: { messages: [{ at: "2026-12-10T16:00:00Z", from: "worker", text: `⛔ HPD job ${JOB} · Can't do Public hall: Locked, no key.` }] } }));
     await c.route(/\/api\/drive\/worker-(ticket|list|file|done)/, (r) => {
       const a = r.request().url().split("/").pop();
       if (a === "worker-ticket") return r.fulfill({ json: { pass: "1a2.ABCDEFGHIJKLMNOPQRSTUV" } });
@@ -37,6 +39,14 @@ try {
   // 1) Sent 4 days ago, still no after photo of the public hall: red tag with "4 days", and the same in Today.
   {
     const { c, page } = await open(daysAgo(4));
+    const sent = page.locator('[data-hpd-smoke="jc-return-visit-sent"]');
+    await sent.waitFor({ timeout: 30000 });
+    assert.equal(await sent.getAttribute("data-days"), "4");
+    assert.match(await sent.innerText(), /📅 Return visit sent .*Public hall · ⌛ 4 days with no photos/);
+    const card = await sent.evaluate((el) => ({ bg: getComputedStyle(el).backgroundColor, color: getComputedStyle(el).color, font: parseFloat(getComputedStyle(el).fontSize), right: el.getBoundingClientRect().right }));
+    assert.equal(card.bg, "rgb(220, 38, 38)", "red line on the job card");
+    assert.equal(card.color, "rgb(255, 255, 255)");
+    assert.ok(card.font >= 13 && card.right <= 390, JSON.stringify(card));
     const tag = page.locator('[data-hpd-smoke="fc-return-visit-tag"]');
     await tag.first().waitFor({ state: "attached", timeout: 30000 });
     assert.equal(await tag.getAttribute("data-days"), "4");
@@ -63,6 +73,10 @@ try {
   // 2) Sent yesterday: still the purple tag, no days.
   {
     const { c, page } = await open(daysAgo(1));
+    const sent = page.locator('[data-hpd-smoke="jc-return-visit-sent"]');
+    await sent.waitFor({ timeout: 30000 });
+    assert.match(await sent.innerText(), /· ⌛ 1 day with no photos$/);
+    assert.doesNotMatch(await sent.getAttribute("class"), /\bis-old\b/);
     const tag = page.locator('[data-hpd-smoke="fc-return-visit-tag"]');
     await tag.first().waitFor({ state: "attached", timeout: 30000 });
     assert.doesNotMatch(await tag.getAttribute("class"), /\bis-old\b/);

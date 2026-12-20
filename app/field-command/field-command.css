@@ -5991,6 +5991,8 @@ body:not(:has(.fc-notice-chooser.is-on-board)) .fc-package-sheet.fc-board-sheet.
 .fc-return-visit-row { display: inline-block; margin: 0 4px; padding: 1px 8px; border-radius: 9px; background: #7c3aed; color: #fff; font: 900 13px/18px system-ui; font-style: normal; white-space: nowrap; }
 /* ⏳ 20 Dec: waited 3 days or more with no photos = red, with the days. */
 .fc-return-visit-tag.is-old, .fc-return-visit-row.is-old { background: #dc2626; color: #fff; }
+/* ⌛ 20 Dec: the job card's "📅 Return visit sent" line, waited 3 days or more = red with the days. */
+.jc-return-visit-sent.is-old { display: inline-block; padding: 2px 8px; border-radius: 9px; background: #dc2626; color: #fff; font-weight: 800; }
 
 /* ▶ Claude goes ahead with its pick (14 Dec, owner: "no questions, more fluid") */
 .fc-change-going, .fc-chat-going { font-size: 0.82em; font-weight: 700; color: #16a34a; align-self: center; }

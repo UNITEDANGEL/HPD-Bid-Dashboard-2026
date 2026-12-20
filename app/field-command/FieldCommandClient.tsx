@@ -11606,7 +11606,8 @@ ${link}`;
                                 } else setCrewMsg(m === "📋 Copied." ? "📋 Return visit copied: paste it in a text to your worker." : m);
                               });
                             }}>📅 Return visit for the {back.length} 🚫 place{back.length === 1 ? "" : "s"} · send to your worker</button>
-                            {sentAt ? <small className="jc-return-visit-sent" data-hpd-smoke="jc-return-visit-sent">📅 Return visit sent {new Date(sentAt).toLocaleDateString("en-US", { timeZone: "America/New_York", month: "numeric", day: "numeric" })}{(selectedJob as Record<string, unknown>).ReturnVisitPlaces ? `: ${String((selectedJob as Record<string, unknown>).ReturnVisitPlaces)}` : ""}</small> : null}
+                            {/* ⌛ Idea (auto upgrade 20 Dec): the line also says how many days it has waited with no photos; red after 3 days. */}
+                            {sentAt ? (() => { const wait = returnVisitRef.current.get(id) ? returnVisitDaysRef.current.get(id) || 0 : -1; return <small className={`jc-return-visit-sent${wait >= RETURN_VISIT_OLD_DAYS ? " is-old" : ""}`} data-hpd-smoke="jc-return-visit-sent" data-days={wait}>📅 Return visit sent {new Date(sentAt).toLocaleDateString("en-US", { timeZone: "America/New_York", month: "numeric", day: "numeric" })}{(selectedJob as Record<string, unknown>).ReturnVisitPlaces ? `: ${String((selectedJob as Record<string, unknown>).ReturnVisitPlaces)}` : ""}{wait >= 1 ? ` · ⌛ ${wait} day${wait === 1 ? "" : "s"} with no photos` : ""}</small>; })() : null}
                           </>
                         );
                       })() : null}
