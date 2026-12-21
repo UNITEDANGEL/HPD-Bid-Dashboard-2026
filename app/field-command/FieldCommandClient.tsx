@@ -1214,6 +1214,23 @@ const pingLife = (kind: string) => (["notice", "rejection", "fax-bad", "urgent"]
 
 // ⏳ 20 Dec: a 📅 return visit still waiting for its photos this many days turns red on the map and in Today.
 const RETURN_VISIT_OLD_DAYS = 3;
+// ✅ Idea (auto upgrade 21 Dec): when every place of a 📅 return visit has his AFTER photo taken after it was sent,
+// the newest of those photos' time (the day the return visit was done); "" while a place still waits.
+function returnVisitDoneAt(job: unknown, files: { side?: string; where?: string; taken?: string }[]): string {
+  const r = job as Record<string, unknown>;
+  const sentAt = String(r.ReturnVisitAt || "");
+  const places = String(r.ReturnVisitPlaces || "").split(" · ").map((x) => x.trim()).filter(Boolean);
+  if (!sentAt || !places.length || String(r.HpdClosedReason || "").trim()) return "";
+  const since = Date.parse(sentAt);
+  let last = "";
+  for (const place of places) {
+    const hits = files.filter((f) => f.side === "after" && String(f.where || "").trim().toLowerCase() === place.toLowerCase()
+      && (!f.taken || Number.isNaN(since) || Number.isNaN(Date.parse(String(f.taken))) || Date.parse(String(f.taken)) >= since));
+    if (!hits.length) return "";
+    for (const f of hits) { const t = f.taken && !Number.isNaN(Date.parse(f.taken)) ? f.taken : sentAt; if (!last || Date.parse(t) > Date.parse(last)) last = t; }
+  }
+  return last;
+}
 
 export default function FieldCommandClient() {
   // 👑 This phone runs the owner's app: when the worker link is opened here, it isn't counted as the worker (11 Dec).
@@ -11614,12 +11631,16 @@ ${link}`;
                       ))}
                       {/* 📅 Plan 30 (16 Dec): one tap sends your worker a return visit with only the 🚫 places; the link puts it on
                           his job list by itself and his page asks only for those places. Your phone's share sheet sends it. */}
-                      {nCant && !isTestJob(id) ? (() => {
+                      {/* ✅ Idea (auto upgrade 21 Dec): once his after photo of every return-visit place is in, the line turns green:
+                          "✅ Return visit done <date>", so the owner knows the paperwork can go (it stays even when no 🚫 place is left). */}
+                      {(nCant || returnVisitDoneAt(selectedJob, workerFiles[id] || [])) && !isTestJob(id) ? (() => {
                         const back = places.filter(cant).map((p) => p.place);
                         const sentAt = String((selectedJob as Record<string, unknown>).ReturnVisitAt || "");
+                        const doneAt = returnVisitDoneAt(selectedJob, workerFiles[id] || []);
                         return (
                           <>
-                            <button type="button" className="jc-email jc-return-visit" data-hpd-smoke="jc-return-visit" data-places={back.length} onClick={async () => {
+                            {doneAt ? <small className="jc-return-visit-sent is-done" data-hpd-smoke="jc-return-visit-done">✅ Return visit done {new Date(doneAt).toLocaleDateString("en-US", { timeZone: "America/New_York", month: "numeric", day: "numeric" })}{(selectedJob as Record<string, unknown>).ReturnVisitPlaces ? `: ${String((selectedJob as Record<string, unknown>).ReturnVisitPlaces)}` : ""} · the paperwork can go</small> : null}
+                            {nCant ? <button type="button" className="jc-email jc-return-visit" data-hpd-smoke="jc-return-visit" data-places={back.length} onClick={async () => {
                               if (!workerPassRef.current[id]) {
                                 setCrewMsg("Getting your worker's link…");
                                 const got = await workerPass(id);
@@ -11635,9 +11656,9 @@ ${link}`;
                                   setCrewMsg(`📅 Return visit sent: only ${back.join(", ")}. It goes on your worker's job list by itself.`);
                                 } else setCrewMsg(m === "📋 Copied." ? "📋 Return visit copied: paste it in a text to your worker." : m);
                               });
-                            }}>📅 Return visit for the {back.length} 🚫 place{back.length === 1 ? "" : "s"} · send to your worker</button>
+                            }}>📅 Return visit for the {back.length} 🚫 place{back.length === 1 ? "" : "s"} · send to your worker</button> : null}
                             {/* ⌛ Idea (auto upgrade 20 Dec): the line also says how many days it has waited with no photos; red after 3 days. */}
-                            {sentAt ? (() => { const wait = returnVisitRef.current.get(id) ? returnVisitDaysRef.current.get(id) || 0 : -1; return <small className={`jc-return-visit-sent${wait >= RETURN_VISIT_OLD_DAYS ? " is-old" : ""}`} data-hpd-smoke="jc-return-visit-sent" data-days={wait}>📅 Return visit sent {new Date(sentAt).toLocaleDateString("en-US", { timeZone: "America/New_York", month: "numeric", day: "numeric" })}{(selectedJob as Record<string, unknown>).ReturnVisitPlaces ? `: ${String((selectedJob as Record<string, unknown>).ReturnVisitPlaces)}` : ""}{wait >= 1 ? ` · ⌛ ${wait} day${wait === 1 ? "" : "s"} with no photos` : ""}</small>; })() : null}
+                            {sentAt && !doneAt ? (() => { const wait = returnVisitRef.current.get(id) ? returnVisitDaysRef.current.get(id) || 0 : -1; return <small className={`jc-return-visit-sent${wait >= RETURN_VISIT_OLD_DAYS ? " is-old" : ""}`} data-hpd-smoke="jc-return-visit-sent" data-days={wait}>📅 Return visit sent {new Date(sentAt).toLocaleDateString("en-US", { timeZone: "America/New_York", month: "numeric", day: "numeric" })}{(selectedJob as Record<string, unknown>).ReturnVisitPlaces ? `: ${String((selectedJob as Record<string, unknown>).ReturnVisitPlaces)}` : ""}{wait >= 1 ? ` · ⌛ ${wait} day${wait === 1 ? "" : "s"} with no photos` : ""}</small>; })() : null}
                           </>
                         );
                       })() : null}
