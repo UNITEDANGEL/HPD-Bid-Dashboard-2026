@@ -10,6 +10,8 @@ export type SentPaperwork = { sentAt: string; count: number };
 // askedTs / repliedTs: exact times of HPD's last request and your last email to HPD staff about the job.
 export type HpdRequest = { askedAt: string; count: number; by?: string; kind?: string; askedTs?: number; repliedTs?: number;
   // HPD rejected the payment paperwork ("deemed unacceptable", "Rejections"): when, who, why.
+  // 21 Dec: HPD emailed that the OMO is closed ("Closing of OMO ... has been closed without payment").
+  closedTs?: number; closedAt?: string; closedBy?: string; closedNote?: string;
   rejectedTs?: number; rejectedAt?: string; rejectedBy?: string; rejectedReason?: string; rejectedAttempt?: string; rejectedCount?: number };
 export type Recovered = { kind: "complete" | "noaccess" | "refused" | "others" | "partial" | "closed" | "sent"; label: string; hpdReason: string; sentAt: string };
 

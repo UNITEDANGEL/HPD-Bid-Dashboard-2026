@@ -24,7 +24,10 @@
         "🔍 After the after photos, your card's next step is Check the photos (big, one by one), then 📄 Make the papers. Fixed: the card no longer says Job closed before the papers went to HPD.",
         "🧩 Every job card has the same layout: dates, Street View picture, HPD's ITB page, HPD's full text, then next step, tenant, photos, what happened, job info.",
         "📖 HPD's full text is easier to read: same words, one line each, the apartment on its own 📍 line.",
-        "🧹 A done/sent job says it once on top, not seven times. No-work jobs show the service charge as profit, and no after-photo warning."
+        "🧹 A done/sent job says it once on top, not seven times. No-work jobs show the service charge as profit, and no after-photo warning.",
+        "🗺️ Jobs never visited are normal red late pins again (ER01282, ER05421, ER09354 were faded by mistake).",
+        "✅ Already closed at HPD? A job you never went to has a button under Waze / Google Maps to take it off the map (two taps, archived).",
+        "📧 HPD's \"Closing of OMO\" emails now take that job off the map by themselves."
       ],
       "spots": [
         {
@@ -62,6 +65,10 @@
         {
           "at": "jc-pages",
           "text": "HPD's ITB page now comes right after the picture."
+        },
+        {
+          "at": "jc-closed-by-hpd",
+          "text": "New: take a job HPD already closed off the map."
         }
       ]
     },

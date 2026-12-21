@@ -43,7 +43,20 @@ def kind_of(text):
     return "status"
 
 
-ASK = re.compile(r"affidavit|invoice|photo|video|request|past\s+due|poor\s+performance|status\s+update|outstanding|missing|reject|returned|incomplete|denied|unacceptable", re.I)
+# 21 Dec (owner: "it may be closed in email"): HPD's closing email, e.g. Gafur 17 Nov "Closing of OMO ... OMO EP04029 ...
+# has been closed without payment. No further action is required under this OMO." The job then leaves the map by itself.
+CLOSED = re.compile(r"closing of omo|has been closed|closed without payment|no further action is required under this omo", re.I)
+
+
+def closed_note(omo, body):
+    for line in body.splitlines():
+        if omo.lower() in line.lower() and re.search(r"closed", line, re.I):
+            return re.sub(r"\s+", " ", line).strip()[:160]
+    m = re.search(r"([^.\n]{0,120}has been closed[^.\n]{0,80})", body, re.I)
+    return re.sub(r"\s+", " ", m.group(1)).strip()[:160] if m else "Closed by HPD"
+
+
+ASK = re.compile(r"closing of omo|has been closed|affidavit|invoice|photo|video|request|past\s+due|poor\s+performance|status\s+update|outstanding|missing|reject|returned|incomplete|denied|unacceptable", re.I)
 
 
 def text_of(payload):
@@ -119,7 +132,7 @@ def main(since):
         if not token:
             break
     print(f"Reading {len(ids)} emails from HPD staff...", flush=True)
-    asked = {}
+    asked, closed = {}, {}
     for mid in ids:
         msg = service.users().messages().get(userId="me", id=mid, format="full").execute(num_retries=3)
         headers = {h["name"].lower(): h["value"] for h in msg.get("payload", {}).get("headers", [])}
@@ -130,6 +143,12 @@ def main(since):
             continue
         day = datetime.datetime.fromtimestamp(int(msg.get("internalDate", 0)) / 1000, datetime.timezone.utc).date().isoformat()
         notices = None  # HPD's rejection notice PDF, read once per email
+        if CLOSED.search(subject + " " + body[:2000]):
+            for omo in {m.upper() for m in OMO.findall(subject + "\n" + body)}:
+                ts = int(msg.get("internalDate", 0))
+                if ts >= closed.get(omo, {}).get("ts", 0):
+                    closed[omo] = {"date": day, "ts": ts, "by": staff_of(sender), "note": closed_note(omo, body)}
+            continue
         for omo in {m.upper() for m in OMO.findall(subject + "\n" + body)}:
             kind = kind_of(subject + " " + body[:1500])
             entry = {"date": day, "ts": int(msg.get("internalDate", 0)), "subject": subject[:140], "by": staff_of(sender), "kind": kind}
@@ -177,6 +196,8 @@ def main(since):
         public[o] = {"askedAt": max(old["askedAt"], last["date"]), "count": max(old["count"], len(e)),
                      "by": last["by"] if newer else old.get("by", ""), "kind": last["kind"] if newer else old.get("kind", ""),
                      "askedTs": max(old.get("askedTs", 0), last["ts"])}
+        for k in ("closedTs", "closedAt", "closedBy", "closedNote"):
+            if k in old: public[o][k] = old[k]
         rejections = [x for x in e if "rejected" in x["kind"]]
         if rejections:
             r = rejections[-1]
@@ -185,6 +206,12 @@ def main(since):
         else:
             for k in ("rejectedTs", "rejectedAt", "rejectedBy", "rejectedReason", "rejectedAttempt", "rejectedCount"):
                 if k in old: public[o][k] = old[k]
+    for o, c in closed.items():
+        e = public.setdefault(o, {"askedAt": "", "count": 0})
+        if c["ts"] >= e.get("closedTs", 0):
+            e.update({"closedTs": c["ts"], "closedAt": c["date"], "closedBy": c["by"], "closedNote": c["note"]})
+    if closed:
+        print(f"HPD closing emails: {', '.join(sorted(closed))}")
     for o, ts in replied.items():
         if o in public:
             public[o]["repliedTs"] = max(public[o].get("repliedTs", 0), ts)

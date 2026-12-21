@@ -1347,3 +1347,5 @@
 #fc-job-card .jc-hpd-lines { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
 #fc-job-card .jc-hpd-lines li { position: relative; padding: 0 0 0 18px; color: var(--jc-text); font-size: 17px; font-weight: 600; line-height: 1.4; }
 #fc-job-card .jc-hpd-lines li::before { content: ""; position: absolute; left: 3px; top: .55em; width: 7px; height: 7px; border-radius: 50%; background: var(--jc-amber); }
+/* ✅ 21 Dec: take a job HPD already closed off the map by hand (quiet, under Waze / Google Maps). */
+#fc-job-card .jc-closed-by-hpd { width: 100%; min-height: 44px; margin-top: 8px; border-radius: 12px; border: 1px dashed #94a3b8; background: #f1f5f9; color: #334155; font-size: 15px; font-weight: 700; }

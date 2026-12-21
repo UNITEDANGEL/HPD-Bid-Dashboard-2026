@@ -3328,7 +3328,7 @@ export default function FieldCommandClient() {
       const follow = followRef.current;
       const next = latestRows.map((row: JobRecord) => {
         const id = jobId(row);
-        const extra = follow ? { HpdClosedReason: follow.hpd[id]?.closedReason || "", PaperworkSentAt: follow.sent[id]?.sentAt || "", HpdAskedAt: follow.asked[id]?.askedAt || "", HpdAskedBy: follow.asked[id]?.by || "", HpdAskedFor: follow.asked[id]?.kind || "", HpdAskedTs: follow.asked[id]?.askedTs || 0, HpdRepliedTs: follow.asked[id]?.repliedTs || 0 } : {};
+        const extra = follow ? { HpdClosedReason: follow.hpd[id]?.closedReason || (follow.asked[id]?.closedAt ? `Closed by HPD (email ${follow.asked[id]?.closedAt})` : ""), PaperworkSentAt: follow.sent[id]?.sentAt || "", HpdAskedAt: follow.asked[id]?.askedAt || "", HpdAskedBy: follow.asked[id]?.by || "", HpdAskedFor: follow.asked[id]?.kind || "", HpdAskedTs: follow.asked[id]?.askedTs || 0, HpdRepliedTs: follow.asked[id]?.repliedTs || 0 } : {};
         return { ...row, ...(overrides[id] || {}), ...extra, ...(id === TEST_JOB_ID ? testJobPlace() : {}) };
       });
       setJobs((previous) => JSON.stringify(previous) === JSON.stringify(next) ? previous : next);
@@ -4853,7 +4853,7 @@ export default function FieldCommandClient() {
               const title = `${jobId(job)} - ${meta.label} - ${priority.label} - ${visit.label} - ${visit.count} visits`;
               const screen = map.latLngToContainerPoint(position);
               const nearLit = !litSpots.some((s) => s.id === jobId(job)) && litSpots.some((s) =>Math.abs(s.x - screen.x) < 112 && Math.abs(s.y - screen.y) < 44);
-              const showLabel = !staleIdsRef.current.has(jobId(job)) && !nearLit && !underYou(screen) && reservePinLabel(screen.x, screen.y, occupied);
+              const showLabel = !nearLit && !underYou(screen) && reservePinLabel(screen.x, screen.y, occupied);
               // 🗂 18 Dec (owner, ER11031 75 Lenox: "we closed it out, it's still highlighted when I'm close ... it should get off the
               // map, like a watermark in the back; we can always revive it"): a job sent to HPD isn't "on site" and doesn't glow.
               const closedPin = sentToHpd(job) && jobId(job) !== openJobKeyRef.current;
@@ -4912,7 +4912,9 @@ export default function FieldCommandClient() {
               const zoomClass = map.getZoom() >= 18 ? " is-z18" : map.getZoom() >= 16 ? " is-z16" : "";
               // The pin's tip sits on the building.
               const big = showLabel || Boolean(lit);
-              const old = !lit && staleIdsRef.current.has(jobId(job)) ? " is-old" : "";
+              // 21 Dec (owner: "ER01282 is dimmed out ... I want to see all jobs that have not been gone to"): a job never visited shows as a
+              // normal late pin, never faded; the 🧹 old-jobs list still lets you archive one HPD already closed.
+              const old = "";
               const icon = L.divIcon({ className: (big ? "fc-label-marker" : "fc-dot-marker") + zoomClass + old + (lit ? ` ${lit.cls}` : "") + (closedPin && !lit ? " is-closed-ghost" : ""), html, iconSize: big ? [36, 42] : [18, 18], iconAnchor: big ? [18, 40] : [9, 9] });
               const marker = L.marker(position, { icon, title: lit ? `${title} - ${lit.tag}` : title, zIndexOffset: lit ? 3000 : showLabel ? 1000 : 0 });
               marker.on("click", (e: { originalEvent?: Event }) => {
@@ -10520,6 +10522,14 @@ ${link}`;
                         <a href={wazeHref(selectedJob)} target="_blank" rel="noreferrer" data-hpd-smoke="jc-go-waze" onClick={() => recordTravel(selectedJob, "Waze")}>🧭 Waze</a>
                         <a href={directionsHref(selectedJob)} target="_blank" rel="noreferrer" data-hpd-smoke="jc-go-google" onClick={() => recordTravel(selectedJob, "Google")}>🗺️ Google Maps</a>
                       </div>
+                    ) : null}
+                    {/* ✅ 21 Dec (owner: "some may already have updates so I need a button to manually close them"): a job never
+                        visited can be taken off the map by hand when you know HPD closed it (email, call). Two taps; it goes to
+                        the archive, not deleted. */}
+                    {step.key === "go" && !sentToHpd(selectedJob) && !(Array.isArray((selectedJob as Record<string, unknown>).FieldVisitHistory) && ((selectedJob as Record<string, unknown>).FieldVisitHistory as unknown[]).length) ? (
+                      <button type="button" className="jc-closed-by-hpd" data-hpd-smoke="jc-closed-by-hpd" onClick={() => { if (tapTwice(`hpdclosed:${id}`, `take ${id} off the map (HPD already closed it)`)) { staleMark(selectedJob, true); setOutcomeMessage(`✅ ${id} is off the map (archived). Find it in Jobs → archived to bring it back.`); } }}>
+                        {armedTap === `hpdclosed:${id}` ? "✅ Tap again: take it off the map" : "Already closed at HPD? Take it off the map"}
+                      </button>
                     ) : null}
                     {/* 🔒 16 Dec: the 2nd no access day, picked right at the big button; one tap saves it. */}
                     {step.key === "second" && naPickFor === id ? (() => {
