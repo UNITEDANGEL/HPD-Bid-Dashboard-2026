@@ -1357,3 +1357,6 @@
 /* 🚗 21 Dec: On the way again (Waze / Google Maps) under the On the way line. */
 #fc-job-card .jc-go-again { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 6px 0 2px; color: #334155; font-size: 15px; font-weight: 700; }
 #fc-job-card .jc-go-again a { display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border-radius: 12px; border: 1px solid #94a3b8; background: #f1f5f9; color: #0f172a; font-weight: 800; text-decoration: none; }
+
+#fc-job-card .jc-worker-card { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 6px 0 2px; color: #334155; font-size: 15px; font-weight: 700; }
+#fc-job-card .jc-worker-card button { min-height: 40px; padding: 0 14px; border-radius: 12px; border: 1px solid #1d4ed8; background: #2563eb; color: #fff; font-size: 15px; font-weight: 800; }

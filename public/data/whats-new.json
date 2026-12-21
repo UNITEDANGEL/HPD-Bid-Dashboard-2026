@@ -5,6 +5,10 @@
       "date": "Dec 18, 2026",
       "title": "🧹 Cleaner job card · jobs go to your worker by themselves",
       "items": [
+        "🌙 Your next step is dark now, like the rest of the card; the stage you're on glows instead of blinking.",
+        "📞 Call and 📱 Text sit right next to \"I'm here\".",
+        "👷 Your next step has \"📱 Open the worker's job card\": it opens his page for the same job.",
+        "📌 Scroll down a job card: the job number and address stay in the dark bar on top.",
         "✅ On the job card, the \"📅 Return visit sent\" line turns green when his after photos of those places come in: \"✅ Return visit done 12/14: Public hall · the paperwork can go\".",
         "🛣 Plan my day now adds the jobs with a 📅 return visit still waiting for his photos as stops (right after the stuck ones), and says why: \"📅 Return visit: 1 place waiting · 4 days\".",
         "📩 In Today, a red 📅 return visit now has a big \"📩 Remind him\" button: one tap sends your worker \"Still waiting for the photos of: …\" in his chat, and then it says \"You reminded him today\".",
@@ -41,6 +45,10 @@
         "👷 The worker's live box is back right under your next step."
       ],
       "spots": [
+        {
+          "at": "jc-worker-card",
+          "text": "Opens your worker's page for this same job."
+        },
         {
           "at": "fc-next-closest",
           "text": "Next closest open job. Tap it to go there."

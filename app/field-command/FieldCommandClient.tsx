@@ -4858,7 +4858,7 @@ export default function FieldCommandClient() {
             litSpots.push({ x: s.x, y: s.y, id: pid });
           }
           // 🗺️ 21 Dec (deploy check after old jobs stopped fading: "315 days late" ran over a nearby pin): a pin's words show
-          // only when no other pin sits where they would go (zoomed out).
+          // only when no other pin sits where they would go (zoomed out). Only old not-visited jobs; tagged pins keep their words.
           const allSpots: { x: number; y: number }[] = [];
           if (map.getZoom() < 17) for (const p of pointsRef.current) { if (!visibleArea.contains([p.lat, p.lng])) continue; const s = map.latLngToContainerPoint([p.lat, p.lng]); allSpots.push({ x: s.x, y: s.y }); }
           const chipBlocked = (s: { x: number; y: number }) => allSpots.some((o) => (Math.abs(o.x - s.x) > 1 || Math.abs(o.y - s.y) > 1) && o.x > s.x - 16 && o.x < s.x + 118 && Math.abs(o.y - s.y) < 44);
@@ -4878,7 +4878,7 @@ export default function FieldCommandClient() {
               const title = `${jobId(job)} - ${meta.label} - ${priority.label} - ${visit.label} - ${visit.count} visits`;
               const screen = map.latLngToContainerPoint(position);
               const nearLit = !litSpots.some((s) => s.id === jobId(job)) && litSpots.some((s) =>Math.abs(s.x - screen.x) < 112 && Math.abs(s.y - screen.y) < 44);
-              const showLabel = !nearLit && !underYou(screen) && !(map.getZoom() < 17 && chipBlocked(screen)) && reservePinLabel(screen.x, screen.y, occupied);
+              const showLabel = !nearLit && !underYou(screen) && !(map.getZoom() < 17 && staleIdsRef.current.has(jobId(job)) && chipBlocked(screen)) && reservePinLabel(screen.x, screen.y, occupied);
               // 🗂 18 Dec (owner, ER11031 75 Lenox: "we closed it out, it's still highlighted when I'm close ... it should get off the
               // map, like a watermark in the back; we can always revive it"): a job sent to HPD isn't "on site" and doesn't glow.
               const closedPin = sentToHpd(job) && jobId(job) !== openJobKeyRef.current;
@@ -10243,7 +10243,7 @@ ${link}`;
                   setSheetExpanded(event.changedTouches[0].clientY < start);
                 }
               }} onTouchCancel={() => { sheetTouchStart.current = null; }} onClick={() => setSheetExpanded((expanded) => !expanded)}><span /></button>
-              <div className="jc-top-strip" data-hpd-smoke="jc-top-strip" aria-hidden="true" />
+              <div className="jc-top-strip" data-hpd-smoke="jc-top-strip">{/* 21 Dec (owner: "I should have the work order number, address all the time"): shown once the card is scrolled. */}<span className="jc-top-strip-text" data-hpd-smoke="jc-top-strip-text"><b>{jobId(selectedJob)}</b><small>{jobAddress(selectedJob)}</small></span></div>
               <button type="button" className="fc-job-read" aria-label="Read this job to me" data-hpd-smoke="jc-read" onClick={(e) => { e.stopPropagation(); const j = selectedJob; window.dispatchEvent(new CustomEvent("hpd-read-aloud", { detail: { title: `Job ${jobId(j)}`, omo: jobId(j), go: wazeHref(j), text: `${jobId(j)}, ${jobAddress(j).replace(/,\s*\d{5}$/, "")}. ${jobStatus(j)}. The work: ${jobSummary(jobScope(j)).lines.map(lineText).join("; ") || "no description"}.` } })); }}>🔊</button>
               <button type="button" className="fc-job-sheet-close" aria-label="Close" title="Close job details" onClick={() => setSelectedJob(null)}>
                 <span aria-hidden="true">&times;</span>
@@ -10594,7 +10594,15 @@ ${link}`;
                       ].filter(Boolean);
                       return <p className="jc-sum-line" data-hpd-smoke="jc-sum-line">{bits.join(" · ")}</p>;
                     })()}
-                    {btn}
+                    {/* 📞 21 Dec (owner: "text and call need to be next to I'm here"): the tenant's Call / Text sit beside the next-step button. */}
+                    {(() => {
+                      const tp = tenantInfo(selectedJob);
+                      if (!tp.phone || step.key === "done") return btn;
+                      return (<div className="jc-flow-act" data-hpd-smoke="jc-flow-act">{btn}
+                        <a className="jc-flow-talk is-call" href={`tel:${tp.phone}`} data-hpd-smoke="jc-flow-call" onClick={() => startTenantCall(selectedJob)}><span aria-hidden="true">📞</span>Call</a>
+                        {!tp.commonArea ? <button type="button" className="jc-flow-talk is-text" data-hpd-smoke="jc-flow-text" onClick={() => { openTenantText(selectedJob); window.setTimeout(() => document.querySelector('[data-hpd-smoke="jc-tenant-draft"]')?.scrollIntoView({ block: "center", behavior: "smooth" }), 150); }}><span aria-hidden="true">📱</span>Text</button> : null}
+                      </div>);
+                    })()}
                     {/* 16 Dec (owner: "Let's go: I need the option over there, Waze or Google"): both apps right under the button; either one logs the trip. */}
                     {step.key === "go" ? (
                       <div className="jc-go-apps" data-hpd-smoke="jc-go-apps">
@@ -10631,6 +10639,10 @@ ${link}`;
                         </div>
                       );
                     })() : null}
+                    {/* 👷 21 Dec (owner: "a follow up with worker linked to the original job card; a link to the worker job card"):
+                        his page for this same job, with his upload pass, opens in a new tab. */}
+                    <p className="jc-worker-card" data-hpd-smoke="jc-worker-card-row"><span>👷 Worker follow-up:</span>
+                      <button type="button" data-hpd-smoke="jc-worker-card" onClick={async () => { const w = window.open("about:blank", "_blank"); if (!workerPassRef.current[id]) await workerPass(id); const link = crewMessage(selectedJob).link; if (w) w.location.href = link; else window.location.href = link; }}>📱 Open the worker's job card ↗</button></p>
                     <small className="jc-flow-hint" data-hpd-smoke="jc-flow-hint">{step.turn === "worker" ? "⚪ " : step.turn === "you" ? "🔵 Your turn · " : ""}{step.hint}</small>
                     {(() => {
                       // ⏸ 18 Dec (owner, ER11031: "we have to come back ... change the glass ... we measured the small piece of glass,

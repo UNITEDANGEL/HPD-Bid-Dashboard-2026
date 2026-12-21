@@ -38,7 +38,7 @@ try {
   assert.match(await page.locator('[data-hpd-smoke="jc-go-waze"]').getAttribute("href"), /waze\.com/);
   assert.match(await page.locator('[data-hpd-smoke="jc-go-google"]').getAttribute("href"), /google\.com\/maps/);
   assert.match(await page.locator('[data-hpd-smoke="jc-road-bubble"]').innerText(), /Next: Let's go/);
-  assert.equal(await page.locator('[data-hpd-smoke="jc-flow-road"] li.is-now i').evaluate((e) => getComputedStyle(e).animationName), "jc-road-pulse", "the current stage pulses");
+  assert.equal(await page.locator('[data-hpd-smoke="jc-flow-road"] li.is-now i').evaluate((e) => getComputedStyle(e).animationName).then((n) => /jc-now-glow|jc-road-pulse/.test(n)), true, "the current stage glows");
 
   // 1st no access: HPD's start is picked, the days skip Sunday.
   await page.locator('[data-hpd-smoke="jc-affidavit-no_access_1_waiting_72h"]').click();

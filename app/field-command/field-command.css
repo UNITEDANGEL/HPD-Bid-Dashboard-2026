@@ -6343,6 +6343,10 @@ body:has(.fc-notice-chooser) :is(.fc-pc-where, .fc-map-hint-warn) { display: non
 /* 17 Dec (owner: "fix the buttons"): a solid strip behind 🔊 / ✕ once the job card scrolls, so they never sit on top of a button. */
 #fc-job-card .jc-top-strip { position: sticky; top: 0; z-index: 29; height: 0; margin: 0 -40px; pointer-events: none; }
 #fc-job-card.is-scrolled .jc-top-strip { height: 60px; margin-bottom: -60px; background: #0b1220; box-shadow: 0 6px 14px rgba(0, 0, 0, 0.45); border-bottom: 1px solid rgba(148, 163, 184, 0.18); }
+#fc-job-card .jc-top-strip-text { display: none; }
+#fc-job-card.is-scrolled .jc-top-strip-text { display: flex; flex-direction: column; justify-content: center; height: 60px; padding: 0 146px 0 36px; box-sizing: border-box; color: #f8fafc; line-height: 1.2; min-width: 0; }
+#fc-job-card.is-scrolled .jc-top-strip-text b { font-size: 18px; font-weight: 900; color: #ffffff; }
+#fc-job-card.is-scrolled .jc-top-strip-text small { font-size: 14px; font-weight: 700; color: #cbd5e1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* 17 Dec: at the door, Got in and Couldn't get in are two separate spots. */
 .jc-door { display: grid; gap: 10px; margin: 6px 0 8px; }
 .jc-door-side { border-radius: 14px; padding: 10px; }
@@ -6639,3 +6643,55 @@ body:has(.fc-notice-chooser) :is(.fc-pc-where, .fc-map-hint-warn) { display: non
 .fc-job-sheet-flow:has(> .jc-fin-banner) .jc-left.is-all-done,
 .fc-job-sheet-flow:has(> .jc-fin-banner) .jc-flow[data-step="done"] .jc-road-bubble,
 .fc-job-sheet-flow:has(> .jc-fin-banner) .jc-flow[data-step="done"] [data-hpd-smoke="jc-flow-next"] { display: none !important; }
+/* 🌙 21 Dec (owner: "the white box, I don't like that ... I need a nice dark theme as the job card ... I want the blinking to be
+   much better"): the next-step box in the card's own navy, the current stage glows and shines instead of flashing, and the
+   tenant's Call / Text sit next to the big button. */
+#fc-job-card .jc-flow { background: linear-gradient(180deg, #17224a 0%, #0f172a 100%) !important; border: 1px solid rgba(129, 140, 248, 0.38) !important; box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.6), 0 14px 30px -14px rgba(99, 102, 241, 0.55) !important; color: #e2e8f0 !important; }
+#fc-job-card .jc-flow .jc-flow-title { color: #c7d2fe !important; }
+#fc-job-card .jc-flow .jc-flow-road li { color: #94a3b8 !important; }
+#fc-job-card .jc-flow .jc-flow-road li i { background: #24304d !important; }
+#fc-job-card .jc-flow .jc-flow-road li.is-on { color: #93c5fd !important; }
+#fc-job-card .jc-flow .jc-flow-road li.is-on i { background: linear-gradient(90deg, #2563eb, #60a5fa) !important; }
+#fc-job-card .jc-flow .jc-flow-road li.is-now { color: #fde68a !important; text-shadow: 0 0 10px rgba(251, 191, 36, 0.75); animation: jc-now-text 2s ease-in-out infinite; }
+#fc-job-card .jc-flow .jc-flow-road li.is-now i { background: linear-gradient(90deg, #f59e0b 0%, #fde68a 45%, #f59e0b 60%, #f59e0b 100%) !important; background-size: 220% 100% !important; opacity: 1 !important; animation: jc-now-shine 1.8s linear infinite, jc-now-glow 1.8s ease-in-out infinite !important; }
+@keyframes jc-now-shine { 0% { background-position: 110% 0; } 100% { background-position: -110% 0; } }
+@keyframes jc-now-glow { 0%, 100% { box-shadow: 0 0 4px 1px rgba(245, 158, 11, 0.45); } 50% { box-shadow: 0 0 14px 4px rgba(251, 191, 36, 0.85); } }
+@keyframes jc-now-text { 0%, 100% { text-shadow: 0 0 6px rgba(251, 191, 36, 0.45); } 50% { text-shadow: 0 0 14px rgba(251, 191, 36, 0.95); } }
+#fc-job-card .jc-flow .jc-road-bubble { background: #1e293b !important; border-color: #334155 !important; color: #e2e8f0 !important; }
+#fc-job-card .jc-flow .jc-road-bubble::before { border-color: #334155 !important; }
+#fc-job-card .jc-flow .jc-road-bubble.is-fresh { background: #062e22 !important; border-color: #22c55e !important; color: #bbf7d0 !important; box-shadow: 0 0 12px -2px rgba(34, 197, 94, 0.55); }
+#fc-job-card .jc-flow .jc-road-bubble.is-fresh::before { border-color: #22c55e !important; }
+#fc-job-card .jc-flow .jc-sum-line { color: #cbd5e1 !important; }
+#fc-job-card .jc-flow .jc-flow-hint { color: #a5b4fc !important; }
+#fc-job-card .jc-flow .jc-flow-toast { background: #052e16; border: 1px solid #22c55e; color: #dcfce7; }
+#fc-job-card .jc-flow .jc-flow-go.is-wait, #fc-job-card .jc-flow .jc-flow-go:disabled { background: #1e293b !important; color: #cbd5e1 !important; border: 1px dashed #475569; }
+#fc-job-card .jc-flow .jc-go-apps a { background: #1e293b !important; color: #f1f5f9 !important; box-shadow: none !important; }
+#fc-job-card .jc-flow .jc-go-apps a[data-hpd-smoke="jc-go-waze"] { border-color: #22d3ee !important; }
+#fc-job-card .jc-flow .jc-go-apps a[data-hpd-smoke="jc-go-google"] { border-color: #4ade80 !important; }
+#fc-job-card .jc-flow .jc-go-again, #fc-job-card .jc-flow .jc-worker-card { color: #cbd5e1 !important; }
+#fc-job-card .jc-flow .jc-go-again a { background: #1e293b !important; border-color: #475569 !important; color: #f1f5f9 !important; }
+#fc-job-card .jc-flow .jc-flow-more { color: #93c5fd !important; }
+#fc-job-card .jc-flow .jc-flow-empty { color: #94a3b8 !important; }
+#fc-job-card .jc-flow .jc-flow-story::before { background: #334155 !important; }
+#fc-job-card .jc-flow .jc-flow-story li.jc-tl-day { color: #94a3b8 !important; }
+#fc-job-card .jc-flow .jc-flow-story li.jc-tl-day::after { background: #334155 !important; }
+#fc-job-card .jc-flow .jc-tl-av { background: #1e293b !important; border-color: #0f172a !important; }
+#fc-job-card .jc-flow .jc-tl-body { background: #1a2442 !important; border-color: #2c3a5e !important; box-shadow: none !important; }
+#fc-job-card .jc-flow li.is-worker .jc-tl-body { background: #132a55 !important; border-color: #1d4ed8 !important; }
+#fc-job-card .jc-flow li.is-hpd .jc-tl-body { background: #3b1418 !important; border-color: #991b1b !important; }
+#fc-job-card .jc-flow li.is-app .jc-tl-body { background: #33270b !important; border-color: #a16207 !important; }
+#fc-job-card .jc-flow li.is-new .jc-tl-body { border-color: #facc15 !important; box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.35) !important; }
+#fc-job-card .jc-flow .jc-tl-text { color: #f1f5f9 !important; }
+#fc-job-card .jc-flow .jc-tl-meta, #fc-job-card .jc-flow .jc-tl-meta time, #fc-job-card .jc-flow .jc-flow-story li time { color: #94a3b8 !important; }
+#fc-job-card .jc-flow .jc-tl-who { background: #334155 !important; color: #e2e8f0 !important; }
+#fc-job-card .jc-flow li.is-worker .jc-tl-who { background: #1e3a8a !important; color: #dbeafe !important; }
+#fc-job-card .jc-flow li.is-hpd .jc-tl-who { background: #7f1d1d !important; color: #fee2e2 !important; }
+#fc-job-card .jc-flow li.is-job .jc-tl-who { background: #14532d !important; color: #dcfce7 !important; }
+#fc-job-card .jc-flow .jc-tl-sum span { background: #1e293b !important; border-color: #334155 !important; color: #e2e8f0 !important; }
+#fc-job-card .jc-flow-act { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; align-items: stretch; }
+#fc-job-card .jc-flow-act > .jc-flow-go { min-width: 0; }
+#fc-job-card .jc-flow-talk { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 64px; padding: 6px 8px; border-radius: 14px; font: 800 14px/1.1 system-ui, sans-serif; text-decoration: none; color: #f8fafc !important; cursor: pointer; }
+#fc-job-card .jc-flow-talk span { font-size: 20px; }
+#fc-job-card .jc-flow-talk.is-call { background: #15803d; border: 1px solid #22c55e; }
+#fc-job-card .jc-flow-talk.is-text { background: #1d4ed8; border: 1px solid #60a5fa; }
+@media (prefers-reduced-motion: reduce) { #fc-job-card .jc-flow .jc-flow-road li.is-now, #fc-job-card .jc-flow .jc-flow-road li.is-now i { animation: none !important; } }

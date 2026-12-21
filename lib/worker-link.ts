@@ -66,7 +66,7 @@ function readWorkerJob(hash: string): WorkerJob | null {
   const short = /^#?o=|[#&]o=/.test(hash || "") ? new URLSearchParams(String(hash).replace(/^#/, "")) : null;
   if (short) {
     const id = (short.get("o") || "").trim().toUpperCase();
-    if (!/^[A-Z]{2}\d{5,6}$/.test(id)) return null;
+    if (!/^(?:[A-Z]{2}\d{5,6}|TEST-0001)$/.test(id)) return null; // the test job too (21 Dec: its worker link opened empty)
     const g = (k: string, n: number) => (short.get(k) || "").trim().slice(0, n) || undefined;
     const sp = g("sp", 30);
     return { id, address: "", apt: g("a", 20), work: [], photos: ["Before photos", "After photos"],

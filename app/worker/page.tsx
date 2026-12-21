@@ -7,6 +7,7 @@ import "./worker-glow.css";
 import "../field-command/motion.css";
 import Skeleton from "../field-command/Skeleton";
 import { installTapFeel } from "../field-command/motion";
+import { TEST_JOB, TEST_JOB_ID } from "../../lib/test-job";
 import { addToWorkerList, readWorkerHash, readWorkerList, workerHashCut, workerJobHash, type WorkerJob, type WorkerListJob } from "../../lib/worker-link";
 import { workFull, workOnePlace, workPlaces, workRooms, workWhere } from "../../lib/crew-share";
 import { jobSummary, lineText } from "../../lib/job-summary";
@@ -28,6 +29,8 @@ import WorkerPages from "./WorkerPages";
 import { tenantFromDescription } from "../../lib/desc-tenant";
 import { dropMedia, dropMsg, keepMedia, keepMsg, signalProblem, waitingMedia, waitingMsgs } from "../../lib/worker-outbox";
 import { autoRegisterPush, pushState, turnOnPush, type PushState } from "../../lib/push";
+// 🧪 21 Dec: the test job isn't in the public job list; its worker page reads the sample job.
+const withTestJob = (rows: Record<string, unknown>[]) => (rows.some((x) => String(x.OMO || "") === TEST_JOB_ID) ? rows : [...rows, TEST_JOB as unknown as Record<string, unknown>]);
 
 const tel = (p: string) => `tel:${String(p).replace(/[^\d+]/g, "")}`;
 // 📅 Plan 30: a return visit (…&r=PLACE~PLACE) keeps its own progress on the phone, so the first visit's photos, steps
@@ -190,7 +193,7 @@ export default function WorkerPage() {
       setList(all);
       setReady(true);
       void fetch("/data/COA_Fetcher_2026.json").then((r) => r.json()).then((d) => {
-        const rows: Record<string, unknown>[] = Array.isArray(d) ? d : d?.jobs || [];
+        const rows: Record<string, unknown>[] = withTestJob(Array.isArray(d) ? d : d?.jobs || []);
         const out: Record<string, { address: string; by: string; where: string; award?: string; lat?: number; lng?: number }> = {};
         for (const x of all) {
           const row = rows.find((y) => String(y.OMO || "") === x.id);
@@ -232,7 +235,7 @@ export default function WorkerPage() {
     if (j && (!j.full || !j.address) && saved) fill(saved);
     if (j && (!j.full || !j.address)) {
       void fetch("/data/COA_Fetcher_2026.json").then((r) => r.json()).then((d) => {
-        const rows: Record<string, unknown>[] = Array.isArray(d) ? d : d?.jobs || [];
+        const rows: Record<string, unknown>[] = withTestJob(Array.isArray(d) ? d : d?.jobs || []);
         const row = rows.find((x) => String(x.OMO || "") === j.id);
         if (!row) { if (!j.address && !saved) setLookup("missing"); return; }
         const s = (k: string) => String(row[k] || "").trim();
@@ -252,7 +255,7 @@ export default function WorkerPage() {
     if (!job?.id || !job.pass) return;
     let live = true;
     void fetch("/data/COA_Fetcher_2026.json").then((r) => r.json()).then((d) => {
-      const rows: Record<string, unknown>[] = Array.isArray(d) ? d : d?.jobs || [];
+      const rows: Record<string, unknown>[] = withTestJob(Array.isArray(d) ? d : d?.jobs || []);
       const row = rows.find((x) => String(x.OMO || "") === job.id);
       const f = String(row?.ITBFile || row?.itbFile || "");
       if (live && f.startsWith(`${job.id}_`)) setItbFile(f);
@@ -625,7 +628,7 @@ export default function WorkerPage() {
   useEffect(() => {
     if (!list || list.every((x) => listRows[x.id])) return;
     void fetch("/data/COA_Fetcher_2026.json").then((r) => r.json()).then((d) => {
-      const rows: Record<string, unknown>[] = Array.isArray(d) ? d : d?.jobs || [];
+      const rows: Record<string, unknown>[] = withTestJob(Array.isArray(d) ? d : d?.jobs || []);
       const add: typeof listRows = {};
       for (const x of list) {
         if (listRows[x.id]) continue;
