@@ -5,6 +5,7 @@
       "date": "Dec 18, 2026",
       "title": "🧹 Cleaner job card · jobs go to your worker by themselves",
       "items": [
+        "📩 In Today, a red 📅 return visit now has a big \"📩 Remind him\" button: one tap sends your worker \"Still waiting for the photos of: …\" in his chat, and then it says \"You reminded him today\".",
         "⌛ On the job card, the \"📅 Return visit sent\" line now says how many days it has waited with no photos (\"⌛ 4 days with no photos\") and turns red after 3 days.",
         "⏳ A 📅 return visit still waiting for his photos after 3 days turns red on the map and in Today and says how many days (\"📅 return visit · 4 days\"), so you know to call your worker.",
         "📅 A job you sent back to your worker for his 🚫 places now shows a purple \"📅 return visit\" tag on its map pin, and Today has a \"📅 Return visits\" list, until his after photo of those places comes in.",

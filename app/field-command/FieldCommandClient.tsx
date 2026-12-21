@@ -7232,9 +7232,16 @@ ${link}`;
   const returnVisitRef = useRef(new Map<string, number>());
   // ⏳ Idea (auto upgrade 20 Dec): how many days each return visit has waited; 3 days or more = the tag turns red with the days.
   const returnVisitDaysRef = useRef(new Map<string, number>());
+  // 📩 Idea (auto upgrade 21 Dec): the places of each return visit still waiting for his after photo (for "Remind him" in Today).
+  const returnVisitPlacesRef = useRef(new Map<string, string[]>());
+  const [rvReminded, setRvReminded] = useState<Record<string, string>>({});
+  const [rvRemindBusy, setRvRemindBusy] = useState("");
+  const [rvRemindFail, setRvRemindFail] = useState("");
+  const rvRemindedAt = (id: string) => rvReminded[id] ?? (typeof window !== "undefined" ? (() => { try { return localStorage.getItem(`hpd-rv-remind-${id}`) || ""; } catch { return ""; } })() : "");
   useEffect(() => {
     const next = new Map<string, number>();
     const nextDays = new Map<string, number>();
+    const nextPlaces = new Map<string, string[]>();
     for (const job of jobs) {
       const id = jobId(job);
       const r = job as Record<string, unknown>;
@@ -7243,14 +7250,16 @@ ${link}`;
       const places = String(r.ReturnVisitPlaces || "").split(" · ").map((x) => x.trim()).filter(Boolean);
       const since = Date.parse(sentAt);
       const files = workerFiles[id] || [];
-      const waiting = places.filter((place) => !files.some((f) => f.side === "after" && String(f.where || "").trim().toLowerCase() === place.toLowerCase()
-        && (!f.taken || Number.isNaN(since) || Number.isNaN(Date.parse(String(f.taken))) || Date.parse(String(f.taken)) >= since))).length;
-      if (waiting > 0 || !places.length) { next.set(id, Math.max(waiting, 1)); nextDays.set(id, Number.isNaN(since) ? 0 : Math.max(0, Math.floor((Date.now() - since) / 86400000))); }
+      const waitingPlaces = places.filter((place) => !files.some((f) => f.side === "after" && String(f.where || "").trim().toLowerCase() === place.toLowerCase()
+        && (!f.taken || Number.isNaN(since) || Number.isNaN(Date.parse(String(f.taken))) || Date.parse(String(f.taken)) >= since)));
+      const waiting = waitingPlaces.length;
+      if (waiting > 0 || !places.length) { next.set(id, Math.max(waiting, 1)); nextPlaces.set(id, waitingPlaces); nextDays.set(id, Number.isNaN(since) ? 0 : Math.max(0, Math.floor((Date.now() - since) / 86400000))); }
     }
     const key = (m: Map<string, number>) => [...m].sort().join();
     if (key(next) === key(returnVisitRef.current) && key(nextDays) === key(returnVisitDaysRef.current)) return;
     returnVisitRef.current = next;
     returnVisitDaysRef.current = nextDays;
+    returnVisitPlacesRef.current = nextPlaces;
     renderMarkersRef.current?.();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [jobs, workerFiles]);
@@ -14098,7 +14107,30 @@ ${link}`;
                   <button type="button" key={`${row.id}-${index}`} onClick={() => { const job = jobs.find((j) => jobId(j) === row.id); setSummaryOpen(false); if (job) openIssueJob(job); }}>
                     <b>{row.id}</b> <span>{row.address}</span>{(() => { const n = placesLeftRef.current.get(row.id) || 0; return n ? <em className="fc-places-left-row" data-hpd-smoke="fc-today-places-left" data-left={n}>📍 {n} place{n === 1 ? "" : "s"} left</em> : null; })()}{(() => { const rv = returnVisitRef.current.get(row.id) || 0; const rd = returnVisitDaysRef.current.get(row.id) || 0; return rv ? <em className={`fc-return-visit-row${rd >= RETURN_VISIT_OLD_DAYS ? " is-old" : ""}`} data-hpd-smoke="fc-today-return-visit" data-left={rv} data-days={rd}>📅 return visit · {rv} place{rv === 1 ? "" : "s"}{rd >= RETURN_VISIT_OLD_DAYS ? ` · ${rd} days` : ""}</em> : null; })()}<small>{row.text}</small>
                   </button>
-                )) : <p>{none}</p>}
+                )).flatMap((el, index) => {
+                  // 📩 Idea (auto upgrade 21 Dec): next to a red 📅 return visit, one tap sends your worker "Still waiting for the
+                  // photos of: …" in his chat (the same chat as the job card), so you don't type it. Once sent today it says so.
+                  const id = rows[index].id;
+                  if (title !== "📅 Return visits" || (returnVisitDaysRef.current.get(id) || 0) < RETURN_VISIT_OLD_DAYS) return [el];
+                  const places = returnVisitPlacesRef.current.get(id) || [];
+                  const at = rvRemindedAt(id);
+                  const nyDay = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(d);
+                  const today = at && nyDay(new Date(at)) === nyDay(new Date());
+                  return [el, today
+                    ? <p key={`rv-${id}`} className="fc-rv-remind is-done" data-hpd-smoke="fc-rv-reminded" data-job={id}>📩 You reminded him today about {id}.</p>
+                    : <button type="button" key={`rv-${id}`} className="fc-rv-remind" data-hpd-smoke="fc-rv-remind" data-job={id} disabled={rvRemindBusy === id} onClick={async () => {
+                      if (rvRemindBusy) return;
+                      setRvRemindBusy(id);
+                      const ok = await bossChat(id, `Still waiting for the photos of: ${places.length ? places.join(" · ") : "the places of the return visit"} (job ${id})`);
+                      setRvRemindBusy("");
+                      setRvRemindFail(ok ? "" : id);
+                      if (!ok) return;
+                      const now = new Date().toISOString();
+                      setRvReminded((o) => ({ ...o, [id]: now }));
+                      try { localStorage.setItem(`hpd-rv-remind-${id}`, now); } catch { /* private mode */ }
+                    }}>{rvRemindBusy === id ? "Sending…" : `📩 Remind him: still waiting for the photos (${id})`}</button>,
+                    ...(rvRemindFail === id && chatNote && !today ? [<p key={`rv-note-${id}`} className="fc-rv-remind-note" role="alert" data-hpd-smoke="fc-rv-remind-note">{chatNote}</p>] : [])];
+                }) : <p>{none}</p>}
               </section>
             ))}
             {summary.tomorrow.length ? (() => { const sup = suppliesFor(summary.tomorrow); return (

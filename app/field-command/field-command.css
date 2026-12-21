@@ -5991,6 +5991,11 @@ body:not(:has(.fc-notice-chooser.is-on-board)) .fc-package-sheet.fc-board-sheet.
 .fc-return-visit-row { display: inline-block; margin: 0 4px; padding: 1px 8px; border-radius: 9px; background: #7c3aed; color: #fff; font: 900 13px/18px system-ui; font-style: normal; white-space: nowrap; }
 /* ⏳ 20 Dec: waited 3 days or more with no photos = red, with the days. */
 .fc-return-visit-tag.is-old, .fc-return-visit-row.is-old { background: #dc2626; color: #fff; }
+/* 📩 21 Dec (auto upgrade): Remind him under a red return visit in Today. Large, dark like the panels, white text. */
+.fc-summary-body .fc-rv-remind { display: block; width: 100%; min-height: 48px; margin: -2px 0 8px; padding: 10px 12px; border: 2px solid #dc2626; border-radius: 12px; background: #1f2937; color: #fff; font: 800 16px/1.3 system-ui; text-align: left; }
+.fc-summary-body .fc-rv-remind:disabled { opacity: .7; }
+.fc-summary-body .fc-rv-remind.is-done { border-color: #16a34a; color: #bbf7d0; }
+.fc-summary-body .fc-rv-remind-note { margin: -4px 0 8px; color: #fecaca; font: 700 15px/1.3 system-ui; }
 /* ⌛ 20 Dec: the job card's "📅 Return visit sent" line, waited 3 days or more = red with the days. */
 .jc-return-visit-sent.is-old { display: inline-block; padding: 2px 8px; border-radius: 9px; background: #dc2626; color: #fff; font-weight: 800; }
 
