@@ -35,7 +35,9 @@
         "📧 HPD's \"Closing of OMO\" emails now take that job off the map by themselves.",
         "🔑 Sign in with Google once: if Google cancels an older sign-in, the phone moves to your newest one by itself instead of asking you again.",
         "📄 In HPD's ITB page box: big \"Work description page\" buttons. Tap one and HPD's page pops up (✕ Close, − / + zoom).",
-        "⬆️ Your next step now sits right after the building picture, before HPD's work description."
+        "⬆️ Your next step now sits right after the building picture, before HPD's work description.",
+        "↻ On the way again: after On the way, your next step keeps Waze / Google Maps so you can go again (logged each time).",
+        "👷 The worker's live box is back right under your next step."
       ],
       "spots": [
         {

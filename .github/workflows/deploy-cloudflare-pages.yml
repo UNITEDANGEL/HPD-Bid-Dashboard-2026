@@ -525,6 +525,7 @@ jobs:
             scripts/test-browser-on-hold.mjs \
             scripts/test-browser-closed-ghost.mjs \
             scripts/test-browser-closed-by-hpd.mjs \
+            scripts/test-browser-onway-again.mjs \
             scripts/test-browser-map-stack.mjs \
             scripts/test-browser-photo-review.mjs \
             scripts/test-browser-worker-install.mjs \

@@ -6623,6 +6623,7 @@ body:has(.fc-notice-chooser) :is(.fc-pc-where, .fc-map-hint-warn) { display: non
 .fc-job-sheet.fc-job-sheet-flow > .jc-hpd-bar { order: 10; }
 .fc-job-sheet.fc-job-sheet-flow > .jc-fin-banner { order: 9; }
 .fc-job-sheet.fc-job-sheet-flow > .jc-flow { order: 8; }
+.fc-job-sheet.fc-job-sheet-flow > .jc-live { order: 8; } /* 21 Dec: the worker's live box right under your next step (it fell to the bottom) */
 .fc-job-sheet.fc-job-sheet-flow > .jc-contact { order: 12; }
 .fc-job-sheet.fc-job-sheet-flow > .jc-status-media { order: 13; }
 .fc-job-sheet.fc-job-sheet-flow > .jc-steps { order: 14; }
@@ -6633,7 +6634,7 @@ body:has(.fc-notice-chooser) :is(.fc-pc-where, .fc-map-hint-warn) { display: non
    places that only repeat it step aside; the history, "See what you sent" and the buttons stay. */
 .fc-job-sheet-flow:has(> .jc-fin-banner) .jc-contact-status,
 .fc-job-sheet-flow:has(> .jc-fin-banner) .jc-closed,
-.fc-job-sheet-flow:has(> .jc-fin-banner) .jc-status-line.is-approved,
+.fc-job-sheet-flow:has(> .jc-fin-banner) .jc-status-line.is-approved:not(:has([data-hpd-smoke="jc-late-media"])),
 .fc-job-sheet-flow:has(> .jc-fin-banner) .jc-left.is-all-done,
 .fc-job-sheet-flow:has(> .jc-fin-banner) .jc-flow[data-step="done"] .jc-road-bubble,
 .fc-job-sheet-flow:has(> .jc-fin-banner) .jc-flow[data-step="done"] [data-hpd-smoke="jc-flow-next"] { display: none !important; }

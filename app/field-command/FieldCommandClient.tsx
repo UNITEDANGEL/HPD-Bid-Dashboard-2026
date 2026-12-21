@@ -4840,6 +4840,11 @@ export default function FieldCommandClient() {
             const s = map.latLngToContainerPoint([p.lat, p.lng]);
             litSpots.push({ x: s.x, y: s.y, id: pid });
           }
+          // 🗺️ 21 Dec (deploy check after old jobs stopped fading: "315 days late" ran over a nearby pin): a pin's words show
+          // only when no other pin sits where they would go (zoomed out).
+          const allSpots: { x: number; y: number }[] = [];
+          if (map.getZoom() < 17) for (const p of pointsRef.current) { if (!visibleArea.contains([p.lat, p.lng])) continue; const s = map.latLngToContainerPoint([p.lat, p.lng]); allSpots.push({ x: s.x, y: s.y }); }
+          const chipBlocked = (s: { x: number; y: number }) => allSpots.some((o) => (Math.abs(o.x - s.x) > 1 || Math.abs(o.y - s.y) > 1) && o.x > s.x - 16 && o.x < s.x + 118 && Math.abs(o.y - s.y) < 44);
           groupByLocation(pointsRef.current).forEach((location) => {
             // Off-screen places are skipped before any per-job work (status, visits, priority).
             if (!visibleArea.contains([location.lat, location.lng]) && map.getZoom() < 17) return;
@@ -4856,7 +4861,7 @@ export default function FieldCommandClient() {
               const title = `${jobId(job)} - ${meta.label} - ${priority.label} - ${visit.label} - ${visit.count} visits`;
               const screen = map.latLngToContainerPoint(position);
               const nearLit = !litSpots.some((s) => s.id === jobId(job)) && litSpots.some((s) =>Math.abs(s.x - screen.x) < 112 && Math.abs(s.y - screen.y) < 44);
-              const showLabel = !nearLit && !underYou(screen) && reservePinLabel(screen.x, screen.y, occupied);
+              const showLabel = !nearLit && !underYou(screen) && !(map.getZoom() < 17 && chipBlocked(screen)) && reservePinLabel(screen.x, screen.y, occupied);
               // 🗂 18 Dec (owner, ER11031 75 Lenox: "we closed it out, it's still highlighted when I'm close ... it should get off the
               // map, like a watermark in the back; we can always revive it"): a job sent to HPD isn't "on site" and doesn't glow.
               const closedPin = sentToHpd(job) && jobId(job) !== openJobKeyRef.current;
@@ -10553,6 +10558,11 @@ ${link}`;
                       const txt = fresh ? `${last.icon} ${last.text.replace(/^(Worker|You → worker): /, "").replace(/^🚗\s*/, "")} · ${when(last.at)}` : `${step.icon} Next: ${step.label}`;
                       return <p className={`jc-road-bubble${fresh ? " is-fresh" : ""}`} data-hpd-smoke="jc-road-bubble" style={{ ["--at" as string]: `${(Math.min(step.stage, 4) + 0.5) * 20}%` }}>{txt}</p>;
                     })()}
+                    {/* 🚗 21 Dec (owner: "your next step: I should be able to redo the On the way if I want"): after On the way, Waze /
+                        Google Maps again; each tap is logged as a new On the way. */}
+                    {step.key === "arrive" && value(selectedJob, ["TravelStartedAt"]) ? (<div className="jc-go-again" data-hpd-smoke="jc-go-again"><span>↻ On the way again:</span>
+                      <a href={wazeHref(selectedJob)} target="_blank" rel="noreferrer" data-hpd-smoke="jc-go-again-waze" onClick={() => recordTravel(selectedJob, "Waze")}>🧭 Waze</a>
+                      <a href={directionsHref(selectedJob)} target="_blank" rel="noreferrer" data-hpd-smoke="jc-go-again-google" onClick={() => recordTravel(selectedJob, "Google")}>🗺️ Google Maps</a></div>) : null}
                     {flowToast && flowToast.id === id ? <p className="jc-flow-toast" role="status" data-hpd-smoke="jc-flow-toast"><b>✓</b> Logged: {flowToast.text}</p> : null}
                     {(() => {
                       // 🧾 16 Dec (job-card idea 3): the job's story in one line: where, how late, the worker, HPD.
