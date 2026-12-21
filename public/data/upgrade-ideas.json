@@ -3,13 +3,6 @@
   "updated": "2026-12-21",
   "ideas": [
     {
-      "id": "return-visit-done-on-card",
-      "icon": "✅",
-      "kind": "add",
-      "title": "Return visit done on the job card",
-      "why": "When his after photos of the 🚫 places come in, the \"📅 Return visit sent\" line on the job card turns green and says \"✅ Return visit done\" with the date, so you know the paperwork can go."
-    },
-    {
       "id": "rv-route-near-stop",
       "icon": "📍",
       "kind": "better",
@@ -790,6 +783,13 @@
       "kind": "new",
       "title": "What's already in the van",
       "why": "Keep a short list of what you carry in the van (screws, tape, closers), and the store list leaves those off."
+    },
+    {
+      "id": "rv-done-in-today",
+      "icon": "✅",
+      "kind": "add",
+      "title": "Finished return visits in Today",
+      "why": "When your worker sends the last after photo of a 📅 return visit, Today shows \"✅ Return visit done\" for that job for the day, so you know it's ready for the paperwork without opening it."
     }
   ],
   "plan": {
