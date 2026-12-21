@@ -14184,7 +14184,7 @@ ${link}`;
           </div>
         </div>
       ) : null}
-      <PlanMyDayDrawer records={jobs} openRequest={plannerRequest} />
+      <PlanMyDayDrawer records={jobs} openRequest={plannerRequest} returnVisits={() => new Map([...returnVisitRef.current].map(([id, left]) => [id, { left, days: returnVisitDaysRef.current.get(id) || 0 }]))} />
     </main>
   );
 }

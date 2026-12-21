@@ -3,18 +3,25 @@
   "updated": "2026-12-21",
   "ideas": [
     {
-      "id": "return-visit-in-route",
-      "icon": "🛣",
-      "kind": "add",
-      "title": "Return visits in your route",
-      "why": "When you plan the day's route, jobs with a 📅 return visit waiting are added as stops, so your worker passes by while he's in the area."
-    },
-    {
       "id": "return-visit-done-on-card",
       "icon": "✅",
       "kind": "add",
       "title": "Return visit done on the job card",
       "why": "When his after photos of the 🚫 places come in, the \"📅 Return visit sent\" line on the job card turns green and says \"✅ Return visit done\" with the date, so you know the paperwork can go."
+    },
+    {
+      "id": "rv-route-near-stop",
+      "icon": "📍",
+      "kind": "better",
+      "title": "Return visit near today's stops",
+      "why": "When a 📅 return visit is close to one of today's stops, Plan my day puts it right next to that stop, so your worker doesn't drive back and forth."
+    },
+    {
+      "id": "rv-plan-photo-list",
+      "icon": "📷",
+      "kind": "add",
+      "title": "Which places to shoot, on the route stop",
+      "why": "A 📅 return visit stop in Plan my day lists the 🚫 places still waiting for an after photo, so your worker knows what to shoot without opening the job."
     },
     {
       "id": "rv-worker-answer-today",
