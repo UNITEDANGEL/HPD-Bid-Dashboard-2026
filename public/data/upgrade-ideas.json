@@ -1,13 +1,48 @@
 {
   "note": "Claude's next upgrade ideas, shown in the app (🤖 Claude > 💡 Ideas, or ask the chat \"give me ideas\"). 👍 Do it turns one into a request. Claude keeps this list fresh: take out what was built, add new ones. Plain words, no tenant data. \"plan\" = the next items of docs/MASTER_PLAN.md: the app asks the owner \"✅ Do all\" and sends them as one request (\"(plan) Do all, in order ...\"); when they are live, put the next plan items here with a new id.",
-  "updated": "2026-12-18",
+  "updated": "2026-12-21",
   "ideas": [
     {
-      "id": "return-visit-on-route",
-      "icon": "🗺",
+      "id": "return-visit-done-on-card",
+      "icon": "✅",
       "kind": "add",
-      "title": "Return visits on your route",
-      "why": "A job you sent back for its 🚫 places shows a small \"📅 return visit\" tag on its map pin and in Today, so it isn't forgotten until the photos come in."
+      "title": "Return visit done on the job card",
+      "why": "When his after photos of the 🚫 places come in, the \"📅 Return visit sent\" line on the job card turns green and says \"✅ Return visit done\" with the date, so you know the paperwork can go."
+    },
+    {
+      "id": "rv-route-near-stop",
+      "icon": "📍",
+      "kind": "better",
+      "title": "Return visit near today's stops",
+      "why": "When a 📅 return visit is close to one of today's stops, Plan my day puts it right next to that stop, so your worker doesn't drive back and forth."
+    },
+    {
+      "id": "rv-plan-photo-list",
+      "icon": "📷",
+      "kind": "add",
+      "title": "Which places to shoot, on the route stop",
+      "why": "A 📅 return visit stop in Plan my day lists the 🚫 places still waiting for an after photo, so your worker knows what to shoot without opening the job."
+    },
+    {
+      "id": "rv-worker-answer-today",
+      "icon": "💬",
+      "kind": "add",
+      "title": "His answer in Today",
+      "why": "When your worker answers your 📩 reminder, his newest message shows under that 📅 return visit in Today, so you see it without opening the job."
+    },
+    {
+      "id": "rv-morning-alert",
+      "icon": "⏰",
+      "kind": "add",
+      "title": "Late return visits in the morning alert",
+      "why": "At 8 AM the phone alert also lists the 📅 return visits waiting 3 days or more, so you remind your worker before he plans his day."
+    },
+    {
+      "id": "old-return-visits-morning",
+      "icon": "🌅",
+      "kind": "add",
+      "title": "Old return visits in the morning alert",
+      "why": "Your morning phone alert also lists the 📅 return visits waiting 3 days or more with no photos, so you call your worker before he starts the day."
     },
     {
       "id": "after-photo-asked-still-missing",

@@ -5,6 +5,11 @@
       "date": "Dec 18, 2026",
       "title": "🧹 Cleaner job card · jobs go to your worker by themselves",
       "items": [
+        "🛣 Plan my day now adds the jobs with a 📅 return visit still waiting for his photos as stops (right after the stuck ones), and says why: \"📅 Return visit: 1 place waiting · 4 days\".",
+        "📩 In Today, a red 📅 return visit now has a big \"📩 Remind him\" button: one tap sends your worker \"Still waiting for the photos of: …\" in his chat, and then it says \"You reminded him today\".",
+        "⌛ On the job card, the \"📅 Return visit sent\" line now says how many days it has waited with no photos (\"⌛ 4 days with no photos\") and turns red after 3 days.",
+        "⏳ A 📅 return visit still waiting for his photos after 3 days turns red on the map and in Today and says how many days (\"📅 return visit · 4 days\"), so you know to call your worker.",
+        "📅 A job you sent back to your worker for his 🚫 places now shows a purple \"📅 return visit\" tag on its map pin, and Today has a \"📅 Return visits\" list, until his after photo of those places comes in.",
         "📄 Job card: HPD's text once with its pages right under it; no blue summary repeating it. A saved No access / Refused = one big 📄 Close out button on top, nothing else in the way; a photo or your worker's tap counts as arrived.",
         "👷 Start visit sends the job to your worker: it shows in his app with 🆕 Came in today, and WhatsApp opens as a backup once his number is saved on the card.",
         "🛎 Your worker taps ⏳ Waiting outside or 🛎 At the apartment door; you see it live on the card. His page: APARTMENT / PUBLIC HALLWAY big on top with the tenant, no On my way box, no sideways scrolling.",

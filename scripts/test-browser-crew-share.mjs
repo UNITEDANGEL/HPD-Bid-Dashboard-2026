@@ -10,6 +10,11 @@ const baseUrl = process.env.BASE_URL || "http://localhost:3000";
 const { buildingKey } = await loadLib("building-history");
 const JOB = "EQ15239";
 const job = (await (await fetch(`${baseUrl}/data/COA_Fetcher_2026.json`)).json()).find((j) => j.OMO === JOB);
+// 21 Dec: just after midnight New York, "clocked in 90 min ago" was yesterday and the 🕘 Worker today line was empty
+// (the 12:51 AM deploy failed). Then the test and the page both run 3 hours later.
+const nyHour = Number(new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric", hourCycle: "h23" }).format(new Date()));
+const SHIFT = nyHour < 3 ? 3 * 3600000 : 0;
+const now = () => Date.now() + SHIFT;
 const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
 try {
   const c = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: "block" });
@@ -30,7 +35,7 @@ try {
   const chatLog = [{ at: "2026-11-26T14:00:00.000Z", from: "worker", text: "Need the super's key" }];
   await c.route(/\/api\/drive\/worker-chat-boss$/, async (r) => {
     const b = JSON.parse(r.request().postData() || "{}");
-    if (b.text) chatLog.push({ at: new Date().toISOString(), from: "boss", text: b.text });
+    if (b.text) chatLog.push({ at: new Date(now()).toISOString(), from: "boss", text: b.text });
     return r.fulfill({ json: { messages: chatLog } });
   });
   const retakes = [];
@@ -38,13 +43,13 @@ try {
   const hoursAsked = [];
   await c.route(/\/api\/drive\/worker-hours$/, async (r) => {
     hoursAsked.push(JSON.parse(r.request().postData() || "{}"));
-    const at = (h, m) => { const d = new Date(); d.setHours(h, m, 0, 0); return d.toISOString(); };
+    const at = (h, m) => { const d = new Date(now()); d.setHours(h, m, 0, 0); return d.toISOString(); };
     return r.fulfill({ json: { jobs: [{ job: JOB, clocks: [{ at: at(8, 0), kind: "in", dist: 30 }, { at: at(11, 45), kind: "out", dist: 20 }] }, { job: "ER09354", clocks: [{ at: at(12, 30), kind: "in", dist: 900 }, { at: at(14, 0), kind: "out" }] }] } });
   });
   // ⏱ Time at the building (plan 9 Dec): today's visit carries the minutes his phone was near the building.
-  await c.route(/\/api\/drive\/worker-spots$/, (r) => r.fulfill({ json: { spots: [{ job: JOB, lat: Number(job.Latitude), lng: Number(job.Longitude), at: new Date(Date.now() - 2 * 60000).toISOString() }], visits: [{ job: JOB, in: new Date(Date.now() - 90 * 60000).toISOString(), out: "", near: 62 }] } }));
+  await c.route(/\/api\/drive\/worker-spots$/, (r) => r.fulfill({ json: { spots: [{ job: JOB, lat: Number(job.Latitude), lng: Number(job.Longitude), at: new Date(now() - 2 * 60000).toISOString() }], visits: [{ job: JOB, in: new Date(now() - 90 * 60000).toISOString(), out: "", near: 62 }] } }));
   await c.route(/\/api\/drive\/worker-ok$/, async (r) => { const b = JSON.parse(r.request().postData() || "{}"); oks.push(b); return r.fulfill({ json: { ok: b.ok } }); });
-  await c.route(/\/api\/drive\/worker-retake$/, async (r) => { const b = JSON.parse(r.request().postData() || "{}"); retakes.push(b); chatLog.push({ at: new Date().toISOString(), from: "boss", text: `🔁 Please take this again: BEFORE photo · Kitchen. ${b.note}`, retake: { side: "before", where: "Kitchen", video: false } }); return r.fulfill({ json: { messages: chatLog } }); });
+  await c.route(/\/api\/drive\/worker-retake$/, async (r) => { const b = JSON.parse(r.request().postData() || "{}"); retakes.push(b); chatLog.push({ at: new Date(now()).toISOString(), from: "boss", text: `🔁 Please take this again: BEFORE photo · Kitchen. ${b.note}`, retake: { side: "before", where: "Kitchen", video: false } }); return r.fulfill({ json: { messages: chatLog } }); });
   await c.route(/\/api\/drive\/worker-(ticket|list|file|done)/, async (r) => {
     const a = r.request().url().split("/").pop();
     const b = JSON.parse(r.request().postData() || "{}");
@@ -53,6 +58,7 @@ try {
     if (a === "worker-file") return r.fulfill({ body: jpg0, contentType: "image/jpeg" });
     pulled.done.push(...b.fileIds); return r.fulfill({ json: { ok: true } });
   });
+  if (SHIFT) await c.clock.install({ time: new Date(now()) });
   const page = await c.newPage();
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
@@ -91,7 +97,7 @@ try {
   await page.locator('[data-hpd-smoke="jc-chat-new"]').waitFor({ state: "detached", timeout: 5000 });
   assert.equal(await page.locator('[data-hpd-smoke="jc-crew-box"]').isVisible(), true, "Open the chat opens the 👷 Crew box");
   // 🕘 30 Nov: the worker clocked in (with the place): a line on the card with the time and hours, a 📍 link in the chat.
-  chatLog.push({ at: new Date(Date.now() - 90 * 60000).toISOString(), from: "worker", text: "🟢 Clocked in at 9:02 AM · at the building (40 m away)", clock: { kind: "in", lat: 40.6501, lng: -73.9496, dist: 40 } });
+  chatLog.push({ at: new Date(now() - 90 * 60000).toISOString(), from: "worker", text: "🟢 Clocked in at 9:02 AM · at the building (40 m away)", clock: { kind: "in", lat: 40.6501, lng: -73.9496, dist: 40 } });
   await page.locator('[data-hpd-smoke="jc-chat-input"]').fill("Jose has it, basement door");
   await page.locator('[data-hpd-smoke="jc-chat-send"]').click();
   await page.locator('[data-hpd-smoke="jc-chat-msg"][data-from="boss"]').waitFor({ timeout: 10000 });
@@ -208,8 +214,8 @@ try {
   assert.match(await page.locator('[data-hpd-smoke="jc-worker-live-now"]').innerText(), /WORKER · Sent: waiting for his first move/);
   assert.match(await page.locator('[data-hpd-smoke="jc-worker-live-top"]').innerText(), /You sent him the job just now/);
   assert.match(await page.locator('[data-hpd-smoke="jc-worker-live-list"]').innerText(), /Need the super's key/, "his earlier message is in the list");
-  chatLog.push({ at: new Date(Date.now() + 1000).toISOString(), from: "worker", text: "🚗 On my way · about 20 min", onway: true });
-  chatLog.push({ at: new Date(Date.now() + 2000).toISOString(), from: "worker", text: "", clock: { kind: "in", dist: 12 } });
+  chatLog.push({ at: new Date(now() + 1000).toISOString(), from: "worker", text: "🚗 On my way · about 20 min", onway: true });
+  chatLog.push({ at: new Date(now() + 2000).toISOString(), from: "worker", text: "", clock: { kind: "in", dist: 12 } });
   await page.locator('[data-hpd-smoke="jc-chat-input"]').fill("Good, thanks");
   await page.locator('[data-hpd-smoke="jc-chat-send"]').click();
   await page.waitForFunction(() => /On site now/.test(document.querySelector('[data-hpd-smoke="jc-worker-live-now"]')?.textContent || ""), null, { timeout: 10000 });
@@ -313,7 +319,7 @@ try {
   await page.locator('[data-hpd-smoke="jc-basket-clear"]').click();
   await page.locator('[data-hpd-smoke="jc-basket-add"]').waitFor({ state: "attached" });
   // 🧾 30 Nov idea 5 (the Kitchen photo went back for a retake above, so 1 file is left): the worker taps Job done: one report on the card (rooms, photos, hours, Drive folder).
-  chatLog.push({ at: new Date().toISOString(), from: "worker", text: `HPD job ${JOB} is done. Before: 1, after: 1 (on the job card).`, done: true });
+  chatLog.push({ at: new Date(now()).toISOString(), from: "worker", text: `HPD job ${JOB} is done. Before: 1, after: 1 (on the job card).`, done: true });
   await page.locator('[data-hpd-smoke="jc-chat-input"]').fill("Thanks");
   await page.locator('[data-hpd-smoke="jc-chat-send"]').click();
   await page.locator('[data-hpd-smoke="jc-worker-report"]').waitFor({ timeout: 10000 });

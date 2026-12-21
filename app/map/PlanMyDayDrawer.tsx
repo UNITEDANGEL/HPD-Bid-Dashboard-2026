@@ -306,6 +306,11 @@ async function getOrigin(startMode: LocalPlan["startMode"]): Promise<{ point: Po
 
 // Rejected job fixer: jobs HPD sent back whose fix needs a visit go first; set by the drawer after it reads /data/hpd_requests.json.
 let rejectedFixMap: Record<string, RejectedFix> = {};
+// 🛣 Idea (auto upgrade 21 Dec): jobs with a 📅 return visit still waiting for his after photos (places waiting, days
+// waited), set by the map before each plan; they are added as stops whatever their job date or status (areas still apply).
+export type ReturnVisitWait = { left: number; days: number };
+let returnVisitMap = new Map<string, ReturnVisitWait>();
+const returnVisitOf = (job: JobRecord) => returnVisitMap.get(jobId(job));
 const needsRedoVisit = (job: JobRecord) => !!rejectedFixMap[jobId(job)]?.needsVisit;
 
 // ⏳ A stuck job (Before photos 3+ days old, no After) still needs a stop for the After photos, even when its status
@@ -317,7 +322,7 @@ function stuckNeedsVisit(job: JobRecord) {
 }
 
 function rankJobs(plan: LocalPlan, origin: Point, source: JobRecord[]) {
-  const records = source.filter((job) => needsRedoVisit(job) || !isClosed(job) || stuckNeedsVisit(job));
+  const records = source.filter((job) => needsRedoVisit(job) || !isClosed(job) || stuckNeedsVisit(job) || !!returnVisitOf(job));
   const includeSet = new Set(plan.includeOmo);
   const excludeSet = new Set(plan.excludeOmo);
   const required = records.filter((job) => includeSet.has(jobId(job)) && !excludeSet.has(jobId(job)));
@@ -330,6 +335,7 @@ function rankJobs(plan: LocalPlan, origin: Point, source: JobRecord[]) {
     if (plan.avoidBoroughs.includes(borough)) return false;
     // Due today (2nd try or appointment) is planned whatever its job date; areas still apply.
     if (needsRedoVisit(job)) return true;
+    if (returnVisitOf(job)) return true;
     // ⏳ Stuck jobs (Before photos 3+ days old, no After) are planned whatever their job date; areas still apply.
     if (photosStuckDays(job) !== null) return true;
     if (dueToday(job)) return !plan.priorities.includes("appointments") || hasAppointmentToday(job);
@@ -359,15 +365,18 @@ function rankJobs(plan: LocalPlan, origin: Point, source: JobRecord[]) {
     // 🗺 Stuck jobs first (plan, 28 Nov): Before photos 3+ days old and still no After go to the front of the route.
     const stuckDays = photosStuckDays(job);
     if (stuckDays !== null) score += 2500 + Math.min(stuckDays, 30);
+    // 🛣 A 📅 return visit waiting for his photos comes right after the stuck jobs (the longest waiting first).
+    const returnVisit = returnVisitOf(job) || null;
+    if (returnVisit && stuckDays === null) score += 2000 + Math.min(returnVisit.days, 30);
     if (urgent) score += plan.routePreference === "highest_priority" ? 1000 : 450;
     if (distance !== null) score += plan.routePreference === "shortest_drive" ? Math.max(0, 900 - distance * 35) : Math.max(0, 250 - distance * 10);
     // Closest HPD finish dates first (plan item 24): late jobs, then due today, tomorrow... (none after 14 days).
     const finishDays = jobFinishDays(job, today);
     score += plan.routePreference === "shortest_drive" ? finishPlanBoost(finishDays) / 2 : finishPlanBoost(finishDays);
-    return { job, lat, lng, distance, score, urgent, appointment, due, finishDays, stuckDays };
+    return { job, lat, lng, distance, score, urgent, appointment, due, finishDays, stuckDays, returnVisit };
   };
 
-  const toPlanned = ({ job, lat, lng, distance, urgent, appointment, due, finishDays, stuckDays }: ReturnType<typeof scoreJob>): PlannedJob => ({
+  const toPlanned = ({ job, lat, lng, distance, urgent, appointment, due, finishDays, stuckDays, returnVisit }: ReturnType<typeof scoreJob>): PlannedJob => ({
       id: jobId(job),
       address: textValue(job, ["BuildingAddress", "Building Address", "Address", "address", "Location", "location"]),
       borough: jobBoroughName(job),
@@ -375,7 +384,7 @@ function rankJobs(plan: LocalPlan, origin: Point, source: JobRecord[]) {
       lat,
       lng,
       distance,
-      reason: stuckDays !== null ? `⏳ Stuck ${stuckDays} days: get the After photos` : needsRedoVisit(job) ? `Redo: ${rejectedFixMap[jobId(job)].todo[0]}` : due ? due.label : appointment ? "Appointment today" : finishPlanBoost(finishDays) > 0 && finishDays !== null ? finishStopLabel(finishDays) : urgent ? "Urgent or overdue" : distance !== null ? "Good travel fit" : "Active job",
+      reason: stuckDays !== null ? `⏳ Stuck ${stuckDays} days: get the After photos` : returnVisit ? `📅 Return visit: ${returnVisit.left} place${returnVisit.left === 1 ? "" : "s"} waiting${returnVisit.days >= 1 ? ` · ${returnVisit.days} day${returnVisit.days === 1 ? "" : "s"}` : ""}` : needsRedoVisit(job) ? `Redo: ${rejectedFixMap[jobId(job)].todo[0]}` : due ? due.label : appointment ? "Appointment today" : finishPlanBoost(finishDays) > 0 && finishDays !== null ? finishStopLabel(finishDays) : urgent ? "Urgent or overdue" : distance !== null ? "Good travel fit" : "Active job",
       description: textValue(job, ["ItbPage3Description", "ITBDescription", "JobDescription", "Job_Description", "description"]),
       contactName: cleanTenantContactName(textValue(job, ["ItbTenantName", "TenantName", "tenantName", "ContactName", "contactName"])),
       contactPhone: cleanTenantPhone(textValue(job, ["ItbTenantPhone", "TenantPhone", "tenantPhone", "Phone", "phone"])),
@@ -411,7 +420,7 @@ function selectableJob(record: JobRecord, origin?: Point, reason = "Selected by 
 }
 
 // records: the jobs the map already loaded (no bundled copy -- it made the map download 2.8 MB more).
-export default function PlanMyDayDrawer({ records = [], openRequest = 0 }: { records?: JobRecord[]; openRequest?: number } = {}) {
+export default function PlanMyDayDrawer({ records = [], openRequest = 0, returnVisits }: { records?: JobRecord[]; openRequest?: number; returnVisits?: () => Map<string, ReturnVisitWait> } = {}) {
   const chatRef = useRef<HTMLDivElement | null>(null);
   const [open, setOpen] = useState(false);
   const [askAfterNote, setAskAfterNote] = useState<Record<string, string>>({});
@@ -625,6 +634,7 @@ export default function PlanMyDayDrawer({ records = [], openRequest = 0 }: { rec
     const nextPlan = parseMessage(message, plan);
     const { point, label } = await getOrigin(nextPlan.startMode);
     const workingPlan = nextPlan;
+    returnVisitMap = returnVisits?.() || new Map();
     const { ordered: nextResults, lateLeft: nextLateLeft } = rankJobs(workingPlan, point, records);
     setPlan(workingPlan);
     setResults(nextResults);
