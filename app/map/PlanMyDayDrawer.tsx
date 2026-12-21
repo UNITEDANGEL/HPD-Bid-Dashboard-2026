@@ -308,7 +308,7 @@ async function getOrigin(startMode: LocalPlan["startMode"]): Promise<{ point: Po
 let rejectedFixMap: Record<string, RejectedFix> = {};
 // 🛣 Idea (auto upgrade 21 Dec): jobs with a 📅 return visit still waiting for his after photos (places waiting, days
 // waited), set by the map before each plan; they are added as stops whatever their job date or status (areas still apply).
-export type ReturnVisitWait = { left: number; days: number };
+type ReturnVisitWait = { left: number; days: number };
 let returnVisitMap = new Map<string, ReturnVisitWait>();
 const returnVisitOf = (job: JobRecord) => returnVisitMap.get(jobId(job));
 const needsRedoVisit = (job: JobRecord) => !!rejectedFixMap[jobId(job)]?.needsVisit;
