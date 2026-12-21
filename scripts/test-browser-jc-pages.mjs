@@ -21,12 +21,13 @@ try {
   // next step → the tenant.
   const tops = await page.evaluate(() => Object.fromEntries(["jc-dates-line", "jc-hero-pic", "jc-flow", "jc-description", "jc-contact", "jc-pages", "jc-read-all-box"].map((k) => [k, document.querySelector(`[data-hpd-smoke="${k}"]`)?.getBoundingClientRect().top ?? null])));
   const omoTop = await page.evaluate(() => document.querySelector("#fc-job-card .jc-omo")?.getBoundingClientRect().top ?? null);
-  const order = [omoTop, tops["jc-dates-line"], tops["jc-hero-pic"], tops["jc-pages"], tops["jc-read-all-box"], tops["jc-flow"], tops["jc-contact"]]; // 20 Dec: picture after the dates, HPD's pages, then their text
+  const order = [omoTop, tops["jc-dates-line"], tops["jc-hero-pic"], tops["jc-flow"], tops["jc-pages"], tops["jc-read-all-box"], tops["jc-contact"]]; // 21 Dec: your next step right after the picture // 20 Dec: picture after the dates, HPD's pages, then their text
   assert.ok(order.every((t) => t !== null), JSON.stringify({ omoTop, ...tops }));
-  assert.ok(order.every((t, i) => !i || t > order[i - 1]), `job # → dates → picture → HPD's pages → HPD's text → next step → tenant: ${JSON.stringify({ omoTop, ...tops })}`);
-  await page.waitForFunction(() => document.querySelectorAll('[data-hpd-smoke="jc-pages"] img').length >= 2, null, { timeout: 60000 });
-  const thumb = await pages.locator('[data-page="3"]').boundingBox();
-  assert.ok(thumb.height <= 140, `small picture (${thumb.height}px)`);
+  assert.ok(order.every((t, i) => !i || t > order[i - 1]), `job # → dates → picture → next step → HPD's pages → HPD's text → tenant: ${JSON.stringify({ omoTop, ...tops })}`);
+  // 21 Dec (owner: "I would like to see the work description page link ... I can click it, it pops up"): clear buttons.
+  await page.waitForFunction(() => document.querySelectorAll('[data-hpd-smoke="jc-pages"] button.jc-desc-page:not([disabled])').length >= 2, null, { timeout: 60000 });
+  assert.match(await pages.locator('[data-page="3"]').innerText(), /Work description page \(page 3\)/);
+  assert.equal(await pages.locator("img").count(), 0, "a button, not a small picture");
   await pages.locator('[data-page="3"]').scrollIntoViewIfNeeded();
   await pages.locator('[data-page="3"]').click();
   const big = page.locator('[data-hpd-smoke="worker-page-big"]');

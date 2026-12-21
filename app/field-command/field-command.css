@@ -6619,10 +6619,10 @@ body:has(.fc-notice-chooser) :is(.fc-pc-where, .fc-map-hint-warn) { display: non
 .fc-job-sheet.fc-job-sheet-flow > .jc-hero { order: 5; }
 .fc-job-sheet.fc-job-sheet-flow > .jc-dates-line { order: 6; }
 .fc-job-sheet.fc-job-sheet-flow > .jc-hero-pic { order: 7; }
-.fc-job-sheet.fc-job-sheet-flow > .jc-description { order: 8; }
-.fc-job-sheet.fc-job-sheet-flow > .jc-hpd-bar { order: 9; }
-.fc-job-sheet.fc-job-sheet-flow > .jc-fin-banner { order: 10; }
-.fc-job-sheet.fc-job-sheet-flow > .jc-flow { order: 11; }
+.fc-job-sheet.fc-job-sheet-flow > .jc-description { order: 11; } /* 21 Dec (owner: "your next step, the white box, needs to go after the building image, before the work description") */
+.fc-job-sheet.fc-job-sheet-flow > .jc-hpd-bar { order: 10; }
+.fc-job-sheet.fc-job-sheet-flow > .jc-fin-banner { order: 9; }
+.fc-job-sheet.fc-job-sheet-flow > .jc-flow { order: 8; }
 .fc-job-sheet.fc-job-sheet-flow > .jc-contact { order: 12; }
 .fc-job-sheet.fc-job-sheet-flow > .jc-status-media { order: 13; }
 .fc-job-sheet.fc-job-sheet-flow > .jc-steps { order: 14; }

@@ -11,7 +11,9 @@ const zbtn = { width: 44, height: 44, borderRadius: 12, border: 0, background: "
 
 // 📄 18 Dec (owner: "page 4 is not needed, only when the description is longer ... any page after the third page is not a work
 // description"): pages 2 and 3 by default; the caller adds 4 for a long description.
-export default function WorkerPages({ pdfUrl, label, pages = [2, 3] }: { pdfUrl: string; label: (n: number) => string; pages?: number[] }) {
+// 📄 21 Dec (owner, TEST card: "I would like to see the work description page link ... I can click it, it pops up"): links = a
+// clear "Work description page" button per page instead of small pictures; the same pop-up window opens.
+export default function WorkerPages({ pdfUrl, label, pages = [2, 3], links = false }: { pdfUrl: string; label: (n: number) => string; pages?: number[]; links?: boolean }) {
   const [pics, setPics] = useState<{ page: number; url: string }[] | null>(null);
   const [big, setBig] = useState<number | null>(null);
   const [zoom, setZoom] = useState(1);
@@ -38,6 +40,15 @@ export default function WorkerPages({ pdfUrl, label, pages = [2, 3] }: { pdfUrl:
   const open = pics?.find((p) => p.page === big);
   return (
     <>
+      {links ? (
+        <div data-hpd-smoke="worker-pages" style={{ display: "grid", gap: 8 }}>
+          {(pics || [{ page: pages[0], url: "" }]).map((p) => (
+            <button key={p.page} type="button" className="jc-desc-page" data-hpd-smoke="worker-page" data-page={p.page} disabled={!p.url} onClick={() => p.url && setBig(p.page)}>
+              {p.url ? `📄 ${label(p.page)}` : "📄 Getting HPD's work description page…"}
+            </button>
+          ))}
+        </div>
+      ) : (
       <div data-hpd-smoke="worker-pages" style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8 }}>
         {(pics || [{ page: 2, url: "" }, { page: 3, url: "" }, { page: 4, url: "" }]).map((p) => (
           <button key={p.page} type="button" data-hpd-smoke="worker-page" data-page={p.page} onClick={() => p.url && setBig(p.page)} style={{ padding: 0, border: "1px solid #334155", borderRadius: 12, overflow: "hidden", background: "#f8fafc", height: 120, position: "relative", cursor: "zoom-in" }}>
@@ -46,6 +57,7 @@ export default function WorkerPages({ pdfUrl, label, pages = [2, 3] }: { pdfUrl:
           </button>
         ))}
       </div>
+      )}
       {open && typeof document !== "undefined" ? createPortal((
         // 🔍 18 Dec (owner: "it popped up on the top and doesn't want to go away ... it needs an actual close button ... I can zoom
         // into it and then it goes back down"): the page over everything, a bar with ✕ Close, − / + zoom, tap the page to zoom.

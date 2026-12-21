@@ -3,7 +3,7 @@ const tx=(s)=>ts.transpileModule(s,{compilerOptions:{target:ts.ScriptTarget.ES20
 // lib/locate (3 Dec, iPhone): precise first, then the normal location; blocked = where to switch it on.
 const lib=(nav)=>{const m={exports:{}};new Function('module','exports','navigator',tx(fs.readFileSync('lib/locate.ts','utf8')))(m,m.exports,nav);return m.exports;};
 const source=fs.readFileSync('app/map/PlanMyDayDrawer.tsx','utf8');
-const code=tx(source.slice(source.indexOf('async function getOrigin('),source.indexOf('function rankJobs(')));
+const code=tx(source.slice(source.indexOf('async function getOrigin('),source.indexOf('function rankJobs(')).replace(/^export /gm,''));
 const origin=nav=>{const L=lib(nav);return new Function('BASE_POINT','getLocation','locateHelp',code+';return getOrigin;')({lat:40.69,lng:-73.83},(o)=>L.getLocation(o,nav.geolocation),(k)=>L.locateHelp(k,nav.userAgent||''));};
 const IPHONE='Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 CriOS/120 Mobile/15E148';
 (async()=>{
