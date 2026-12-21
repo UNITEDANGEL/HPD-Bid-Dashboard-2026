@@ -146,7 +146,20 @@ export async function handleDriveAuth(request, env, fetcher = fetch) {
       });
       let renewed;
       try { renewed = await renew(); } catch { renewed = await renew(); } // one retry when Google is slow
-      const token = await renewed.json();
+      let token = await renewed.json();
+      // Owner, 21 Dec: "never ask me to sign in again". Google keeps a limited number of sign-ins per account and
+      // cancels the oldest; a phone that signed in before (its sealed cookie) then moves to the newest kept sign-in
+      // instead of being signed out.
+      if (!renewed.ok && token.error === "invalid_grant") {
+        let kept = null;
+        try { const stored = await env.HPD_DRIVE_SESSIONS.get("worker-owner"); kept = stored && await unseal(env, stored, "worker-owner"); } catch { kept = null; }
+        if (kept?.refreshToken && kept.email === cfg.email && kept.refreshToken !== saved.refreshToken) {
+          const again = await fetcher("https://oauth2.googleapis.com/token", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
+            body: new URLSearchParams({ client_id: env.HPD_DRIVE_CLIENT_ID, client_secret: env.HPD_DRIVE_CLIENT_SECRET, refresh_token: kept.refreshToken, grant_type: "refresh_token" }), signal: AbortSignal.timeout(15000) }).catch(() => null);
+          const t2 = again ? await again.json().catch(() => ({})) : {};
+          if (again?.ok && t2.access_token) { renewed = again; token = { ...t2, refresh_token: t2.refresh_token || kept.refreshToken }; console.error(`drive ${action}: old sign-in cancelled by Google; moved to the newest kept sign-in`); }
+        }
+      }
       if (!renewed.ok) {
         if (token.error === "invalid_grant") {
           if (!saved.id.startsWith(COOKIE_SESSION)) { try { await env.HPD_DRIVE_SESSIONS.delete(`session:${saved.id}`); } catch {} }
@@ -241,6 +254,8 @@ export async function handleDriveAuth(request, env, fetcher = fetch) {
     if (!identity.sub || identity.email_verified !== true || identity.email?.toLowerCase() !== cfg.email) return fail("wrong_account");
     const canEmail = String(token.scope || "").split(" ").includes(GMAIL_SCOPE);
     const value = { email: cfg.email, sub: identity.sub, refreshToken: token.refresh_token, canEmail, expires: Date.now() + TTL * 1000 };
+    // The newest sign-in is kept (encrypted) for the worker's uploads and for phones whose older sign-in Google cancels.
+    try { await env.HPD_DRIVE_SESSIONS.put("worker-owner", await seal(env, { refreshToken: token.refresh_token, email: cfg.email, keptAt: Date.now(), expires: Date.now() + 400 * 86400000 }, "worker-owner")); } catch (e) { console.error(`drive callback: newest sign-in not kept (${e?.name})`); }
     // Started from the Home Screen app: keep it for the app to claim (10 minutes, encrypted, one use).
     if (flow.handoff) { try { await env.HPD_DRIVE_SESSIONS.put(`handoff:${flow.handoff}`, await seal(env, value, `handoff:${flow.handoff}`), { expirationTtl: 600 }); } catch (e) { console.error(`drive callback: handoff not kept (${e?.name})`); } }
     return redirect(`${cfg.origin}${flow.back || "/storage/"}`, [cookie(FLOW, "", 0), await sessionCookie(env, value)]);

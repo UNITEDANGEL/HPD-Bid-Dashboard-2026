@@ -10,6 +10,7 @@ const env = { HPD_DRIVE_APP_ORIGIN: origin, HPD_DRIVE_ALLOWED_EMAIL: "owner@exam
 function request(action, method = "GET", cookies = "", requestOrigin = origin) {
   return new Request(`${origin}/api/drive/${action}`, { method, headers: { Origin: requestOrigin, Cookie: cookies } });
 }
+const kvSessions = () => [...records.keys()].filter((k) => k !== "worker-owner").length; // the newest sign-in is kept for the worker + cancelled sign-ins
 const noNetwork = () => { throw new Error("Unexpected network"); };
 assert.deepEqual(await (await handleDriveAuth(request("session"), {}, noNetwork)).json(), {
   configured: false, connected: false, syncEnabled: false, error: "Drive connection setup is pending.",
@@ -55,14 +56,14 @@ assert.match((await callback(flow, googleMock({ ...identity, email: "other@examp
 assert.match((await callback(flow, googleMock({ ...identity, email_verified: false }))).headers.get("Location"), /wrong_account/);
 assert.match((await callback(flow, googleMock(identity, "openid email"))).headers.get("Location"), /permission_missing/);
 assert.match((await callback(flow, googleMock(identity, undefined, true))).headers.get("Location"), /exchange_failed/);
-assert.equal(records.size, 0);
+assert.equal(kvSessions(), 0);
 const now = Date.now;
 Date.now = () => now() + 601000;
 assert.match((await callback(flow, noNetwork)).headers.get("Location"), /invalid_state/);
 Date.now = now;
 const success = await callback(await begin(), googleMock());
 assert.equal(success.headers.get("Location"), `${origin}/storage/`);
-assert.equal(records.size, 0, "the sign-in is an encrypted cookie: nothing in KV (KV daily limits can't block it)");
+assert.equal(kvSessions(), 0, "the sign-in is an encrypted cookie: nothing in KV (KV daily limits can't block it)");
 let sessionCookie = success.headers.getSetCookie().find((v) => v.startsWith("__Host-hpd-drive-session=")).split(";")[0];
 assert.ok(!sessionCookie.includes("private-refresh"));
 assert.match(sessionCookie, /^__Host-hpd-drive-session=s2\./, "encrypted sign-in cookie");
@@ -147,7 +148,33 @@ const revokedCookie = revokedLogin.headers.getSetCookie().find((v) => v.startsWi
 const revoked = await handleDriveAuth(request("check", "POST", revokedCookie), env, async () => Response.json({ error: "invalid_grant" }, { status: 400 }));
 assert.equal(revoked.status, 401);
 assert.equal((await revoked.json()).reconnectRequired, true);
-assert.equal(records.size, 0);
+assert.equal(kvSessions(), 0);
+// Owner, 21 Dec: "never ask me to sign in again". Google cancelled this phone's older sign-in: it moves to the newest kept one.
+{
+  const oldLogin = await callback(await begin(), googleMock());
+  const oldCookie = oldLogin.headers.getSetCookie().find((v) => v.startsWith("__Host-hpd-drive-session=")).split(";")[0];
+  const newer = async (url, options) => url === "https://oauth2.googleapis.com/token"
+    ? Response.json({ access_token: "private-access", refresh_token: "newest-refresh", scope: "https://www.googleapis.com/auth/drive.file" })
+    : Response.json(identity);
+  await callback(await begin(), newer); // signed in again somewhere else: the newest sign-in is kept
+  assert.ok(!String(records.get("worker-owner")).includes("newest-refresh"), "kept encrypted");
+  const used = [];
+  const google = async (url, options) => {
+    if (url === "https://oauth2.googleapis.com/token") { const rt = options.body.get("refresh_token"); used.push(rt); return rt === "private-refresh" ? Response.json({ error: "invalid_grant" }, { status: 400 }) : Response.json({ access_token: "private-access", scope: "https://www.googleapis.com/auth/drive.file" }); }
+    if (url.includes("userinfo")) return Response.json(identity);
+    return Response.json({ user: { emailAddress: "owner@example.test" } });
+  };
+  const moved = await handleDriveAuth(request("check", "POST", oldCookie), env, google);
+  assert.equal(moved.status, 200, "still signed in");
+  assert.deepEqual(used, ["private-refresh", "newest-refresh"]);
+  const fresh = moved.headers.getSetCookie().find((v) => v.startsWith("__Host-hpd-drive-session="));
+  assert.ok(fresh && !/Max-Age=0/.test(fresh), "the phone gets a renewed cookie, not signed out");
+  const after = await handleDriveAuth(request("check", "POST", fresh.split(";")[0]), env, google);
+  assert.equal(after.status, 200); assert.equal(used.at(-1), "newest-refresh", "next time it uses the newest sign-in directly");
+  // Without a cookie nothing is opened.
+  assert.equal((await handleDriveAuth(request("check", "POST", ""), env, google)).status, 401);
+  console.log("PASS never sign in again: a phone whose old Google sign-in was cancelled moves to the newest kept sign-in (encrypted); no cookie, no access");
+}
 console.log("PASS renewal: refresh-token reuse, live Drive identity check, no token exposure, sliding cookie, transient preservation, revoked access.");
 console.log("PASS Drive auth: fail-closed config, methods/origin, PKCE, state/tamper/expiry, denied/wrong account/scope, encrypted session, expiry and disconnect. No real accounts or files changed.");
 

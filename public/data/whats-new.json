@@ -27,7 +27,8 @@
         "🧹 A done/sent job says it once on top, not seven times. No-work jobs show the service charge as profit, and no after-photo warning.",
         "🗺️ Jobs never visited are normal red late pins again (ER01282, ER05421, ER09354 were faded by mistake).",
         "✅ Already closed at HPD? A job you never went to has a button under Waze / Google Maps to take it off the map (two taps, archived).",
-        "📧 HPD's \"Closing of OMO\" emails now take that job off the map by themselves."
+        "📧 HPD's \"Closing of OMO\" emails now take that job off the map by themselves.",
+        "🔑 Sign in with Google once: if Google cancels an older sign-in, the phone moves to your newest one by itself instead of asking you again."
       ],
       "spots": [
         {
