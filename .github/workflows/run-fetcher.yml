@@ -68,6 +68,12 @@ jobs:
           FETCHER_LOOKBACK_DAYS: ${{ inputs.days_back || vars.FETCHER_AUTO_DAYS || '14' }}
         run: node scripts/run-safe-fetcher-update.js
 
+      # 22 Dec (owner, EO04659: "I want this to be automatic"): a payment rejected on an old job (2021-2025) the app did
+      # not know: its award letter and invitation are read, and HPD's closing reason, so the correction fills in by itself.
+      - name: Read old jobs HPD just rejected
+        continue-on-error: true
+        run: python scripts/fetch_older_jobs.py --rejected && node scripts/update-hpd-job-status.mjs
+
       - name: Check fetcher health
         run: node scripts/check-fetcher-health.js
 
@@ -152,6 +158,8 @@ jobs:
           if [ -f data/missing_itb_jobs_2026.csv ]; then
             git add data/missing_itb_jobs_2026.csv public/data/missing_itb_jobs_2026.csv
           fi
+
+          if [ -f public/data/COA_older.json ]; then git add public/data/COA_older.json; fi
 
           # New jobs' ITB PDFs and page-3 pictures (job card "Job documents"), and the manifest that
           # points the app at them. Without these, recent jobs linked to files that didn't exist.

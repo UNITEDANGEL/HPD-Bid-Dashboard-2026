@@ -14,6 +14,7 @@ import base64
 import json
 import os
 import re
+import subprocess
 import sys
 import tempfile
 import time
@@ -24,24 +25,42 @@ import FetchrMatcherV5 as F  # noqa: E402
 
 OUT = os.path.join(ROOT, "data", "COA_older.json")
 PUBLIC = os.path.join(ROOT, "public", "data", "COA_older.json")
+REFRESH = False
 OMO = re.compile(r"(?<![A-Za-z0-9])(E[A-Za-z]\d{5})(?!\d)")
 
 
-def load():
+def published_rows():
     try:
-        with open(OUT, encoding="utf-8") as f:
-            return json.load(f)
+        with open(PUBLIC, encoding="utf-8") as f:
+            return {r["OMO"]: r for r in json.load(f) if r.get("OMO")}
     except (OSError, ValueError):
         return {}
+
+
+def load():
+    """What was already read; on GitHub only the public copy exists (22 Dec), so it starts from that."""
+    try:
+        with open(OUT, encoding="utf-8") as f:
+            return {**published_rows(), **json.load(f)}
+    except (OSError, ValueError):
+        return published_rows()
 
 
 def save(rows):
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     with open(OUT, "w", encoding="utf-8") as f:
         json.dump(rows, f)
-    public = [{k: v for k, v in r.items() if k not in ("TenantName", "TenantPhone")} for r in rows.values()]
+    # What is already public stays as published; only new jobs are added, with tenant phones and names masked (22 Dec).
+    published = published_rows()
+    if REFRESH:  # read again on purpose: the new reading replaces the published one
+        published = {o: r for o, r in published.items() if o not in rows}
+    new = [{k: v for k, v in r.items() if k not in ("TenantName", "TenantPhone")} for o, r in rows.items() if o not in published]
+    if not new:
+        return
+    masked = subprocess.run(["node", os.path.join(ROOT, "scripts", "mask-public-rows.mjs")], input=json.dumps(new), capture_output=True, text=True, encoding="utf-8", check=True, cwd=ROOT).stdout
+    public = {**published, **{r["OMO"]: r for r in json.loads(masked)}}
     with open(PUBLIC, "w", encoding="utf-8") as f:
-        json.dump(sorted(public, key=lambda r: r["OMO"]), f)
+        json.dump(sorted(public.values(), key=lambda r: r["OMO"]), f)
 
 
 def first_pdf(service, query, omo):
@@ -145,6 +164,8 @@ def main():
     a.add_argument("--before", default="2025/11/26")
     a.add_argument("--refresh", action="store_true", help="read again (keeps the map locations already found)")
     args = a.parse_args()
+    global REFRESH
+    REFRESH = args.refresh
     service = F.get_gmail_service()
     rows = load()
     previous = dict(rows) if args.refresh else {}
