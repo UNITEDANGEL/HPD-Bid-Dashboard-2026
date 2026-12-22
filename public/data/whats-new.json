@@ -2,6 +2,13 @@
   "note": "Plain-words list of changes, newest first. Add an entry with every change (shown in the app: tap the version at the bottom of the map).",
   "versions": [
     {
+      "date": "Dec 21, 2026",
+      "title": "📍 Return visits fit into the route",
+      "items": [
+        "📍 Plan my day: a 📅 return visit close to another stop (under a mile) now comes right after that stop, so your worker does both while he's there. It says \"next to the stop before\"."
+      ]
+    },
+    {
       "date": "Dec 18, 2026",
       "title": "🧹 Cleaner job card · jobs go to your worker by themselves",
       "items": [

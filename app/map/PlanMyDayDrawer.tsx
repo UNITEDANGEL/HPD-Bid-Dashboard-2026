@@ -321,6 +321,28 @@ function stuckNeedsVisit(job: JobRecord) {
   return queue !== "archived" && queue !== "completed";
 }
 
+// 📍 Idea (auto upgrade 22 Dec): a 📅 return visit within a mile of another of today's stops goes right after that stop
+// (the closest one), so the worker does both while he's there instead of driving back; a far one keeps its place.
+const RETURN_VISIT_NEAR_MILES = 1;
+function placeReturnVisitsNearStops(stops: PlannedJob[]) {
+  const isReturnVisit = (stop: PlannedJob) => stop.reason.startsWith("📅 Return visit");
+  const out = stops.filter((stop) => !isReturnVisit(stop));
+  for (const visit of stops.filter(isReturnVisit)) {
+    let best = -1;
+    let bestMiles = Infinity;
+    if (visit.lat !== null && visit.lng !== null) {
+      out.forEach((stop, index) => {
+        if (isReturnVisit(stop) || stop.lat === null || stop.lng === null) return;
+        const miles = distanceMiles({ lat: stop.lat, lng: stop.lng }, { lat: visit.lat as number, lng: visit.lng as number });
+        if (miles <= RETURN_VISIT_NEAR_MILES && miles < bestMiles) { best = index; bestMiles = miles; }
+      });
+    }
+    if (best < 0) { out.splice(Math.min(stops.indexOf(visit), out.length), 0, visit); continue; }
+    out.splice(best + 1, 0, { ...visit, reason: `${visit.reason} · next to the stop before (${bestMiles < 0.1 ? "same block" : `${bestMiles.toFixed(1)} mi`})` });
+  }
+  return out;
+}
+
 function rankJobs(plan: LocalPlan, origin: Point, source: JobRecord[]) {
   const records = source.filter((job) => needsRedoVisit(job) || !isClosed(job) || stuckNeedsVisit(job) || !!returnVisitOf(job));
   const includeSet = new Set(plan.includeOmo);
@@ -393,7 +415,7 @@ function rankJobs(plan: LocalPlan, origin: Point, source: JobRecord[]) {
       finishDue: textValue(job, ["WorkCompletionDate", "workCompletionDate", "Work Completion Date"]),
     });
   const ranked = [...required.map(scoreJob).sort((a, b) => b.score - a.score), ...candidates.map(scoreJob).sort((a, b) => b.score - a.score || (a.distance ?? 999) - (b.distance ?? 999))];
-  const ordered = ranked.slice(0, plan.stopCount).map(toPlanned);
+  const ordered = placeReturnVisitsNearStops(ranked.slice(0, plan.stopCount).map(toPlanned));
   // 🗺 Late jobs that didn't fit (plan item 26, 22 Nov): past HPD's finish date but left out by the stop count, most late first.
   const lateLeft = ranked.slice(plan.stopCount).filter((r) => r.finishDays !== null && r.finishDays < 0)
     .sort((a, b) => (a.finishDays ?? 0) - (b.finishDays ?? 0)).map(toPlanned);

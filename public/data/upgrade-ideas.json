@@ -1,13 +1,13 @@
 {
   "note": "Claude's next upgrade ideas, shown in the app (🤖 Claude > 💡 Ideas, or ask the chat \"give me ideas\"). 👍 Do it turns one into a request. Claude keeps this list fresh: take out what was built, add new ones. Plain words, no tenant data. \"plan\" = the next items of docs/MASTER_PLAN.md: the app asks the owner \"✅ Do all\" and sends them as one request (\"(plan) Do all, in order ...\"); when they are live, put the next plan items here with a new id.",
-  "updated": "2026-12-21",
+  "updated": "2026-12-22T00:05:57.418Z",
   "ideas": [
     {
-      "id": "rv-route-near-stop",
-      "icon": "📍",
+      "id": "rv-same-building-merge",
+      "icon": "🏢",
       "kind": "better",
-      "title": "Return visit near today's stops",
-      "why": "When a 📅 return visit is close to one of today's stops, Plan my day puts it right next to that stop, so your worker doesn't drive back and forth."
+      "title": "Return visit in the same building, one stop",
+      "why": "When a 📅 return visit is in the same building as another of today's stops, Plan my day shows them as one stop with both jobs, so your worker parks once."
     },
     {
       "id": "rv-plan-photo-list",
@@ -22,6 +22,13 @@
       "kind": "add",
       "title": "His answer in Today",
       "why": "When your worker answers your 📩 reminder, his newest message shows under that 📅 return visit in Today, so you see it without opening the job."
+    },
+    {
+      "id": "rv-route-map-line",
+      "icon": "🗺",
+      "kind": "add",
+      "title": "See the route on the map",
+      "why": "After Plan my day, a line on the map joins the stops in order (return visits included), so you see at a glance if the route makes sense."
     },
     {
       "id": "rv-morning-alert",
