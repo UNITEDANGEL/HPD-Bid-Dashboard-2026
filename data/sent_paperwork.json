@@ -1,5 +1,5 @@
 {
-"generatedAt": "2026-12-22T06:45:16.202793+00:00",
+"generatedAt": "2026-12-22T18:04:26.774828+00:00",
 "since": "2026/12/08",
 "jobs": {
 "EN04541": [
@@ -2354,6 +2354,14 @@
 "file": "EP18784 AFF INVOICE AEP.pdf",
 "outcome": "",
 "subject": "Re: OMO No: EP18784 Issuer: DARNLEY SIMON Boro: Brooklyn Bldg Address: 227, 23 STREET",
+"via": "hpd-staff"
+},
+{
+"date": "2026-12-22",
+"to": "\"Garcia, Christina (HPD)\" <Garciach@hpd.nyc.gov>",
+"file": "EP18784 AFF INVOICE AEP.pdf",
+"outcome": "",
+"subject": "Re: United Angel - OUTSTANDING OMO's -DEADLINE 12/30/26",
 "via": "hpd-staff"
 }
 ],
@@ -9987,6 +9995,29 @@
 "outcome": "",
 "subject": "OMO No: EQ14718 Issuer: YVETTE CARRERO Boro: Brooklyn Bldg Address: 156, SOUTH 9 STREET",
 "via": "hpd-staff"
+},
+{
+"date": "2026-12-22",
+"to": "\"Garcia, Christina (HPD)\" <Garciach@hpd.nyc.gov>",
+"file": "SIGNED - EQ14718 - Work Completed.pdf",
+"outcome": "work_completed",
+"subject": "Re: United Angel - OUTSTANDING OMO's -DEADLINE 12/30/26",
+"via": "hpd-staff"
+},
+{
+"date": "2026-12-22",
+"to": "\"Gafur, Deoranie (HPD)\" <GafurD@hpd.nyc.gov>",
+"file": "SIGNED - EQ14718 - Work Completed.pdf",
+"outcome": "work_completed",
+"subject": "Fwd: SIGNED - EQ14718 - Work Completed - 156 SOUTH 9 STREET, 11211",
+"via": "hpd-staff"
+},
+{
+"date": "2026-12-22",
+"to": "uac525@gmail.com",
+"file": "SIGNED - EQ14718 - Work Completed.pdf",
+"outcome": "work_completed",
+"subject": "SIGNED - EQ14718 - Work Completed - 156 SOUTH 9 STREET, 11211"
 }
 ],
 "EQ14773": [
