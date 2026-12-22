@@ -9,7 +9,8 @@ import { routePrivate } from "./private-route-for-tests.mjs";
 const baseUrl = process.env.BASE_URL || "http://localhost:3000";
 const shots = process.env.SHOTS || "";
 const news = await (await fetch(`${baseUrl}/data/whats-new.json`)).json();
-const spot = (news.versions[0].spots || []).find((s) => s.at === "fc-next-closest");
+// The app gathers spots from every recent version (SpotTips.tsx), not only the newest one.
+const spot = news.versions.flatMap((v) => v.spots || []).find((s) => s.at === "fc-next-closest");
 assert.ok(spot, "whats-new has a spot tip for ➡ Next closest");
 const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
 async function open(old) {

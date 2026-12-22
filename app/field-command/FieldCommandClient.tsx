@@ -14248,7 +14248,7 @@ ${link}`;
           </div>
         </div>
       ) : null}
-      <PlanMyDayDrawer records={jobs} openRequest={plannerRequest} returnVisits={() => new Map([...returnVisitRef.current].map(([id, left]) => [id, { left, days: returnVisitDaysRef.current.get(id) || 0 }]))} />
+      <PlanMyDayDrawer records={jobs} openRequest={plannerRequest} returnVisits={() => new Map([...returnVisitRef.current].map(([id, left]) => [id, { left, days: returnVisitDaysRef.current.get(id) || 0, places: returnVisitPlacesRef.current.get(id) || [] }]))} />
     </main>
   );
 }
