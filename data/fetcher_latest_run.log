@@ -1,4 +1,4 @@
-Fetcher run started: 2026-12-22T02:24:34.938Z
+Fetcher run started: 2026-12-22T06:39:44.876Z
 credentials.json validated as JSON.
 token.json validated as JSON.
 Credentials file exists. Starting 14-day fetcher pipeline.
@@ -25,13 +25,14 @@ JSON saved -> /home/runner/work/HPD-Bid-Dashboard-2026/HPD-Bid-Dashboard-2026/me
 
 === FETCHR MATCHER V5 DONE ===
 
-Downloading COA messages:   0%|          | 0/18 [00:00<?, ?it/s]Downloading COA messages:   6%|▌         | 1/18 [00:00<00:02,  6.38it/s]Downloading COA messages:  11%|█         | 2/18 [00:00<00:02,  7.74it/s]Downloading COA messages:  22%|██▏       | 4/18 [00:00<00:02,  6.05it/s]Downloading COA messages:  33%|███▎      | 6/18 [00:00<00:01,  7.53it/s]Downloading COA messages:  39%|███▉      | 7/18 [00:00<00:01,  7.76it/s]Downloading COA messages:  50%|█████     | 9/18 [00:01<00:01,  7.82it/s]Downloading COA messages:  61%|██████    | 11/18 [00:01<00:00,  7.62it/s]Downloading COA messages:  72%|███████▏  | 13/18 [00:01<00:00,  7.80it/s]Downloading COA messages:  83%|████████▎ | 15/18 [00:01<00:00,  8.54it/s]Downloading COA messages:  94%|█████████▍| 17/18 [00:02<00:00,  9.20it/s]Downloading COA messages: 100%|██████████| 18/18 [00:02<00:00,  8.22it/s]
-Geocoding COA addresses:   0%|          | 0/16 [00:00<?, ?it/s]Geocoding COA addresses: 100%|██████████| 16/16 [00:00<00:00, 266305.02it/s]
-Fetching ITBs for COA OMOs:   0%|          | 0/16 [00:00<?, ?it/s]Fetching ITBs for COA OMOs:   6%|▋         | 1/16 [00:00<00:08,  1.84it/s]Fetching ITBs for COA OMOs:  12%|█▎        | 2/16 [00:01<00:09,  1.45it/s]Fetching ITBs for COA OMOs:  19%|█▉        | 3/16 [00:02<00:10,  1.30it/s]Fetching ITBs for COA OMOs:  25%|██▌       | 4/16 [00:02<00:08,  1.41it/s]Fetching ITBs for COA OMOs:  31%|███▏      | 5/16 [00:03<00:06,  1.65it/s]Fetching ITBs for COA OMOs:  38%|███▊      | 6/16 [00:03<00:05,  1.80it/s]Fetching ITBs for COA OMOs:  44%|████▍     | 7/16 [00:04<00:04,  1.88it/s]Fetching ITBs for COA OMOs:  50%|█████     | 8/16 [00:04<00:04,  1.95it/s]Fetching ITBs for COA OMOs:  56%|█████▋    | 9/16 [00:05<00:03,  2.04it/s]Fetching ITBs for COA OMOs:  62%|██████▎   | 10/16 [00:05<00:03,  1.97it/s]Fetching ITBs for COA OMOs:  69%|██████▉   | 11/16 [00:06<00:02,  1.96it/s]Fetching ITBs for COA OMOs:  75%|███████▌  | 12/16 [00:06<00:02,  1.91it/s]Fetching ITBs for COA OMOs:  81%|████████▏ | 13/16 [00:07<00:01,  1.96it/s]Fetching ITBs for COA OMOs:  88%|████████▊ | 14/16 [00:07<00:00,  2.05it/s]Fetching ITBs for COA OMOs:  94%|█████████▍| 15/16 [00:08<00:00,  2.13it/s]Fetching ITBs for COA OMOs: 100%|██████████| 16/16 [00:08<00:00,  2.11it/s]Fetching ITBs for COA OMOs: 100%|██████████| 16/16 [00:08<00:00,  1.87it/s]
+Downloading COA messages:   0%|          | 0/18 [00:00<?, ?it/s]Downloading COA messages:   6%|▌         | 1/18 [00:00<00:02,  8.18it/s]Downloading COA messages:  11%|█         | 2/18 [00:00<00:01,  8.03it/s]Downloading COA messages:  22%|██▏       | 4/18 [00:00<00:01,  8.81it/s]Downloading COA messages:  28%|██▊       | 5/18 [00:00<00:01,  9.10it/s]Downloading COA messages:  33%|███▎      | 6/18 [00:00<00:01,  9.33it/s]Downloading COA messages:  39%|███▉      | 7/18 [00:00<00:01,  7.28it/s]Downloading COA messages:  44%|████▍     | 8/18 [00:00<00:01,  7.56it/s]Downloading COA messages:  50%|█████     | 9/18 [00:01<00:01,  7.93it/s]Downloading COA messages:  61%|██████    | 11/18 [00:01<00:00,  8.01it/s]Downloading COA messages:  72%|███████▏  | 13/18 [00:01<00:00,  8.24it/s]Downloading COA messages:  83%|████████▎ | 15/18 [00:01<00:00,  8.77it/s]Downloading COA messages:  94%|█████████▍| 17/18 [00:01<00:00,  9.26it/s]Downloading COA messages: 100%|██████████| 18/18 [00:02<00:00,  9.39it/s]Downloading COA messages: 100%|██████████| 18/18 [00:02<00:00,  8.66it/s]
+Geocoding COA addresses:   0%|          | 0/16 [00:00<?, ?it/s]Geocoding COA addresses: 100%|██████████| 16/16 [00:00<00:00, 296941.88it/s]
+Fetching ITBs for COA OMOs:   0%|          | 0/16 [00:00<?, ?it/s]Fetching ITBs for COA OMOs:   6%|▋         | 1/16 [00:00<00:09,  1.55it/s]Fetching ITBs for COA OMOs:  12%|█▎        | 2/16 [00:01<00:11,  1.21it/s]Fetching ITBs for COA OMOs:  19%|█▉        | 3/16 [00:02<00:11,  1.17it/s]Fetching ITBs for COA OMOs:  25%|██▌       | 4/16 [00:03<00:08,  1.34it/s]Fetching ITBs for COA OMOs:  31%|███▏      | 5/16 [00:03<00:06,  1.61it/s]Fetching ITBs for COA OMOs:  38%|███▊      | 6/16 [00:03<00:05,  1.80it/s]Fetching ITBs for COA OMOs:  44%|████▍     | 7/16 [00:04<00:04,  1.80it/s]Fetching ITBs for COA OMOs:  50%|█████     | 8/16 [00:04<00:04,  1.88it/s]Fetching ITBs for COA OMOs:  56%|█████▋    | 9/16 [00:05<00:03,  1.89it/s]Fetching ITBs for COA OMOs:  62%|██████▎   | 10/16 [00:05<00:03,  1.88it/s]Fetching ITBs for COA OMOs:  69%|██████▉   | 11/16 [00:06<00:02,  1.85it/s]Fetching ITBs for COA OMOs:  75%|███████▌  | 12/16 [00:07<00:02,  1.82it/s]Fetching ITBs for COA OMOs:  81%|████████▏ | 13/16 [00:07<00:01,  1.84it/s]Fetching ITBs for COA OMOs:  88%|████████▊ | 14/16 [00:08<00:01,  1.83it/s]Fetching ITBs for COA OMOs:  94%|█████████▍| 15/16 [00:08<00:00,  1.91it/s]Fetching ITBs for COA OMOs: 100%|██████████| 16/16 [00:09<00:00,  1.99it/s]Fetching ITBs for COA OMOs: 100%|██████████| 16/16 [00:09<00:00,  1.75it/s]
 
 
 ========== Safe merge fetcher output into dashboard data ==========
 $ node safe-merge-7day-fetch.js
+Award amount check ER12978: stored 540.00, COA 540.00
 Award amount check ER11645: stored 420.00, COA 420.00
 Award amount check ER11652: stored 404.00, COA 404.00
 Award amount check ER11143: stored 980.00, COA 980.00
@@ -48,12 +49,12 @@ Award amount check ER12092: stored 416.00, COA 416.00
 Award amount check ER11505: stored 570.00, COA 570.00
 Award amount check ER11880: stored 490.00, COA 490.00
 Safe merge complete
-Master before: 743
+Master before: 744
 Incoming rows: 16
-Added new OMOs: 1
-Skipped existing OMOs: 15
+Added new OMOs: 0
+Skipped existing OMOs: 16
 Updated existing OMOs: 0
-Need geocode: 1
+Need geocode: 0
 Missing ITB: 0
 Missing description: 0
 Master after: 744
@@ -63,9 +64,8 @@ Report: ./data/safe_7day_merge_report.json
 
 ========== Geocode new safe-merged jobs ==========
 $ node geocode-new-safe-fetch-jobs.js
-Need geocode: 1
-OK ER12978 509 WEST 183 STREET, 10033 40.849851 -73.930876 NYC_PLANNING_OK
-Geocoded: 1
+Need geocode: 0
+Geocoded: 0
 Failed: 0
 Backup: ./data/COA_Fetcher_2026.before_osm_geocode_30_new.json
 
@@ -103,8 +103,8 @@ Synced 3 data file(s) to public/data.
 ========== Render ITB page 3 assets ==========
 $ node scripts/render-itb-page3-assets.js --copy-pdfs
 {
-  "rendered": 1,
-  "reused": 742,
+  "rendered": 0,
+  "reused": 743,
   "copiedPdfs": 0,
   "missingSource": 1,
   "failed": 0
@@ -136,10 +136,10 @@ $ python scripts/fetch_upcoming_bids.py --days 14
 
 Ã¢Å¡Â Ã¯Â¸Â  WARNING: No Google API key found. Geocoding will return NO_KEY.
 Loaded Gmail token.json with OAuth client fields.
-UPCOMING BIDS QUERY: from:OMOBid@hpd.nyc.gov "INVITATION TO BID" has:attachment filename:pdf after:2026/12/07
-UPCOMING BIDS QUERY: from:hpd.nyc.gov -from:OMOBid@hpd.nyc.gov has:attachment filename:pdf ("invitation to bid" OR "scope of work") after:2026/12/07
-Past bids kept for revising: 287
-Upcoming bids: 24 not awarded yet (24 on the map), 18 received today, from 128 emails
+UPCOMING BIDS QUERY: from:OMOBid@hpd.nyc.gov "INVITATION TO BID" has:attachment filename:pdf after:2026/12/08
+UPCOMING BIDS QUERY: from:hpd.nyc.gov -from:OMOBid@hpd.nyc.gov has:attachment filename:pdf ("invitation to bid" OR "scope of work") after:2026/12/08
+Past bids kept for revising: 278
+Upcoming bids: 18 not awarded yet (18 on the map), 0 received today, from 106 emails
 
 /home/runner/.local/lib/python3.12/site-packages/fitz/__init__.py:17: FutureWarning: The `fitz` API is deprecated and will be removed in future. Use `import pymupdf` instead.
   warnings.warn(
@@ -193,7 +193,7 @@ HPD job status: 970 of 1053 jobs found, 168 still open at HPD, 802 closed
 ========== Update market awards from NYC Open Data ==========
 $ node scripts/update-market-awards.mjs
 Full descriptions not re-sealed (Invalid key length); award prices still updated.
-Market awards: 4019 awarded jobs with full descriptions (1016 yours, 3003 other contractors) from 4485 invitations; 4 new descriptions kept tonight; 43420 awards in Open Data since 2025-01-01
+Market awards: 4019 awarded jobs with full descriptions (1016 yours, 3003 other contractors) from 4485 invitations; 0 new descriptions kept tonight; 43420 awards in Open Data since 2025-01-01
 
 
 ========== Verify mapping ==========
@@ -281,13 +281,13 @@ Junk-only description sample:
 PAPERWORK DATA QUALITY CHECKED
 
 
-Fetcher run finished: 2026-12-22T02:33:17.266Z
+Fetcher run finished: 2026-12-22T06:45:35.443Z
 {
   "fetchedCoaItems": 16,
   "fetchedItbItems": 16,
   "fetchedFinalJobRows": 16,
-  "addedNewOmos": 1,
-  "skippedExistingOmos": 15,
+  "addedNewOmos": 0,
+  "skippedExistingOmos": 16,
   "rawRows": 744,
   "rows2026": 693,
   "mapped2026": 693,
