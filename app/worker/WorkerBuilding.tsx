@@ -8,7 +8,7 @@ import { countStreetViewPicture, streetViewBudget } from "../../lib/street-view-
 // building"): Google's Street View picture of the spot, inside the same free monthly count as the boss's card
 // (lib/street-view-budget.ts). Tap it for the 360° view. No picture (no key, over the free count, the automatic tests):
 // the 360° button only, as before.
-export function WorkerBuilding({ at, label, seeLabel }: { at: { lat: number; lng: number } | null; label: string; seeLabel: string }) {
+export function WorkerBuilding({ at, label, seeLabel, height = 92 }: { height?: number; at: { lat: number; lng: number } | null; label: string; seeLabel: string }) {
   const [pic, setPic] = useState<StreetViewPicture | null>(null);
   const [big, setBig] = useState(false);
   const counted = useRef("");
@@ -30,7 +30,7 @@ export function WorkerBuilding({ at, label, seeLabel }: { at: { lat: number; lng
   return (
     <div data-pic="1" style={{ position: "relative", borderRadius: 18, overflow: "hidden", minHeight: 60 }}>
       <button type="button" data-hpd-smoke="worker-building-pic-btn" onClick={() => setBig(true)} style={{ display: "block", width: "100%", padding: 0, border: 0, background: "#222", cursor: "zoom-in" }}>
-        <img src={pic.url} alt="" data-hpd-smoke="worker-building-pic" style={{ display: "block", width: "100%", height: 92, objectFit: "cover" }}
+        <img src={pic.url} alt="" data-hpd-smoke="worker-building-pic" style={{ display: "block", width: "100%", height, objectFit: "cover" }}
           onLoad={() => { if (counted.current !== pic.url) { counted.current = pic.url; countStreetViewPicture(); } }} onError={() => setPic(null)} />
       </button>
       <a href={link} target="_blank" rel="noreferrer" data-hpd-smoke="worker-building" style={{ position: "absolute", right: 6, bottom: 6, padding: "4px 9px", borderRadius: 999, background: "rgba(0,0,0,.75)", color: "#fff", fontSize: 14, fontWeight: 800, textDecoration: "none" }}>360°</a>

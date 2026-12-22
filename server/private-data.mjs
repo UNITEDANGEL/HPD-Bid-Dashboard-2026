@@ -47,7 +47,7 @@ export async function handlePrivate(request, env, signedIn = signedInOwner) {
   // job link (?job=&pass=, the same pass his photos go up with) opens that one job's invitation pages, nothing else.
   const wJob = url.searchParams.get("job") || "", wPass = url.searchParams.get("pass") || "";
   const wFile = (itb || page)?.[1] || "";
-  const workerOk = Boolean(wJob && wPass && wFile && /^[A-Z]{2}\d{5}$/.test(wJob) && wFile.startsWith(`${wJob}_`) && (await checkPass(env, wJob, wPass).catch(() => false)));
+  const workerOk = Boolean(wJob && wPass && wFile && /^(?:[A-Z]{2}\d{5}|TEST-0001)$/.test(wJob) && wFile.startsWith(`${wJob}_`) && (await checkPass(env, wJob, wPass).catch(() => false)));
   if (!workerOk && !(await signedIn(request, env))) return new Response(JSON.stringify({ error: "Sign in with Google (Storage page) to see tenant details and invitation pages." }), { status: 401, headers: { ...NO_STORE, "Content-Type": "application/json" } });
   // HPD's emails and notices: the newest copy the email reader committed (every ~10 minutes), straight from the repo
   // (still encrypted), so new emails show without waiting for the next site update; the deployed copy if that fails.

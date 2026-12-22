@@ -30,6 +30,23 @@ try {
   assert.ok(url.includes(`k=${encodeURIComponent(PASS)}`), `his upload pass rides along: ${url}`);
   const opened = await pop.waitForFunction(() => /TEST-0001/.test(document.body?.innerText || ""), null, { timeout: 30000 }).then(() => true, () => false);
   assert.ok(opened, `his page opens on the same job: ${(await pop.locator("body").innerText()).slice(0, 300)}`);
+  // 👷 22 Dec (owner: "I want real job card for worker"): same order as the boss's card, number + address stay on top.
+  const top = (k) => pop.locator(`[data-hpd-smoke="${k}"]`).first().evaluate((e) => Math.round(e.getBoundingClientRect().top));
+  const seen = {}; for (const k of ["worker-id", "worker-address", "worker-building", "worker-next", "worker-nav", "worker-work"]) seen[k] = await top(k);
+  assert.deepEqual(Object.values(seen), Object.values(seen).slice().sort((a, b) => a - b), `card order: ${JSON.stringify(seen)}`);
+  assert.equal(await pop.locator('[data-hpd-smoke="worker-road"] li').count(), 6);
+  assert.equal(await pop.locator('[data-hpd-smoke="worker-road"] li.is-now').innerText(), "Arrive");
+  const row = await pop.evaluate(() => ["worker-next-go", "worker-call-tenant", "worker-text-tenant"].map((k) => { const r = document.querySelector(`[data-hpd-smoke="${k}"]`).getBoundingClientRect(); return [Math.round(r.left), Math.round(r.right), Math.round(r.top)]; }));
+  assert.ok(row[0][1] <= row[1][0] && row[1][1] <= row[2][0] && row[2][1] <= 400 && row.every((r) => Math.abs(r[2] - row[0][2]) < 4), `button, Call, Text in one row: ${JSON.stringify(row)}`);
+  assert.match(await pop.locator('[data-hpd-smoke="worker-text-tenant"]').getAttribute("href"), /^sms:\d+/);
+  await pop.evaluate(() => window.scrollTo(0, 900)); await pop.waitForTimeout(300);
+  const bar2 = await pop.locator('[data-hpd-smoke="worker-top-address"]').boundingBox();
+  assert.ok(bar2 && bar2.y >= 0 && bar2.y < 120, `address stays on top when scrolled: ${JSON.stringify(bar2)}`);
+  assert.equal(await pop.locator("main .ios-navbar").evaluate((e) => getComputedStyle(e).backgroundColor), "rgb(11, 18, 32)", "solid top bar: nothing shows through it");
+  assert.ok(await pop.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "no sideways scroll");
+  // Opened again with no link: the test job is still on this phone.
+  await pop.goto(`${baseUrl}/worker/`, { waitUntil: "load" });
+  await pop.locator('[data-hpd-smoke="worker-list-job"][data-job="TEST-0001"]').waitFor({ timeout: 30000 });
   await pop.close();
 
   // 📞 Call / Text sit beside the next-step button, in a dark box.

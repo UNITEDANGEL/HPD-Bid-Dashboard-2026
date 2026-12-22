@@ -91,12 +91,13 @@ function readWorkerJob(hash: string): WorkerJob | null {
 // 8 Dec (owner: "auto send tenant contact to worker for every job card its available"): the tenant's phone and first
 // name ride along too (…~ER09354.<pass>.4B.7185550100.Maria), only in the # part, never on a server.
 export type WorkerListJob = { id: string; pass: string; apt?: string; phone?: string; name?: string };
+const JOB_ID = /^(?:[A-Z]{2}\d{5,6}|TEST-0001)$/; // the test job is kept on the phone too (22 Dec: reopening its page came up empty)
 const PASS = /^[0-9a-z]{1,6}\.[A-Za-z0-9_-]{22}$/;
 const cleanApt = (a?: string) => String(a || "").replace(/^apt\.?\s*/i, "").replace(/[^A-Za-z0-9-]/g, "").slice(0, 10);
 const cleanPhone = (p?: string) => { const d = digits(String(p || "")); return /^\d{10}$/.test(d) ? d : ""; };
 const cleanName = (n?: string) => String(n || "").trim().split(/\s+/)[0].replace(/[^A-Za-z-]/g, "").slice(0, 20);
 export function workerListLink(origin: string, jobs: WorkerListJob[]) {
-  const parts = jobs.filter((j) => /^[A-Z]{2}\d{5,6}$/.test(j.id) && PASS.test(j.pass)).slice(0, 30)
+  const parts = jobs.filter((j) => JOB_ID.test(j.id) && PASS.test(j.pass)).slice(0, 30)
     .map((j) => { const ph = cleanPhone(j.phone); const nm = ph ? cleanName(j.name) : ""; return [j.id, j.pass, cleanApt(j.apt), ph, nm].join(".").replace(/\.+$/, ""); });
   return `${origin.replace(/\/$/, "")}/worker/#w=${parts.join("~")}`;
 }
@@ -107,7 +108,7 @@ export function readWorkerList(hash: string): WorkerListJob[] | null {
   for (const part of m[1].split("~")) {
     const [id, until, sig, apt, phone, name] = part.split(".");
     const pass = `${until}.${sig}`;
-    if (!/^[A-Z]{2}\d{5,6}$/.test(id || "") || !PASS.test(pass) || out.some((j) => j.id === id)) continue;
+    if (!JOB_ID.test(id || "") || !PASS.test(pass) || out.some((j) => j.id === id)) continue;
     const ph = cleanPhone(phone), nm = ph ? cleanName(name) : "";
     out.push({ id, pass, ...(apt ? { apt: cleanApt(apt) } : {}), ...(ph ? { phone: ph } : {}), ...(nm ? { name: nm } : {}) });
   }
@@ -120,7 +121,7 @@ export function workerJobHash(j: WorkerListJob) { return `#o=${j.id}&k=${encodeU
 export function addToWorkerList(listHash: string, jobs: WorkerListJob[]): string {
   const out = [...(readWorkerList(listHash) || [])];
   for (const j of jobs) {
-    if (!/^[A-Z]{2}\d{5,6}$/.test(j.id) || !PASS.test(j.pass)) continue;
+    if (!JOB_ID.test(j.id) || !PASS.test(j.pass)) continue;
     const i = out.findIndex((x) => x.id === j.id);
     const old = i >= 0 ? out[i] : null;
     const ph = cleanPhone(j.phone) || old?.phone || "", nm = cleanName(j.name) || (ph === old?.phone ? old?.name : "") || "";

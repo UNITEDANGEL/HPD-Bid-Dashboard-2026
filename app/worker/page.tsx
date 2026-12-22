@@ -4,6 +4,7 @@ import { SKIP_REASONS, WORKER_OUTCOMES, skipNote, skipText, unskipText, workerOu
 import { useEffect, useRef, useState } from "react";
 import "../ios-app.css";
 import "./worker-glow.css";
+import "./worker-card.css";
 import "../field-command/motion.css";
 import Skeleton from "../field-command/Skeleton";
 import { installTapFeel } from "../field-command/motion";
@@ -738,12 +739,11 @@ export default function WorkerPage() {
         );
       })()}
       {zoomPic ? <div role="dialog" data-hpd-smoke="worker-zoom" onClick={() => setZoomPic("")} style={{ position: "fixed", inset: 0, zIndex: 3000, background: "rgba(0,0,0,.92)", display: "grid", placeItems: "center", cursor: "zoom-out" }}><img src={zoomPic} alt="" style={{ maxWidth: "100%", maxHeight: "100%" }} /></div> : null}
-      <header className="ios-navbar"><span className="ios-navbar-eyebrow">{t("Your job")}</span><h1 className="ios-large-title" data-hpd-smoke="worker-id">{job.id}</h1></header>
+      <header className="ios-navbar"><span className="ios-navbar-eyebrow">{t("Your job")}</span><h1 className="ios-large-title" data-hpd-smoke="worker-id">{job.id}</h1>{job.address ? <span className="wj-top-address" data-hpd-smoke="worker-top-address">{addr}</span> : null}</header>
       {bossPhone ? <p data-hpd-smoke="worker-boss-phone" style={{ margin: "0 16px 8px", padding: "8px 12px", borderRadius: 12, background: "rgba(255, 204, 0, 0.18)", fontSize: 15 }}>👑 Your phone (the boss): opening the link here does not count as the worker.</p> : null}
       <div className="ios-content" style={{ fontSize: 20, lineHeight: 1.45 }}>
         {/* 🏢 The building (on top since 13 Dec; owner, 2 Dec: "the location of the building ... should be on the Job card, the image"): Google's free
             Street View of the spot, so the worker knows the front door before getting there. A link, no paid picture. */}
-        {spotAt && step === "" ? <WorkerMap at={spotAt} label={t("Map: you and the job")} /> : null}
         <p data-hpd-smoke="worker-address"><strong style={{ display: "block", fontSize: 27, lineHeight: 1.2 }}>📍 {job.address ? addr : lookup === "missing" ? t("Address not found: call your boss") : t("Loading the job…")}</strong>{job.by ? <><br /><span data-hpd-smoke="worker-finish-by">{t("⏰ HPD expects it done by")} {byLang(/\(\d+ days? (left|late)\)|due today/.test(job.by) ? job.by : finishByText(job.by, nyDay()))}</span></> : null}</p>
         {/* 🚪 18 Dec (owner: "if it's a public hallway job write it clearly ... if it's an apartment put nice clear big words
             apartment number, right on the top with the tenant's name and contact, under the address"). */}
@@ -763,6 +763,8 @@ export default function WorkerPage() {
             </div>
           );
         })()}
+        {/* 🏢 22 Dec: the building picture full width, right before the next step (same order as the boss's card). */}
+        <WorkerBuilding height={190} at={spotAt} label={t("🏢 The building · tap for the 360° view")} seeLabel={t("🏢 Street View")} />
         {/* 🌅 18 Dec (auto upgrade, "his missing photos first, the next day"): he clocked out anyway on an earlier day with
             places still missing their AFTER photo = they sit at the very top of his page, each with its camera button,
             so he takes them before anything else. Each one goes away as its photo comes in. */}
@@ -809,10 +811,17 @@ export default function WorkerPage() {
             : { k: "jobdone", n: 6, label: t("✅ Job done: tell my boss"), color: "#ff9f0a", go: () => press("worker-done") };
           if (!next) return null;
           return (
-            <div data-hpd-smoke="worker-next" data-next={next.k} style={{ margin: "6px 0 4px", padding: 12, borderRadius: 18, background: "rgba(120,120,128,.12)" }}>
+            <div className="wj-flow" data-hpd-smoke="worker-next" data-next={next.k}>
+              <ol className="wj-road" data-hpd-smoke="worker-road">{["Arrive", "Look", "Before", "Work", "After", "Close out"].map((r, i) => <li key={r} className={next.k === "done" || i + 1 < next.n ? "is-on" : i + 1 === next.n ? "is-now" : ""}><i />{t(r)}</li>)}</ol>
               <small data-hpd-smoke="worker-next-step" style={{ display: "block", fontSize: 16, fontWeight: 800, opacity: 0.8 }}>{lang === "es" ? `Paso ${next.n} de 6 · ahora:` : `Step ${next.n} of 6 · do this now:`}</small>
+              <div className="wj-act">
               {next.go ? <button type="button" data-hpd-smoke="worker-next-go" onClick={next.go} style={{ ...big, boxSizing: "border-box", marginTop: 6, background: next.color, color: next.color === "#ff9f0a" ? "#111" : "#fff", fontSize: 24, padding: "20px 14px", borderRadius: 16 }}>{next.label}</button>
                 : <b data-hpd-smoke="worker-next-go" style={{ display: "block", marginTop: 6, fontSize: 24, color: next.color }}>{next.label}</b>}
+              {job.tenant?.phone ? <>
+                <a className="wj-talk is-call" href={tel(job.tenant.phone)} data-hpd-smoke="worker-call-tenant" aria-label={`${t("📞 Call tenant")} ${job.tenant.name || ""}`}><span aria-hidden="true">📞</span>{t("Call")}{job.tenant.name ? <small>{job.tenant.name}</small> : null}</a>
+                <a className="wj-talk is-text" href={`sms:${job.tenant.phone.replace(/[^\d+]/g, "")}`} data-hpd-smoke="worker-text-tenant"><span aria-hidden="true">💬</span>{t("Text")}</a>
+              </> : null}
+              </div>
               
             </div>
           );
@@ -824,7 +833,7 @@ export default function WorkerPage() {
           if (!ev.length && !nB && !nA) return null;
           const tm = (iso: string) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? "" : d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }); };
           const dy = (iso: string) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString(lang === "es" ? "es-US" : "en-US", { weekday: "short", month: "numeric", day: "numeric" }); };
-          const say = (m: (typeof chat)[number]) => m.clock ? t(m.clock.kind === "in" ? "📍 Visit started" : "🔴 Left the building") : m.text.replace(/^(\S+)\s+HPD job [A-Z]{2}\d{5}\s*[·:]\s*/u, "$1 ").replace(/\. Before photos: \d+, after: \d+\./, ".").slice(0, 140);
+          const say = (m: (typeof chat)[number]) => m.clock ? t(m.clock.kind === "in" ? "📍 Visit started" : "🔴 Left the building") : m.text.replace(/^(\S+)\s+HPD job (?:[A-Z]{2}\d{5,6}|TEST-0001)\s*[·:]\s*/u, "$1 ").replace(/\. Before photos: \d+, after: \d+\./, ".").slice(0, 140);
           let last = "";
           return (
             <section data-hpd-smoke="worker-timeline" style={{ margin: "10px 0", padding: "10px 12px", borderRadius: 18, background: "#0b1220", border: "1px solid #334155", color: "#e2e8f0" }}>
@@ -841,11 +850,14 @@ export default function WorkerPage() {
             </section>
           );
         })()}
-        {/* 17 Dec (owner: "the buttons right next to each other, nice and big"): Navigate and the building side by side. */}
-        <div data-hpd-smoke="worker-nav-row" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginTop: 10, alignItems: "stretch" }}>
+        {/* 17 Dec (owner: "the buttons right next to each other, nice and big"): Navigate, under the next step. */}
+        <div data-hpd-smoke="worker-nav-row" style={{ display: "grid", gridTemplateColumns: "1fr", gap: 8, marginTop: 10, alignItems: "stretch" }}>
           <a style={{ ...big, marginTop: 0, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 18 }} href={maps} data-hpd-smoke="worker-nav">{t("🧭 Navigate")}</a>
-          <WorkerBuilding at={spotAt} label={t("🏢 The building · tap for the 360° view")} seeLabel={t("🏢 Street View")} />
         </div>
+        {/* 📄 17 Dec (owner: "the description page needs to be there ... it could be multiple pages ... where the tenant's contact
+            information is"): HPD's own pages, as HPD wrote them; the typed words stay under them. */}
+        {itbFile && job.pass ? <div data-hpd-smoke="worker-itb" style={{ margin: "10px 0" }}><WorkerPages links loading={t("📄 Getting HPD's work description page…")} pdfUrl={`/api/private/itb/${encodeURIComponent(itbFile)}?job=${encodeURIComponent(job.id)}&pass=${encodeURIComponent(job.pass)}`} label={(n) => `${t("Work description page")} ${n}`} pages={(job.full || "").length > 1600 ? [2, 3, 4] : [2, 3]} /></div> : null}
+        {spotAt && step === "" ? <WorkerMap at={spotAt} label={t("Map: you and the job")} /> : null}
         {/* 🧭 13 Dec (owner: "building photo on top ... then what to do and where, then big buttons in order"): after Navigate, the work and the spot. */}
         {job.work.length ? <><h2>{t("The work")}</h2><ul data-hpd-smoke="worker-work">{job.work.map((w, i) => <li key={i}>{w}</li>)}</ul></> : null}
         {job.revisit?.length ? <div data-hpd-smoke="worker-revisit" data-places={job.revisit.length} style={{ margin: "0 0 12px", padding: "12px 14px", borderRadius: 14, border: "3px solid #ff9f0a", background: "rgba(255,159,10,.14)" }}><b style={{ display: "block", fontSize: 21 }}>{t("📅 Return visit: only these places are left")}</b><span style={{ display: "block", fontSize: 21, fontWeight: 800, margin: "4px 0" }}>{askPlaces.join(" · ")}</span><span style={{ fontSize: 17 }}>{t("Take a before and an after photo of each one.")}</span></div> : null}
@@ -881,9 +893,8 @@ export default function WorkerPage() {
             <input type="file" accept="image/*" capture="environment" multiple hidden data-hpd-smoke="worker-before-nudge-file" onChange={(e) => addFiles("before", e)} />
           </label>
         ) : null}
-        {job.contact || job.tenant?.phone ? <div data-hpd-smoke="worker-call-row" style={{ display: "grid", gridTemplateColumns: job.contact && job.tenant?.phone ? "1fr 1fr" : "1fr", gap: 8, marginTop: 10 }}>
+        {job.contact ? <div data-hpd-smoke="worker-call-row" style={{ display: "grid", gridTemplateColumns: "1fr", gap: 8, marginTop: 10 }}>
         {job.contact ? <a style={{ ...big, marginTop: 0, background: "#30a14e", fontSize: 18, display: "flex", alignItems: "center", justifyContent: "center" }} href={tel(job.contact.phone)} data-hpd-smoke="worker-call-super">{t("📞 Call")} {job.contact.name}{job.contact.note ? ` (${job.contact.note})` : ""}</a> : null}
-        {job.tenant?.phone ? <a style={{ ...big, marginTop: 0, background: "#30a14e", fontSize: 18, display: "flex", alignItems: "center", justifyContent: "center" }} href={tel(job.tenant.phone)} data-hpd-smoke="worker-call-tenant">{t("📞 Call tenant")}{job.tenant.name ? ` ${job.tenant.name}` : ""}</a> : null}
         </div> : null}
         {step === "" && visitStarted ? (
           <section data-hpd-smoke="worker-gate" style={{ margin: "8px 0 12px", padding: 14, borderRadius: 16, border: "3px solid #0a84ff", background: "rgba(10,132,255,.08)" }}>
@@ -926,9 +937,6 @@ export default function WorkerPage() {
             </form>
           </section>
         ) : null}
-        {/* 📄 17 Dec (owner: "the description page needs to be there ... it could be multiple pages ... where the tenant's contact
-            information is"): HPD's own pages, as HPD wrote them; the typed words stay under them. */}
-        {itbFile && job.pass ? <div data-hpd-smoke="worker-itb" style={{ margin: "10px 0" }}><h2 style={{ margin: "0 0 6px", fontSize: 20 }}>{t("📄 HPD's pages · tap to open")}</h2><WorkerPages pdfUrl={`/api/private/itb/${encodeURIComponent(itbFile)}?job=${encodeURIComponent(job.id)}&pass=${encodeURIComponent(job.pass)}`} label={(n) => `${t("Page")} ${n}`} pages={(job.full || "").length > 1600 ? [2, 3, 4] : [2, 3]} /></div> : null}
         {job.full ? <details open data-hpd-smoke="worker-full"><summary style={{ fontWeight: 700 }}>{t("📄 HPD's full description")}</summary><p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", fontSize: 17 }}>{job.full}</p></details> : null}
         {/* 🛒 3 Dec (plan): the same store list as the boss's job card, so the worker brings the right material without calling. */}
         {(() => { const buy = materialList(job.full || job.work.join(". "), measuredHere); return buy.length ? <details open data-hpd-smoke="worker-buy"><summary style={{ fontWeight: 700 }}>{t("🛒 What to buy")}</summary><small data-hpd-smoke="worker-buy-from">{Object.keys(measuredHere).length ? t("From the size the boss measured, rounded up with 10% extra.") : t("From HPD's sizes (about), rounded up with 10% extra.")}</small><ul style={{ fontSize: 17 }}>{buy.map((b) => <li key={b.item + b.unit}>{buyText(b)}</li>)}</ul></details> : null; })()}

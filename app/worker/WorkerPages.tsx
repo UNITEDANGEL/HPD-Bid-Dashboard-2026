@@ -13,7 +13,7 @@ const zbtn = { width: 44, height: 44, borderRadius: 12, border: 0, background: "
 // description"): pages 2 and 3 by default; the caller adds 4 for a long description.
 // 📄 21 Dec (owner, TEST card: "I would like to see the work description page link ... I can click it, it pops up"): links = a
 // clear "Work description page" button per page instead of small pictures; the same pop-up window opens.
-export default function WorkerPages({ pdfUrl, label, pages = [2, 3], links = false }: { pdfUrl: string; label: (n: number) => string; pages?: number[]; links?: boolean }) {
+export default function WorkerPages({ pdfUrl, label, pages = [2, 3], links = false, loading = "📄 Getting HPD's work description page…" }: { loading?: string; pdfUrl: string; label: (n: number) => string; pages?: number[]; links?: boolean }) {
   const [pics, setPics] = useState<{ page: number; url: string }[] | null>(null);
   const [big, setBig] = useState<number | null>(null);
   const [zoom, setZoom] = useState(1);
@@ -44,7 +44,7 @@ export default function WorkerPages({ pdfUrl, label, pages = [2, 3], links = fal
         <div data-hpd-smoke="worker-pages" style={{ display: "grid", gap: 8 }}>
           {(pics || [{ page: pages[0], url: "" }]).map((p) => (
             <button key={p.page} type="button" className="jc-desc-page" data-hpd-smoke="worker-page" data-page={p.page} disabled={!p.url} onClick={() => p.url && setBig(p.page)}>
-              {p.url ? `📄 ${label(p.page)}` : "📄 Getting HPD's work description page…"}
+              {p.url ? `📄 ${label(p.page)}` : loading}
             </button>
           ))}
         </div>

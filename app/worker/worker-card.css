@@ -1,0 +1,32 @@
+/* 👷 22 Dec (owner: "I want real job card for worker"): his page in the same order and look as the boss's job card: number and
+   address always on top, the building picture, the navy next-step box with the glowing road, Call / Text beside the button. */
+main[data-hpd-smoke="worker-job"] .ios-navbar { padding: 6px 16px 10px; background: #0b1220 !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
+main[data-hpd-smoke="worker-job"] .ios-navbar-eyebrow { display: none; }
+main[data-hpd-smoke="worker-job"] .ios-large-title { margin: 0; font-size: 24px; line-height: 1.15; }
+.wj-top-address { display: block; font: 700 15px/1.3 system-ui, sans-serif; color: #cbd5e1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+main[data-hpd-smoke="worker-job"] .ios-content { gap: 12px; }
+main[data-hpd-smoke="worker-job"] .ios-content > :is(h2, ul, p) { margin-top: 0 !important; margin-bottom: 0 !important; }
+.wj-flow { display: flex; flex-direction: column; gap: 12px; padding: 14px 12px; border-radius: 18px; background: linear-gradient(180deg, #17224a 0%, #0f172a 100%); border: 1px solid rgba(129, 140, 248, 0.38); box-shadow: 0 14px 30px -14px rgba(99, 102, 241, 0.55); color: #e2e8f0; }
+.wj-flow > small { color: #c7d2fe; opacity: 1 !important; }
+.wj-road { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 5px; }
+.wj-road li { display: flex; flex-direction: column; gap: 5px; text-align: center; font: 800 11.5px/1.15 system-ui, sans-serif; color: #94a3b8; }
+.wj-road li i { display: block; height: 9px; border-radius: 5px; background: #24304d; }
+.wj-road li.is-on { color: #93c5fd; }
+.wj-road li.is-on i { background: linear-gradient(90deg, #2563eb, #60a5fa); }
+.wj-road li.is-now { color: #fde68a; }
+.wj-road li.is-now i { background: linear-gradient(90deg, #f59e0b 0%, #fde68a 45%, #f59e0b 60%, #f59e0b 100%); background-size: 220% 100%; animation: wj-shine 1.8s linear infinite, wj-glow 1.8s ease-in-out infinite; }
+@keyframes wj-shine { 0% { background-position: 110% 0; } 100% { background-position: -110% 0; } }
+@keyframes wj-glow { 0%, 100% { box-shadow: 0 0 4px 1px rgba(245, 158, 11, 0.45); } 50% { box-shadow: 0 0 14px 4px rgba(251, 191, 36, 0.85); } }
+.wj-act { display: flex; gap: 8px; align-items: stretch; }
+.wj-act > [data-hpd-smoke="worker-next-go"] { flex: 1 1 0; min-width: 0; width: auto !important; margin-top: 0 !important; font-size: 20px !important; line-height: 1.2; }
+.wj-act > b[data-hpd-smoke="worker-next-go"] { align-self: center; }
+.wj-talk { flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; box-sizing: border-box; width: 68px; padding: 6px 4px; border-radius: 16px; font: 800 14px/1.1 system-ui, sans-serif; color: #f8fafc; text-decoration: none; }
+.wj-talk span { font-size: 22px; }
+.wj-talk small { max-width: 100%; font-size: 12px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wj-talk.is-call { background: #15803d; border: 1px solid #22c55e; }
+.wj-talk.is-text { background: #1d4ed8; border: 1px solid #60a5fa; }
+main[data-hpd-smoke="worker-job"] .jc-desc-page { width: 100%; min-height: 52px; padding: 12px 14px; border-radius: 14px; border: 1px solid #60a5fa; background: #1d4ed8; color: #fff; font: 800 17px/1.2 system-ui, sans-serif; text-align: left; }
+main[data-hpd-smoke="worker-job"] .jc-desc-page:disabled { background: #1e293b; border: 1px dashed #64748b; color: #cbd5e1; }
+/* The road above says the same thing. */
+main[data-hpd-smoke="worker-job"] [data-hpd-smoke="worker-steps"] { display: none !important; }
+@media (prefers-reduced-motion: reduce) { .wj-road li.is-now i { animation: none; } }
