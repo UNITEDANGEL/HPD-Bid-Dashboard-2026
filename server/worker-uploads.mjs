@@ -472,6 +472,34 @@ export async function stampWorkerStarted(env, fetcher, job, at = new Date().toIS
   } catch { return false; }
 }
 
+// 🔄 22 Dec: the worker reset his card (lib/card-reset.ts workerResetText): his outcome is taken back; the clock stays as it was.
+export const isWorkerResetText = (text) => /^🔄 HPD job \S+ · Card reset to correct a mistake\.$/u.test(String(text || ""));
+export async function stampWorkerReset(env, fetcher, job, clock = "", at = new Date().toISOString()) {
+  if (!JOB_ID.test(job)) return false;
+  const worker = String(env?.HPD_STATUS_WORKER_URL || "https://hpd-status-worker.uac525.workers.dev").replace(/\/$/, "");
+  try {
+    const r = await fetcher(`${worker}/override`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: job, merge: true, patch: { WorkerResetAt: at, WorkerOutcome: "", WorkerStartedAt: "", WorkerClockKind: ["in", "out", "onway"].includes(clock) ? clock : "" } }) });
+    return r.ok;
+  } catch { return false; }
+}
+
+// 📅 22 Dec: the appointment the worker saved (lib/worker-appt.ts workerApptText): only the day, the time and the state go on
+// the job's shared entry, never his note or the tenant.
+export function workerApptStamp(text) {
+  const m = /^📅 HPD job \S+ · Appointment (confirmed|asked, waiting for an answer|cancelled): \w{3} (\d\d)\/(\d\d)\/(\d{4}), (\d{1,2}):(\d\d) ([AP]M) to (\d{1,2}):(\d\d) ([AP]M)\./u.exec(String(text || ""));
+  if (!m) return "";
+  const t = (h, mm, ap) => `${String((Number(h) % 12) + (ap === "PM" ? 12 : 0)).padStart(2, "0")}:${mm}`;
+  return `${m[4]}-${m[2]}-${m[3]} ${t(m[5], m[6], m[7])}-${t(m[8], m[9], m[10])} ${m[1] === "confirmed" || m[1] === "cancelled" ? m[1] : "requested"}`;
+}
+export async function stampWorkerAppt(env, fetcher, job, stamp, at = new Date().toISOString()) {
+  if (!JOB_ID.test(job) || !stamp) return false;
+  const worker = String(env?.HPD_STATUS_WORKER_URL || "https://hpd-status-worker.uac525.workers.dev").replace(/\/$/, "");
+  try {
+    const r = await fetcher(`${worker}/override`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: job, merge: true, patch: { WorkerAppt: stamp, WorkerApptAt: at } }) });
+    return r.ok;
+  } catch { return false; }
+}
+
 // The worker's phone (no sign-in): only with a valid pass for that job. getAccess() renews the owner's Google access
 // from the saved, encrypted sign-in.
 // 📲 18 Dec (owner: "Start the visit means the job is sent to the worker ... it should automatically go to the worker's page,
@@ -548,6 +576,8 @@ export async function handleWorkerPublic(request, action, env, fetcher, getAcces
       }
       else if (text && b.done === true) await stampWorkerClock(env, fetcher, job, "done");
       else if (text && workerOutcomeKey(text)) await stampWorkerOutcome(env, fetcher, job, workerOutcomeKey(text), at);
+      else if (text && isWorkerResetText(text)) await stampWorkerReset(env, fetcher, job, [...messages].reverse().find((m) => m.clock)?.clock?.kind || "", at);
+      else if (text && workerApptStamp(text)) await stampWorkerAppt(env, fetcher, job, workerApptStamp(text), at);
       else if (text && isWorkerStartText(text)) await stampWorkerStarted(env, fetcher, job, at);
       // ✅ The worker's own sent files (side, room, 👍) for the room checklist: no names, links or other jobs.
       return reply(b.files === true ? { messages, files: await sentFiles(drive, job) } : { messages });

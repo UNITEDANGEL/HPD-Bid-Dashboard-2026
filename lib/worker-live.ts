@@ -4,6 +4,7 @@
 // the owner sent him the job. The job card shows the newest move big at the top and the rest under it.
 import { workerOutcomeOf } from "./worker-outcome";
 import { metersBetween } from "./worker-route";
+import { apptLabel, workerApptOf } from "./worker-appt";
 
 export type LiveMsg = { at: string; from: "boss" | "worker"; text: string; done?: boolean; onway?: boolean; clock?: { kind: "in" | "out"; dist?: number } };
 export type LiveFile = { side: "before" | "after"; taken?: string };
@@ -33,6 +34,9 @@ export function workerMoves({ msgs = [], files = [], rec = {}, sentAt = "" }: { 
     // apartment door"): where he is waiting, from his two buttons.
     else if (/^⏳ HPD job \S+: waiting outside/.test(text)) add(m.at, "⏳", "Waiting outside the building to get in", "on");
     else if (/^🛎 HPD job \S+: inside/.test(text)) add(m.at, "🛎", "Inside the building, waiting at the apartment door", "on");
+    else if (workerApptOf(text)) { const a = workerApptOf(text)!; add(m.at, "📅", `${a.state === "cancelled" ? "Appointment cancelled" : a.state === "confirmed" ? "Appointment set" : "Appointment asked, no answer yet"}: ${apptLabel(a)}${a.note ? `, “${a.note.slice(0, 80)}”` : ""}`, a.state === "cancelled" ? "bad" : "on"); }
+    else if (/^🔄 HPD job \S+ · Card reset/u.test(text)) add(m.at, "🔄", "Reset his card to correct a mistake", "msg");
+    else if (/^📝 HPD job \S+ · Note: /u.test(text)) add(m.at, "📝", `Note: “${text.split(" · Note: ").slice(1).join(" ").slice(0, 120)}”`, "msg");
     else if (m.done || /^HPD job \S+ is done\./.test(text)) add(m.at, "✅", "Job done", "done");
     else if (/starting the work/i.test(text)) add(m.at, "🔨", "Started the work", "on");
     else if (text.trim()) add(m.at, "💬", `“${text.trim().replace(/\s+/g, " ").slice(0, 70)}${text.trim().length > 70 ? "…" : ""}”`, "msg");
@@ -117,8 +121,8 @@ export function workerNow(moves: LiveMove[]) {
   if (!top) return null;
   if (top.tone === "sent") return { tone: "sent" as LiveTone, text: "Sent: waiting for his first move" };
   const lastClock = moves.find((m) => m.icon === "🕘" || m.icon === "🕔");
-  const done = moves.find((m) => m.tone === "done");
-  if (done && done === top) return { tone: "done" as LiveTone, text: "Finished the job" };
+  const done = moves.find((m) => m.tone === "done" || m.icon === "🔄"); // a reset after Done: not done any more
+  if (done?.tone === "done" && done === top) return { tone: "done" as LiveTone, text: "Finished the job" };
   if (top.tone === "bad") return { tone: "bad" as LiveTone, text: `${top.icon} ${top.text}` };
   if ((top.icon === "⏳" || top.icon === "🛎") && lastClock?.icon !== "🕔") return { tone: "on" as LiveTone, text: `Clocked in · ${top.icon} ${top.text}` };
   if (lastClock?.icon === "🕘") return { tone: "on" as LiveTone, text: "On site now" };

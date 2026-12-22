@@ -23,6 +23,8 @@ import { buyText, materialList } from "../../lib/material-list";
 import { loadMeasured } from "../../lib/measured-size";
 import { HPD_STATUS_WORKER_URL } from "../../lib/paperwork";
 import { WorkerBuilding } from "./WorkerBuilding";
+import { WorkerAppointment } from "./WorkerAppointment";
+import { workerResetText } from "../../lib/card-reset";
 import { photoChecklist } from "../../lib/photo-checklist";
 import { getLocation } from "../../lib/locate";
 import WorkerMap from "./WorkerMap";
@@ -67,6 +69,8 @@ export default function WorkerPage() {
   useEffect(() => installTapFeel(), []); // 15 Dec: every tap answers at once (soft press + tiny tick)
   const [done, setDone] = useState<Record<string, boolean>>({});
   const [finished, setFinished] = useState(false);
+  const [again, setAgain] = useState(false); // 🔄 22 Dec: reset: the photos stay, the steps start over
+  const [resetAsk, setResetAsk] = useState(false);
   const [stage, setStage] = useState<Stage>("");
   const [gate, setGate] = useState<Gate>("no_access");
   const [noPhoto, setNoPhoto] = useState(false);
@@ -217,7 +221,7 @@ export default function WorkerPage() {
     setJob(j);
     setCut(workerHashCut(window.location.hash));
     setReady(true);
-    if (j) { try { const s = JSON.parse(localStorage.getItem(key(j.id)) || "{}"); setDone(s.done || {}); setFinished(!!s.finished); if (["noaccess", "work", "finish"].includes(s.stage)) setStage(s.stage); if (GATES.some((g) => g.key === s.gate)) setGate(s.gate); if (typeof s.gateAt === "string") setGateAt(s.gateAt); setNoPhoto(!!s.noPhoto); if (s.spot) setSpot(cleanSpot(s.spot)); if (s.sent) setSentCount({ before: Number(s.sent.before) || 0, after: Number(s.sent.after) || 0 }); if (Array.isArray(s.retook)) setRetook(s.retook.map(String)); if (s.skip && typeof s.skip === "object") setSkip(Object.fromEntries(Object.entries(s.skip).filter(([p, r]) => p && typeof r === "string").map(([p, r]) => [String(p), String(r)]))); } catch { /* private mode */ } }
+    if (j) { try { const s = JSON.parse(localStorage.getItem(key(j.id)) || "{}"); setDone(s.done || {}); setFinished(!!s.finished); setAgain(!!s.again); if (["noaccess", "work", "finish"].includes(s.stage)) setStage(s.stage); if (GATES.some((g) => g.key === s.gate)) setGate(s.gate); if (typeof s.gateAt === "string") setGateAt(s.gateAt); setNoPhoto(!!s.noPhoto); if (s.spot) setSpot(cleanSpot(s.spot)); if (s.sent) setSentCount({ before: Number(s.sent.before) || 0, after: Number(s.sent.after) || 0 }); if (Array.isArray(s.retook)) setRetook(s.retook.map(String)); if (s.skip && typeof s.skip === "object") setSkip(Object.fromEntries(Object.entries(s.skip).filter(([p, r]) => p && typeof r === "string").map(([p, r]) => [String(p), String(r)]))); } catch { /* private mode */ } }
     // The short link has only the job number (+ apartment / tenant / super): the address, the work, where it is and HPD's
     // full description come from the site's public job list (no tenant data there).
     // 📶 15 Dec (owner: "Works with no signal: his job is saved on his phone"): what the job list gave is kept on this phone
@@ -566,6 +570,18 @@ export default function WorkerPage() {
   }
   // ▶ The job's steps (owner, 2 Dec: "being at the location is visiting, not starting ... he might have no access, then ask
   // him to take a picture; when he starts the job, the before pictures; when he says finish, the after pictures").
+  // 🔄 22 Dec (owner: "reset job card at bottom ... if we make mistake we can go back and correct it"): the steps start over;
+  // photos, notes, the appointment and the clock stay, and the boss's card takes back what was tapped by mistake.
+  async function resetCard() {
+    if (!job) return;
+    if (!resetAsk) { setResetAsk(true); return; }
+    setResetAsk(false);
+    if (job.pass && !(await talk(workerResetText(job.id)))) { setMsg(t("Not sent: no signal? Tap again.")); return; }
+    setStage(""); setGate("no_access"); setGateAt(""); setNoPhoto(false); setClosedOut(false); setOutcome(""); setOutcomeNote(""); setFinished(false); setDone({}); setSkip({}); setSkipPick(""); setSkipOther(""); setWaitAt(""); setOutCheck(false); setAgain(true);
+    try { const k = key(job.id); const o = JSON.parse(localStorage.getItem(k) || "{}"); localStorage.setItem(k, JSON.stringify({ ...o, stage: "", gate: "no_access", gateAt: "", noPhoto: false, closedOut: false, finished: false, done: {}, skip: {}, again: true })); } catch { /* private mode */ }
+    setMsg(t("✅ Reset. Start again from step 1; your photos and notes are still here."));
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
   function goStage(s: Stage, note = "", g: Gate = gate) {
     setStage(s); setGate(g);
     const at = s === "noaccess" ? new Date().toISOString() : "";
@@ -719,7 +735,7 @@ export default function WorkerPage() {
   const nB = Math.max(items.filter((x) => x.side === "before").length, sentCount.before), nA = Math.max(items.filter((x) => x.side === "after").length, sentCount.after);
   // 🚪 HPD's places still without an AFTER photo, once the job is started (not on No access); Can't do places don't count.
   const afterMissing = stage === "noaccess" || !(stage === "work" || stage === "finish" || nB > 0 || (remote || []).length > 0) ? [] : (askPlaces.length ? askPlaces : onePlace ? [onePlace] : []).filter((p) => !shotIn(p, "after") && !skipped(p));
-  const step: Stage = finished || nA > 0 || stage === "finish" ? "finish" : stage === "work" ? "work" : stage;
+  const step: Stage = finished || (nA > 0 && !again) || stage === "finish" ? "finish" : stage === "work" ? "work" : stage;
   // 17 Dec (owner: "redo the buttons ... make them more nicer"): rounder, bolder, a soft shadow, at least 60 px tall.
   const big: React.CSSProperties = { display: "block", boxSizing: "border-box", minHeight: 60, padding: "17px 16px", borderRadius: 18, fontSize: 20, fontWeight: 800, letterSpacing: 0.2, textAlign: "center", textDecoration: "none", background: "#0a84ff", color: "#fff", border: "1px solid rgba(255,255,255,.14)", boxShadow: "0 8px 20px -10px rgba(0,0,0,.7)", width: "100%", marginTop: 10 };
   return (
@@ -829,7 +845,7 @@ export default function WorkerPage() {
         {/* 📜 17 Dec (owner: "the time has to be there. The timeline is the most important thing, should be on the top"):
             every visit, what he found and what he sent, with the day and the time, newest at the bottom. */}
         {(() => {
-          const ev = chat.filter((m) => m.from === "worker" && (m.clock || /^(🟢|🔴|🚗|▶|🏁|✅|🚪|🚫|👷|🔁|📝|⛔|↩|📵|⏳|🛎)/u.test(m.text))).slice(-12);
+          const ev = chat.filter((m) => m.from === "worker" && (m.clock || /^(🟢|🔴|🚗|▶|🏁|✅|🚪|🚫|👷|🔁|📝|⛔|↩|📵|⏳|🛎|📅|🔄)/u.test(m.text))).slice(-12);
           if (!ev.length && !nB && !nA) return null;
           const tm = (iso: string) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? "" : d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }); };
           const dy = (iso: string) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString(lang === "es" ? "es-US" : "en-US", { weekday: "short", month: "numeric", day: "numeric" }); };
@@ -854,6 +870,8 @@ export default function WorkerPage() {
         <div data-hpd-smoke="worker-nav-row" style={{ display: "grid", gridTemplateColumns: "1fr", gap: 8, marginTop: 10, alignItems: "stretch" }}>
           <a style={{ ...big, marginTop: 0, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 18 }} href={maps} data-hpd-smoke="worker-nav">{t("🧭 Navigate")}</a>
         </div>
+        {/* 📅 22 Dec (owner: "save the appointment also ... the calendar ... good for the notes"). */}
+        <WorkerAppointment id={job.id} address={addr} tenantPhone={job.tenant?.phone} chat={chat} send={async (text) => (job.pass ? talk(text) : true)} t={t} lang={lang} />
         {/* 📄 17 Dec (owner: "the description page needs to be there ... it could be multiple pages ... where the tenant's contact
             information is"): HPD's own pages, as HPD wrote them; the typed words stay under them. */}
         {itbFile && job.pass ? <div data-hpd-smoke="worker-itb" style={{ margin: "10px 0" }}><WorkerPages links loading={t("📄 Getting HPD's work description page…")} pdfUrl={`/api/private/itb/${encodeURIComponent(itbFile)}?job=${encodeURIComponent(job.id)}&pass=${encodeURIComponent(job.pass)}`} label={(n) => `${t("Work description page")} ${n}`} pages={(job.full || "").length > 1600 ? [2, 3, 4] : [2, 3]} /></div> : null}
@@ -1246,6 +1264,12 @@ export default function WorkerPage() {
             <span style={{ display: "block", fontSize: 18, marginTop: 4 }}>{o ? `${o.icon} ${t(o.label)}` : finished ? t("Job done") : ""} · {t("sent to your boss")}</span>
           </section>); })() : null}
         {msg ? <p role="status" data-hpd-smoke="worker-msg">{msg}</p> : null}
+        <section className="wj-reset" data-hpd-smoke="worker-reset-box">
+          <b>{t("Made a mistake?")}</b>
+          <span>{t("Go back to step 1 and correct it. Your photos, notes and appointment stay.")}</span>
+          <button type="button" data-hpd-smoke="worker-reset" className={resetAsk ? "is-armed" : ""} onClick={() => void resetCard()}>{t(resetAsk ? "✅ Tap again: reset the card" : "🔄 Reset this job card")}</button>
+          {resetAsk ? <button type="button" data-hpd-smoke="worker-reset-keep" onClick={() => setResetAsk(false)}>{t("Keep it as it is")}</button> : null}
+        </section>
         <p style={{ opacity: 0.6, fontSize: 15, marginTop: 24 }}>{t("Only your job is shown here.")}</p>
       </div>
     </main>

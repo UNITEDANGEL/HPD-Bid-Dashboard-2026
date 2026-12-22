@@ -137,7 +137,7 @@ import NotificationsPanel from "./NotificationsPanel";
 import JobsList, { type JobRow, tenantsToCall } from "./JobsList";
 import FindJob from "./FindJob";
 import { jobSummary, lineText } from "../../lib/job-summary";
-import { workerOutcomeOf, pendingWorkerOutcome, skipsOf, skipKey } from "../../lib/worker-outcome";
+import { isResetLine, workerOutcomeOf, pendingWorkerOutcome, skipsOf, skipKey } from "../../lib/worker-outcome";
 import { workerMoves, workerNow, agoText, workerWhere, workerWaiting } from "../../lib/worker-live";
 import { jobStory, jobFlowStep, FLOW_ROAD, reviewCount, descMismatch, jobTimeline } from "../../lib/job-flow";
 import { noAccessDays, dayLabel as naDayLabel, workDay as naWorkDay } from "../../lib/no-access-dates";
@@ -156,6 +156,8 @@ function paperLine(p: Paper, nowMs: number): string {
 import { crewText, workWhere, workFull, workOnePlace, workPlaces, workRooms } from "../../lib/crew-share";
 import { finLine, finOutcome } from "../../lib/fin-line";
 import { workerPacket } from "../../lib/worker-packet";
+import { pendingWorkerAppt } from "../../lib/worker-appt";
+import { cardResetPatch, cardResetUndoPatch, pendingWorkerReset } from "../../lib/card-reset";
 import { returnVisitLink, returnVisitText, workerLink, workerListLink } from "../../lib/worker-link";
 import { outsideWord } from "../../lib/rain-route";
 import { dayMoney, dayMoneyAnswer, dollars } from "../../lib/day-money";
@@ -7101,6 +7103,38 @@ ${link}`;
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [jobs]);
+  // 🔄 22 Dec: the worker reset his card: the outcome he tapped by mistake is taken back here too (never one you saved).
+  const workerResetDoneRef = useRef(new Set<string>());
+  useEffect(() => {
+    for (const job of jobs) {
+      const p = pendingWorkerReset(job as Record<string, unknown>);
+      const id = jobId(job);
+      if (!p || !id || workerResetDoneRef.current.has(`${id}|${p.at}`)) continue;
+      workerResetDoneRef.current.add(`${id}|${p.at}`);
+      if (paperworkLock(job).locked && !isTestJob(id)) continue;
+      const patch = { ...(p.his ? cardResetPatch(job as Record<string, unknown>).patch : {}), WorkerResetApplied: p.at };
+      writeSharedWorkflowPatch(id, patch);
+      mergeWorkflowPatchIntoScreen(id, patch);
+      if (p.his) { setWorkflowStamps((prev) => ({ ...prev, [id]: {} })); setOutcomeMessage(`🔄 ${id}: your worker reset the card to correct a mistake. The job is open again.`); }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [jobs]);
+  // 📅 22 Dec (owner: "on the worker job card ... save the appointment also"): the appointment he saved is kept once as this
+  // job's own appointment (pin, card, reminders), the same as saving it here. Nothing is sent to HPD or the tenant.
+  const workerApptDoneRef = useRef(new Set<string>());
+  useEffect(() => {
+    for (const job of jobs) {
+      const p = pendingWorkerAppt(job as Record<string, unknown>);
+      const id = jobId(job);
+      if (!p || !id || workerApptDoneRef.current.has(`${id}|${p.at}`)) continue;
+      workerApptDoneRef.current.add(`${id}|${p.at}`);
+      if (paperworkLock(job).locked && !isTestJob(id)) continue;
+      writeSharedWorkflowPatch(id, p.patch);
+      mergeWorkflowPatchIntoScreen(id, p.patch);
+      if (p.patch.Appointment && Date.now() - Date.parse(p.at) < 12 * 3600000) setOutcomeMessage(p.appt.state === "cancelled" ? `📅 ${id}: your worker cancelled the appointment (${appointmentLabel(p.appt)}).` : `📅 ${id}: your worker ${p.appt.state === "confirmed" ? "set an appointment" : "asked for an appointment (no answer yet)"}: ${appointmentLabel(p.appt)}. Saved on the job card.`);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [jobs]);
   // 👷 4 Dec (owner, app request 20261204152621: "when the worker clicks it I should be able to see it that the worker clicked
   // and started to work ... on my map"): the worker's Start on the job link (WorkerStartedAt, stamped by the server) shows
   // once on this phone as "your worker started", and the map's Working bar stays on for it wherever you are.
@@ -7210,7 +7244,7 @@ ${link}`;
   useEffect(() => {
     try { if (navigator.webdriver && localStorage.getItem("hpd-test-bg-worker") !== "1") return; } catch { return; }
     const weekAgo = Date.now() - 7 * 86400000;
-    const stampOf = (r: Record<string, unknown>) => ["WorkerNewAt", "WorkerClockAt", "WorkerClockKind", "WorkerOpenAt", "WorkerOutcomeAt", "WorkerStartedAt", "WorkerAwayAt"].map((k) => String(r[k] || "")).join("|");
+    const stampOf = (r: Record<string, unknown>) => ["WorkerNewAt", "WorkerClockAt", "WorkerClockKind", "WorkerOpenAt", "WorkerOutcomeAt", "WorkerStartedAt", "WorkerApptAt", "WorkerResetAt", "WorkerAwayAt"].map((k) => String(r[k] || "")).join("|");
     const due = (jobs as Record<string, unknown>[]).filter((r) => {
       if (!r.WorkerSentAt) return false;
       const last = Math.max(...["WorkerNewAt", "WorkerClockAt", "WorkerOpenAt", "WorkerSentAt"].map((k) => Date.parse(String(r[k] || "")) || 0));
@@ -7427,6 +7461,34 @@ ${link}`;
     mergeWorkflowPatchIntoScreen(id, patch);
     setWorkflowStamps((prev) => ({ ...prev, [id]: { ...(prev[id] || {}), status: statusLabel } }));
     setOutcomeMessage(`Outcome cleared. ${id} is open again.`);
+  }
+
+  // 🔄 22 Dec (owner: "I need option to reset job card at bottom ... if we make mistake we can go back and correct it"):
+  // only the steps go back; photos, notes, appointment and history stay. The old steps are kept on this phone for Undo.
+  const cardResetKey = (id: string) => `hpd-card-reset-${id}`;
+  const cardResetSaved = (id: string): { at: string; before: Record<string, unknown>; stamps: Record<string, string> } | null => { try { return JSON.parse(window.localStorage.getItem(cardResetKey(id)) || "null"); } catch { return null; } };
+  function resetCard(job: JobRecord) {
+    const id = jobId(job);
+    if (paperworkLock(job).locked && !isTestJob(id)) { setOutcomeMessage(lockedMessage(id, paperworkLock(job))); return; }
+    if (!tapTwice(`reset-card:${id}`, `reset ${id} to step 1 (photos, notes and the appointment stay)`)) return;
+    const { patch, before } = cardResetPatch(job as Record<string, unknown>);
+    try {
+      window.localStorage.setItem(cardResetKey(id), JSON.stringify({ at: new Date().toISOString(), before, stamps: workflowStamps[id] || {} }));
+      writeSharedWorkflowPatch(id, patch);
+    } catch { setOutcomeMessage("Not reset: this phone could not save it. Please try again."); return; }
+    mergeWorkflowPatchIntoScreen(id, patch);
+    setWorkflowStamps((prev) => ({ ...prev, [id]: {} }));
+    setOutcomeDrafts((prev) => ({ ...prev, [id]: { outcome: "", note: "" } }));
+    setOutcomeMessage(`🔄 ${id} is back at step 1. Photos, notes and the appointment are kept. Wrong tap? Undo is at the bottom.`);
+  }
+  function undoResetCard(job: JobRecord) {
+    const id = jobId(job), saved = cardResetSaved(id);
+    if (!saved) return;
+    const patch = cardResetUndoPatch(job as Record<string, unknown>, saved.before);
+    try { writeSharedWorkflowPatch(id, patch); window.localStorage.removeItem(cardResetKey(id)); } catch { setOutcomeMessage("Not undone: this phone could not save it. Please try again."); return; }
+    mergeWorkflowPatchIntoScreen(id, patch);
+    setWorkflowStamps((prev) => ({ ...prev, [id]: saved.stamps || {} }));
+    setOutcomeMessage(`↩ ${id}: the reset is undone. The steps are back as they were.`);
   }
 
   // Start over: clears the outcome, arrival, trip, package status AND every photo/video saved for
@@ -11812,17 +11874,18 @@ ${link}`;
                   // 👷 3 Dec (owner: "the Worker is also opening it on his phone ... everything he is doing I'm able to see it. I need
                   // to see better movement on the job card flow"): his steps as one bar, updated with his messages and photos.
                   const msgs = (workerChat[id] || []).filter((m) => m.from === "worker");
+                  const steps0 = msgs.slice(msgs.reduce((n, m, i) => (isResetLine(m.text) ? i + 1 : n), 0)); // 🔄 after his last reset
                   const files = workerFiles[id] || [];
                   if (!msgs.length && !files.length) return null;
                   const before = files.filter((f) => f.side === "before").length, after = files.filter((f) => f.side === "after").length;
-                  const started = after > 0 || msgs.some((m) => /starting the work|work finished/i.test(m.text));
-                  const out = [...msgs].reverse().map((m) => workerOutcomeOf(m.text)).find(Boolean) || null;
+                  const started = after > 0 || steps0.some((m) => /starting the work|work finished/i.test(m.text));
+                  const out = [...steps0].reverse().map((m) => workerOutcomeOf(m.text)).find(Boolean) || null;
                   const steps = [
                     { k: "clock", label: "Clocked in", ok: msgs.some((m) => m.clock?.kind === "in"), warn: false },
                     { k: "before", label: before ? `Before ${before}` : "Before photos", ok: before > 0, warn: false },
                     { k: "start", label: out && !started ? `${out.icon} ${out.label}` : "Job started", ok: started || Boolean(out), warn: Boolean(out && !started) },
                     { k: "after", label: after ? `After ${after}` : "After photos", ok: after > 0, warn: false },
-                    { k: "done", label: "Done", ok: msgs.some((m) => m.done || /^HPD job \S+ is done\./.test(m.text)), warn: false },
+                    { k: "done", label: "Done", ok: steps0.some((m) => m.done || /^HPD job \S+ is done\./.test(m.text)), warn: false },
                   ];
                   const at = steps.findIndex((x) => !x.ok);
                   return <ol className="jc-worker-steps" data-hpd-smoke="jc-worker-steps" data-now={at < 0 ? "done" : steps[at].k}>{steps.map((x, i) => <li key={x.k} data-step={x.k} className={`${x.ok ? "is-ok" : ""}${i === at ? " is-now" : ""}${x.warn ? " is-warn" : ""}`}>{x.ok ? "✓" : i + 1} {x.label}</li>)}</ol>;
@@ -12165,9 +12228,16 @@ ${link}`;
                 <input ref={videoLibraryInputRef} type="file" accept="video/*,.mov,.mp4,.m4v,.webm" multiple className="fc-hidden-file" onChange={(event) => void handleMediaFiles(event.target.files)} />
               </div>
 
+              {/* 🔄 22 Dec: a mistake is corrected from here. */}
+              <div className="jc-reset" data-hpd-smoke="jc-reset-box">
+                <b>Made a mistake?</b>
+                <span>Go back to step 1 and correct it. Photos, notes and the appointment stay.</span>
+                <button type="button" data-hpd-smoke="jc-reset" className={armedTap === `reset-card:${id}` ? "is-armed" : ""} onClick={() => resetCard(selectedJob)}>{armedTap === `reset-card:${id}` ? "✅ Tap again: reset the card" : "🔄 Reset this job card"}</button>
+                {cardResetSaved(id) ? <button type="button" data-hpd-smoke="jc-reset-undo" onClick={() => undoResetCard(selectedJob)}>↩ Undo the reset</button> : null}
+              </div>
               {/* More: the less common actions, at the very bottom. */}
               <div className="fc-card-footer jc-footer" data-hpd-smoke="jc-more">
-              <button type="button" className="fc-outcome-link" data-hpd-smoke="jc-start-over" onClick={() => beginClearWorkflow(selectedJob)}>Start over</button>
+              <button type="button" className="fc-outcome-link" data-hpd-smoke="jc-start-over" onClick={() => beginClearWorkflow(selectedJob)}>Start over + erase photos</button>
               {jobId(selectedJob) !== TEST_JOB_ID ? (
                 <button type="button" className={`fc-outcome-link ${isTestModeJob(jobId(selectedJob)) ? "is-on" : ""}`} data-hpd-smoke="jc-test-mode" aria-pressed={isTestModeJob(jobId(selectedJob))}
                   onClick={() => { const on = !isTestModeJob(id); setTestModeJob(id, on); setTestModeVersion((v) => v + 1); setMediaMessage(on ? `Test mode ON for ${id}: packages go to Drive "TEST jobs / ${id}" and are marked TEST.` : `Test mode OFF for ${id}: packages go to the normal Drive folders.`); }}>

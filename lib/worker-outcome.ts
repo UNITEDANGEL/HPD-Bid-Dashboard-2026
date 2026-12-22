@@ -38,12 +38,15 @@ export const skipKey = (place: string) => one(place, 40).toLowerCase();
 // ↩ 14 Dec plan: when he taps Undo on a Can't do place, his page sends "↩ HPD job ER07755 · Back on the list: #9 Bulkhead door."
 // and the owner's card drops the 🚫 for it (the newest line wins, so a later Can't do puts it back).
 export const unskipText = (jobId: string, place: string) => `↩ HPD job ${jobId} · Back on the list: ${one(place, 40)}.`;
+// 🔄 22 Dec: "🔄 HPD job ER00108 · Card reset to correct a mistake." (lib/card-reset.ts): what he tapped before it is taken back.
+export const isResetLine = (text: string) => /^🔄 HPD job \S+ · Card reset/u.test(String(text || ""));
 export function skipsOf(jobId: string, texts: string[]) {
   const head = `⛔ HPD job ${jobId} · Can't do `;
   const back = `↩ HPD job ${jobId} · Back on the list: `;
   const out: Record<string, string> = {};
   for (const raw of texts) {
     const t = String(raw || "");
+    if (isResetLine(t)) { for (const k of Object.keys(out)) delete out[k]; continue; } // 🔄 his card was reset: nothing is Can't do yet
     if (t.startsWith(back)) { delete out[skipKey(t.slice(back.length).replace(/\.$/, ""))]; continue; }
     if (!t.startsWith(head)) continue;
     const m = /^(.+?): (.*?)\.?$/.exec(t.slice(head.length));

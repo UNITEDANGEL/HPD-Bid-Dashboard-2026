@@ -1360,3 +1360,11 @@
 
 #fc-job-card .jc-worker-card { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 6px 0 2px; color: #334155; font-size: 15px; font-weight: 700; }
 #fc-job-card .jc-worker-card button { min-height: 40px; padding: 0 14px; border-radius: 12px; border: 1px solid #1d4ed8; background: #2563eb; color: #fff; font-size: 15px; font-weight: 800; }
+
+/* 🔄 Reset at the bottom of the card (22 Dec). */
+.wj-reset, .jc-reset { display: grid; gap: 8px; margin-top: 20px; padding: 14px; border-radius: 18px; border: 1px solid #475569; background: #0f172a; color: #e2e8f0; }
+.wj-reset b, .jc-reset b { font: 900 18px/1.2 system-ui, sans-serif; color: #fff; }
+.wj-reset span, .jc-reset span { font: 600 15px/1.35 system-ui, sans-serif; color: #cbd5e1; }
+.wj-reset button, .jc-reset button { min-height: 52px; padding: 10px; border-radius: 14px; border: 2px solid #f59e0b; background: #1e293b; color: #fde68a; font: 800 17px/1.2 system-ui, sans-serif; }
+.wj-reset button.is-armed, .jc-reset button.is-armed { background: #b45309; color: #fff; }
+#fc-job-card > .jc-reset, .fc-job-sheet.fc-job-sheet-flow > .jc-reset { order: 98; }
