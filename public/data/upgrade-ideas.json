@@ -1,14 +1,7 @@
 {
   "note": "Claude's next upgrade ideas, shown in the app (🤖 Claude > 💡 Ideas, or ask the chat \"give me ideas\"). 👍 Do it turns one into a request. Claude keeps this list fresh: take out what was built, add new ones. Plain words, no tenant data. \"plan\" = the next items of docs/MASTER_PLAN.md: the app asks the owner \"✅ Do all\" and sends them as one request (\"(plan) Do all, in order ...\"); when they are live, put the next plan items here with a new id.",
-  "updated": "2026-12-22T02:20:00.000Z",
+  "updated": "2026-12-22T03:52:39.800Z",
   "ideas": [
-    {
-      "id": "rv-plan-photo-list",
-      "icon": "📷",
-      "kind": "add",
-      "title": "Which places to shoot, on the route stop",
-      "why": "A 📅 return visit stop in Plan my day lists the 🚫 places still waiting for an after photo, so your worker knows what to shoot without opening the job."
-    },
     {
       "id": "rv-worker-answer-today",
       "icon": "💬",
@@ -29,6 +22,13 @@
       "kind": "add",
       "title": "See the route on the map",
       "why": "After Plan my day, a line on the map joins the stops in order (return visits included), so you see at a glance if the route makes sense."
+    },
+    {
+      "id": "rv-plan-send-places",
+      "icon": "📤",
+      "kind": "add",
+      "title": "Send him the places with the stop",
+      "why": "On a 📅 return visit stop in Plan my day, one button sends your worker the address and the places to shoot, so he has the list on his phone before he gets there."
     },
     {
       "id": "rv-morning-alert",

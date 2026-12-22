@@ -57,6 +57,7 @@ type PlannedJob = {
   stuckDays?: number | null;
   finishDue?: string;
   sameBuildingAs?: string;
+  shootPlaces?: string[];
 };
 
 const BOROUGHS = ["Queens", "Brooklyn", "Bronx", "Manhattan", "Staten Island"];
@@ -309,7 +310,8 @@ async function getOrigin(startMode: LocalPlan["startMode"]): Promise<{ point: Po
 let rejectedFixMap: Record<string, RejectedFix> = {};
 // 🛣 Idea (auto upgrade 21 Dec): jobs with a 📅 return visit still waiting for his after photos (places waiting, days
 // waited), set by the map before each plan; they are added as stops whatever their job date or status (areas still apply).
-type ReturnVisitWait = { left: number; days: number };
+// 📷 Idea (auto upgrade 22 Dec): places = the 🚫 places still waiting for his after photo, listed on the stop.
+type ReturnVisitWait = { left: number; days: number; places?: string[] };
 let returnVisitMap = new Map<string, ReturnVisitWait>();
 const returnVisitOf = (job: JobRecord) => returnVisitMap.get(jobId(job));
 const needsRedoVisit = (job: JobRecord) => !!rejectedFixMap[jobId(job)]?.needsVisit;
@@ -430,6 +432,7 @@ function rankJobs(plan: LocalPlan, origin: Point, source: JobRecord[]) {
       unit: cleanJobLocationText(textValue(job, ["ItbTenantApartment", "ApartmentUnit", "Location", "location"])),
       stuckDays,
       finishDue: textValue(job, ["WorkCompletionDate", "workCompletionDate", "Work Completion Date"]),
+      shootPlaces: stuckDays === null && returnVisit?.places?.length ? returnVisit.places : undefined,
     });
   const ranked = [...required.map(scoreJob).sort((a, b) => b.score - a.score), ...candidates.map(scoreJob).sort((a, b) => b.score - a.score || (a.distance ?? 999) - (b.distance ?? 999))];
   const ordered = placeReturnVisitsNearStops(ranked.slice(0, plan.stopCount).map(toPlanned));
@@ -1004,6 +1007,7 @@ export default function PlanMyDayDrawer({ records = [], openRequest = 0, returnV
                 <article key={job.id} className={`${selectedIds.includes(job.id) ? "is-selected" : "is-unselected"}${joined ? " is-same-building" : ""}`} data-hpd-smoke={joined ? "plan-same-building" : undefined}>
                   <label className="plan-my-day__select"><input type="checkbox" checked={selectedIds.includes(job.id)} onChange={() => toggleJob(job.id)} /><b>{stopNumbers(list)[index]}</b></label>
                   <div>{joined ? <b className="plan-my-day__same-building" data-hpd-smoke="plan-same-building-note">🏢 Same building as {list[index - 1].id}: one stop, park once</b> : null}<strong>{job.id}</strong><span>{job.address || "Address unavailable"}</span><small>{job.borough || "Unknown borough"} · {job.distance === null ? "distance unavailable" : `${job.distance.toFixed(1)} mi`}</small><em>Why AI selected it: {job.reason}</em>
+                    {job.shootPlaces?.length ? <p className="plan-my-day__shoot" data-hpd-smoke="plan-shoot-places" data-count={job.shootPlaces.length}>📷 Shoot the after photo of: <b>{job.shootPlaces.join(" · ")}</b></p> : null}
                     {job.stuckDays !== null && job.stuckDays !== undefined ? <button type="button" className="plan-my-day__ask-after" data-hpd-smoke="plan-stuck-ask-after" data-omo={job.id} onClick={async () => {
                       // 📷 Ask for After from Plan my day (plan, 29 Nov): the same note as the Home card (job number, address, finish date only).
                       const text = afterAskText({ omo: job.id, due: job.finishDue || "", days: 0, given: null }, job.address, nyToday());
