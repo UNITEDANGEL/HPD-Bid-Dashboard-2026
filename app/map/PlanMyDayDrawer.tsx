@@ -56,6 +56,7 @@ type PlannedJob = {
   unit: string;
   stuckDays?: number | null;
   finishDue?: string;
+  sameBuildingAs?: string;
 };
 
 const BOROUGHS = ["Queens", "Brooklyn", "Bronx", "Manhattan", "Staten Island"];
@@ -324,6 +325,16 @@ function stuckNeedsVisit(job: JobRecord) {
 // 📍 Idea (auto upgrade 22 Dec): a 📅 return visit within a mile of another of today's stops goes right after that stop
 // (the closest one), so the worker does both while he's there instead of driving back; a far one keeps its place.
 const RETURN_VISIT_NEAR_MILES = 1;
+const SAME_BUILDING_MILES = 0.02;
+function sameStreetAddress(a: string, b: string) {
+  const street = (text: string) => text.toUpperCase().split(",")[0].replace(/\s+/g, " ").trim();
+  return !!street(a) && street(a) === street(b);
+}
+// Stop numbers on the list: a job in the same building as the stop right above it shares that stop's number.
+function stopNumbers(stops: PlannedJob[]) {
+  let n = 0;
+  return stops.map((stop, index) => (index > 0 && stop.sameBuildingAs === stops[index - 1].id ? n : ++n));
+}
 function placeReturnVisitsNearStops(stops: PlannedJob[]) {
   const isReturnVisit = (stop: PlannedJob) => stop.reason.startsWith("📅 Return visit");
   const out = stops.filter((stop) => !isReturnVisit(stop));
@@ -338,6 +349,12 @@ function placeReturnVisitsNearStops(stops: PlannedJob[]) {
       });
     }
     if (best < 0) { out.splice(Math.min(stops.indexOf(visit), out.length), 0, visit); continue; }
+    // 🏢 Idea (auto upgrade 22 Dec): same building (same spot on the map, or the same street address) = one stop, park once.
+    const host = out[best];
+    if (bestMiles < SAME_BUILDING_MILES || sameStreetAddress(host.address, visit.address)) {
+      out.splice(best + 1, 0, { ...visit, sameBuildingAs: host.id, reason: `${visit.reason} · same building as ${host.id}: one stop` });
+      continue;
+    }
     out.splice(best + 1, 0, { ...visit, reason: `${visit.reason} · next to the stop before (${bestMiles < 0.1 ? "same block" : `${bestMiles.toFixed(1)} mi`})` });
   }
   return out;
@@ -981,10 +998,12 @@ export default function PlanMyDayDrawer({ records = [], openRequest = 0, returnV
 
           {results.length ? (
             <div className="plan-my-day__results">
-              {results.map((job, index) => (
-                <article key={job.id} className={selectedIds.includes(job.id) ? "is-selected" : "is-unselected"}>
-                  <label className="plan-my-day__select"><input type="checkbox" checked={selectedIds.includes(job.id)} onChange={() => toggleJob(job.id)} /><b>{index + 1}</b></label>
-                  <div><strong>{job.id}</strong><span>{job.address || "Address unavailable"}</span><small>{job.borough || "Unknown borough"} · {job.distance === null ? "distance unavailable" : `${job.distance.toFixed(1)} mi`}</small><em>Why AI selected it: {job.reason}</em>
+              {results.map((job, index, list) => {
+                const joined = index > 0 && job.sameBuildingAs === list[index - 1].id;
+                return (
+                <article key={job.id} className={`${selectedIds.includes(job.id) ? "is-selected" : "is-unselected"}${joined ? " is-same-building" : ""}`} data-hpd-smoke={joined ? "plan-same-building" : undefined}>
+                  <label className="plan-my-day__select"><input type="checkbox" checked={selectedIds.includes(job.id)} onChange={() => toggleJob(job.id)} /><b>{stopNumbers(list)[index]}</b></label>
+                  <div>{joined ? <b className="plan-my-day__same-building" data-hpd-smoke="plan-same-building-note">🏢 Same building as {list[index - 1].id}: one stop, park once</b> : null}<strong>{job.id}</strong><span>{job.address || "Address unavailable"}</span><small>{job.borough || "Unknown borough"} · {job.distance === null ? "distance unavailable" : `${job.distance.toFixed(1)} mi`}</small><em>Why AI selected it: {job.reason}</em>
                     {job.stuckDays !== null && job.stuckDays !== undefined ? <button type="button" className="plan-my-day__ask-after" data-hpd-smoke="plan-stuck-ask-after" data-omo={job.id} onClick={async () => {
                       // 📷 Ask for After from Plan my day (plan, 29 Nov): the same note as the Home card (job number, address, finish date only).
                       const text = afterAskText({ omo: job.id, due: job.finishDue || "", days: 0, given: null }, job.address, nyToday());
@@ -997,7 +1016,8 @@ export default function PlanMyDayDrawer({ records = [], openRequest = 0, returnV
                     <nav><button type="button" onClick={() => setViewingJobId(job.id)}>View Job</button><a href={`/jobs/${encodeURIComponent(job.id)}/`}>Full Page</a><a href={routeUrl(job, "google")} target="_blank" rel="noreferrer">Go Here</a><button type="button" onClick={() => moveJob(job.id, -1)} disabled={index === 0}>Move up</button><button type="button" onClick={() => moveJob(job.id, 1)} disabled={index === results.length - 1}>Move down</button></nav>
                   </div>
                 </article>
-              ))}
+                );
+              })}
               {lateLeftOut.length ? <section className="plan-my-day__late-left" data-hpd-smoke="plan-late-left" aria-label="Late jobs that didn't fit">
                 <strong>⏳ {lateLeftOut.length} late {lateLeftOut.length === 1 ? "job" : "jobs"} didn&apos;t fit</strong>
                 <ul>{lateLeftOut.slice(0, 6).map((job) => <li key={job.id}><div><b>{job.id}</b><span>{job.address || "Address unavailable"}</span><small>{job.reason}{job.distance === null ? "" : ` · ${job.distance.toFixed(1)} mi`}</small></div><button type="button" data-hpd-smoke="plan-late-left-add" aria-label={`Add ${job.id} to the plan`} onClick={() => addLateJob(job)}>Add</button></li>)}</ul>

@@ -3,9 +3,10 @@
   "versions": [
     {
       "date": "Dec 21, 2026",
-      "title": "📍 Return visits fit into the route",
+      "title": "📍 Return visits fit into the route · 🏢 same building = one stop",
       "items": [
-        "📍 Plan my day: a 📅 return visit close to another stop (under a mile) now comes right after that stop, so your worker does both while he's there. It says \"next to the stop before\"."
+        "📍 Plan my day: a 📅 return visit close to another stop (under a mile) now comes right after that stop, so your worker does both while he's there. It says \"next to the stop before\".",
+        "🏢 Plan my day: a 📅 return visit in the same building as another stop now sits right under it with the same stop number (\"Same building as …: one stop, park once\"), so your worker parks once."
       ]
     },
     {

@@ -1,14 +1,7 @@
 {
   "note": "Claude's next upgrade ideas, shown in the app (🤖 Claude > 💡 Ideas, or ask the chat \"give me ideas\"). 👍 Do it turns one into a request. Claude keeps this list fresh: take out what was built, add new ones. Plain words, no tenant data. \"plan\" = the next items of docs/MASTER_PLAN.md: the app asks the owner \"✅ Do all\" and sends them as one request (\"(plan) Do all, in order ...\"); when they are live, put the next plan items here with a new id.",
-  "updated": "2026-12-22T00:05:57.418Z",
+  "updated": "2026-12-22T02:20:00.000Z",
   "ideas": [
-    {
-      "id": "rv-same-building-merge",
-      "icon": "🏢",
-      "kind": "better",
-      "title": "Return visit in the same building, one stop",
-      "why": "When a 📅 return visit is in the same building as another of today's stops, Plan my day shows them as one stop with both jobs, so your worker parks once."
-    },
     {
       "id": "rv-plan-photo-list",
       "icon": "📷",
@@ -22,6 +15,13 @@
       "kind": "add",
       "title": "His answer in Today",
       "why": "When your worker answers your 📩 reminder, his newest message shows under that 📅 return visit in Today, so you see it without opening the job."
+    },
+    {
+      "id": "worker-same-building-stop",
+      "icon": "🏢",
+      "kind": "better",
+      "title": "Both jobs in one stop on his phone",
+      "why": "When two of his jobs are in the same building, your worker's job list shows them together as one stop, so he does both before he leaves."
     },
     {
       "id": "rv-route-map-line",
