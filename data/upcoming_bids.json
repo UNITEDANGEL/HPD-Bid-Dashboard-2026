@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-22T18:04:03.294683+00:00",
+  "generatedAt": "2026-12-22T23:07:56.766103+00:00",
   "days": 14,
   "bids": [
     {
@@ -132,137 +132,6 @@
       "emailedBy": "Department of Housing Preservation and Development",
       "lat": 40.829472,
       "lng": -73.94721
-    },
-    {
-      "omo": "ER11805",
-      "bidDue": "2026-12-22",
-      "bidDueTime": "11:00 AM",
-      "workStart": "2026-12-22",
-      "workCompletion": "2027-01-20",
-      "address": "2505 BEDFORD AVENUE",
-      "borough": "BK",
-      "itbFile": "ER11805_122126113348.pdf",
-      "description": "AEP AT APT # 3E REPLACE DEFECTIVE MORTISE LOCK AT APT ENTRANCE DOOR. ****REMOVE THE DEFECTIVE EXISTING MORTISE LOCK. SUPPLY & INSTALL A NEW MORTISE LOCKSET, INCLUDING ALL NECESSARY HARDWARE AND FITTINGS. ENSURE THE NEW LOCK IS PROPERLY INSTALLED AND OPERATES SMOOTHLY. PROVIDE AND HAND OVER THE NEW KEYS TO THE TENANT UPON COMPLETION OF THE WORK. *CONTRACTORS ARE REQUIRED TO DOCUMENT THEIR WORK BY TAKING PICTURES BEFORE, DURING AND AFTER THE JOB COMPLETED. THESE PHOTOS SHOULD BE SENT VIA EMAIL TO GAFURD@HPD.NYC.GOV OR PEREZBIA@HPD.NYC.GOV OR REDDINGS@HPD.NYC.GOV ALONG WITH AFFIDAVIT PICTURES AND INVOICE UPON THE COMPLETION OF THE WORK. NOTE: • FIELD DIMENSION AND QUANTITIES ARE TO BE VERIFIED BY THE VENDOR PRIOR TO BID.VENDOR MUST SUBMIT UNIT BREAKDOWN OF HIS BID AWARDED AMOUNT. • CONTRACTORS MUST HAVE BEFORE, DURING AND COMPLETED PHOTOGRAPHS OF JOB. • ALL WORK MUST COMPLY WITH HPD STANDARD SPECIFICATION. • VENDOR MUST FOLLOW OSHA AND DOB REGULATION. • VENDOR SHALL BE RESPONSIBLE FOR FULL RESTORATION TO DAMAGE CAUSED DURING CONSTRUCTION PHASE. • REMOVE ALL WORK-RELATED DEBRIS. • VENDOR MUST CALL CPM MOHAMMAD ALAM AT 212 863-5971, (phone: sign in to see) EMAIL ALAMMO@HPD.NYC.GOV, OR SUPERVISOR DELLITURRI PASQUALE 212 863-5111 TO INFORM THE STARTING DATE AND THE DATES AND TIMES OF THE DIFFERENT STAGES OF WORK AND COPY OF DRAWINGS. ALTERNATIVE ENFORCEMENT PROGRAM",
-      "notes": "NOTE: CONTRACTOR MUST CONTACT HPD @ (212) 863-5262, OR (212) 863-7769 WITH START DATE. CONTRACTOR MUST SIGN AND RETURN WITH BID. IF LANDLORD REFUSES ACCESS OR CONTRACTOR COMPLETES WORK, AN AFFIDAVIT COPY MUST BE EMAILED TO GAFURD@HPD.NYC.GOV OR PEREZBIA@HPD.NYC.GOV OR REDDINGS@HPD.NYC.GOV. SITE OFFICE @ (212) 863-6959 TENANT: (tenant contact: sign in to see)",
-      "descPages": [
-        3
-      ],
-      "receivedAt": 1797870831000,
-      "pages": 5,
-      "fields": {
-        "price": {
-          "page": 0,
-          "x": 95.9,
-          "y": 107.6,
-          "rotate": 0
-        },
-        "contractor": {
-          "page": 0,
-          "x": 88.3,
-          "y": 91.1,
-          "rotate": 0
-        },
-        "owner": {
-          "page": 0,
-          "x": 325,
-          "y": 91.1,
-          "rotate": 0
-        },
-        "address": {
-          "page": 0,
-          "x": 76.8,
-          "y": 73.1,
-          "rotate": 0
-        },
-        "signature": {
-          "page": 0,
-          "x": 339.7,
-          "y": 73.1,
-          "rotate": 0
-        },
-        "date": {
-          "page": 0,
-          "x": 315.4,
-          "y": 56.5,
-          "rotate": 0
-        },
-        "phone": {
-          "page": 0,
-          "x": 86.6,
-          "y": 40.1,
-          "rotate": 0
-        },
-        "fax": {
-          "page": 0,
-          "x": 351.4,
-          "y": 40.8,
-          "rotate": 0
-        },
-        "pageTotal": {
-          "page": 1,
-          "x": 489.8,
-          "y": 209.5,
-          "rotate": 0
-        },
-        "bidAmount": {
-          "page": 4,
-          "x": 628.8,
-          "y": 500.4,
-          "rotate": 0
-        },
-        "preparedBy": {
-          "page": 4,
-          "x": 102.7,
-          "y": 45,
-          "rotate": 0
-        },
-        "lastSignature": {
-          "page": 4,
-          "x": 284.5,
-          "y": 43.6,
-          "rotate": 0
-        },
-        "lastDate": {
-          "page": 4,
-          "x": 496,
-          "y": 45,
-          "rotate": 0
-        },
-        "lastContractor": {
-          "page": 4,
-          "x": 646.2,
-          "y": 44.3,
-          "rotate": 0
-        },
-        "permitNo": {
-          "page": 4,
-          "x": 233.2,
-          "y": 87.8,
-          "rotate": 0
-        },
-        "bridgeNo": {
-          "page": 4,
-          "x": 525.6,
-          "y": 87.8,
-          "rotate": 0
-        },
-        "description": {
-          "page": 4,
-          "x": 267.8,
-          "y": 467,
-          "rotate": 0,
-          "width": 494.2
-        },
-        "stamp3": {
-          "page": 2,
-          "x": 24,
-          "y": 774,
-          "rotate": 0
-        }
-      },
-      "emailedBy": "Department of Housing Preservation and Development",
-      "lat": 40.642381,
-      "lng": -73.954169
     },
     {
       "omo": "ER11957",
@@ -2362,6 +2231,400 @@
       "emailedBy": "Department of Housing Preservation and Development",
       "lat": 40.620597,
       "lng": -74.023429
+    },
+    {
+      "omo": "ER12322",
+      "bidDue": "2026-12-23",
+      "bidDueTime": "11:00 AM",
+      "workStart": "2026-12-23",
+      "workCompletion": "2027-01-03",
+      "address": "277 GATES AVENUE",
+      "borough": "BK",
+      "itbFile": "ER12322_122226011825.pdf",
+      "description": "NYC HPD EMERGENCY OPERATIONS DIVISION – “ ESSENTIAL SERVICE WORK “ AT METAL LANDING AT NORTH YARD. REPLACE METAL LANDING FLOORING AT LANDING, MAKE ALL NECESSARY REPAIR TO REPLACE METAL FLOORING AT LANDING AT NORTH YARD. RESTORE TO SAFE WORKING ORDER. ALL WORK MUST BE DONE AS PER HPD SPECIFICATIONS. REMOVE ALL WORK-RELATED DEBRIS.",
+      "notes": "CONTRACTOR MUST CONTACT HPD WITH START DATE: R. BUSHRA- 212 863 6046; S. HUGHES- 212 863 5754; B. CARR- 212 863 5518; S. CROSSLAND- 212 863 6132; E. ORR- 212 863 6875; A. MARTINEZ- 212 863 6135; S. KOFUMA- 212 863 6160; K. BRYANT- 212 863 5496; R. REED- 212 863 5481 SUPERVISOR D. SAUL- 212 863 5527 IF NO WORK IS PERFORMED OR CONTRACTOR COMPLETED WORK, AN AFFIDAVIT COPY MUST BE FAXED TO OUR SITE OFFICE @ 212 863 6008. ALL WORK MUST BE DONE AS PER HPD SPECIFICATIONS",
+      "descPages": [
+        3
+      ],
+      "receivedAt": 1797963511000,
+      "pages": 4,
+      "fields": {
+        "price": {
+          "page": 0,
+          "x": 95.9,
+          "y": 107.6,
+          "rotate": 0
+        },
+        "contractor": {
+          "page": 0,
+          "x": 88.3,
+          "y": 91.1,
+          "rotate": 0
+        },
+        "owner": {
+          "page": 0,
+          "x": 325,
+          "y": 91.1,
+          "rotate": 0
+        },
+        "address": {
+          "page": 0,
+          "x": 76.8,
+          "y": 73.1,
+          "rotate": 0
+        },
+        "signature": {
+          "page": 0,
+          "x": 339.7,
+          "y": 73.1,
+          "rotate": 0
+        },
+        "date": {
+          "page": 0,
+          "x": 315.4,
+          "y": 56.5,
+          "rotate": 0
+        },
+        "phone": {
+          "page": 0,
+          "x": 86.6,
+          "y": 40.1,
+          "rotate": 0
+        },
+        "fax": {
+          "page": 0,
+          "x": 351.4,
+          "y": 40.8,
+          "rotate": 0
+        },
+        "pageTotal": {
+          "page": 1,
+          "x": 489.8,
+          "y": 209.5,
+          "rotate": 0
+        },
+        "bidAmount": {
+          "page": 3,
+          "x": 628.8,
+          "y": 500.4,
+          "rotate": 0
+        },
+        "preparedBy": {
+          "page": 3,
+          "x": 102.7,
+          "y": 45,
+          "rotate": 0
+        },
+        "lastSignature": {
+          "page": 3,
+          "x": 284.5,
+          "y": 43.6,
+          "rotate": 0
+        },
+        "lastDate": {
+          "page": 3,
+          "x": 496,
+          "y": 45,
+          "rotate": 0
+        },
+        "lastContractor": {
+          "page": 3,
+          "x": 646.2,
+          "y": 44.3,
+          "rotate": 0
+        },
+        "permitNo": {
+          "page": 3,
+          "x": 233.2,
+          "y": 87.8,
+          "rotate": 0
+        },
+        "bridgeNo": {
+          "page": 3,
+          "x": 525.6,
+          "y": 87.8,
+          "rotate": 0
+        },
+        "description": {
+          "page": 3,
+          "x": 267.8,
+          "y": 467,
+          "rotate": 0,
+          "width": 494.2
+        },
+        "stamp3": {
+          "page": 2,
+          "x": 24,
+          "y": 774,
+          "rotate": 0
+        }
+      },
+      "emailedBy": "Department of Housing Preservation and Development",
+      "lat": 40.685807,
+      "lng": -73.956278
+    },
+    {
+      "omo": "ER12959",
+      "bidDue": "2026-12-23",
+      "bidDueTime": "11:00 AM",
+      "workStart": "2026-12-23",
+      "workCompletion": "2026-12-31",
+      "address": "2030 ADAM C POWELL BOULEVARD",
+      "borough": "MN",
+      "itbFile": "ER12959_122226014321.pdf",
+      "description": "ALTERNATIVE ENFORCEMENT PROGRAM (AEP) LOCATION= APT 7F BATHROM CEILING LEAK, REPLACE KITCEN WINDOW COMPLETE. BATHROOM: a) TRACE, LOCATE AND REPAIR LEAK AT CEILING. b) SCRAPE PLASTER, PRIME AND PAINT WITH 2 COATS OF SEMI-GLOSS PAINT THE ENTIRE BATHROOM CEILING. approx= 32sqft. PRIVATE HALL: a) SCRAPE, PLASTER, PRIME AND PAINT WITH 2 COATS OF SEMI-GLOSS PAINT THE AFFECTED NORTH WALL. approx.= 30sqft KITCHEN: a) SUPPLY AND INSTALL A NEW WINDOW COMPLETE UPPER AND LOWER SASHES- BRICK TO BRICK ALUMINUM DHC30 REPLACEMENT WINDOW, INCLUDE CAULKING, CASING, STOPS, STOOLS AND APRON OR SHEETROCK RETURNS AND RESTORATION. *VENDOR IS RESPONSIBLE FOR BIDDING ACCURATELY BASED ON THEIR FIELD INSPECTION. ALL FIELD DIMENSION, QUALITY AND QUANTITY MUST BE VERIFIED PRIOR TO BIDDING* *ALL WORK MUST COMPLY WITH HPD STANDARDS SPECIFICATION . CONTRACTOR MUST SIGN AND RETURN BID. .*** MUST TAKE PICTURES BEFORE, DURING AND AFTER TO BE SUBMITTED WITH AFFIDAVIT REMOVE ALL WORK-RELATED DEBRIS, VENDOR IS RESPONSIBLE FOR ANY DAMAGE THAT MAY OCCUR DURING THE PROJECT",
+      "notes": "CONTRACTOR MUST CONTACT HPD CPM ROBERT TREECE @ 212-863-8215 CELL (phone: sign in to see) EMAIL TREECER@HPD.NYC.GOV OR SUPERVISOR J. HOLMES@ 212-863-8969 WITH A START DATE. ALL AFFIDAVIT AND PICTURES MUST BE EMAILED TO PEREZBIA@HPD.NYC.GOV, REDDINGS@HPD.NYC.GOV, GAFURD@HPD.NYC.GOV. ** IF LANDLORD REFUSED ACCESS, VENDOR MUST CONTACT HPD @ 212-863-8215 OR (phone: sign in to see) FOR TECH VERIFICATION DEBIIE LIBURD= (phone: sign in to see) DEBIIE LIBURD= (phone: sign in to see)",
+      "descPages": [
+        3,
+        4
+      ],
+      "receivedAt": 1797965006000,
+      "pages": 5,
+      "fields": {
+        "price": {
+          "page": 0,
+          "x": 95.9,
+          "y": 107.6,
+          "rotate": 0
+        },
+        "contractor": {
+          "page": 0,
+          "x": 88.3,
+          "y": 91.1,
+          "rotate": 0
+        },
+        "owner": {
+          "page": 0,
+          "x": 325,
+          "y": 91.1,
+          "rotate": 0
+        },
+        "address": {
+          "page": 0,
+          "x": 76.8,
+          "y": 73.1,
+          "rotate": 0
+        },
+        "signature": {
+          "page": 0,
+          "x": 339.7,
+          "y": 73.1,
+          "rotate": 0
+        },
+        "date": {
+          "page": 0,
+          "x": 315.4,
+          "y": 56.5,
+          "rotate": 0
+        },
+        "phone": {
+          "page": 0,
+          "x": 86.6,
+          "y": 40.1,
+          "rotate": 0
+        },
+        "fax": {
+          "page": 0,
+          "x": 351.4,
+          "y": 40.8,
+          "rotate": 0
+        },
+        "pageTotal": {
+          "page": 1,
+          "x": 489.8,
+          "y": 209.5,
+          "rotate": 0
+        },
+        "bidAmount": {
+          "page": 4,
+          "x": 628.8,
+          "y": 500.4,
+          "rotate": 0
+        },
+        "preparedBy": {
+          "page": 4,
+          "x": 102.7,
+          "y": 45,
+          "rotate": 0
+        },
+        "lastSignature": {
+          "page": 4,
+          "x": 284.5,
+          "y": 43.6,
+          "rotate": 0
+        },
+        "lastDate": {
+          "page": 4,
+          "x": 496,
+          "y": 45,
+          "rotate": 0
+        },
+        "lastContractor": {
+          "page": 4,
+          "x": 646.2,
+          "y": 44.3,
+          "rotate": 0
+        },
+        "permitNo": {
+          "page": 4,
+          "x": 233.2,
+          "y": 87.8,
+          "rotate": 0
+        },
+        "bridgeNo": {
+          "page": 4,
+          "x": 525.6,
+          "y": 87.8,
+          "rotate": 0
+        },
+        "description": {
+          "page": 4,
+          "x": 267.8,
+          "y": 467,
+          "rotate": 0,
+          "width": 494.2
+        },
+        "stamp3": {
+          "page": 2,
+          "x": 24,
+          "y": 774,
+          "rotate": 0
+        }
+      },
+      "emailedBy": "Department of Housing Preservation and Development",
+      "lat": 40.807063,
+      "lng": -73.95026
+    },
+    {
+      "omo": "ER12962",
+      "bidDue": "2026-12-23",
+      "bidDueTime": "11:00 AM",
+      "workStart": "2026-12-24",
+      "workCompletion": "2026-12-31",
+      "address": "2093 MADISON AVENUE",
+      "borough": "MN",
+      "itbFile": "ER12962_122226013811.pdf",
+      "description": "ALTERNATIVE ENFORCEMENT PROGRAM (AEP) LOCATION= PUBLIC HALL INSTALL NEW WIRED GLASS WINDOW AT BUILDING ENTRANCE DOOR, DEMO PUBLIC HALL FLOOR TILES, INSTALL NEW FLOOR TILES. BUILDING ENTRNACE DOOR: SUPPLY AND INSTALL NEW WIRED GLASS WINDOWPANE AT LOWEST SASH OF BUILDING ENTRANCE DOOR. 1ST STORY PUBLIC HALL: a) DEMO AND PROPERLY DISCARD BROKEN CERAMIC FLOOR TILES. approx.= 50sqft. b) SUPPLY AND INSTALL NEW CERAMIC FLOOR TILES (12in. X 12in.). approx.= 50sqft. MAKE SURE INSTALLED TILES ARE LEVEL WITH EXISTING TILES. (match tiles as close as possible to existing tiles) *VENDOR IS RESPONSIBLE FOR BIDDING ACCURATELY BASED ON THEIR FIELD INSPECTION. ALL FIELD DIMENSION, QUALITY AND QUANTITY MUST BE VERIFIED PRIOR TO BIDDING* *ALL WORK MUST COMPLY WITH HPD STANDARDS SPECIFICATION . CONTRACTOR MUST SIGN AND RETURN BID. .*** MUST TAKE PICTURES BEFORE, DURING AND AFTER TO BE SUBMITTED WITH AFFIDAVIT REMOVE ALL WORK-RELATED DEBRIS, VENDOR IS RESPONSIBLE FOR ANY DAMAGE THAT MAY OCCUR DURING THE PROJECT",
+      "notes": "CONTRACTOR MUST CONTACT HPD CPM ROBERT TREECE @ 212-863-8215 CELL (phone: sign in to see) EMAIL TREECER@HPD.NYC.GOV OR SUPERVISOR J. HOLMES@ 212-863-8969 WITH A START DATE. ALL AFFIDAVIT AND PICTURES MUST BE EMAILED TO PEREZBIA@HPD.NYC.GOV, REDDINGS@HPD.NYC.GOV, GAFURD@HPD.NYC.GOV. ** IF LANDLORD REFUSED ACCESS, VENDOR MUST CONTACT HPD @ 212-863-8215 OR (phone: sign in to see) FOR TECH VERIFICATION BIANCA JOSEPH= (phone: sign in to see)",
+      "descPages": [
+        3
+      ],
+      "receivedAt": 1797964695000,
+      "pages": 5,
+      "fields": {
+        "price": {
+          "page": 0,
+          "x": 95.9,
+          "y": 107.6,
+          "rotate": 0
+        },
+        "contractor": {
+          "page": 0,
+          "x": 88.3,
+          "y": 91.1,
+          "rotate": 0
+        },
+        "owner": {
+          "page": 0,
+          "x": 325,
+          "y": 91.1,
+          "rotate": 0
+        },
+        "address": {
+          "page": 0,
+          "x": 76.8,
+          "y": 73.1,
+          "rotate": 0
+        },
+        "signature": {
+          "page": 0,
+          "x": 339.7,
+          "y": 73.1,
+          "rotate": 0
+        },
+        "date": {
+          "page": 0,
+          "x": 315.4,
+          "y": 56.5,
+          "rotate": 0
+        },
+        "phone": {
+          "page": 0,
+          "x": 86.6,
+          "y": 40.1,
+          "rotate": 0
+        },
+        "fax": {
+          "page": 0,
+          "x": 351.4,
+          "y": 40.8,
+          "rotate": 0
+        },
+        "pageTotal": {
+          "page": 1,
+          "x": 489.8,
+          "y": 209.5,
+          "rotate": 0
+        },
+        "bidAmount": {
+          "page": 4,
+          "x": 628.8,
+          "y": 500.4,
+          "rotate": 0
+        },
+        "preparedBy": {
+          "page": 4,
+          "x": 102.7,
+          "y": 45,
+          "rotate": 0
+        },
+        "lastSignature": {
+          "page": 4,
+          "x": 284.5,
+          "y": 43.6,
+          "rotate": 0
+        },
+        "lastDate": {
+          "page": 4,
+          "x": 496,
+          "y": 45,
+          "rotate": 0
+        },
+        "lastContractor": {
+          "page": 4,
+          "x": 646.2,
+          "y": 44.3,
+          "rotate": 0
+        },
+        "permitNo": {
+          "page": 4,
+          "x": 233.2,
+          "y": 87.8,
+          "rotate": 0
+        },
+        "bridgeNo": {
+          "page": 4,
+          "x": 525.6,
+          "y": 87.8,
+          "rotate": 0
+        },
+        "description": {
+          "page": 4,
+          "x": 267.8,
+          "y": 467,
+          "rotate": 0,
+          "width": 494.2
+        },
+        "stamp3": {
+          "page": 2,
+          "x": 24,
+          "y": 774,
+          "rotate": 0
+        }
+      },
+      "emailedBy": "Department of Housing Preservation and Development",
+      "lat": 40.809898,
+      "lng": -73.937312
     },
     {
       "omo": "ER13085",

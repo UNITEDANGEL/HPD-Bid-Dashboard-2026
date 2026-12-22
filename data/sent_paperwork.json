@@ -1,5 +1,5 @@
 {
-"generatedAt": "2026-12-22T18:04:26.774828+00:00",
+"generatedAt": "2026-12-22T23:08:22.234155+00:00",
 "since": "2026/12/08",
 "jobs": {
 "EN04541": [
@@ -399,6 +399,22 @@
 "file": "EO18305 AFF INVOICE.pdf",
 "outcome": "",
 "subject": "Re: [EXTERNAL] Re: Missing Documents",
+"via": "hpd-staff"
+},
+{
+"date": "2026-12-22",
+"to": "\"Gafur, Deoranie (HPD)\" <GafurD@hpd.nyc.gov>",
+"file": "EO18305 AFF INVOICE.pdf",
+"outcome": "",
+"subject": "Re: [EXTERNAL] RE: Missing Documents",
+"via": "hpd-staff"
+},
+{
+"date": "2026-12-22",
+"to": "\"Garcia, Christina (HPD)\" <Garciach@hpd.nyc.gov>",
+"file": "EO18305 AFF INVOICE.pdf",
+"outcome": "",
+"subject": "Re: United Angel - OUTSTANDING OMO's -DEADLINE 12/30/26",
 "via": "hpd-staff"
 }
 ],
@@ -1530,6 +1546,24 @@
 "file": "EP08842 AFFIDAVIT.pdf",
 "outcome": "",
 "subject": "Re: UNITED ANGEL CONST UPDATES",
+"via": "hpd-staff"
+}
+],
+"EP09256": [
+{
+"date": "2026-12-22",
+"to": "\"Garcia, Christina (HPD)\" <Garciach@hpd.nyc.gov>",
+"file": "EP09256 AFF INVOICE.pdf",
+"outcome": "",
+"subject": "Re: United Angel - OUTSTANDING OMO's -DEADLINE 12/30/26",
+"via": "hpd-staff"
+},
+{
+"date": "2026-12-22",
+"to": "\"Gafur, Deoranie (HPD)\" <GafurD@hpd.nyc.gov>, smelyany@hpd.nyc.gov",
+"file": "EP09256 AFF INVOICE.pdf",
+"outcome": "",
+"subject": "Re: [EXTERNAL] Re: Documents",
 "via": "hpd-staff"
 }
 ],
@@ -23533,6 +23567,56 @@
 "file": "Outlook-yewlb2nt.png",
 "outcome": "work_completed",
 "subject": "Re: [EXTERNAL] Fwd: SIGNED - ER11402 - Work Completed - 2957 DECATUR AVENUE, 10458",
+"via": "hpd-staff"
+}
+],
+"ER11560": [
+{
+"date": "2026-12-22",
+"to": "\"Lewis, Joy-Ann (HPD)\" <LewisJ@hpd.nyc.gov>",
+"file": "Outlook-mhisl1zh.png",
+"outcome": "",
+"subject": "Re: STATUS UPDATE REQUEST- OMO#ER12579, ER11828, ER12428, ER11687,ER11560",
+"via": "hpd-staff"
+}
+],
+"ER11687": [
+{
+"date": "2026-12-22",
+"to": "\"Lewis, Joy-Ann (HPD)\" <LewisJ@hpd.nyc.gov>",
+"file": "Outlook-mhisl1zh.png",
+"outcome": "",
+"subject": "Re: STATUS UPDATE REQUEST- OMO#ER12579, ER11828, ER12428, ER11687,ER11560",
+"via": "hpd-staff"
+}
+],
+"ER11828": [
+{
+"date": "2026-12-22",
+"to": "\"Lewis, Joy-Ann (HPD)\" <LewisJ@hpd.nyc.gov>",
+"file": "Outlook-mhisl1zh.png",
+"outcome": "",
+"subject": "Re: STATUS UPDATE REQUEST- OMO#ER12579, ER11828, ER12428, ER11687,ER11560",
+"via": "hpd-staff"
+}
+],
+"ER12428": [
+{
+"date": "2026-12-22",
+"to": "\"Lewis, Joy-Ann (HPD)\" <LewisJ@hpd.nyc.gov>",
+"file": "Outlook-mhisl1zh.png",
+"outcome": "",
+"subject": "Re: STATUS UPDATE REQUEST- OMO#ER12579, ER11828, ER12428, ER11687,ER11560",
+"via": "hpd-staff"
+}
+],
+"ER12579": [
+{
+"date": "2026-12-22",
+"to": "\"Lewis, Joy-Ann (HPD)\" <LewisJ@hpd.nyc.gov>",
+"file": "Outlook-mhisl1zh.png",
+"outcome": "",
+"subject": "Re: STATUS UPDATE REQUEST- OMO#ER12579, ER11828, ER12428, ER11687,ER11560",
 "via": "hpd-staff"
 }
 ]
