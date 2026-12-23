@@ -1,14 +1,7 @@
 {
   "note": "Claude's next upgrade ideas, shown in the app (🤖 Claude > 💡 Ideas, or ask the chat \"give me ideas\"). 👍 Do it turns one into a request. Claude keeps this list fresh: take out what was built, add new ones. Plain words, no tenant data. \"plan\" = the next items of docs/MASTER_PLAN.md: the app asks the owner \"✅ Do all\" and sends them as one request (\"(plan) Do all, in order ...\"); when they are live, put the next plan items here with a new id.",
-  "updated": "2026-12-23T01:02:23.000Z",
+  "updated": "2026-12-23T02:31:56.000Z",
   "ideas": [
-    {
-      "id": "worker-same-building-stop",
-      "icon": "🏢",
-      "kind": "better",
-      "title": "Both jobs in one stop on his phone",
-      "why": "When two of his jobs are in the same building, your worker's job list shows them together as one stop, so he does both before he leaves."
-    },
     {
       "id": "rv-route-map-line",
       "icon": "🗺",
@@ -804,6 +797,13 @@
       "kind": "add",
       "title": "The day he says he'll go back",
       "why": "When your worker answers with a day (\"tomorrow\", \"Friday\"), the 📅 return visit shows that day, and turns red only if it passes with no photos."
+    },
+    {
+      "id": "worker-one-in-for-building",
+      "icon": "🟢",
+      "kind": "better",
+      "title": "Clock in once for both jobs",
+      "why": "When your worker clocks in at a building where he has two jobs, one tap clocks him in on both, so you see his hours right on each job."
     }
   ],
   "plan": {

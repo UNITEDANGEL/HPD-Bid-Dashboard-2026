@@ -17,7 +17,7 @@ import { finishByText, nyDay } from "../../lib/award-countdown";
 import { labelWorkerPhoto } from "../../lib/field-photo-store";
 import { keepLang, makeT, startLang, type Lang } from "../../lib/worker-lang";
 import WorkerInstall from "./WorkerInstall";
-import { dayOrder, metersBetween as apart, milesText, routeUrl, type Stop } from "../../lib/worker-route";
+import { dayOrder, groupStops, metersBetween as apart, milesText, routeUrl, type Stop } from "../../lib/worker-route";
 import { smsHref } from "../../lib/tenant-text";
 import { buyText, materialList } from "../../lib/material-list";
 import { loadMeasured } from "../../lib/measured-size";
@@ -674,7 +674,7 @@ export default function WorkerPage() {
           const finishedOf = (id: string) => { try { return Boolean(JSON.parse(localStorage.getItem(key(id)) || "{}").finished); } catch { return false; } };
           const stops: Stop[] = list.map((x) => ({ id: x.id, lat: listRows[x.id]?.lat, lng: listRows[x.id]?.lng, by: listRows[x.id]?.by, address: listRows[x.id]?.address, finished: finishedOf(x.id) }));
           const url = order ? routeUrl(order.ids.map((id) => stops.find((s) => s.id === id)!).filter(Boolean)) : "";
-          const openN = stops.filter((s) => !s.finished).length;
+          const openN = groupStops(stops.filter((s) => !s.finished)).length;
           return (
             <div data-hpd-smoke="worker-day" style={{ display: "grid", gap: 8, margin: "4px 0 10px" }}>
               <button type="button" disabled={orderBusy || list.length < 2} data-hpd-smoke="worker-day-order" onClick={() => {
@@ -688,7 +688,13 @@ export default function WorkerPage() {
             </div>
           );
         })()}
-        {(order ? order.ids.map((id) => list.find((x) => x.id === id)!).filter(Boolean) : [...list].sort((a, b) => String(sentMap[b.id] || "").localeCompare(String(sentMap[a.id] || "")))).map((x, i, shown) => {
+        {(() => {
+          const inOrder = (order ? order.ids.map((id) => list.find((x) => x.id === id)!).filter(Boolean) : [...list].sort((a, b) => String(sentMap[b.id] || "").localeCompare(String(sentMap[a.id] || ""))));
+          // 🏢 22 Dec (auto upgrade): open jobs in the same building sit together in one box, as one stop.
+          const stopsOf = groupStops(inOrder.map((x) => { let done = false; try { done = Boolean(JSON.parse(localStorage.getItem(key(x.id)) || "{}").finished); } catch { /* private mode */ } const at = listRows[x.id]; return { id: x.id, lat: at?.lat, lng: at?.lng, address: at?.address, finished: done }; }));
+          const shown = stopsOf.flat().map((s) => inOrder.find((x) => x.id === s.id)!);
+          const card = (x: (typeof list)[number], stopNo: number) => {
+          const i = shown.indexOf(x);
           const r = listRows[x.id];
           let st: { finished?: boolean; sent?: { before?: number; after?: number } } = {};
           try { st = JSON.parse(localStorage.getItem(key(x.id)) || "{}"); } catch { /* private mode */ }
@@ -708,13 +714,24 @@ export default function WorkerPage() {
                 );
               })()}
               <span style={{ display: "block" }}>📍 {r ? r.address || t("Tap to open the job") : "…"}{x.apt ? `, apt ${x.apt}` : ""}</span>
-              {order && r?.lat !== undefined && r?.lng !== undefined ? (() => { const prev = i ? listRows[shown[i - 1].id] : null; const from = i ? (prev?.lat !== undefined && prev?.lng !== undefined ? { lat: prev.lat, lng: prev.lng } : null) : order.from; return from ? <small data-hpd-smoke="worker-day-dist" style={{ display: "block", fontSize: 16, fontWeight: 800, color: "#30d158" }}>{i + 1}. 🚗 {milesText(apart(from, { lat: r.lat!, lng: r.lng! }))}</small> : null; })() : null}
+              {order && r?.lat !== undefined && r?.lng !== undefined ? (() => { const prev = i ? listRows[shown[i - 1].id] : null; const from = i ? (prev?.lat !== undefined && prev?.lng !== undefined ? { lat: prev.lat, lng: prev.lng } : null) : order.from; return from ? <small data-hpd-smoke="worker-day-dist" style={{ display: "block", fontSize: 16, fontWeight: 800, color: "#30d158" }}>{stopNo}. 🚗 {milesText(apart(from, { lat: r.lat!, lng: r.lng! }))}</small> : null; })() : null}
               {r?.where ? <span style={{ display: "block", fontSize: 17 }}>🚪 {r.where}</span> : null}
               {r?.award ? <small data-hpd-smoke="worker-list-award" style={{ display: "block", fontSize: 16, opacity: 0.85 }}>🏆 {t("Awarded")} {r.award.replace(/^(\d{4})-(\d{2})-(\d{2}).*/, "$2/$3/$1").replace(/(\d+\/\d+)\/\d{2}(\d{2})$/, "$1/$2")}</small> : null}
               <small style={{ display: "block", fontSize: 16, opacity: 0.8 }}>{r?.by ? `⏰ ${finishByText(r.by, nyDay())} · ` : ""}📸 {b} {t("before")} · {a} {t("after")} {t("sent")}{st.finished ? ` · ${t("done")}` : ""}</small>
             </a>
           );
-        })}
+          };
+          return stopsOf.map((g, n) => {
+            const cards = g.map((s) => card(list.find((x) => x.id === s.id)!, n + 1));
+            return g.length < 2 ? cards[0] : (
+              <section key={`stop-${g[0].id}`} data-hpd-smoke="worker-same-building" style={{ margin: "14px 0", padding: "12px 10px 2px", borderRadius: 20, border: "2px solid #ff9f0a", background: "rgba(255,159,10,.10)" }}>
+                <b data-hpd-smoke="worker-same-building-note" style={{ display: "block", fontSize: 20 }}>🏢 {t("Same building")}: {g.length} {t("jobs, one stop")}</b>
+                <span style={{ display: "block", fontSize: 17 }}>{t("Do them all before you leave.")}</span>
+                {cards}
+              </section>
+            );
+          });
+        })()}
         <p style={{ opacity: 0.6, fontSize: 15, marginTop: 24 }}>{t("Only the jobs your boss gave you are shown here.")}</p>
       </div>
     </main>

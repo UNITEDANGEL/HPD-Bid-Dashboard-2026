@@ -405,6 +405,7 @@ jobs:
             scripts/test-browser-worker-next.mjs \
             scripts/test-browser-worker-out-check.mjs \
             scripts/test-browser-worker-left-first.mjs \
+            scripts/test-browser-worker-same-building.mjs \
             scripts/test-browser-worker-app.mjs \
             scripts/test-browser-motion.mjs \
             scripts/test-browser-worker-offline.mjs \
