@@ -462,7 +462,9 @@ function selectableJob(record: JobRecord, origin?: Point, reason = "Selected by 
 }
 
 // records: the jobs the map already loaded (no bundled copy -- it made the map download 2.8 MB more).
-export default function PlanMyDayDrawer({ records = [], openRequest = 0, returnVisits }: { records?: JobRecord[]; openRequest?: number; returnVisits?: () => Map<string, ReturnVisitWait> } = {}) {
+export default function PlanMyDayDrawer({ records = [], openRequest = 0, returnVisits, onSendPlaces, sendNote = "" }: { records?: JobRecord[]; openRequest?: number; returnVisits?: () => Map<string, ReturnVisitWait>; onSendPlaces?: (id: string, text: string) => Promise<boolean>; sendNote?: string } = {}) {
+  // 📤 Idea (auto upgrade 22 Dec): a 📅 return visit stop sends your worker the address and the places to shoot in his chat.
+  const [placesSend, setPlacesSend] = useState<Record<string, "busy" | "sent" | "failed">>({});
   const chatRef = useRef<HTMLDivElement | null>(null);
   const [open, setOpen] = useState(false);
   const [askAfterNote, setAskAfterNote] = useState<Record<string, string>>({});
@@ -1008,6 +1010,14 @@ export default function PlanMyDayDrawer({ records = [], openRequest = 0, returnV
                   <label className="plan-my-day__select"><input type="checkbox" checked={selectedIds.includes(job.id)} onChange={() => toggleJob(job.id)} /><b>{stopNumbers(list)[index]}</b></label>
                   <div>{joined ? <b className="plan-my-day__same-building" data-hpd-smoke="plan-same-building-note">🏢 Same building as {list[index - 1].id}: one stop, park once</b> : null}<strong>{job.id}</strong><span>{job.address || "Address unavailable"}</span><small>{job.borough || "Unknown borough"} · {job.distance === null ? "distance unavailable" : `${job.distance.toFixed(1)} mi`}</small><em>Why AI selected it: {job.reason}</em>
                     {job.shootPlaces?.length ? <p className="plan-my-day__shoot" data-hpd-smoke="plan-shoot-places" data-count={job.shootPlaces.length}>📷 Shoot the after photo of: <b>{job.shootPlaces.join(" · ")}</b></p> : null}
+                    {job.shootPlaces?.length && onSendPlaces ? (placesSend[job.id] === "sent"
+                      ? <p className="plan-my-day__send-places is-done" data-hpd-smoke="plan-places-sent" data-omo={job.id}>📤 Sent to your worker: the address and {job.shootPlaces.length} place{job.shootPlaces.length === 1 ? "" : "s"}.</p>
+                      : <button type="button" className="plan-my-day__send-places" data-hpd-smoke="plan-send-places" data-omo={job.id} disabled={placesSend[job.id] === "busy"} onClick={async () => {
+                        setPlacesSend((s) => ({ ...s, [job.id]: "busy" }));
+                        const ok = await onSendPlaces(job.id, `📅 Return visit: ${job.address || "see the job"}. Shoot the after photo of: ${(job.shootPlaces || []).join(" · ")} (job ${job.id})`);
+                        setPlacesSend((s) => ({ ...s, [job.id]: ok ? "sent" : "failed" }));
+                      }}>{placesSend[job.id] === "busy" ? "Sending…" : "📤 Send him the address and places"}</button>) : null}
+                    {placesSend[job.id] === "failed" ? <p className="plan-my-day__send-note" role="alert" data-hpd-smoke="plan-send-places-note">{sendNote || "Couldn't send. Try again."}</p> : null}
                     {job.stuckDays !== null && job.stuckDays !== undefined ? <button type="button" className="plan-my-day__ask-after" data-hpd-smoke="plan-stuck-ask-after" data-omo={job.id} onClick={async () => {
                       // 📷 Ask for After from Plan my day (plan, 29 Nov): the same note as the Home card (job number, address, finish date only).
                       const text = afterAskText({ omo: job.id, due: job.finishDue || "", days: 0, given: null }, job.address, nyToday());

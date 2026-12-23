@@ -581,6 +581,7 @@ jobs:
             scripts/test-browser-plan-return-visit-near.mjs \
             scripts/test-browser-plan-same-building.mjs \
             scripts/test-browser-plan-shoot-places.mjs \
+            scripts/test-browser-plan-send-places.mjs \
             scripts/test-browser-plan-late-left.mjs \
             scripts/test-browser-no-keyboard.mjs \
             scripts/test-browser-photo-check.mjs \

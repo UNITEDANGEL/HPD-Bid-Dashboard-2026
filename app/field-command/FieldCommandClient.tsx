@@ -14341,7 +14341,7 @@ ${link}`;
           </div>
         </div>
       ) : null}
-      <PlanMyDayDrawer records={jobs} openRequest={plannerRequest} returnVisits={() => new Map([...returnVisitRef.current].map(([id, left]) => [id, { left, days: returnVisitDaysRef.current.get(id) || 0, places: returnVisitPlacesRef.current.get(id) || [] }]))} />
+      <PlanMyDayDrawer records={jobs} openRequest={plannerRequest} onSendPlaces={(id, text) => bossChat(id, text)} sendNote={chatNote} returnVisits={() => new Map([...returnVisitRef.current].map(([id, left]) => [id, { left, days: returnVisitDaysRef.current.get(id) || 0, places: returnVisitPlacesRef.current.get(id) || [] }]))} />
     </main>
   );
 }
