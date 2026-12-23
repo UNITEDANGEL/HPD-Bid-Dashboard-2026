@@ -67,13 +67,16 @@ United Angel Construction Corp` } });
   // Missing documents (Gafur's lists): their own filter, one row per job with what they want.
   await board.locator('[data-hpd-smoke="fc-board-show-docs"]').click();
   const docRows = board.locator('[data-hpd-smoke="fc-board-row"]');
+  // Every list answered (22 Dec: 0 to send, 2 waiting on them): they sit under 📤 Sent · waiting.
+  const docsToSend = Number(await board.locator('[data-hpd-smoke="fc-board-side-tosend"] b').innerText());
+  if (!docsToSend) await board.locator('[data-hpd-smoke="fc-board-side-waiting"]').click();
   await docRows.first().waitFor();
   const nDocs = await docRows.count();
   // Her lists get answered and leave the board (18 Dec: 2 open, 1 to send): at least one row, not a fixed count.
   assert.ok(nDocs >= 1, `missing-documents rows: ${nDocs}`);
   assert.ok((await board.locator(".fc-board-row:not(.is-docs)").count()) === 0, "only missing documents");
   assert.match(await docRows.first().locator('[data-hpd-smoke="fc-board-want"]').innerText(), /They want: .+/);
-  assert.match(await docRows.first().locator('[data-hpd-smoke="fc-board-clock"]').innerText(), /Waiting \d+ days|Sent · waiting/);
+  assert.match(await docRows.first().locator('[data-hpd-smoke="fc-board-clock"]').innerText(), /Waiting \d+ days|Sent (?:\d+\/\d+ )?· waiting/);
   await page.waitForTimeout(400);
   if (shots) await page.screenshot({ path: `${shots}/board-4-docs.png` });
   // Gafur's whole list in one email: a line per job with what's on record (sent on <date>, PDFs in another email) or
@@ -104,6 +107,7 @@ United Angel Construction Corp` } });
   if (shots) await page.screenshot({ path: `${shots}/board-6-gafur.png` });
   await listBox.locator("button", { hasText: "Close" }).click();
   await board.locator('[data-hpd-smoke="fc-board-show-all"]').click();
+  if (!docsToSend) await board.locator('[data-hpd-smoke="fc-board-side-tosend"]').click();
 
   // The ready reply: says the OMO, first tap only arms.
   // One that only needs a reply (not one HPD sent back with a problem: that stays to send until it goes again).

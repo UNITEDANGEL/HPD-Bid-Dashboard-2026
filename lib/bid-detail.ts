@@ -8,8 +8,9 @@ import { jobStory } from "./job-story";
 import { jobSummary, lineText } from "./job-summary";
 import { myPrice, unitWord, type Rates } from "./my-rates";
 import { normalizeTerms } from "./construction-terms";
+import { doorItems, doorItemLines, type DoorItems } from "./door-items";
 
-export type DetailSection = { key: string; title: string; lines: string[] };
+export type DetailSection = { key: string; title: string; lines: string[]; plain?: boolean };
 export type BidDates = { bidDue?: string; bidDueTime?: string; workStart?: string; workCompletion?: string };
 
 const cap = (s: string) => s.replace(/^\s*([a-z])/, (m) => m.toUpperCase());
@@ -78,7 +79,7 @@ function placeOf(head: string) {
 
 const THING = /(ceiling and (?:west |east |north |south )?walls?|ceiling|(?:west |east |north |south )?walls?|sub-?floor\w*|floor(?:ing)? tiles?|(?:vinyl |hardwood |wood |ceramic )?floor(?:ing)?|wall tiles?|glass pane|window frame|hardwood|roof|stairs?|treads?)/;
 
-export function bidDetail(description: string, dates: BidDates = {}, rates?: Rates): { story: string[]; sections: DetailSection[] } {
+export function bidDetail(description: string, dates: BidDates = {}, rates?: Rates): { story: string[]; sections: DetailSection[]; doors?: DoorItems | null } {
   const raw = String(description || "");
   const story = jobStory(raw);
   if (!raw.trim()) return { story, sections: [] };
@@ -138,7 +139,10 @@ export function bidDetail(description: string, dates: BidDates = {}, rates?: Rat
     for (const part of parts) steps.push(cap(part.replace(/^(?:then |and |also )/, "").replace(/[.;,]+$/, "")) + ".");
   }
   const sections: DetailSection[] = [];
-  if (steps.length) sections.push({ key: "steps", title: "🛠 The work, step by step", lines: steps.slice(0, 16).concat(steps.length > 16 ? ["…and more on HPD's page."] : []) });
+  // 🚪 A door job: one door = one item (owner, 22 Dec). The steps under it are how to do that door, so they carry no numbers.
+  const doors = doorItems(raw);
+  if (doors) sections.push({ key: "items", title: `🚪 ${doors.total} item${doors.total === 1 ? "" : "s"} to fix`, lines: doorItemLines(doors) });
+  if (steps.length) sections.push({ key: "steps", title: "🛠 The work, step by step", ...(doors ? { plain: true } : {}), lines: steps.slice(0, 16).concat(steps.length > 16 ? ["…and more on HPD's page."] : []) });
 
   // 📏 Sizes (and what the price box works from).
   const uniqSizes = [...new Set(sizes.map((s) => s.replace(/: about /, ": ")))].slice(0, 10);
@@ -240,7 +244,7 @@ export function bidDetail(description: string, dates: BidDates = {}, rates?: Rat
   // 📅 Time.
   const time = timeLines(dates);
   if (time.length) sections.push({ key: "time", title: "📅 Time", lines: time });
-  return { story, sections };
+  return { story, sections, doors };
 }
 
 function toDate(s?: string) {
@@ -273,9 +277,11 @@ export function timeLines(dates: BidDates) {
 // where is your job located, what the description is all about, how many items are there": first "Bid 2 of 7",
 // the borough and address, what the job is about and how many items, then "Item 1: ...", "Item 2: ..." in HPD's
 // order (a room heading before its items), then the days to finish.
+// Owner, 22 Dec: "total doors one, that means there's only one item": a door job's items are its doors, each with its
+// work in one short line (hinges, latching, adjusting are part of that door, not items of their own).
 export type SpeechAbout = { omo?: string; borough?: string; address?: string; pos?: number; of?: number; skipped?: boolean };
 const BORO_WORD: Record<string, string> = { MN: "Manhattan", BX: "Bronx", BK: "Brooklyn", QN: "Queens", SI: "Staten Island" };
-export function detailSpeech(d: { story: string[]; sections: DetailSection[] }, dates: BidDates = {}, about: SpeechAbout = {}) {
+export function detailSpeech(d: { story: string[]; sections: DetailSection[]; doors?: DoorItems | null }, dates: BidDates = {}, about: SpeechAbout = {}) {
   const all = (d.sections.find((s) => s.key === "steps") || { lines: [] as string[] }).lines;
   const more = all.some((l) => /^…and more/.test(l));
   const lines = all.filter((l) => !/^…and more/.test(l));
@@ -287,6 +293,12 @@ export function detailSpeech(d: { story: string[]; sections: DetailSection[] }, 
   const boro = BORO_WORD[String(about.borough || "").toUpperCase()] || String(about.borough || "");
   const where = [boro, about.address].filter(Boolean).join(", ");
   if (where || about.omo) intro.push(`${where ? `${where}` : ""}${about.omo ? `${where ? ", " : ""}job ${about.omo}` : ""}.`);
+  if (d.doors) {
+    const { total, items } = d.doors;
+    const said = doorItemLines(d.doors).map((l, i) => (items.length === total && i < total ? `Item ${i + 1}: ${l}` : l));
+    const left = finishDays(dates);
+    return [...intro, `${total === 1 ? "There is 1 item" : `There are ${total} items`} to fix.`, ...said, ...(left ? [left] : [])];
+  }
   const fix = d.story.find((l) => /^Fix:/.test(l));
   if (steps.length && fix) intro.push(`This job is about: ${fix.replace(/^Fix:\s*/, "").replace(/\.$/, "")}.`);
   if (n) intro.push(`${n === 1 ? "There is 1 item" : `There are ${n} items`}${more ? ", and more on HPD's page" : ""}.`);

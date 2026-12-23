@@ -2,6 +2,13 @@
   "note": "Plain-words list of changes, newest first. Add an entry with every change (shown in the app: tap the version at the bottom of the map).",
   "versions": [
     {
+      "date": "Dec 22, 2026",
+      "title": "🚪 Bids read by the door",
+      "items": [
+        "🚪 Door bids: one door is now one item. The voice and the card say \"1 item to fix\" or \"2 items: entrance door and vestibule door\". Hinges and latching are part of that door."
+      ]
+    },
+    {
       "date": "Dec 21, 2026",
       "title": "📍 Return visits fit into the route · 🏢 same building = one stop · 📷 places to shoot",
       "items": [

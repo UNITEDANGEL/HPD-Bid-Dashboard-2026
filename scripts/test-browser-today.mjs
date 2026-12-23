@@ -18,7 +18,8 @@ try {
   await page.goto(`${baseUrl}/map/?view=all&map=1&today=1`, { waitUntil: "load", timeout: 180000 });
   const card = page.locator('[data-hpd-smoke="fc-today"]');
   await card.waitFor();
-  await page.waitForFunction(() => /\d+ missing-documents/.test(document.querySelector('[data-hpd-smoke="fc-today-docs"]')?.textContent || "") && !/^0 missing/.test(document.querySelector('[data-hpd-smoke="fc-today-docs"] b')?.textContent || ""), null, { timeout: 30000 });
+  // Loaded: requests still to send, or all of them answered ("Nothing waiting · 2 sent, waiting on them", 22 Dec).
+  await page.waitForFunction(() => /[1-9]\d* missing-documents|[1-9]\d* sent, waiting on them/.test(document.querySelector('[data-hpd-smoke="fc-today-docs"]')?.textContent || ""), null, { timeout: 30000 });
   const lines = {};
   for (const k of ["due", "docs", "money", "bids"]) lines[k] = await card.locator(`[data-hpd-smoke="fc-today-${k}"]`).innerText();
   assert.match(lines.due, /notices? OVERDUE|due today|No 24 \/ 72-hour deadline today/);

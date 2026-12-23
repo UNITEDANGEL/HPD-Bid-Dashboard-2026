@@ -194,6 +194,7 @@ jobs:
           node scripts/test-job-summary.mjs
           node scripts/test-job-story.mjs
           node scripts/test-bid-detail.mjs
+          node scripts/test-door-items.mjs
           node scripts/test-material-list.mjs
           node scripts/test-measured-size.mjs
           node scripts/test-invoice-materials.mjs
@@ -490,6 +491,7 @@ jobs:
             scripts/test-browser-day-nudge.mjs \
             scripts/test-browser-auto-resend.mjs \
             scripts/test-browser-bid-alert-send.mjs \
+            scripts/test-browser-bid-doors.mjs \
             scripts/test-browser-vt-send.mjs \
             scripts/test-browser-money.mjs \
             scripts/test-browser-fix-queue.mjs \

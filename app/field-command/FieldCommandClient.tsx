@@ -182,6 +182,7 @@ import { milesLabel, nextJob } from "../../lib/next-job";
 import { afterAskText, awardCountdown, finishByText, pinNeedsAfter, pinStuckDays, stuckTagText } from "../../lib/award-countdown";
 import { workerNew } from "../../lib/worker-new";
 import { bidDetail } from "../../lib/bid-detail";
+import { doorItems, doorItemLines } from "../../lib/door-items";
 import { failKind, getLocation, locateHelp, type LocateFail } from "../../lib/locate";
 import BidDetail from "./BidDetail";
 import { isTestJob, isTestModeJob, setTestJobLocation, setTestModeJob, testJobLocation, testJobPlace, TEST_JOB_ID, withTestJob } from "../../lib/test-job";
@@ -8182,7 +8183,9 @@ ${link}`;
     if (cmd.intent === "walkthrough") {
       const j = selectedJob || (lastJobsRef.current && Date.now() - lastJobsRef.current.at < 30 * 60000 ? jobs.find((x) => jobId(x) === lastJobsRef.current!.ids[0]) || null : null);
       if (!j) { answer("Which job? Open its card (or say \"read this job to me\"), then say \"walk me through it\"."); return; }
-      const items = jobSummary(jobScope(j)).lines.map(lineText).filter(Boolean);
+      // A door job goes door by door (owner, 22 Dec: one door = one item), not hinge, latch, adjust.
+      const doors = doorItems(jobScope(j));
+      const items = doors ? doorItemLines(doors) : jobSummary(jobScope(j)).lines.map(lineText).filter(Boolean);
       if (!items.length) { answer(`There's no work list on ${jobId(j)}: read HPD's description on the card.`); return; }
       lastJobsRef.current = { ids: [jobId(j)], at: Date.now() };
       stepsRef.current = { title: "🔧 Item", items, i: 0, at: Date.now(), end: `That's all ${items.length} item${items.length === 1 ? "" : "s"} on ${jobId(j)}. Now take the after photos, then say "done" to mark the job finished.` };
