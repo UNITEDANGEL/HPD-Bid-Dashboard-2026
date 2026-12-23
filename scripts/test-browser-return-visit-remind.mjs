@@ -81,6 +81,42 @@ try {
     await c.close();
   }
 
+  // 1b) His answer (auto upgrade 22 Dec): only what he wrote AFTER the reminder shows, the newest one, not a clock-in line.
+  {
+    const at = (min) => new Date(Date.now() - min * 60000).toISOString();
+    const asked = { at: at(60), from: "boss", text: `Still waiting for the photos of: Public hall · Kitchen (job ${JOB})` };
+    const before = { at: at(90), from: "worker", text: "Old message before the reminder" };
+    const clock = { at: at(5), from: "worker", text: "🟢 Clocked in at 3:00 PM", clock: { kind: "in" } };
+    const { c, page } = await openToday(daysAgo(4), (r) => r.fulfill({ json: { messages: [] } }));
+    const answer = page.locator(`[data-hpd-smoke="fc-rv-answer"][data-job="${JOB}"]`);
+    await page.waitForTimeout(800);
+    assert.equal(await answer.count(), 0, "no reminder yet, no answer line");
+    let messages = [before, asked];
+    await c.route(/\/api\/drive\/worker-chat-boss$/, (r) => r.fulfill({ json: { messages } }));
+    const menu = page.locator('[aria-label="Show map controls"], [aria-label*="menu" i]').first();
+    const openAgain = async () => {
+      await page.locator('[data-hpd-smoke="fc-summary-sheet"] header button').click();
+      const entry = page.locator('[data-hpd-smoke="fc-summary-open"]');
+      for (let i = 0; i < 3 && !(await entry.isVisible().catch(() => false)); i += 1) { await menu.click({ force: true }).catch(() => {}); await page.waitForTimeout(500); }
+      const loaded = page.waitForResponse((r) => r.url().includes("worker-chat-boss"));
+      await entry.evaluate((el) => el.click());
+      await loaded;
+      await page.waitForTimeout(500);
+    };
+    await openAgain();
+    assert.equal(await answer.count(), 0, "a message from before the reminder is not an answer");
+    messages = [before, asked, { at: at(30), from: "worker", text: "On my way" }, { at: at(10), from: "worker", text: "Tenant opens at 4, photos after" }, clock];
+    await openAgain();
+    await answer.waitFor({ timeout: 10000 });
+    assert.match(await answer.innerText(), /💬 Your worker answered · .+\n?Tenant opens at 4, photos after$/);
+    const look = await answer.evaluate((el) => { const s = getComputedStyle(el); const b = el.getBoundingClientRect(); return { bg: s.backgroundColor, color: s.color, font: parseFloat(s.fontSize), small: parseFloat(getComputedStyle(el.querySelector("small")).fontSize), right: b.right }; });
+    assert.deepEqual([look.bg, look.color], ["rgb(31, 41, 55)", "rgb(255, 255, 255)"], "white on the dark panel");
+    assert.ok(look.font >= 16 && look.small >= 15 && look.right <= 390, JSON.stringify(look));
+    assert.equal(await page.locator(`[data-hpd-smoke="fc-rv-remind"][data-job="${JOB}"]`).count(), 1, "you can still remind him");
+    if (process.env.SHOTS) { await answer.scrollIntoViewIfNeeded(); await page.screenshot({ path: `${process.env.SHOTS}/rv-answer.png` }); }
+    await c.close();
+  }
+
   // 2) Sent yesterday (not red yet): no Remind button.
   {
     const { c, page } = await openToday(daysAgo(1), (r) => r.fulfill({ json: { messages: [] } }));
@@ -89,7 +125,7 @@ try {
     await c.close();
   }
   assert.deepEqual(errors, [], "no page errors");
-  console.log("PASS return visit remind: red return visit in Today -> 📩 Remind him sends 'Still waiting for the photos of: Public hall · Kitchen' once, sign-in note on failure, 'You reminded him today' after; none before 3 days");
+  console.log("PASS return visit remind: red return visit in Today -> 📩 Remind him sends 'Still waiting for the photos of: Public hall · Kitchen' once, sign-in note on failure, 'You reminded him today' after; his answer shows under it; none before 3 days");
 } finally {
   await browser.close();
 }

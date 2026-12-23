@@ -7333,6 +7333,23 @@ ${link}`;
     });
     return rows.length ? [["📅 Return visits", rows, "None."]] : [];
   }
+  // 💬 Idea (auto upgrade 22 Dec): his newest chat message after your last 📩 reminder shows under that return visit in Today
+  // (the clock in / out lines don't count as an answer). The chats come in when Today opens and every 30 s while it's open.
+  function rvAnswer(id: string) {
+    const msgs = workerChat[id] || [];
+    const asked = msgs.filter((m) => m.from === "boss" && m.text.startsWith("Still waiting for the photos of:")).slice(-1)[0];
+    if (!asked) return null;
+    return msgs.filter((m) => m.from === "worker" && !m.clock && m.text.trim() && Date.parse(m.at) > Date.parse(asked.at)).slice(-1)[0] || null;
+  }
+  useEffect(() => {
+    if (!summaryOpen) return;
+    let stop = false;
+    const load = async () => { for (const id of [...returnVisitRef.current.keys()].slice(0, 8)) { if (stop) return; await bossChat(id).catch(() => false); } };
+    void load();
+    const t = window.setInterval(() => { if (document.visibilityState === "visible") void load(); }, 30000);
+    return () => { stop = true; window.clearInterval(t); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [summaryOpen]);
 
   async function handleMediaFiles(files: FileList | null, fromPhone = false) {
     if (!selectedJob || !files?.length) return;
@@ -14248,12 +14265,15 @@ ${link}`;
                   // 📩 Idea (auto upgrade 21 Dec): next to a red 📅 return visit, one tap sends your worker "Still waiting for the
                   // photos of: …" in his chat (the same chat as the job card), so you don't type it. Once sent today it says so.
                   const id = rows[index].id;
-                  if (title !== "📅 Return visits" || (returnVisitDaysRef.current.get(id) || 0) < RETURN_VISIT_OLD_DAYS) return [el];
+                  if (title !== "📅 Return visits") return [el];
+                  const said = rvAnswer(id);
+                  const answer = said ? [<p key={`rv-said-${id}`} className="fc-rv-answer" data-hpd-smoke="fc-rv-answer" data-job={id}><small>💬 Your worker answered · {new Date(said.at).toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</small>{said.text}</p>] : [];
+                  if ((returnVisitDaysRef.current.get(id) || 0) < RETURN_VISIT_OLD_DAYS) return [el, ...answer];
                   const places = returnVisitPlacesRef.current.get(id) || [];
                   const at = rvRemindedAt(id);
                   const nyDay = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(d);
                   const today = at && nyDay(new Date(at)) === nyDay(new Date());
-                  return [el, today
+                  return [el, ...answer, today
                     ? <p key={`rv-${id}`} className="fc-rv-remind is-done" data-hpd-smoke="fc-rv-reminded" data-job={id}>📩 You reminded him today about {id}.</p>
                     : <button type="button" key={`rv-${id}`} className="fc-rv-remind" data-hpd-smoke="fc-rv-remind" data-job={id} disabled={rvRemindBusy === id} onClick={async () => {
                       if (rvRemindBusy) return;

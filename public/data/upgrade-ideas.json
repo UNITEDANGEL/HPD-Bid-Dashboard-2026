@@ -1,14 +1,7 @@
 {
   "note": "Claude's next upgrade ideas, shown in the app (🤖 Claude > 💡 Ideas, or ask the chat \"give me ideas\"). 👍 Do it turns one into a request. Claude keeps this list fresh: take out what was built, add new ones. Plain words, no tenant data. \"plan\" = the next items of docs/MASTER_PLAN.md: the app asks the owner \"✅ Do all\" and sends them as one request (\"(plan) Do all, in order ...\"); when they are live, put the next plan items here with a new id.",
-  "updated": "2026-12-22T03:52:39.800Z",
+  "updated": "2026-12-23T01:02:23.000Z",
   "ideas": [
-    {
-      "id": "rv-worker-answer-today",
-      "icon": "💬",
-      "kind": "add",
-      "title": "His answer in Today",
-      "why": "When your worker answers your 📩 reminder, his newest message shows under that 📅 return visit in Today, so you see it without opening the job."
-    },
     {
       "id": "worker-same-building-stop",
       "icon": "🏢",
@@ -797,6 +790,20 @@
       "kind": "add",
       "title": "Finished return visits in Today",
       "why": "When your worker sends the last after photo of a 📅 return visit, Today shows \"✅ Return visit done\" for that job for the day, so you know it's ready for the paperwork without opening it."
+    },
+    {
+      "id": "rv-answer-reply-today",
+      "icon": "↩️",
+      "kind": "add",
+      "title": "Answer him right from Today",
+      "why": "Under your worker's answer in Today, two quick buttons (OK, thanks · Call me) send him a chat message, so you don't open the job to answer."
+    },
+    {
+      "id": "rv-answer-day-planned",
+      "icon": "📅",
+      "kind": "add",
+      "title": "The day he says he'll go back",
+      "why": "When your worker answers with a day (\"tomorrow\", \"Friday\"), the 📅 return visit shows that day, and turns red only if it passes with no photos."
     }
   ],
   "plan": {
