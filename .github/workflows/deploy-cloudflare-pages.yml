@@ -111,6 +111,7 @@ jobs:
           node scripts/test-worker-no-access-counter.mjs
           node scripts/test-worker-appt.mjs
           node scripts/test-card-reset.mjs
+          node scripts/test-map-bubbles.mjs
           node scripts/test-older-rejected-auto.mjs
           node scripts/test-worker-boss-tools.mjs
           node scripts/test-five-ideas-dec1.mjs
@@ -533,6 +534,7 @@ jobs:
             scripts/test-browser-worker-card-link.mjs \
             scripts/test-browser-worker-appointment.mjs \
             scripts/test-browser-card-reset.mjs \
+            scripts/test-browser-map-bubbles.mjs \
             scripts/test-browser-map-stack.mjs \
             scripts/test-browser-photo-review.mjs \
             scripts/test-browser-worker-install.mjs \

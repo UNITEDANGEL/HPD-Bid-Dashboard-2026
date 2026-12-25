@@ -182,6 +182,7 @@ import { milesLabel, nextJob } from "../../lib/next-job";
 import { afterAskText, awardCountdown, finishByText, pinNeedsAfter, pinStuckDays, stuckTagText } from "../../lib/award-countdown";
 import { workerNew } from "../../lib/worker-new";
 import { bidDetail } from "../../lib/bid-detail";
+import { bubbleHtml, bubbleTitle, clearOfPins, mapBubbles, pinNumber, pinTone, TONE_COLOR, tradeIcon, type Bubble } from "../../lib/map-pins";
 import { failKind, getLocation, locateHelp, type LocateFail } from "../../lib/locate";
 import BidDetail from "./BidDetail";
 import { isTestJob, isTestModeJob, setTestJobLocation, setTestModeJob, testJobLocation, testJobPlace, TEST_JOB_ID, withTestJob } from "../../lib/test-job";
@@ -591,14 +592,15 @@ const STATUS_ICON_PATHS: Record<StatusKey, string> = {
 const DONE_COLOR = "#16a34a";
 
 // Pin colors and icons you can read from far away (owner's scheme):
-// blue = new, green = completed, red = refused, grey = no access, purple = completed by others.
+// blue = new, green = completed, black = refused, grey = no access, purple = appointment. Red, orange and yellow say how
+// late a job is (22 Dec, the owner's style 5), so refused and appointments don't use them.
 const PIN_STYLES: { key: StatusKey; label: string; color: string }[] = [
   { key: "awarded", label: "New", color: "#2563eb" },
   { key: "done", label: "Completed", color: DONE_COLOR },
-  { key: "refused", label: "Refused", color: "#dc2626" },
+  { key: "refused", label: "Refused", color: "#111827" },
   { key: "noaccess", label: "No access", color: "#6b7280" },
-  { key: "others", label: "Done by others", color: "#8b5cf6" },
-  { key: "appointment", label: "Appointment", color: "#d97706" },
+  { key: "others", label: "Done by others", color: "#0f766e" },
+  { key: "appointment", label: "Appointment", color: "#7c3aed" },
   { key: "partial", label: "Partial", color: "#ea580c" },
 ];
 
@@ -656,45 +658,58 @@ function shortClock(time: string) {
   return `${((h + 11) % 12) + 1}${m ? `:${String(m).padStart(2, "0")}` : ""}${h < 12 ? "a" : "p"}`;
 }
 
-// Map pin: a teardrop in the status color with a white symbol you can read from far away, and a
-// small chip: how late open work is, the time of an appointment (glowing as it gets close), or
-// "2nd try" when a no-access job is due back.
-function jobPinHtml(job: JobRecord, meta: { key: StatusKey; color: string }, priority: { days: number | null; pending: boolean }, visits: number, roomForChip = true) {
+// Map pin (25 Dec, the owner's pick G "Dark tile, and I need all late etc"): an icon on dark (the kind of work, or the status), the
+// days in big numbers on the color that says how late, and always a word: LATE, LEFT, TODAY, 2nd TRY, REFUSED, DONE...
+const NUMBER_PINS = new Set<StatusKey>(["awarded", "open", "pending", "partial"]);
+const PIN_WORDS: Partial<Record<StatusKey, [string, string]>> = {
+  done: ["", "DONE"], complete: ["", "DONE"], refused: ["", "REFUSED"], noaccess: ["NO", "ACCESS"], others: ["BY", "OTHERS"], appointment: ["", "APPT"], partial: ["", "PARTIAL"],
+};
+function jobPinHtml(job: JobRecord, meta: { key: StatusKey; color: string }, priority: { days: number | null; pending: boolean }, visits: number, finished: "" | "sent" | "done" = "", trade = "") {
   const classes = ["fc-pin", `is-${meta.key}`];
-  let chip = "";
-  let symbol = meta.key === "awarded" ? HARDHAT_ICON_PATH : STATUS_ICON_PATHS[meta.key];
+  let words: [string, string] = PIN_WORDS[meta.key] || ["", "NEW"];
+  let days: number | null = null;
+  let color = meta.color;
+  let symbol = NUMBER_PINS.has(meta.key) ? trade || HARDHAT_ICON_PATH : STATUS_ICON_PATHS[meta.key];
   const appointment = meta.key === "appointment" ? activeAppointment(job) : null;
   const timing = appointment ? appointmentTiming(appointment) : null;
   const second = meta.key === "noaccess" ? secondTryState(job) : null;
-  if (appointment && timing && !timing.past) {
-    chip = timing.soon ? (timing.startsIn > 0 ? `${timing.startsIn}m` : "now") : timing.today ? shortClock(appointment.start) : timing.days === 1 ? "tmrw" : appointmentLabel(appointment).slice(0, 3);
+  if (finished) {
+    if (NUMBER_PINS.has(meta.key)) { symbol = STATUS_ICON_PATHS.done; words = ["", finished === "sent" ? "SENT" : "DONE"]; }
+  } else if (appointment && timing && !timing.past) {
+    words = timing.soon ? (timing.startsIn > 0 ? [`${timing.startsIn}m`, "SOON"] : ["NOW", "APPT"]) : timing.today ? [shortClock(appointment.start), "TODAY"] : timing.days === 1 ? [shortClock(appointment.start), "TMRW"] : [appointmentLabel(appointment).slice(0, 3), "APPT"];
     if (timing.soon) classes.push("is-soon");
     else if (timing.today) classes.push("is-today");
   } else if (second?.due) {
-    chip = "2nd try";
+    words = ["2nd", "TRY"];
     classes.push("is-due");
   } else if (job.HpdClosedReason && !fieldStatusLabel(jobStatus(job))) {
-    chip = "HPD ✓";
+    words = ["✓", "HPD"];
+    color = "#166534";
     classes.push("is-hpd-closed");
   } else if (job.PaperworkSentAt && !fieldStatusLabel(jobStatus(job))) {
-    chip = "sent ✓";
+    words = ["✓", "SENT"];
+    color = "#1d4ed8";
     classes.push("is-paper-sent");
   } else if (priority.pending && priority.days !== null) {
-    chip = priority.days > 0 ? `${priority.days} day${priority.days === 1 ? "" : "s"} late` : priority.days === 0 ? "due today" : `due in ${-priority.days} day${priority.days === -1 ? "" : "s"}`; // words, not "66d" (owner, 1 Dec: "it says 1D, kind of confusing")
+    // Refused and no access keep their own color and icon; the days are said the same way on every pin.
+    days = priority.days;
+    words = pinNumber(days);
+    const tone = pinTone(days);
+    if (NUMBER_PINS.has(meta.key)) { color = TONE_COLOR[tone]; classes.push(`is-tone-${tone}`); }
     classes.push(priority.days > 30 ? "is-late" : priority.days > 0 ? "is-overdue" : "is-upcoming");
   }
   if (meta.key === "done") symbol = STATUS_ICON_PATHS.done;
   // The test job: its own purple flask pin with a TEST tag, whatever step it is at.
-  let color = meta.color;
   if (job.IsTestJob === true || String(job.IsTestJob) === "true") {
     classes.push("is-test");
     symbol = FLASK_ICON_PATH;
     color = "#7c3aed";
-    chip = "TEST";
+    words = ["", "TEST"];
+    days = null;
   }
-  // No room (a lit pin right next to another, 22 Nov "Overlapping fix"): the pin without its words.
-  if (!roomForChip) chip = "";
-  return `<div class="${classes.join(" ")}" style="--pin:${color}"><span class="fc-pin-head"><svg viewBox="0 0 24 24" aria-hidden="true">${symbol}</svg></span>${chip ? `<span class="fc-pin-chip">${chip}</span>` : ""}${visits ? `<span class="fc-pin-visits">${visits}</span>` : ""}</div>`;
+  const size = !words[0] ? " is-word" : words[0].length > 3 ? " is-long" : words[0].length > 2 ? " is-three" : "";
+  const label = `<b class="fc-pin-num${size}"${days !== null ? ` data-hpd-smoke="fc-pin-num" data-days="${-days}"` : ""}>${words[0]}<i>${words[1]}</i></b>`;
+  return `<div class="${classes.join(" ")}" style="--pin:${color}"><span class="fc-pin-head"><svg viewBox="0 0 24 24" aria-hidden="true">${symbol}</svg>${label}</span>${visits ? `<span class="fc-pin-visits">${visits}</span>` : ""}</div>`;
 }
 
 function jobAwardAmount(job: JobRecord) {
@@ -1135,15 +1150,17 @@ const SATELLITE_PLACES_URL = "https://server.arcgisonline.com/ArcGIS/rest/servic
 function individualPinOffset(index: number, count: number) {
   const columns = Math.min(3, count);
   const rows = Math.ceil(count / columns);
-  return { x: ((index % columns) - (columns - 1) / 2) * 62, y: (Math.floor(index / columns) - (rows - 1) / 2) * 48 };
+  return { x: ((index % columns) - (columns - 1) / 2) * 62, y: (Math.floor(index / columns) - (rows - 1) / 2) * 84 };
 }
 
-function reservePinLabel(x: number, y: number, occupied: { x: number; y: number }[]) {
+function reservePinLabel(x: number, y: number, occupied: { x: number; y: number; w?: number }[], w = 112) {
   // The chip ("2nd try", "12d") reaches about 66 px right of the pin, so labels keep 86 px apart side to side
   // (22 Nov "Overlapping fix": 58 px let a chip run under the next pin).
   // 1 Dec: the chip says "12 days late" in words now (owner: "it says 1D, kind of confusing"): about 90 px, so 112 px apart.
-  if (occupied.some(p => Math.abs(p.x - x) < 112 && Math.abs(p.y - y) < 54)) return false;
-  occupied.push({ x, y });
+  // 22 Dec: a number pin has no words beside it (w = 50), so only the pin on the left needs room for its words.
+  // 25 Dec: the tile pin is about 65 px tall, so 66 px apart up and down.
+  if (occupied.some(p => Math.abs(p.x - x) < (p.x < x ? p.w ?? 112 : p.x > x ? w : Math.max(w, p.w ?? 112)) && Math.abs(p.y - y) < 66)) return false;
+  occupied.push({ x, y, w });
   return true;
 }
 
@@ -4841,11 +4858,11 @@ export default function FieldCommandClient() {
         renderMarkersRef.current = () => {
           if (!layerGroupRef.current) return;
           layerGroupRef.current.clearLayers();
-          const occupied: { x: number; y: number }[] = [];
+          const occupied: { x: number; y: number; w?: number }[] = [];
           // 📍 The blue You dot keeps its own spot (owner, 3 Dec: "my location where it says you is overlapping ... nothing
           // should be overlapping"): a pin whose words would run under or over the You dot and its label shows as a plain dot.
           const meSpot = lastPositionRef.current ? map.latLngToContainerPoint([lastPositionRef.current.lat, lastPositionRef.current.lng]) : null;
-          const underYou = (s: { x: number; y: number }) => Boolean(meSpot && s.x > meSpot.x - 154 && s.x < meSpot.x + 60 && s.y > meSpot.y - 55 && s.y < meSpot.y + 92);
+          const underYou = (s: { x: number; y: number }, narrow = false) => Boolean(meSpot && s.x > meSpot.x - (narrow ? 60 : 154) && s.x < meSpot.x + 60 && s.y > meSpot.y - 55 && s.y < meSpot.y + 106);
           let focusDistance = Math.min(map.getSize().x, map.getSize().y) * 0.35;
           let focusElement: HTMLElement | null = null;
           // Once per redraw, not per job: the visible area (plus a margin).
@@ -4863,7 +4880,39 @@ export default function FieldCommandClient() {
           // only when no other pin sits where they would go (zoomed out). Only old not-visited jobs; tagged pins keep their words.
           const allSpots: { x: number; y: number }[] = [];
           if (map.getZoom() < 17) for (const p of pointsRef.current) { if (!visibleArea.contains([p.lat, p.lng])) continue; const s = map.latLngToContainerPoint([p.lat, p.lng]); allSpots.push({ x: s.x, y: s.y }); }
-          const chipBlocked = (s: { x: number; y: number }) => allSpots.some((o) => (Math.abs(o.x - s.x) > 1 || Math.abs(o.y - s.y) > 1) && o.x > s.x - 16 && o.x < s.x + 118 && Math.abs(o.y - s.y) < 44);
+          const chipBlocked = (s: { x: number; y: number }) => allSpots.some((o) => (Math.abs(o.x - s.x) > 1 || Math.abs(o.y - s.y) > 1) && o.x > s.x - 16 && o.x < s.x + 118 && Math.abs(o.y - s.y) < 66);
+          // 🫧 22 Dec (the owner's style 5 with group bubbles): zoomed out, open jobs close to each other join into one bubble with a
+          // count; tap it to zoom in. Lit pins (next, near, notices), the open job and finished jobs stay on their own. The joined
+          // jobs keep their (hidden) markers.
+          const bubbleOf = new Map<string, Bubble>();
+          const bubbles: Bubble[] = [];
+          if (map.getZoom() <= 12) {
+            const awardsLeft = new Map(awardCountdown({ awards: pointsRef.current.map((p) => p.job as { OMO?: string; AwardDate?: string; WorkCompletionDate?: string }), sent: followRef.current?.sent, closed: followRef.current?.hpd, today: nyToday() }).map((l) => [l.omo, l.days]));
+            const spots = pointsRef.current.filter((p) => {
+              const id = jobId(p.job);
+              if (!visibleArea.contains([p.lat, p.lng]) || isTestJob(id) || id === openJobKeyRef.current || glowRef.current.get(id) || sentToHpd(p.job) || jobQueue(p.job) === "completed" || onSite(p.job as Record<string, unknown>)) return false;
+              return !(mapHideRef.current.includes("noaccess") && (pinStyle(p.job).key === "noaccess" || /^no access/i.test(jobStatusMeta(p.job).label)));
+            }).map((p) => {
+              const s = map.latLngToContainerPoint([p.lat, p.lng]);
+              const left = awardsLeft.get(jobId(p.job));
+              return { id: jobId(p.job), x: s.x, y: s.y, days: left !== undefined ? -left : jobPriority(p.job).days };
+            });
+            bubbles.push(...clearOfPins(mapBubbles(spots), litSpots));
+            for (const b of bubbles) for (const id of b.ids) bubbleOf.set(id, b);
+          }
+          for (const b of bubbles) {
+            const title = bubbleTitle(b);
+            const inside = new Set(b.ids);
+            const marker = L.marker(map.containerPointToLatLng([b.x, b.y]), { icon: L.divIcon({ className: "fc-bubble-marker", html: bubbleHtml(b), iconSize: [b.size, b.size], iconAnchor: [b.size / 2, b.size / 2] }), title, zIndexOffset: 500 });
+            marker.on("click", () => {
+              followMeRef.current = false;
+              const bounds = L.latLngBounds(pointsRef.current.filter((p) => inside.has(jobId(p.job))).map((p) => [p.lat, p.lng]));
+              // Always at least two steps closer, so a tap never seems to do nothing.
+              map.setView(bounds.getCenter(), Math.min(16, Math.max(map.getZoom() + 2, map.getBoundsZoom(bounds, false, L.point(50, 220)))));
+            });
+            marker.addTo(layerGroupRef.current);
+            marker.getElement()?.setAttribute("aria-label", title);
+          }
           groupByLocation(pointsRef.current).forEach((location) => {
             // Off-screen places are skipped before any per-job work (status, visits, priority).
             if (!visibleArea.contains([location.lat, location.lng]) && map.getZoom() < 17) return;
@@ -4879,8 +4928,6 @@ export default function FieldCommandClient() {
               const priority = jobPriority(job);
               const title = `${jobId(job)} - ${meta.label} - ${priority.label} - ${visit.label} - ${visit.count} visits`;
               const screen = map.latLngToContainerPoint(position);
-              const nearLit = !litSpots.some((s) => s.id === jobId(job)) && litSpots.some((s) =>Math.abs(s.x - screen.x) < 112 && Math.abs(s.y - screen.y) < 44);
-              const showLabel = !nearLit && !underYou(screen) && !(map.getZoom() < 17 && staleIdsRef.current.has(jobId(job)) && chipBlocked(screen)) && reservePinLabel(screen.x, screen.y, occupied);
               // 🗂 18 Dec (owner, ER11031 75 Lenox: "we closed it out, it's still highlighted when I'm close ... it should get off the
               // map, like a watermark in the back; we can always revive it"): a job sent to HPD isn't "on site" and doesn't glow.
               const closedPin = sentToHpd(job) && jobId(job) !== openJobKeyRef.current;
@@ -4891,24 +4938,27 @@ export default function FieldCommandClient() {
               // Sent / done: no more "🔥 Asked" on it (owner, 1 Dec: "they should not be overlapping once it's sent already, it should not be asked anymore"); a timed 24 / 72-hour notice still shows.
               // Notice glows (Priority, 24 / 72 h…) stay on a sent job; only "near / next / visiting" go.
               const glowHit = closedPin && glowRaw && /is-glow-(near|next)\b/.test(glowRaw.cls) ? undefined : glowRaw;
+              const left = awardCountdown({ awards: [job as { OMO?: string; AwardDate?: string; WorkCompletionDate?: string }], sent: followRef.current?.sent, closed: followRef.current?.hpd, today: nyToday() })[0];
+              const stuckDays = pinStuckDays(job as Record<string, unknown>, left?.days);
+              // 22 Dec: a number pin with nothing beside it needs only its own width; one with words or tags keeps the wide room.
+              const narrow = !finMark && !workerNew(job as Record<string, unknown>) && stuckDays === null && !pinNeedsAfter(job as Record<string, unknown>, left?.days) && !returnVisitRef.current.get(jobId(job)) && !accessAnswerLine(job as Record<string, unknown>, nyToday())?.tag
+                && !doneNotSent({ awards: [job as Record<string, unknown>], sent: followRef.current?.sent, closed: followRef.current?.hpd, today: nyToday(), now: Date.now() })[0];
+              const bubbled = bubbleOf.has(jobId(job));
+              const nearLit = !litSpots.some((s) => s.id === jobId(job)) && litSpots.some((s) => Math.abs(s.x - screen.x) < (narrow ? 64 : 112) && Math.abs(s.y - screen.y) < 66);
+              const showLabel = !bubbled && !nearLit && !underYou(screen, narrow) && !(!narrow && map.getZoom() < 17 && staleIdsRef.current.has(jobId(job)) && chipBlocked(screen)) && reservePinLabel(screen.x, screen.y, occupied, narrow ? 50 : 112);
               const askedGone = Boolean(finMark && glowHit && /^🔥 (Asked|Docs)$/.test(glowHit.tag));
               const lit = glowHit || (here ? { tag: `${here.started ? "🔨 Working" : "📍 Visiting"} · ${duration(here.minutes)}`, cls: "is-glow is-glow-onsite" } : undefined);
-              // 📍 Days left on the map (plan, 21 Nov): an awarded job not sent yet (HPD hasn't closed it) shows the days left to
-              // HPD's finish date, red when late; same numbers as the Home "Days left to finish" card.
-              const left = awardCountdown({ awards: [job as { OMO?: string; AwardDate?: string; WorkCompletionDate?: string }], sent: followRef.current?.sent, closed: followRef.current?.hpd, today: nyToday() })[0];
-              const daysBadge = !finMark && left && !(lit && showLabel) && (showLabel || left.days <= 0)
-                ? `<span class="fc-days-badge${left.days < 0 ? " is-late" : left.days <= 3 ? " is-soon" : ""}" data-hpd-smoke="fc-days-badge" data-days="${left.days}">${left.days < 0 ? `${-left.days} day${left.days === -1 ? "" : "s"} late` : left.days === 0 ? "due today" : `${left.days} day${left.days === 1 ? "" : "s"} left`}</span>`
-                : "";
+              // 📍 Days left on the map (plan, 21 Nov): an awarded job not sent yet shows the days left to HPD's finish date; same
+              // numbers as the Home "Days left to finish" card. 22 Dec: the number is the pin itself (no second badge beside it).
               // 🏷️ 16 Dec: days for the small dot's chip: HPD's finish date, else the job's due date (maturity).
               const dotDays = left ? left.days : priority.days !== null ? -priority.days : null;
               const fromWorker = workerNew(job as Record<string, unknown>) && Boolean(showLabel || lit);
-              const stuckDays = pinStuckDays(job as Record<string, unknown>, left?.days);
               // 🏁 Done, not sent (plan, 28 Nov): work done / After photos saved 2+ days ago and the paperwork still not sent to HPD.
               const doneDays = (showLabel || lit) ? doneNotSent({ awards: [job as Record<string, unknown>], sent: followRef.current?.sent, closed: followRef.current?.hpd, today: nyToday(), now: Date.now() })[0]?.days ?? null : null;
               // One label per finished pin (owner, 1 Dec: outcome and Sent / Done "conflicting each other"): no chip under it.
               const html = (showLabel || lit
-                ? jobPinHtml(job, meta, priority, visit.count, showLabel && !finMark)
-                : `<span class="fc-job-dot${finMark ? ` is-${finMark}` : ""}${!finMark && dotDays !== null && dotDays < 0 ? " is-late" : !finMark && dotDays !== null && dotDays <= 3 ? " is-soon" : ""}" style="--pin-color:${meta.color}"></span>`
+                ? jobPinHtml(job, meta, { days: dotDays === null ? null : -dotDays, pending: !finMark && (priority.pending || Boolean(left)) }, visit.count, finMark, finMark ? "" : tradeIcon(getJobDescription(job)))
+                : `<span class="fc-job-dot${finMark ? ` is-${finMark}` : ""}${!finMark && dotDays !== null && dotDays < 0 ? " is-late" : !finMark && dotDays !== null && dotDays <= 3 ? " is-soon" : ""}" style="--pin-color:${!finMark && dotDays !== null && NUMBER_PINS.has(meta.key) ? TONE_COLOR[pinTone(-dotDays)] : meta.color}"></span>`
                   // 🏷️ 16 Dec (owner: "the blue pin with the little icon ... needs a bit more information ... glowing"): each small
                   // dot says its days too; a chip that would cover another is hidden (zoom in and it shows).
                   + (!finMark && dotDays !== null && !mapHideRef.current.includes("dotdays") ? `<span class="fc-dot-days${dotDays < 0 ? " is-late" : dotDays <= 3 ? " is-soon" : ""}" data-hpd-smoke="fc-dot-days" data-days="${dotDays}">${dotDays < 0 ? `${-dotDays}d late` : dotDays === 0 ? "today" : `${dotDays}d left`}</span>` : ""))
@@ -4922,7 +4972,7 @@ export default function FieldCommandClient() {
                 // The notice tag only where there's room (10 Nov: "overlapping pins information"): close pins stay lit
                 // without piling their words on each other; zoom in and each gets its tag.
                 + (lit && !askedGone && (showLabel || /is-glow-(24h|near|stop)/.test(lit.cls)) ? `<span class="fc-glow-tag">${lit.tag}</span>` : "")
-                + daysBadge // 24-hour notices always show their time (20 Nov); a job near you its distance
+                // 24-hour notices always show their time (20 Nov); a job near you its distance
                 // 📸 New worker photos (plan item 43): the worker's Before / After came in and the job card wasn't opened yet.
                 + (fromWorker ? `<span class="fc-worker-new" data-hpd-smoke="fc-worker-new">📸 new from worker</span>` : "")
                 // 🌙 The tenant's YES / NO to the night-before text (1 Dec idea 2).
@@ -4945,7 +4995,7 @@ export default function FieldCommandClient() {
               // 21 Dec (owner: "ER01282 is dimmed out ... I want to see all jobs that have not been gone to"): a job never visited shows as a
               // normal late pin, never faded; the 🧹 old-jobs list still lets you archive one HPD already closed.
               const old = "";
-              const icon = L.divIcon({ className: (big ? "fc-label-marker" : "fc-dot-marker") + zoomClass + old + (lit ? ` ${lit.cls}` : "") + (closedPin && !lit ? " is-closed-ghost" : ""), html, iconSize: big ? [36, 42] : [18, 18], iconAnchor: big ? [18, 40] : [9, 9] });
+              const icon = L.divIcon({ className: (big ? "fc-label-marker" : "fc-dot-marker") + zoomClass + old + (lit ? ` ${lit.cls}` : "") + (closedPin && !lit ? " is-closed-ghost" : "") + (bubbled ? " is-bubbled" : ""), html, iconSize: big ? [36, 54] : [18, 18], iconAnchor: big ? [18, 52] : [9, 9] });
               const marker = L.marker(position, { icon, title: lit ? `${title} - ${lit.tag}` : title, zIndexOffset: lit ? 3000 : showLabel ? 1000 : 0 });
               marker.on("click", (e: { originalEvent?: Event }) => {
                 // 📨 Tap the 🏁 tag to send (plan, 29 Nov): the blue "done, not sent" tag opens the paperwork preview right away
@@ -5022,7 +5072,7 @@ export default function FieldCommandClient() {
             const off = (el: HTMLElement) => !el.offsetParent && el.style.position !== "fixed";
             const ordered = tags.sort((x, y) => rank(x) - rank(y));
             const chipsOrdered = chips.sort((x, y) => Number(x.dataset.days) - Number(y.dataset.days));
-            const fixedEls = [...box.querySelectorAll<HTMLElement>(".fc-days-badge, .fc-label-marker")];
+            const fixedEls = [...box.querySelectorAll<HTMLElement>(".fc-bubble-marker, .fc-label-marker")];
             const rectOf = (els: HTMLElement[]) => els.map((el) => (off(el) ? null : el.getBoundingClientRect()));
             const tagRects = rectOf(ordered), fixedRects = rectOf(fixedEls), chipRects = rectOf(chipsOrdered);
             const CELL = 120, grid = new Map<string, DOMRect[]>();
@@ -5044,13 +5094,19 @@ export default function FieldCommandClient() {
             const stacked: HTMLElement[] = [];
             pinOrder.forEach((m, i) => {
               const r = pinRects[i]; if (!r || !r.width) return;
-              // Covered by half or more of its width / height = on top of each other.
-              const k = keepers.find((x) => Math.min(r.right, x.r.right) - Math.max(r.left, x.r.left) > r.width * 0.5 && Math.min(r.bottom, x.r.bottom) - Math.max(r.top, x.r.top) > r.height * 0.5);
+              // 25 Dec: covering a corner (a fifth of its width and height) already hides the icon or the days, so it merges.
+              const k = keepers.find((x) => Math.min(r.right, x.r.right) - Math.max(r.left, x.r.left) > r.width * 0.2 && Math.min(r.bottom, x.r.bottom) - Math.max(r.top, x.r.top) > r.height * 0.2);
               if (k && String(m.title || "").split(" ")[0] !== String(openJobKeyRef.current || "")) { k.n++; stacked.push(m); } else keepers.push({ el: m, r, n: 0 });
             });
             stacked.forEach((m) => m.classList.add("is-stacked"));
             for (const k of keepers) if (k.n) { const s = document.createElement("span"); s.className = "fc-stack-count"; s.dataset.hpdSmoke = "fc-stack-count"; s.textContent = `+${k.n}`; k.el.appendChild(s); }
             ordered.forEach((t, n) => { if (t.closest(".leaflet-marker-icon")?.classList.contains("is-stacked")) { tagRects[n] = null; crowded.push(t); } });
+            // 25 Dec: a tag another pin would cut in two hides too (its pin stays lit; zoom in and it shows). STOP WORK always shows.
+            ordered.forEach((t, n) => {
+              const r = tagRects[n], own = t.closest(".leaflet-marker-icon");
+              if (!r || !r.width || own?.classList.contains("is-glow-stop")) return;
+              if (keepers.some((k) => k.el !== own && r.left < k.r.right && r.right > k.r.left && r.top < k.r.bottom && r.bottom > k.r.top)) { tagRects[n] = null; crowded.push(t); }
+            });
             place(ordered, tagRects);
             // The big pins' day badges and the pins themselves stay; the small dots' chips (16 Dec) give way to them, latest first.
             fixedRects.forEach((r) => { if (r && r.width) add(r); });
@@ -10230,7 +10286,10 @@ ${link}`;
 
         {!selectedJob ? (
           <div className="fc-legend">
-            {PIN_STYLES.map((meta) => (
+            {([["late", "Over 30 days late"], ["overdue", "Late"], ["soon", "Due this week"], ["ok", "On time"]] as const).map(([tone, label]) => (
+              <span key={tone} className="fc-legend-chip"><span className="fc-legend-dot" style={{ background: TONE_COLOR[tone] }} />{label}</span>
+            ))}
+            {PIN_STYLES.filter((meta) => meta.key !== "awarded").map((meta) => (
               <span key={meta.key} className="fc-legend-chip">
                 <span
                   className="fc-legend-dot"

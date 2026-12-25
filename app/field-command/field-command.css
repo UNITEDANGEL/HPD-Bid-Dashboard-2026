@@ -6695,3 +6695,30 @@ body:has(.fc-notice-chooser) :is(.fc-pc-where, .fc-map-hint-warn) { display: non
 #fc-job-card .jc-flow-talk.is-call { background: #15803d; border: 1px solid #22c55e; }
 #fc-job-card .jc-flow-talk.is-text { background: #1d4ed8; border: 1px solid #60a5fa; }
 @media (prefers-reduced-motion: reduce) { #fc-job-card .jc-flow .jc-flow-road li.is-now, #fc-job-card .jc-flow .jc-flow-road li.is-now i { animation: none !important; } }
+
+/* 📍 25 Dec (owner's pick G, "Dark tile"): the icon on dark, under it the days in big numbers and a word (LATE, LEFT, REFUSED...) on
+   the color: red over 30 days late, orange late, yellow due within a week, blue on time. No red glow, no words beside it. */
+.fc-pin { height: 54px; }
+.fc-pin .fc-pin-head, .fc-pin.is-test .fc-pin-head { left: -2px; top: 0; width: 40px; height: 46px; border-radius: 10px; border: 2px solid #fff; overflow: hidden; grid-template-rows: 19px 23px; place-items: stretch; background: var(--pin); color: #fff; box-shadow: 0 2px 5px rgba(0, 0, 0, .5); }
+.fc-pin .fc-pin-head svg { width: 100%; height: 19px; padding: 1.5px 0; box-sizing: border-box; background: #0f172a; border-bottom: 1px solid rgba(255, 255, 255, .28); filter: none; }
+.fc-pin::after { left: 12px; top: 45px; width: 12px; height: 8px; margin: 0; border-radius: 0; z-index: auto; background: var(--pin); }
+.fc-pin.is-tone-soon:not(.is-test) .fc-pin-num { color: #1c1917; }
+.fc-pin-num { display: grid; justify-items: center; align-content: center; font: 900 15px/13px system-ui, sans-serif; letter-spacing: -.3px; font-variant-numeric: tabular-nums; }
+.fc-pin-num.is-long { font-size: 11px; }
+.fc-pin-num i { font: 900 8px/9px system-ui, sans-serif; letter-spacing: 0; }
+.fc-pin-num.is-word i { font-size: 7.8px; letter-spacing: -.2px; }
+.fc-label-marker .fc-pin.is-late, .fc-label-marker .fc-pin.is-overdue { filter: none; }
+/* Tags stand beside or under the taller tile, never on its number. */
+.fc-glow-tag { top: -37px; }
+.fc-pin.is-done, .fc-pin.is-complete, .fc-pin.is-hpd-closed, .fc-pin.is-others { opacity: 1; }
+.fc-label-marker .fc-worker-new, .fc-label-marker .fc-needs-after, .fc-label-marker .fc-access-tag { left: 42px; }
+.fc-label-marker .fc-fin-tag { left: 34px; }
+.fc-label-marker .fc-places-left, .fc-label-marker .fc-return-visit-tag { top: 56px; }
+.fc-label-marker .fc-places-left.is-low, .fc-label-marker .fc-return-visit-tag.is-low { top: 74px; }
+.fc-job-dot.is-late, .fc-job-dot.is-soon { box-shadow: 0 1px 4px rgba(0, 0, 0, .5) !important; animation: none; }
+/* 🫧 Group bubbles when zoomed out: the count inside, the ring is the share of late / due soon / on time. */
+.leaflet-marker-icon.is-bubbled { display: none !important; }
+.fc-bubble-marker { cursor: pointer; }
+.fc-bubble { box-sizing: border-box; padding: 5px; border-radius: 50%; box-shadow: 0 0 0 2px #fff, 0 3px 8px rgba(0, 0, 0, .55); }
+.fc-bubble b { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; background: #0f172a; color: #fff; font: 900 17px/1 system-ui, sans-serif; }
+.fc-bubble-marker:focus-visible { outline: 3px solid #facc15; outline-offset: 3px; border-radius: 50%; }

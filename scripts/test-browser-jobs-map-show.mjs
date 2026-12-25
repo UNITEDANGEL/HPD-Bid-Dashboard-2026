@@ -25,7 +25,7 @@ try {
   const noAccess = () => page.evaluate(() => [...document.querySelectorAll(".leaflet-marker-icon")].filter((e) => / - No access - /i.test(e.getAttribute("title") || e.getAttribute("aria-label") || "") && !e.classList.contains("is-glow")).length);
   assert.equal(await noAccess(), 0, "no No access jobs on the map at first");
 
-  // Dots: days chips, late ones glow, none on top of another. Zoomed out to the whole city the dots sit on the pins and their
+  // Dots: days chips, late ones red, none on top of another. Zoomed out to the whole city the dots sit on the pins and their
   // chips give way; a borough has the room, so try them until one shows chips.
   const dotsNow = () => page.evaluate(() => {
     const chips = [...document.querySelectorAll(".fc-dot-days")];
@@ -33,7 +33,7 @@ try {
     let hits = 0;
     for (let i = 0; i < shown.length; i++) for (let j = i + 1; j < shown.length; j++) { const a = shown[i], b = shown[j]; if (a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top) hits++; }
     const late = document.querySelector(".fc-job-dot.is-late");
-    return { all: chips.length, shown: shown.length, hits, texts: chips.slice(0, 6).map((t) => t.textContent), glow: late ? getComputedStyle(late).boxShadow : "" };
+    return { all: chips.length, shown: shown.length, hits, texts: chips.slice(0, 6).map((t) => t.textContent), glow: late ? getComputedStyle(late).backgroundColor : "" };
   });
   let dots = await dotsNow();
   for (const boro of ["Brooklyn", "Bronx", "Manhattan", "Queens"]) {
@@ -45,7 +45,7 @@ try {
   assert.ok(dots.all > 0 && dots.shown > 0, `dots say their days: ${JSON.stringify(dots)}`);
   assert.ok(dots.texts.every((t) => /^(\d+d late|\d+d left|today)$/.test(t)), `chip words: ${dots.texts.join(" | ")}`);
   assert.equal(dots.hits, 0, "no two chips on top of each other");
-  if (dots.glow) assert.match(dots.glow, /rgba\(239, 68, 68/, "late dots glow red");
+  if (dots.glow) assert.match(dots.glow, /rgb\((220, 38, 38|234, 88, 12)\)/, `late dots are red or orange: ${dots.glow}`); // 22 Dec: the color says it, no glow
 
   // Sign-in box: the same navy glass as the other panels.
   const signin = await page.locator(".fc-signin-bar").first().evaluate((e) => getComputedStyle(e).backgroundColor).catch(() => "");
@@ -70,7 +70,8 @@ try {
   // (The No access jobs are old ones, in the faded older layer the first map shows: reload to see them come back.)
   await page.reload({ waitUntil: "load" });
   await page.waitForFunction(() => document.querySelectorAll(".leaflet-marker-icon").length > 3, null, { timeout: 120000 });
-  await page.waitForTimeout(3000);
+  // They leave again once the job statuses are read, a few seconds later: look as soon as they are there, not after a fixed wait.
+  await page.waitForFunction(() => [...document.querySelectorAll(".leaflet-marker-icon")].some((e) => / - No access - /i.test(e.title)), null, { timeout: 20000, polling: 100 }).catch(() => {});
   const back = await noAccess();
   assert.ok(back > 0, "the switch brings No access jobs back");
   if (await page.locator('[data-hpd-smoke="fc-newupdate-ok"]').isVisible().catch(() => false)) await page.locator('[data-hpd-smoke="fc-newupdate-ok"]').click();
