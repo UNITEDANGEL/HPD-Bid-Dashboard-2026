@@ -1,5 +1,5 @@
 // 📍 22 Dec (owner picked style 5, "Big number", from the pictures): the days late or left are the pin itself, the color says
-// how bad it is, and when you zoom out close jobs join into one bubble with a count.
+// how bad it is. No group counts (owner, 25 Dec: "I don't like you clutter together the pins into numbers"): every job has its own mark.
 import { tradeOf } from "./bid-stats";
 
 export type PinTone = "late" | "overdue" | "soon" | "ok";
@@ -39,74 +39,4 @@ export function tradeIcon(description: string): string {
   let icon = iconOf.get(key);
   if (!icon) iconOf.set(key, (icon = TRADE_ICON[tradeOf(key)] || TRADE_ICON.Other));
   return icon;
-}
-
-export type BubbleSpot = { id: string; x: number; y: number; days: number | null };
-export type Bubble = { x: number; y: number; ids: string[]; size: number; tones: Record<PinTone, number> };
-
-export const bubbleSize = (n: number) => 38 + Math.min(18, n);
-
-// Jobs within `reach` px of each other join; a group of 3 or more is a bubble (2 stay as pins). Bubbles that would touch
-// merge, and a lone job under a bubble joins it, so nothing sits on top of anything.
-export function mapBubbles(spots: BubbleSpot[], reach = 40): Bubble[] {
-  type G = { x: number; y: number; m: BubbleSpot[] };
-  const join = (a: G, b: G): G => {
-    const n = a.m.length + b.m.length;
-    return { x: (a.x * a.m.length + b.x * b.m.length) / n, y: (a.y * a.m.length + b.y * b.m.length) / n, m: [...a.m, ...b.m] };
-  };
-  const groups: G[] = [];
-  for (const s of spots) {
-    const one: G = { x: s.x, y: s.y, m: [s] };
-    let best = -1, near = reach;
-    groups.forEach((g, i) => { const d = Math.hypot(g.x - s.x, g.y - s.y); if (d < near) { near = d; best = i; } });
-    if (best < 0) groups.push(one); else groups[best] = join(groups[best], one);
-  }
-  const room = (g: G) => (g.m.length >= 3 ? bubbleSize(g.m.length) / 2 : 12);
-  for (let again = true; again;) {
-    again = false;
-    for (let i = 0; i < groups.length && !again; i++) for (let j = i + 1; j < groups.length; j++) {
-      const a = groups[i], b = groups[j];
-      if (a.m.length < 3 && b.m.length < 3) continue;
-      if (Math.hypot(a.x - b.x, a.y - b.y) >= room(a) + room(b) + 4) continue;
-      groups[i] = join(a, b); groups.splice(j, 1); again = true; break;
-    }
-  }
-  return groups.filter((g) => g.m.length >= 3).map((g) => {
-    const tones: Record<PinTone, number> = { late: 0, overdue: 0, soon: 0, ok: 0 };
-    for (const s of g.m) tones[s.days === null ? "ok" : pinTone(s.days)]++;
-    return { x: g.x, y: g.y, ids: g.m.map((s) => s.id), size: bubbleSize(g.m.length), tones };
-  });
-}
-
-// A lit pin (👉 Next, near you) stands on its spot, about 50 px wide and 64 tall above its tip: a bubble under it steps aside, the
-// shortest way that touches nothing else, so its count can always be read.
-export function clearOfPins(bubbles: Bubble[], pins: { x: number; y: number }[]): Bubble[] {
-  const covers = (b: Bubble, p: { x: number; y: number }) => Math.abs(b.x - p.x) < b.size / 2 + 25 && b.y + b.size / 2 > p.y - 64 && b.y - b.size / 2 < p.y;
-  const out = bubbles.map((b) => ({ ...b }));
-  out.forEach((b, i) => {
-    const hit = pins.find((p) => covers(b, p));
-    if (!hit) return;
-    const r = b.size / 2;
-    const free = [{ x: b.x, y: hit.y + r + 2 }, { x: hit.x - 27 - r, y: b.y }, { x: hit.x + 27 + r, y: b.y }]
-      .filter((t) => !pins.some((p) => covers({ ...b, ...t }, p)) && !out.some((o, j) => j !== i && Math.hypot(o.x - t.x, o.y - t.y) < (o.size + b.size) / 2 + 2))
-      .sort((s, t) => Math.hypot(s.x - b.x, s.y - b.y) - Math.hypot(t.x - b.x, t.y - b.y))[0];
-    if (free) Object.assign(b, free);
-  });
-  return out;
-}
-
-// The ring shows the share of each color; the number is how many jobs are inside.
-export function bubbleHtml(b: Bubble): string {
-  const n = b.ids.length;
-  let at = 0;
-  const stops = (Object.keys(TONE_COLOR) as PinTone[]).filter((t) => b.tones[t]).map((t) => {
-    const from = at; at += (b.tones[t] / n) * 360;
-    return `${TONE_COLOR[t]} ${from.toFixed(1)}deg ${at.toFixed(1)}deg`;
-  });
-  return `<div class="fc-bubble" data-hpd-smoke="fc-bubble" data-count="${n}" style="width:${b.size}px;height:${b.size}px;background:conic-gradient(${stops.join(",")})"><b>${n}</b></div>`;
-}
-
-export function bubbleTitle(b: Bubble): string {
-  const late = b.tones.late + b.tones.overdue;
-  return `${b.ids.length} jobs here${late ? `, ${late} late` : ""}. Tap to zoom in`;
 }

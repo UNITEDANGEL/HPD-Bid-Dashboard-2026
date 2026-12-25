@@ -182,7 +182,7 @@ import { milesLabel, nextJob } from "../../lib/next-job";
 import { afterAskText, awardCountdown, finishByText, pinNeedsAfter, pinStuckDays, stuckTagText } from "../../lib/award-countdown";
 import { workerNew } from "../../lib/worker-new";
 import { bidDetail } from "../../lib/bid-detail";
-import { bubbleHtml, bubbleTitle, clearOfPins, mapBubbles, pinNumber, pinTone, TONE_COLOR, tradeIcon, type Bubble } from "../../lib/map-pins";
+import { pinNumber, pinTone, TONE_COLOR, tradeIcon } from "../../lib/map-pins";
 import { doorItems, doorItemLines } from "../../lib/door-items";
 import { failKind, getLocation, locateHelp, type LocateFail } from "../../lib/locate";
 import BidDetail from "./BidDetail";
@@ -4882,38 +4882,6 @@ export default function FieldCommandClient() {
           const allSpots: { x: number; y: number }[] = [];
           if (map.getZoom() < 17) for (const p of pointsRef.current) { if (!visibleArea.contains([p.lat, p.lng])) continue; const s = map.latLngToContainerPoint([p.lat, p.lng]); allSpots.push({ x: s.x, y: s.y }); }
           const chipBlocked = (s: { x: number; y: number }) => allSpots.some((o) => (Math.abs(o.x - s.x) > 1 || Math.abs(o.y - s.y) > 1) && o.x > s.x - 16 && o.x < s.x + 118 && Math.abs(o.y - s.y) < 66);
-          // 🫧 22 Dec (the owner's style 5 with group bubbles): zoomed out, open jobs close to each other join into one bubble with a
-          // count; tap it to zoom in. Lit pins (next, near, notices), the open job and finished jobs stay on their own. The joined
-          // jobs keep their (hidden) markers.
-          const bubbleOf = new Map<string, Bubble>();
-          const bubbles: Bubble[] = [];
-          if (map.getZoom() <= 12) {
-            const awardsLeft = new Map(awardCountdown({ awards: pointsRef.current.map((p) => p.job as { OMO?: string; AwardDate?: string; WorkCompletionDate?: string }), sent: followRef.current?.sent, closed: followRef.current?.hpd, today: nyToday() }).map((l) => [l.omo, l.days]));
-            const spots = pointsRef.current.filter((p) => {
-              const id = jobId(p.job);
-              if (!visibleArea.contains([p.lat, p.lng]) || isTestJob(id) || id === openJobKeyRef.current || glowRef.current.get(id) || sentToHpd(p.job) || jobQueue(p.job) === "completed" || onSite(p.job as Record<string, unknown>)) return false;
-              return !(mapHideRef.current.includes("noaccess") && (pinStyle(p.job).key === "noaccess" || /^no access/i.test(jobStatusMeta(p.job).label)));
-            }).map((p) => {
-              const s = map.latLngToContainerPoint([p.lat, p.lng]);
-              const left = awardsLeft.get(jobId(p.job));
-              return { id: jobId(p.job), x: s.x, y: s.y, days: left !== undefined ? -left : jobPriority(p.job).days };
-            });
-            bubbles.push(...clearOfPins(mapBubbles(spots), litSpots));
-            for (const b of bubbles) for (const id of b.ids) bubbleOf.set(id, b);
-          }
-          for (const b of bubbles) {
-            const title = bubbleTitle(b);
-            const inside = new Set(b.ids);
-            const marker = L.marker(map.containerPointToLatLng([b.x, b.y]), { icon: L.divIcon({ className: "fc-bubble-marker", html: bubbleHtml(b), iconSize: [b.size, b.size], iconAnchor: [b.size / 2, b.size / 2] }), title, zIndexOffset: 500 });
-            marker.on("click", () => {
-              followMeRef.current = false;
-              const bounds = L.latLngBounds(pointsRef.current.filter((p) => inside.has(jobId(p.job))).map((p) => [p.lat, p.lng]));
-              // Always at least two steps closer, so a tap never seems to do nothing.
-              map.setView(bounds.getCenter(), Math.min(16, Math.max(map.getZoom() + 2, map.getBoundsZoom(bounds, false, L.point(50, 220)))));
-            });
-            marker.addTo(layerGroupRef.current);
-            marker.getElement()?.setAttribute("aria-label", title);
-          }
           groupByLocation(pointsRef.current).forEach((location) => {
             // Off-screen places are skipped before any per-job work (status, visits, priority).
             if (!visibleArea.contains([location.lat, location.lng]) && map.getZoom() < 17) return;
@@ -4944,9 +4912,8 @@ export default function FieldCommandClient() {
               // 22 Dec: a number pin with nothing beside it needs only its own width; one with words or tags keeps the wide room.
               const narrow = !finMark && !workerNew(job as Record<string, unknown>) && stuckDays === null && !pinNeedsAfter(job as Record<string, unknown>, left?.days) && !returnVisitRef.current.get(jobId(job)) && !accessAnswerLine(job as Record<string, unknown>, nyToday())?.tag
                 && !doneNotSent({ awards: [job as Record<string, unknown>], sent: followRef.current?.sent, closed: followRef.current?.hpd, today: nyToday(), now: Date.now() })[0];
-              const bubbled = bubbleOf.has(jobId(job));
               const nearLit = !litSpots.some((s) => s.id === jobId(job)) && litSpots.some((s) => Math.abs(s.x - screen.x) < (narrow ? 64 : 112) && Math.abs(s.y - screen.y) < 66);
-              const showLabel = !bubbled && !nearLit && !underYou(screen, narrow) && !(!narrow && map.getZoom() < 17 && staleIdsRef.current.has(jobId(job)) && chipBlocked(screen)) && reservePinLabel(screen.x, screen.y, occupied, narrow ? 50 : 112);
+              const showLabel = !nearLit && !underYou(screen, narrow) && !(!narrow && map.getZoom() < 17 && staleIdsRef.current.has(jobId(job)) && chipBlocked(screen)) && reservePinLabel(screen.x, screen.y, occupied, narrow ? 50 : 112);
               const askedGone = Boolean(finMark && glowHit && /^🔥 (Asked|Docs)$/.test(glowHit.tag));
               const lit = glowHit || (here ? { tag: `${here.started ? "🔨 Working" : "📍 Visiting"} · ${duration(here.minutes)}`, cls: "is-glow is-glow-onsite" } : undefined);
               // 📍 Days left on the map (plan, 21 Nov): an awarded job not sent yet shows the days left to HPD's finish date; same
@@ -4996,7 +4963,7 @@ export default function FieldCommandClient() {
               // 21 Dec (owner: "ER01282 is dimmed out ... I want to see all jobs that have not been gone to"): a job never visited shows as a
               // normal late pin, never faded; the 🧹 old-jobs list still lets you archive one HPD already closed.
               const old = "";
-              const icon = L.divIcon({ className: (big ? "fc-label-marker" : "fc-dot-marker") + zoomClass + old + (lit ? ` ${lit.cls}` : "") + (closedPin && !lit ? " is-closed-ghost" : "") + (bubbled ? " is-bubbled" : ""), html, iconSize: big ? [36, 54] : [18, 18], iconAnchor: big ? [18, 52] : [9, 9] });
+              const icon = L.divIcon({ className: (big ? "fc-label-marker" : "fc-dot-marker") + zoomClass + old + (lit ? ` ${lit.cls}` : "") + (closedPin && !lit ? " is-closed-ghost" : ""), html, iconSize: big ? [36, 54] : [18, 18], iconAnchor: big ? [18, 52] : [9, 9] });
               const marker = L.marker(position, { icon, title: lit ? `${title} - ${lit.tag}` : title, zIndexOffset: lit ? 3000 : showLabel ? 1000 : 0 });
               marker.on("click", (e: { originalEvent?: Event }) => {
                 // 📨 Tap the 🏁 tag to send (plan, 29 Nov): the blue "done, not sent" tag opens the paperwork preview right away
@@ -5091,7 +5058,7 @@ export default function FieldCommandClient() {
             const off = (el: HTMLElement) => !el.offsetParent && el.style.position !== "fixed";
             const ordered = tags.sort((x, y) => rank(x) - rank(y));
             const chipsOrdered = chips.sort((x, y) => Number(x.dataset.days) - Number(y.dataset.days));
-            const fixedEls = [...box.querySelectorAll<HTMLElement>(".fc-bubble-marker, .fc-label-marker")];
+            const fixedEls = [...box.querySelectorAll<HTMLElement>(".fc-label-marker")];
             const rectOf = (els: HTMLElement[]) => els.map((el) => (off(el) ? null : el.getBoundingClientRect()));
             const tagRects = rectOf(ordered), fixedRects = rectOf(fixedEls), chipRects = rectOf(chipsOrdered);
             const CELL = 120, grid = new Map<string, DOMRect[]>();
@@ -5101,24 +5068,23 @@ export default function FieldCommandClient() {
             const crowded: HTMLElement[] = [];
             const place = (els: HTMLElement[], rects: (DOMRect | null)[]) => els.forEach((el, n) => { const r = rects[n]; if (!r || !r.width) return; if (hits(r)) crowded.push(el); else add(r); });
             // 🧹 18 Dec (owner: "I don't like this whole clutter on the map ... all the 72 hours, all the red overlapping each
-            // other"): big pins that sit on top of each other merge into the most urgent one, which shows "+N" (zoom in to
-            // split them); the ones under it drop their glow and tag. Same order as the tags: STOP, late / 24 h, lit, the rest.
-            box.querySelectorAll(".fc-stack-count").forEach((el) => el.remove());
+            // other"): of big pins on top of each other the most urgent keeps
+            // its tile and the others become small dots in their color, without glow or tag. 25 Dec (owner: "I don't like you clutter
+            // together the pins into numbers"): never a count; every job keeps its own mark on the map.
             const pins = [...box.querySelectorAll<HTMLElement>(".leaflet-marker-icon.fc-label-marker")];
             pins.forEach((m) => m.classList.remove("is-stacked"));
             const pinRank = (m: HTMLElement) => { const c = m.className; return /is-glow-stop/.test(c) ? 0 : /is-glow-(late|24h)/.test(c) ? 1 : /is-glow/.test(c) ? 2 : /is-focus/.test(c) ? 3 : 4; };
             const pinOrder = pins.sort((x, y) => pinRank(x) - pinRank(y));
             const pinRects = pinOrder.map((m) => { const body = m.querySelector<HTMLElement>(".fc-pin") || m; return off(m) ? null : body.getBoundingClientRect(); });
-            const keepers: { el: HTMLElement; r: DOMRect; n: number }[] = [];
+            const keepers: { el: HTMLElement; r: DOMRect }[] = [];
             const stacked: HTMLElement[] = [];
             pinOrder.forEach((m, i) => {
               const r = pinRects[i]; if (!r || !r.width) return;
-              // 25 Dec: covering a corner (a fifth of its width and height) already hides the icon or the days, so it merges.
+              // 25 Dec: covering a corner (a fifth of its width and height) already hides the icon or the days, so it turns into a dot.
               const k = keepers.find((x) => Math.min(r.right, x.r.right) - Math.max(r.left, x.r.left) > r.width * 0.2 && Math.min(r.bottom, x.r.bottom) - Math.max(r.top, x.r.top) > r.height * 0.2);
-              if (k && String(m.title || "").split(" ")[0] !== String(openJobKeyRef.current || "")) { k.n++; stacked.push(m); } else keepers.push({ el: m, r, n: 0 });
+              if (k && String(m.title || "").split(" ")[0] !== String(openJobKeyRef.current || "")) { stacked.push(m); } else keepers.push({ el: m, r });
             });
             stacked.forEach((m) => m.classList.add("is-stacked"));
-            for (const k of keepers) if (k.n) { const s = document.createElement("span"); s.className = `fc-stack-count${keepers.some((o) => o !== k && o.r.left > k.r.left && o.r.left < k.r.right + 28 && o.r.top < k.r.top + 22 && o.r.bottom > k.r.top - 14) ? " is-left" : ""}`; /* a pin on its right would cover it */ s.dataset.hpdSmoke = "fc-stack-count"; s.textContent = `+${k.n}`; k.el.appendChild(s); }
             ordered.forEach((t, n) => { if (t.closest(".leaflet-marker-icon")?.classList.contains("is-stacked")) { tagRects[n] = null; crowded.push(t); } });
             // 25 Dec: a tag another pin would cut in two hides too (its pin stays lit; zoom in and it shows). STOP WORK always shows.
             ordered.forEach((t, n) => {

@@ -24,7 +24,7 @@
       "date": "Dec 21, 2026",
       "title": "📍 Return visits fit into the route · 🏢 same building = one stop · 📷 places to shoot",
       "items": [
-        "📍 New map pins: an icon for the kind of work (door, window, paint, floor, pipes...), the days in big numbers and a word on every pin (LATE, LEFT, TODAY, REFUSED, DONE). Red = over 30 days late, orange = late, yellow = due this week, blue = on time. Zoom out and close jobs join into one bubble with a count; tap it to zoom in.",
+        "📍 New map pins: an icon for the kind of work (door, window, paint, floor, pipes...), the days in big numbers and a word on every pin (LATE, LEFT, TODAY, REFUSED, DONE). Red = over 30 days late, orange = late, yellow = due this week, blue = on time. Zoom out and every job still has its own pin or dot.",
         "🔧 Rejected payment on an old job: the Fix page now fills in the address, apartment and right affidavit by itself.",
         "🔄 Made a mistake? Reset this job card, at the bottom. Photos and notes stay, and you can undo it.",
         "📅 Your worker can save the tenant's appointment on a calendar, with notes. It shows on your job card by itself.",
@@ -85,10 +85,6 @@
         {
           "at": "fc-next-closest",
           "text": "Next closest open job. Tap it to go there."
-        },
-        {
-          "at": "fc-stack-count",
-          "text": "+N = more jobs under this pin. Zoom in to see them."
         },
         {
           "at": "jc-refused-rel-chips",
