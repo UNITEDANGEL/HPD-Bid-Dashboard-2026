@@ -1,9 +1,9 @@
 {
-  "generatedAt": "2026-12-22T06:40:07.152Z",
+  "generatedAt": "2026-12-25T17:42:19.267Z",
   "page": 3,
   "dpi": 150,
-  "totalJobs": 744,
-  "uniqueItbRefs": 744,
+  "totalJobs": 747,
+  "uniqueItbRefs": 747,
   "sourceDirectories": [
     "/home/runner/work/HPD-Bid-Dashboard-2026/HPD-Bid-Dashboard-2026/ITB_Downloads_V5"
   ],
@@ -5208,11 +5208,32 @@
       "sourceFile": "/home/runner/work/HPD-Bid-Dashboard-2026/HPD-Bid-Dashboard-2026/ITB_Downloads_V5/ER12978_121826012258.pdf",
       "sourceMatch": "exact",
       "pdf": "/documents/itb/ER12978_121826012258.pdf"
+    },
+    "ER13222_122126033314.pdf": {
+      "page": 3,
+      "pageImage": "/documents/itb-pages/ER13222_122126033314-p3.png",
+      "sourceFile": "/home/runner/work/HPD-Bid-Dashboard-2026/HPD-Bid-Dashboard-2026/ITB_Downloads_V5/ER13222_122126033314.pdf",
+      "sourceMatch": "exact",
+      "pdf": "/documents/itb/ER13222_122126033314.pdf"
+    },
+    "ER11805_122126113348.pdf": {
+      "page": 3,
+      "pageImage": "/documents/itb-pages/ER11805_122126113348-p3.png",
+      "sourceFile": "/home/runner/work/HPD-Bid-Dashboard-2026/HPD-Bid-Dashboard-2026/ITB_Downloads_V5/ER11805_122126113348.pdf",
+      "sourceMatch": "exact",
+      "pdf": "/documents/itb/ER11805_122126113348.pdf"
+    },
+    "ER12629_122326021046.pdf": {
+      "page": 3,
+      "pageImage": "/documents/itb-pages/ER12629_122326021046-p3.png",
+      "sourceFile": "/home/runner/work/HPD-Bid-Dashboard-2026/HPD-Bid-Dashboard-2026/ITB_Downloads_V5/ER12629_122326021046.pdf",
+      "sourceMatch": "exact",
+      "pdf": "/documents/itb/ER12629_122326021046.pdf"
     }
   },
   "summary": {
     "rendered": 0,
-    "reused": 743,
+    "reused": 746,
     "copiedPdfs": 0,
     "missingSource": 1,
     "failed": 0

@@ -18,7 +18,8 @@ const load = async (name) => {
 await load("job-costs"); await load("best-photos");
 
 // 🗺 Nearest first from where the phone is; finished jobs last; no place: soonest due first; the route link.
-const { dayOrder, routeUrl, milesText } = await load("worker-route");
+await load("building-history");
+const { dayOrder, routeUrl, milesText, sameBuilding, groupStops } = await load("worker-route");
 const home = { lat: 40.80, lng: -73.95 };
 const stops = [
   { id: "FAR", lat: 40.60, lng: -73.95, by: "2026-12-01", address: "1 Far Rd, Brooklyn, 11201" },
@@ -29,6 +30,15 @@ const stops = [
 ];
 assert.deepEqual(dayOrder(home, stops).map((s) => s.id), ["NEAR", "MID", "FAR", "NOPLACE", "DONE"]);
 assert.deepEqual(dayOrder(null, stops).map((s) => s.id), ["FAR", "NOPLACE", "MID", "NEAR", "DONE"], "no place: due soonest first");
+// 🏢 22 Dec: open jobs in the same building = one stop (AVE = AVENUE; not another borough; not a neighbour; not a finished job).
+const twin = { id: "TWIN", lat: 40.81, lng: -73.95, address: "2 NEAR STREET, Manhattan" };
+assert.ok(sameBuilding(stops[1], twin));
+assert.ok(!sameBuilding(stops[1], { ...twin, address: "4 Near St, Manhattan" }), "next door is another building");
+assert.ok(!sameBuilding(stops[1], { ...twin, lat: 40.6 }), "same street name far away");
+assert.ok(!sameBuilding({ id: "A", address: "2 Near St, Bronx" }, { id: "B", address: "2 Near St, Brooklyn" }), "two boroughs, no map place");
+assert.deepEqual(groupStops([stops[1], stops[2], twin]).map((g) => g.map((s) => s.id)), [["NEAR", "TWIN"], ["MID"]]);
+assert.equal(groupStops([stops[1], { ...twin, finished: true }]).length, 2, "a finished job stays alone");
+assert.equal(new URL(routeUrl([stops[1], twin, stops[2]])).searchParams.get("waypoints"), "2 Near St, Manhattan, NY", "the route stops there once");
 const url = new URL(routeUrl(dayOrder(home, stops)));
 assert.equal(url.hostname, "www.google.com");
 assert.equal(url.searchParams.get("destination"), "5 Unknown St, NY");

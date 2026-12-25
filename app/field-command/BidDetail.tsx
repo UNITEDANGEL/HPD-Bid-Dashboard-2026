@@ -10,7 +10,7 @@ export default function BidDetail({ sections, className = "" }: { sections: Deta
       {sections.map((s) => (
         <section key={s.key} className={`is-${s.key}`} data-hpd-smoke={`fc-bid-detail-${s.key}`}>
           <h4>{s.title}</h4>
-          {s.key === "steps" ? (
+          {s.key === "steps" && !s.plain ? (
             <ol>{s.lines.map((l, i) => (l.startsWith("📍") ? <li key={i} className="is-place">{l}</li> : <li key={i}>{l}</li>))}</ol>
           ) : (
             <ul>{s.lines.map((l, i) => <li key={i}>{l}</li>)}</ul>

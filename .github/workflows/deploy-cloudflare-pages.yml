@@ -195,6 +195,7 @@ jobs:
           node scripts/test-job-summary.mjs
           node scripts/test-job-story.mjs
           node scripts/test-bid-detail.mjs
+          node scripts/test-door-items.mjs
           node scripts/test-material-list.mjs
           node scripts/test-measured-size.mjs
           node scripts/test-invoice-materials.mjs
@@ -405,6 +406,7 @@ jobs:
             scripts/test-browser-worker-next.mjs \
             scripts/test-browser-worker-out-check.mjs \
             scripts/test-browser-worker-left-first.mjs \
+            scripts/test-browser-worker-same-building.mjs \
             scripts/test-browser-worker-app.mjs \
             scripts/test-browser-motion.mjs \
             scripts/test-browser-worker-offline.mjs \
@@ -491,6 +493,7 @@ jobs:
             scripts/test-browser-day-nudge.mjs \
             scripts/test-browser-auto-resend.mjs \
             scripts/test-browser-bid-alert-send.mjs \
+            scripts/test-browser-bid-doors.mjs \
             scripts/test-browser-vt-send.mjs \
             scripts/test-browser-money.mjs \
             scripts/test-browser-fix-queue.mjs \
@@ -580,6 +583,7 @@ jobs:
             scripts/test-browser-plan-return-visit-near.mjs \
             scripts/test-browser-plan-same-building.mjs \
             scripts/test-browser-plan-shoot-places.mjs \
+            scripts/test-browser-plan-send-places.mjs \
             scripts/test-browser-plan-late-left.mjs \
             scripts/test-browser-no-keyboard.mjs \
             scripts/test-browser-photo-check.mjs \
