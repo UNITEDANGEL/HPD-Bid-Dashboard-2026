@@ -8,11 +8,11 @@ import { routePrivate } from "./private-route-for-tests.mjs";
 import { loadLib } from "./daily-report.mjs";
 
 const baseUrl = process.env.BASE_URL || "http://localhost:3000";
-const { followUpReport } = await loadLib("job-followup");
+const { followUpReport, hpdClosedReason } = await loadLib("job-followup");
 const get = async (f) => (await fetch(`${baseUrl}/data/${f}`)).json();
 const [jobs, hpd, sent, asked] = await Promise.all([get("COA_Fetcher_2026.json"), get("hpd_job_status.json"), get("sent_paperwork.json"), get("hpd_requests.json")]);
 const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date());
-const hpdFor = Object.fromEntries(jobs.map((j) => [j.OMO, { closedReason: hpd.jobs[j.OMO]?.closedReason || "" }]));
+const hpdFor = Object.fromEntries(jobs.map((j) => [j.OMO, { closedReason: hpdClosedReason(hpd.jobs[j.OMO], asked.jobs[j.OMO]) }]));
 const report = followUpReport(jobs, hpdFor, sent.jobs, today, asked.jobs);
 const omo = report.hpdAsked[0]?.omo;
 assert.ok(omo, "a job HPD asked about");
@@ -32,12 +32,13 @@ try {
   await card.waitFor({ state: "visible", timeout: 120000 });
   await page.waitForTimeout(2500);
 
-  // 6. Red bar first.
+  // 6. Red bar right under the next step, before HPD's description and the HPD box (21 Dec, owner: "your next step ...
+  // needs to go after the building image, before the work description").
   const bar = page.locator('[data-hpd-smoke="jc-hpd-bar"]');
   await bar.waitFor({ timeout: 15000 });
   assert.match(await bar.innerText(), /asked \d+\/\d+.*nothing sent yet/s);
-  const order = await page.evaluate(() => { const r = (q) => document.querySelector(q)?.getBoundingClientRect().top ?? 1e9; return { bar: r('[data-hpd-smoke="jc-hpd-bar"]'), flow: r('[data-hpd-smoke="jc-flow"]'), prio: r('[data-hpd-smoke="fc-prio-card"]') }; });
-  assert.ok(order.bar < order.flow && order.bar < order.prio, `the red bar is first: ${JSON.stringify(order)}`);
+  const order = await page.evaluate(() => { const r = (q) => document.querySelector(q)?.getBoundingClientRect().top ?? 1e9; return { bar: r('[data-hpd-smoke="jc-hpd-bar"]'), flow: r('[data-hpd-smoke="jc-flow"]'), prio: r('[data-hpd-smoke="fc-prio-card"]'), desc: r(".jc-description") }; });
+  assert.ok(order.flow < order.bar && order.bar < order.desc && order.bar < order.prio, `the red bar is right under the next step: ${JSON.stringify(order)}`);
   await page.locator('[data-hpd-smoke="jc-hpd-bar-answer"]').click();
   await page.waitForTimeout(1200);
   const prioTop = await page.locator('[data-hpd-smoke="fc-prio-card"]').evaluate((e) => e.getBoundingClientRect().top);

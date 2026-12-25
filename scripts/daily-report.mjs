@@ -38,15 +38,18 @@ export function loadBids() {
 }
 
 // Job follow-up for the report: HPD's closing reason and the paperwork you sent, from the nightly files.
-export async function withFollowUp(jobs, extra, now = new Date()) {
-  const read = (f) => { try { return JSON.parse(fs.readFileSync(path.join(root, "data", f), "utf8")); } catch { return null; } };
+export async function withFollowUp(jobs, extra, now = new Date(), files = {}) {
+  const read = (f) => { if (files[f]) return files[f]; try { return JSON.parse(fs.readFileSync(path.join(root, "data", f), "utf8")); } catch { return null; } };
   const hpd = read("hpd_job_status.json")?.jobs;
   const sent = read("sent_paperwork.json")?.jobs;
+  const asked = read("hpd_requests.json")?.jobs || {};
   if (!hpd) return;
-  const { followUpReport } = await loadLib("job-followup");
+  const { followUpReport, hpdClosedReason } = await loadLib("job-followup");
   const sentAt = Object.fromEntries(Object.entries(sent || {}).filter(([, e]) => e.length).map(([o, e]) => [o, { sentAt: e.at(-1).date, count: e.length }]));
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(now);
-  const r = followUpReport(jobs, hpd, sentAt, today);
+  // Jobs HPD closed by email count as closed here too, like on the phone.
+  const closed = Object.fromEntries(jobs.map((j) => [j.OMO, { closedReason: hpdClosedReason(hpd[j.OMO], asked[j.OMO]) }]));
+  const r = followUpReport(jobs, closed, sentAt, today, asked);
   extra.followUp = { dueWeek: r.dueWeek, overdue: r.overdue.slice(0, 15), overdueCount: r.overdue.length, waitingOnHpd: r.waitingOnHpd.length, hpdClosed: r.hpdClosed.length };
 }
 

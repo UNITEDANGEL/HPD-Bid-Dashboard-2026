@@ -127,8 +127,10 @@ Ideas to try next: the chat shows a real screenshot with each live step; Researc
 1. ✅ The ☀️ Today corner button and the hidden Today's route bar lost their look in a 3 Dec merge clean-up (button full width, route bar showing); put back. This also made 6 route / map checks fail every night since 3 Dec.
 2. ✅ Two checks fixed to test like the owner taps: the job-card check taps a pin that is really on top (not one under the bottom bars), the days-left check waits for the sent list.
 3. ✅ 4 new recommendations in public/data/claude-recommends.json: 🚦 App health light, 👷 Your worker on your map, 🎙 Voice notes from your worker, 🛡 Proof ready when HPD calls back.
-4. ☐ Follow-up check: the report shows 1 more overdue and 1 fewer sent than the data files say; find the job and fix it.
-5. ☐ scripts/test-browser-jobs-map-show.mjs (16 Dec) is not in the deploy workflow yet.
+4. ✅ Follow-up check (23 Dec, auto upgrade 20261223133323): the job was ER02330, the tests' sample job, which the test page keeps open on purpose; the test was fixed on 18 Dec, the app's numbers were right (all 746 jobs match on 23 Dec). Found and fixed on the way: the emailed day report did not count jobs HPD closed by email as closed (now one rule, hpdClosedReason in lib/job-followup.ts, for the app, the report and the tests), and its overdue list said "oldest" while it shows the newest 15. Test: test-daily-report.
+5. ✅ scripts/test-browser-jobs-map-show.mjs (16 Dec) runs with every deploy (23 Dec).
+6. ✅ Tapping the orange "📍 N places left" tag always lands on the places list (23 Dec): a card still loading could push the list off the screen, which also failed two deploys. FieldCommandClient.tsx (.fc-places-left click). Test: test-browser-crew-places.
+7. ✅ Old checks brought up to date (25 Dec; the app was right each time): paperwork (its PDF reader dropped a last byte, so "22ND DECEMBER" was not found and two deploys stopped), bid-read-aloud (one door = one item), job-card-six (red bar right under the next step), job-vt-update (steps not folded), notice-fix-all and job-pass-by (pick a job HPD still has open).
 
 
 ## 🗺️ 16 Dec: pins, filter and dark-matching boxes

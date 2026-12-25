@@ -27,9 +27,9 @@ function extractPdfText(bytes) {
     const start = match.index + match[0].length;
     const end = raw.indexOf("endstream", start);
     if (end === -1) break;
-    let chunk = raw.subarray(start, end);
-    if (chunk.at(-1) === 0x0a) chunk = chunk.subarray(0, -1);
-    if (chunk.at(-1) === 0x0d) chunk = chunk.subarray(0, -1);
+    // Keep the line break before "endstream": zlib ignores extra bytes after the data. Cutting it also cut a real last
+    // byte that happened to be 0x0D (25 Dec: "22ND DECEMBER" was on the page but not found, and two deploys stopped).
+    const chunk = raw.subarray(start, end);
     try {
       out += `\n${zlib.inflateSync(chunk).toString("latin1")}`;
     } catch {

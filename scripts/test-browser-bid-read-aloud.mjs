@@ -68,7 +68,8 @@ try {
   assert.match(await box.innerText(), /The work in detail/);
   // In detail (1 Dec, "go into more details"): the work step by step, from HPD's own words.
   assert.match(await box.locator('[data-hpd-smoke="fc-bid-detail-steps"]').innerText(), /step by step[\s\S]*Replace all hinges/i);
-  assert.match(s2[1], /step by step/i, "the voice reads the detail too");
+  // 22 Dec (owner: "one door = one item"): a door job is read as its doors, not as a list of steps.
+  assert.match(s2[1], /1 item to fix\. Item 1: .*entrance door: new hinges/i, "the voice reads the one door and its work");
   // 2 Dec (owner: "the summary is taking over the whole page ... stay on the bottom ... scrolling by itself in a small
   // window ... I should be able to expand it"): small, scrolls by itself, ⤢ makes it big and back.
   const small = await box.boundingBox();

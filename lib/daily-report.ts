@@ -13,7 +13,7 @@ export type ReportBid = {
   easy?: { suggested: number; yours: number; yoursN: number; others: number; othersN: number; beatsN: number; of: number };
 };
 // A job awarded to someone else for more than your usual price for that work (lib/bid-stats.ts).
-// Job follow-up (lib/job-followup.ts): due this week, overdue (oldest first), waiting on HPD.
+// Job follow-up (lib/job-followup.ts): due this week, overdue (most recent first), waiting on HPD.
 export type ReportFollowRow = { omo: string; address: string; maturityDay: string; daysLeft: number | null; status: string; sentAt?: string };
 export type ReportFollowUp = { dueWeek: ReportFollowRow[]; overdue: ReportFollowRow[]; overdueCount: number; waitingOnHpd: number; hpdClosed: number };
 export type ReportMissed = { omo: string; address: string; area?: string; work: string; amount: number; yours: number; awardDate: string };
@@ -78,7 +78,7 @@ export function buildDailyReport(jobs: Job[], now = new Date(), appUrl = "https:
     ["Others won above your usual price (last 7 days)", missed, "None: no job went for more than your usual price."],
     ...(fu ? [
       ["Jobs due this week", dueWeekRows, "Nothing due this week."] as [string, SummaryRow[], string],
-      [`Overdue jobs: ${fu.overdueCount} (oldest ${overdueRows.length} shown)`, overdueRows, "Nothing overdue."] as [string, SummaryRow[], string],
+      [`Overdue jobs: ${fu.overdueCount} (newest ${overdueRows.length} shown)`, overdueRows, "Nothing overdue."] as [string, SummaryRow[], string],
     ] : []),
   ];
 

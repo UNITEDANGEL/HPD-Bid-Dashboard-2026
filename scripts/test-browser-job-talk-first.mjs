@@ -11,11 +11,11 @@ import { contrastScan } from "./contrast-scan.mjs";
 
 const baseUrl = process.env.BASE_URL || "http://localhost:3000";
 const shots = process.env.SHOTS || "";
-const { followUpReport } = await loadLib("job-followup");
+const { followUpReport, hpdClosedReason } = await loadLib("job-followup");
 const get = async (f) => (await fetch(`${baseUrl}/data/${f}`)).json();
 const [jobs, hpd, sent, asked] = await Promise.all([get("COA_Fetcher_2026.json"), get("hpd_job_status.json"), get("sent_paperwork.json"), get("hpd_requests.json")]);
 const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date());
-const hpdFor = Object.fromEntries(jobs.map((j) => [j.OMO, { closedReason: hpd.jobs[j.OMO]?.closedReason || "" }]));
+const hpdFor = Object.fromEntries(jobs.map((j) => [j.OMO, { closedReason: hpdClosedReason(hpd.jobs[j.OMO], asked.jobs[j.OMO]) }]));
 const report = followUpReport(jobs, hpdFor, sent.jobs, today, asked.jobs);
 const omos = report.hpdAsked.map((r) => r.omo);
 assert.ok(omos.length, "a job HPD asked about");
