@@ -5100,7 +5100,7 @@ export default function FieldCommandClient() {
               if (k && String(m.title || "").split(" ")[0] !== String(openJobKeyRef.current || "")) { k.n++; stacked.push(m); } else keepers.push({ el: m, r, n: 0 });
             });
             stacked.forEach((m) => m.classList.add("is-stacked"));
-            for (const k of keepers) if (k.n) { const s = document.createElement("span"); s.className = "fc-stack-count"; s.dataset.hpdSmoke = "fc-stack-count"; s.textContent = `+${k.n}`; k.el.appendChild(s); }
+            for (const k of keepers) if (k.n) { const s = document.createElement("span"); s.className = `fc-stack-count${keepers.some((o) => o !== k && o.r.left > k.r.left && o.r.left < k.r.right + 28 && o.r.top < k.r.top + 22 && o.r.bottom > k.r.top - 14) ? " is-left" : ""}`; /* a pin on its right would cover it */ s.dataset.hpdSmoke = "fc-stack-count"; s.textContent = `+${k.n}`; k.el.appendChild(s); }
             ordered.forEach((t, n) => { if (t.closest(".leaflet-marker-icon")?.classList.contains("is-stacked")) { tagRects[n] = null; crowded.push(t); } });
             // 25 Dec: a tag another pin would cut in two hides too (its pin stays lit; zoom in and it shows). STOP WORK always shows.
             ordered.forEach((t, n) => {

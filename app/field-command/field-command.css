@@ -6712,6 +6712,8 @@ body:has(.fc-notice-chooser) :is(.fc-pc-where, .fc-map-hint-warn) { display: non
 .fc-label-marker .fc-pin.is-late, .fc-label-marker .fc-pin.is-overdue { filter: none; }
 /* Tags stand beside or under the taller tile, never on its number. */
 .fc-glow-tag { top: -37px; }
+.fc-label-marker .fc-stack-count { right: -23px; top: -9px; }
+.fc-label-marker .fc-stack-count.is-left { right: auto; left: -23px; }
 .fc-pin.is-done, .fc-pin.is-complete, .fc-pin.is-hpd-closed, .fc-pin.is-others { opacity: 1; }
 .fc-label-marker .fc-worker-new, .fc-label-marker .fc-needs-after, .fc-label-marker .fc-access-tag { left: 42px; }
 .fc-label-marker .fc-fin-tag { left: 34px; }
