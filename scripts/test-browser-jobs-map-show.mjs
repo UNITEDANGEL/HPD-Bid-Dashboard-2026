@@ -70,7 +70,8 @@ try {
   // (The No access jobs are old ones, in the faded older layer the first map shows: reload to see them come back.)
   await page.reload({ waitUntil: "load" });
   await page.waitForFunction(() => document.querySelectorAll(".leaflet-marker-icon").length > 3, null, { timeout: 120000 });
-  await page.waitForTimeout(3000);
+  // The older layer loads after the first pins: wait for the pins themselves, not a fixed time (a busy computer is slower).
+  for (let i = 0; i < 60 && !(await noAccess()); i++) await page.waitForTimeout(500);
   const back = await noAccess();
   assert.ok(back > 0, "the switch brings No access jobs back");
   if (await page.locator('[data-hpd-smoke="fc-newupdate-ok"]').isVisible().catch(() => false)) await page.locator('[data-hpd-smoke="fc-newupdate-ok"]').click();

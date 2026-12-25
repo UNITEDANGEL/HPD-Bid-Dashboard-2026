@@ -1,7 +1,7 @@
 // End-of-day report: the owner's example day adds up, the test job is left out, the email is built
 // correctly and nothing is sent without the sign-in token.
 import assert from "node:assert/strict";
-import { loadLib } from "./daily-report.mjs";
+import { loadLib, withFollowUp } from "./daily-report.mjs";
 
 const { buildDailyReport } = await loadLib("daily-report");
 const now = new Date("2026-10-14T23:30:00Z"); // Wed 10/14, 7:30 PM New York
@@ -69,8 +69,17 @@ const withFollow = buildDailyReport(jobs, now, "https://example.test/map/", [], 
 } });
 assert.match(withFollow.text, /Follow-up: 127 overdue · 1 due this week · 51 waiting on HPD \(paperwork sent\) · 433 closed at HPD, not updated in the app/);
 assert.match(withFollow.text, /JOBS DUE THIS WEEK \(1\)\n- ER07281 · 2385 2 AVENUE · complete by 10\/16 \(in 2 days\) · no status yet/);
-assert.match(withFollow.text, /OVERDUE JOBS: 127 \(OLDEST 1 SHOWN\) \(1\)\n- EQ14718 · 156 SOUTH 9 STREET · 285 days overdue \(complete by 1\/2\) · no status yet/);
+assert.match(withFollow.text, /OVERDUE JOBS: 127 \(NEWEST 1 SHOWN\) \(1\)\n- EQ14718 · 156 SOUTH 9 STREET · 285 days overdue \(complete by 1\/2\) · no status yet/);
 assert.ok(!/OVERDUE JOBS/.test(report.text), "no follow-up section without the data");
+
+// The emailed report counts jobs like the phone does: closed by HPD's email = closed, paperwork sent = waiting, not overdue.
+const fuExtra = {};
+await withFollowUp([{ OMO: "F1", WorkCompletionDate: "10/01/26" }, { OMO: "F2", WorkCompletionDate: "10/01/26" }, { OMO: "F3", WorkCompletionDate: "10/01/26" }], fuExtra, now, {
+  "hpd_job_status.json": { jobs: { F1: { closedReason: "" } } },
+  "sent_paperwork.json": { jobs: { F2: [{ date: "2026-10-05" }] } },
+  "hpd_requests.json": { jobs: { F3: { askedAt: "2026-10-02", count: 1, closedAt: "2026-10-09" } } },
+});
+assert.deepEqual([fuExtra.followUp.overdueCount, fuExtra.followUp.waitingOnHpd, fuExtra.followUp.hpdClosed], [1, 1, 1], "1 overdue, 1 sent, 1 closed by email");
 
 // A quiet day still reads cleanly.
 const quiet = buildDailyReport([{ OMO: "Q1", AwardAmount: "400.00" }], now);

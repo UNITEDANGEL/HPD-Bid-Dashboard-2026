@@ -8,8 +8,13 @@ import { routePrivate } from "./private-route-for-tests.mjs";
 const baseUrl = process.env.BASE_URL || "http://localhost:3000";
 const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
 const ago = (h) => new Date(Date.now() - h * 3600000).toISOString();
-const A = "ER04312";
-const B = "ER00272"; // ER05228 was closed by HPD (18 Nov)
+// Two jobs HPD still has open (25 Dec: a fixed number breaks once HPD closes that job; a closed job has nothing to fix).
+const get = async (f) => (await fetch(`${baseUrl}/data/${f}`)).json();
+const [coa, hpd, asked] = await Promise.all([get("COA_Fetcher_2026.json"), get("hpd_job_status.json"), get("hpd_requests.json")]);
+const closed = (o) => hpd.jobs[o]?.closedReason || asked.jobs[o]?.closedAt;
+const [A, B] = coa.filter((j) => j.OMO !== "ER02330" && j.AwardDate && !closed(j.OMO)).map((j) => j.OMO).sort((a, b) => Number(b === "ER04312") - Number(a === "ER04312"));
+assert.ok(A && B, "two jobs HPD still has open");
+
 try {
   const c = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: "block" });
   const L = "Joy-Ann Lewis <lewis.test@hpd.nyc.gov>";

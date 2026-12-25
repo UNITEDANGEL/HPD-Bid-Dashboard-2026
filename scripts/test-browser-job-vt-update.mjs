@@ -110,7 +110,7 @@ try {
   const doLate = late.locator('[data-hpd-smoke="fc-board-do"]');
   assert.equal(await doLate.getAttribute("data-action"), "visit");
   assert.match(await doLate.innerText(), /👉 📅 You go .*\. Tell Lewis so the notice is answered\./);
-  assert.ok(!(await late.locator('[data-hpd-smoke="fc-board-steps"]').isVisible()), "steps folded under Details");
+  assert.ok(await late.locator('[data-hpd-smoke="fc-board-steps"]').isVisible(), "the steps show without a tap (17 Dec, owner: all on screen)");
   await doLate.locator('[data-hpd-smoke="fc-board-do-go"]').click();
   const replyText = await late.locator('[data-hpd-smoke="fc-board-reply-text"]').inputValue();
   assert.match(replyText, new RegExp(`We are in touch with the tenant\\. We are going on ${esc(weekday)} and will try to get the work done that day\\.`), replyText);

@@ -57,7 +57,7 @@ import { itbPdfUrl } from "../../lib/private-data";
 import { buildPriorities, dueText, type PriorityItem } from "../../lib/priorities";
 import { listCorrections, removeCorrection, type SavedCorrection, updateCorrection } from "../../lib/correction-store";
 import { markCorrectedCopy } from "../../lib/correction-copy";
-import { followUpOf, followUpReport, recoveredStatus, paperworkRejections, type FollowUp, type PipPayment, type HpdJobStatus, type HpdRequest, type SentPaperwork } from "../../lib/job-followup";
+import { followUpOf, followUpReport, hpdClosedReason, recoveredStatus, paperworkRejections, type FollowUp, type PipPayment, type HpdJobStatus, type HpdRequest, type SentPaperwork } from "../../lib/job-followup";
 import { JOB_QUEUES, jobQueue, matchesJobQueue, visitState } from "../../lib/job-queue";
 import { isStaleJob } from "../../lib/stale-jobs";
 import { appointmentEmail, unitEmail, unitOf, UNIT_NAMES } from "../../lib/appointment-notice";
@@ -3351,7 +3351,7 @@ export default function FieldCommandClient() {
       const follow = followRef.current;
       const next = latestRows.map((row: JobRecord) => {
         const id = jobId(row);
-        const extra = follow ? { HpdClosedReason: follow.hpd[id]?.closedReason || (follow.asked[id]?.closedAt ? `Closed by HPD (email ${follow.asked[id]?.closedAt})` : ""), PaperworkSentAt: follow.sent[id]?.sentAt || "", HpdAskedAt: follow.asked[id]?.askedAt || "", HpdAskedBy: follow.asked[id]?.by || "", HpdAskedFor: follow.asked[id]?.kind || "", HpdAskedTs: follow.asked[id]?.askedTs || 0, HpdRepliedTs: follow.asked[id]?.repliedTs || 0 } : {};
+        const extra = follow ? { HpdClosedReason: hpdClosedReason(follow.hpd[id], follow.asked[id]), PaperworkSentAt: follow.sent[id]?.sentAt || "", HpdAskedAt: follow.asked[id]?.askedAt || "", HpdAskedBy: follow.asked[id]?.by || "", HpdAskedFor: follow.asked[id]?.kind || "", HpdAskedTs: follow.asked[id]?.askedTs || 0, HpdRepliedTs: follow.asked[id]?.repliedTs || 0 } : {};
         return { ...row, ...(overrides[id] || {}), ...extra, ...(id === TEST_JOB_ID ? testJobPlace() : {}) };
       });
       setJobs((previous) => JSON.stringify(previous) === JSON.stringify(next) ? previous : next);
@@ -4990,6 +4990,24 @@ export default function FieldCommandClient() {
                     list.scrollIntoView({ block: "center", behavior: "smooth" });
                     list.setAttribute("data-flash", "1");
                     window.setTimeout(() => list.removeAttribute("data-flash"), 2400);
+                    // 23 Dec: the card can still be loading (pictures, HPD's pages) and push the list off the screen: put it back
+                    // once it stands still, for 6 seconds, unless you scroll the card yourself.
+                    const card = document.getElementById("fc-job-card");
+                    let mine = false;
+                    const touched = () => { mine = true; };
+                    card?.addEventListener("touchstart", touched, { once: true, passive: true });
+                    card?.addEventListener("wheel", touched, { once: true, passive: true });
+                    let lastTop = NaN;
+                    let checks = 0;
+                    const keep = window.setInterval(() => {
+                      const at = document.querySelector('[data-hpd-smoke="jc-crew-places"]') as HTMLElement | null;
+                      if (mine || !at || !card || ++checks > 15) { window.clearInterval(keep); return; }
+                      const r = at.getBoundingClientRect();
+                      const c = card.getBoundingClientRect();
+                      const seen = r.top >= c.top && r.bottom <= Math.min(c.bottom, window.innerHeight);
+                      if (!seen && Math.abs(r.top - lastTop) < 2) at.scrollIntoView({ block: "center" });
+                      lastTop = r.top;
+                    }, 400);
                   };
                   window.setTimeout(show, 200);
                   return;

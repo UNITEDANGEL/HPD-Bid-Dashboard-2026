@@ -15,6 +15,12 @@ export type HpdRequest = { askedAt: string; count: number; by?: string; kind?: s
   rejectedTs?: number; rejectedAt?: string; rejectedBy?: string; rejectedReason?: string; rejectedAttempt?: string; rejectedCount?: number };
 export type Recovered = { kind: "complete" | "noaccess" | "refused" | "others" | "partial" | "closed" | "sent"; label: string; hpdReason: string; sentAt: string };
 
+// Why HPD closed a job: the reason on NYC Open Data, or (21 Dec) HPD's own email that the OMO is closed. One rule for the
+// job list, the follow-up report and the emailed day report, so they always count the same.
+export function hpdClosedReason(hpd: { closedReason?: string } | undefined, asked: { closedAt?: string } | undefined) {
+  return hpd?.closedReason || (asked?.closedAt ? `Closed by HPD (email ${asked.closedAt})` : "");
+}
+
 const CLOSING = /WORK_COMPLETED|REFUSED_ACCESS|NO_ACCESS_COMPLETE|NO_ACCESS_2|BY_OTHERS|PARTIAL_WORK_COMPLETED/i;
 
 export function appOutcome(job: Record<string, unknown>) {

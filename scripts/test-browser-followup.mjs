@@ -8,15 +8,15 @@ import { routePrivate } from "./private-route-for-tests.mjs";
 import { loadLib } from "./daily-report.mjs";
 
 const baseUrl = process.env.BASE_URL || "http://localhost:3000";
-const { followUpReport } = await loadLib("job-followup");
+const { followUpReport, hpdClosedReason } = await loadLib("job-followup");
 const get = async (f) => (await fetch(`${baseUrl}/data/${f}`)).json();
 const [jobs, hpd, sent] = await Promise.all([get("COA_Fetcher_2026.json"), get("hpd_job_status.json"), get("sent_paperwork.json")]);
 // The page gets sent_paperwork.json through routePrivate, which keeps the sample job ER02330 open (not sent, 3 Dec):
 // the expected counts use the same file the page sees.
 delete sent.jobs.ER02330;
 const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date());
-const hpdFor = Object.fromEntries(jobs.map((j) => [j.OMO, { closedReason: hpd.jobs[j.OMO]?.closedReason || "" }]));
 const asked = await get("hpd_requests.json");
+const hpdFor = Object.fromEntries(jobs.map((j) => [j.OMO, { closedReason: hpdClosedReason(hpd.jobs[j.OMO], asked.jobs[j.OMO]) }]));
 const expected = followUpReport(jobs, hpdFor, sent.jobs, today, asked.jobs);
 
 const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
