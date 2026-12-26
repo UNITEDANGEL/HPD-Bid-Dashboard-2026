@@ -209,6 +209,25 @@ console.log("PASS phone alert finder: a different alert per kind: 💰 award (ch
   assert.equal(b3.title, "☀️ Good morning: your day");
   const b4 = await morningBriefing({ conversations: { threads: [] }, bids: [], sent: {}, requests: {}, awards: [awards[3], awards[4]], closed: {}, now: Date.parse("2026-10-22T12:30:00Z"), loadLib });
   assert.doesNotMatch(b4.body, /finish this week/, "no line when nothing matures this week");
+  // 📅 Late return visits (auto upgrade, 25 Dec): 3 days or more with no After photo since, longest first.
+  const rv = {
+    ER1: { ReturnVisitAt: "2026-10-19T12:00:00Z" }, // 3 days: named
+    er2: { ReturnVisitAt: "2026-10-17T12:00:00Z", WorkerAfterAt: "2026-10-16T12:00:00Z" }, // photo from before it was asked: named
+    ER3: { ReturnVisitAt: "2026-10-20T12:00:00Z" }, // 2 days: too new
+    ER4: { ReturnVisitAt: "2026-10-15T12:00:00Z", WorkerAfterAt: "2026-10-18T12:00:00Z" }, // his photo came in
+    ER5: { ReturnVisitAt: "2026-10-15T12:00:00Z", HpdClosedReason: "Completed" }, // closed by HPD email
+    ER6: { ReturnVisitAt: "2026-10-15T12:00:00Z" }, // closed in HPD's status
+    ER7: { ReturnVisitAt: "2026-10-15T12:00:00Z" }, // sent to HPD since
+    "TEST-0001": { ReturnVisitAt: "2026-10-15T12:00:00Z" },
+  };
+  const rvArgs = { conversations: { threads: [] }, bids: [], sent: { ER7: { sentAt: "2026-10-18" } }, requests: {}, closed: { ER6: { closedReason: "Work Not Started" } }, now: Date.parse("2026-10-22T12:30:00Z"), loadLib };
+  const b6 = await morningBriefing({ ...rvArgs, records: rv });
+  assert.equal(b6.body, "📅 return visits waiting, remind your worker: ER2 (5d), ER1 (3d)");
+  assert.equal(b6.title, "☀️ Good morning: your day");
+  const many = Object.fromEntries(["EA1", "EA2", "EA3", "EA4", "EA5", "EA6"].map((k) => [k, { ReturnVisitAt: "2026-10-18T12:00:00Z" }]));
+  assert.match((await morningBriefing({ ...rvArgs, records: many })).body, /EA4 \(4d\) \+2$/);
+  assert.doesNotMatch((await morningBriefing({ ...rvArgs, records: { ER3: rv.ER3, ER4: rv.ER4 } })).body, /return visit/);
+  console.log(`PASS late return visits in the morning alert: "${b6.body}"`);
   console.log(`PASS morning briefing: weekdays from 8 AM, once a day: "${b.body}"; nothing before 8 or on weekends; a quiet day says so`);
 }
 

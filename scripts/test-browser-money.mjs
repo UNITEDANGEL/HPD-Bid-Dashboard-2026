@@ -28,7 +28,23 @@ try {
   assert.match(heldText, /^\$[\d,]+ held$/);
   await page.locator('[data-hpd-smoke="fc-notice-pick-rejected"]').click();
   // 1 Dec: the pick also opens its cards under the filter row; the dollars show on the pins that have room and on each card.
-  await page.waitForFunction(() => [...document.querySelectorAll(".is-glow .fc-glow-tag")].some((t) => /^💵 \$[\d,]+$/.test(t.textContent || "")) || [...document.querySelectorAll('[data-hpd-smoke="fc-notice-tray-row"] small')].some((t) => /^💵 \$[\d,]+ held · /.test(t.textContent || "")), null, { timeout: 15000 });
+  // 25 Dec: every job keeps its own pin, so close pins show no tag until you zoom in on them: zoom in on the lit
+  // rejected pins one after another, like a finger would, until one shows its dollars.
+  const dollarsShown = () => page.evaluate(() => [...document.querySelectorAll(".is-glow .fc-glow-tag")].some((t) => /^💵 \$[\d,]+$/.test(t.textContent || "")) || [...document.querySelectorAll('[data-hpd-smoke="fc-notice-tray-row"] small')].some((t) => /^💵 \$[\d,]+ held · /.test(t.textContent || "")));
+  await page.locator(".is-glow-rejected").first().waitFor({ state: "attached", timeout: 15000 });
+  await page.waitForTimeout(1500);
+  const litPins = () => page.evaluate(() => [...document.querySelectorAll(".is-glow-rejected")].map((el) => { const r = el.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }).filter((p) => p.x > 20 && p.x < 370 && p.y > 200 && p.y < 650));
+  const count = (await litPins()).length;
+  for (let i = 0; i < Math.min(count, 20) && !(await dollarsShown()); i += 1) {
+    const pin = (await litPins())[i];
+    if (!pin) break;
+    await page.mouse.move(pin.x, pin.y);
+    let steps = 0;
+    for (; steps < 5 && !(await dollarsShown()); steps += 1) { await page.mouse.wheel(0, -240); await page.waitForTimeout(500); }
+    if (await dollarsShown()) break;
+    for (; steps > 0; steps -= 1) { await page.mouse.wheel(0, 240); await page.waitForTimeout(400); }
+  }
+  assert.ok(await dollarsShown(), "a rejected pin (zoomed in) or its card shows its dollars");
   if (shots) await page.screenshot({ path: `${shots}/money-1-map.png` });
 
   // The list: Procurement -> 💰 To get paid.
