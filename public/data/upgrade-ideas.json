@@ -1,21 +1,7 @@
 {
   "note": "Claude's next upgrade ideas, shown in the app (🤖 Claude > 💡 Ideas, or ask the chat \"give me ideas\"). 👍 Do it turns one into a request. Claude keeps this list fresh: take out what was built, add new ones. Plain words, no tenant data. \"plan\" = the next items of docs/MASTER_PLAN.md: the app asks the owner \"✅ Do all\" and sends them as one request (\"(plan) Do all, in order ...\"); when they are live, put the next plan items here with a new id.",
-  "updated": "2026-12-23T04:10:00.000Z",
+  "updated": "2026-12-25T23:45:00.000Z",
   "ideas": [
-    {
-      "id": "rv-morning-alert",
-      "icon": "⏰",
-      "kind": "add",
-      "title": "Late return visits in the morning alert",
-      "why": "At 8 AM the phone alert also lists the 📅 return visits waiting 3 days or more, so you remind your worker before he plans his day."
-    },
-    {
-      "id": "old-return-visits-morning",
-      "icon": "🌅",
-      "kind": "add",
-      "title": "Old return visits in the morning alert",
-      "why": "Your morning phone alert also lists the 📅 return visits waiting 3 days or more with no photos, so you call your worker before he starts the day."
-    },
     {
       "id": "after-photo-asked-still-missing",
       "icon": "⏰",
@@ -804,6 +790,13 @@
       "kind": "add",
       "title": "See that he read the places",
       "why": "After you send your worker the places of a return visit, the stop says when he opened that job on his phone, so you know he has the list."
+    },
+    {
+      "id": "rv-alert-lands-on-list",
+      "icon": "📅",
+      "kind": "better",
+      "title": "Tap the alert, land on the late return visits",
+      "why": "When the 8 AM alert names late 📅 return visits, tapping it opens Today right at that list, with 📩 Remind him under each one."
     }
   ],
   "plan": {

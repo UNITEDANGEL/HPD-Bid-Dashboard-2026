@@ -533,6 +533,23 @@ export async function dueTodayAlert({ awards, sent, closed, now = Date.now(), lo
   };
 }
 
+// 📅 The return visits still waiting for the worker's photos after RETURN_VISIT_OLD_DAYS (the same 3 days as the red map tag
+// in FieldCommandClient.tsx). Closed by HPD, or sent to HPD after the visit was asked for = nothing to go back for.
+export const RETURN_VISIT_OLD_DAYS = 3;
+export function lateReturnVisits({ records, sent, closed, now = Date.now() }) {
+  const out = [];
+  for (const [key, r] of Object.entries(records || {})) {
+    const at = Date.parse(r?.ReturnVisitAt || "");
+    const omo = key.trim().toUpperCase();
+    if (Number.isNaN(at) || /^(BID|CHANGE-REQUEST)-|^TEST/.test(omo)) continue;
+    if (closed?.[omo] || String(r.HpdClosedReason || "").trim()) continue;
+    if (Date.parse(r.WorkerAfterAt || "") >= at || Date.parse(sent?.[omo]?.sentAt || "") >= at) continue;
+    const days = Math.floor((now - at) / 86400000);
+    if (days >= RETURN_VISIT_OLD_DAYS) out.push({ omo, days });
+  }
+  return out.sort((a, b) => b.days - a.days || a.omo.localeCompare(b.omo));
+}
+
 export async function morningBriefing({ conversations, bids, sent, requests, now = Date.now(), loadLib, force = false, records = {}, awards = null, closed = null }) {
   if (!force && !workingHours(now)) return null;
   const p = nyParts(now);
@@ -606,6 +623,10 @@ export async function morningBriefing({ conversations, bids, sent, requests, now
       if (late.length) lines.push(`🏁 work done, send to HPD first: ${late.slice(0, 4).map((c) => `${c.omo} (${c.days}d)`).join(", ")}${late.length > 4 ? ` +${late.length - 4}` : ""}`);
     } catch (e) { console.log(`briefing done-not-sent skipped: ${e.message}`); }
   }
+  // 📅 Late return visits in the 8 AM alert (idea, auto upgrade 25 Dec): a return visit sent 3 days ago or more with no After
+  // photo from the worker since, longest wait first, so he is reminded before he plans his day. OMO numbers and days only.
+  const waiting = lateReturnVisits({ records, sent, closed, now });
+  if (waiting.length) lines.push(`📅 return visits waiting, remind your worker: ${waiting.slice(0, 4).map((c) => `${c.omo} (${c.days}d)`).join(", ")}${waiting.length > 4 ? ` +${waiting.length - 4}` : ""}`);
   return {
     key: `m:${today}`, kind: "message",
     title: dueToday.length ? `☀️ Good morning: ${dueToday.length} bid${dueToday.length === 1 ? "" : "s"} due today` : lines.length ? "☀️ Good morning: your day" : "☀️ Good morning: nothing urgent today",
@@ -704,7 +725,7 @@ async function main() {
   const alerts = TEST || BRIEF_NOW || WRAP_NOW || MONEY_NOW ? [] : await findAlerts({ conversations, bids, sent, requests, loadLib, records, pip, payments, addresses, descriptions, market, awards: Array.isArray(coa) ? coa : coa.jobs || [], closed: closedJobs });
   if (MONEY_NOW) { const f = await moneyReport({ pip, payments, requests, sent, loadLib, force: true }); if (f) alerts.push({ ...f, key: `f:now:${Date.now()}` }); }
   if (WRAP_NOW) { const w = await eveningWrapup({ conversations, bids, sent, records, loadLib, force: true, awards: Array.isArray(coa) ? coa : coa.jobs || [], closed: closedJobs }); if (w) alerts.push({ ...w, key: `w:now:${Date.now()}` }); }
-  if (BRIEF_NOW) { const b = await morningBriefing({ conversations, bids, sent, requests, loadLib, force: true, awards: Array.isArray(coa) ? coa : coa.jobs || [], closed: closedJobs }); if (b) alerts.push({ ...b, key: `m:now:${Date.now()}` }); }
+  if (BRIEF_NOW) { const b = await morningBriefing({ conversations, bids, sent, requests, records, loadLib, force: true, awards: Array.isArray(coa) ? coa : coa.jobs || [], closed: closedJobs }); if (b) alerts.push({ ...b, key: `m:now:${Date.now()}` }); }
   const state = fs.existsSync(STATE) ? JSON.parse(fs.readFileSync(STATE, "utf8")) : null;
   const seen = new Set(state?.seen || []);
   const fresh00 = alerts.filter((a) => !seen.has(a.key));
