@@ -22,6 +22,7 @@ import { drivingLink, routeLink, wazeLink } from "../../lib/driving-link";
 import TranslatePanel, { translateLine } from "./TranslatePanel";
 import { LANG_LABEL, rememberTenantLang, TENANT_LANGS, tenantLangOf, type TenantLang } from "../../lib/tenant-lang";
 import NoticeWalk, { walkSpeech, type WalkFacts } from "./NoticeWalk";
+import NoticesHome from "./NoticesHome";
 import { BuildingHero, SavedPackageLink } from "./BuildingPhoto";
 import VideoBackupLine from "./VideoBackupLine";
 import JobSafeLine from "./JobSafeLine";
@@ -3571,8 +3572,7 @@ export default function FieldCommandClient() {
   // requests, and payment rejections still pop up.
   const setPing: typeof setPingState = (v) => setPingState((cur) => { const next = typeof v === "function" ? v(cur) : v; return next && QUIET_KINDS.has(next.kind) ? cur : next; });
   const [critical, setCritical] = useState<(AppNotice & { at: number; rings: number }) | null>(null);
-  const snoozeKey = (n: AppNotice) => `hpd-snooze-${n.omo || n.title}`;
-  const snoozed = (n: AppNotice) => { try { return Date.now() < Number(localStorage.getItem(snoozeKey(n)) || 0); } catch { return false; } };
+
   // The urgent box rings once and then stays on screen quietly until you choose (owner, 22 Oct: "I want to hear it
   // once, then it says on screen; right now it keeps repeating").
   // The Home Screen icon shows the unread count (like Gmail); the phone keeps counting alerts while the app is closed.
@@ -3618,7 +3618,8 @@ export default function FieldCommandClient() {
       // Overdue notices and failed faxes can't be missed (owner, 21 Oct: "better visual and sound alerts").
       // (Test browsers get it only when a test asks: real overdue notices would cover every other test.)
       const testing = navigator.webdriver && (() => { try { return localStorage.getItem("hpd-test-critical") !== "1"; } catch { return true; } })();
-      if ((n.kind === "urgent" || n.kind === "fax-bad") && !snoozed(n) && !testing) { setCritical({ ...n, at: Date.now(), rings: 1 }); return; }
+      // Only a failed bid fax takes the screen. A notice deadline is the slim line and the 🔥 box (owner, 25 Dec: "I don't like the red board thing").
+      if (n.kind === "fax-bad" && !testing) { setCritical({ ...n, at: Date.now(), rings: 1 }); return; }
       // 😄 A little personality (owner's pick, 4 Nov): a high five for a win, a cheer at the 1st, 5th and 10th bid of the day.
       const cheer = (() => {
         if (/\bwon\b|award/i.test(n.title)) return "🙌 High five! ";
@@ -3651,7 +3652,10 @@ export default function FieldCommandClient() {
   const [boardFocus, setBoardFocus] = useState("");
   const [boardAutoReply, setBoardAutoReply] = useState("");
   // 🗂 Go through my notices (5 Nov): the row keys in order, the one shown.
-  const [noticeWalk, setNoticeWalk] = useState<{ keys: string[]; i: number; waiting: number } | null>(null);
+  const [noticeWalk, setNoticeWalk] = useState<{ keys: string[]; i: number; waiting: number; home?: boolean } | null>(null);
+  // 📩 The four big boxes (25 Dec): what Notices opens; the lists and the walk opened from it come back to it.
+  const [noticesHome, setNoticesHome] = useState(false);
+  const [noticesAll, setNoticesAll] = useState(false); // 📋 All lists: both departments, not one box
   const [bidsFocus, setBidsFocus] = useState("");
   // Phone alerts by themselves (21 Oct): registered on every open; "Allow alerts" only if the iPhone never allowed them.
   const [allowAlerts, setAllowAlerts] = useState("");
@@ -3909,6 +3913,22 @@ export default function FieldCommandClient() {
   for (const t of boardThreads || []) for (const m of t.messages) if (m.mine && (m.files?.length || 0) > 0) for (const o of t.omos) if ((t.omos.length <= 2 || m.text.includes(o)) && (!pdfsByOmo.has(o) || (pdfsByOmo.get(o) || "") < m.at)) pdfsByOmo.set(o, m.at);
   const boardRows = boardThreads ? buildBoard({ threads: boardThreads, sent: (followRef.current?.sent || {}) as Record<string, { sentAt?: string }>, marks: boardMarks, closed: closedJobs, handled: handledMap, fixed: Object.fromEntries(toPrint.map((c) => [c.omo, c.savedAt])) }) : [];
   const boardOpenRows = boardRows.filter((r) => r.next);
+  // 📩 One card per job: to answer (HPD found a problem, then the nearest deadline, missing papers, the ones they answered) and,
+  // apart, the ones answered and waiting on HPD. The Notices boxes and the walk count the same rows.
+  const noticeTodo = () => {
+    const order = (r: BoardRow) => (r.problem ? 0 : boardSide(r) === "tosend" ? (r.kind === "ppn" ? 1 : 2) : 3);
+    // Same order as the list on the map (owner, 23 Nov): what can still be answered on time first, soonest first; then the
+    // late ones, the most recent first.
+    const now = Date.now();
+    const due = (r: BoardRow) => { const t = Date.parse(r.dueAt); return t >= now ? t : 1e15 - t; };
+    const perJob = (rows: BoardRow[]) => rows.filter((r, i, all) => all.findIndex((x) => x.omo === r.omo) === i);
+    const todo = perJob(boardOpenRows.filter((r) => boardSide(r) === "tosend" || boardSide(r) === "replied" || r.problem)
+      .sort((a, b) => order(a) - order(b) || (a.dueAt && b.dueAt ? due(a) - due(b) : 0) || Date.parse(a.noticeAt) - Date.parse(b.noticeAt)));
+    const waiting = perJob(boardOpenRows.filter((r) => !todo.some((x) => x.omo === r.omo)));
+    return { todo, waiting };
+  };
+  // The one number on the Notices button (owner, 25 Dec: no red label): the same as the first box.
+  const noticesToAnswer = followLoaded && pipLoaded ? noticeTodo().todo.length : 0;
   const boardUrgent = followLoaded && pipLoaded ? urgentRows(boardRows) : [];
   // A notice running out of time rings once (under 6 hours, nothing sent yet), only while you're working the notices
   // (owner, 5 Nov: "it keeps saying urgent. Do not do that, only do that when we engage to solve the notices").
@@ -3923,7 +3943,7 @@ export default function FieldCommandClient() {
       for (const r of fresh) rang.add(r.key);
       localStorage.setItem("hpd-rang-urgent", JSON.stringify([...rang].slice(-300)));
       const h = Math.max(0, Math.round(hoursLeft(fresh[0], Date.now())));
-      notify({ kind: "urgent", go: "board", omo: fresh[0].omo, title: fresh.length === 1 ? `${fresh[0].omo}: ${h <= 0 ? "notice overdue" : `${h} h left on the notice`}` : `${fresh.length} notices under 6 hours`, text: "Nothing sent yet: answer them now" });
+      notify({ kind: "urgent", go: "board", omo: fresh[0].omo, title: fresh.length === 1 ? `${fresh[0].omo}: ${h <= 0 ? "notice overdue" : `${h} h left on the notice`}` : `${new Set(fresh.map((r) => r.omo)).size} jobs late or under 6 hours`, text: "Nothing sent yet: answer them now" });
     } catch { /* private mode */ }
   }, [boardUrgent.map((r) => r.key).join(), noticeEngaged]); // eslint-disable-line react-hooks/exhaustive-deps
   // For the morning summary: notices due by tonight (or overdue) with nothing sent, missing documents waiting.
@@ -4050,6 +4070,8 @@ export default function FieldCommandClient() {
   glowRef.current = glow;
   const glowKey = [...glow].map(([o, g]) => `${o}:${g.tag}:${g.cls}`).join("|");
   // Narrow the map to one kind; the picker stays so you can switch like the other filters.
+  // ✕ on the four boxes: back to the map with every job.
+  const closeNoticesHome = () => { setNoticesHome(false); setNoticesOpen(false); setNoticeChooser(false); setFollowFilter(""); setNoticeKind(""); setTrayOpen(false); };
   const pickNotices = (kind: NoticeKind) => {
     setSelectedJob(null);
     setFollowFilter("notices");
@@ -4525,7 +4547,8 @@ export default function FieldCommandClient() {
   const closeScreens = (keep = "") => {
     if (keep !== "jobs") setJobsKept(false);
     if (keep !== "bids") setBidsOpen(false);
-    if (keep !== "notices") { setNoticesOpen(false); setNoticeChooser(false); }
+    if (keep !== "notices") { setNoticesOpen(false); setNoticeChooser(false); setNoticesHome(false); }
+    if (keep !== "board") setNoticeWalk(null); // a reply on the board comes back to the walk
     if (keep !== "board") setBoardOpen(false);
     if (summaryToday) closeSummary();
     if (keep !== "stats") setStatsOpen(false);
@@ -4916,6 +4939,8 @@ export default function FieldCommandClient() {
               const showLabel = !nearLit && !underYou(screen, narrow) && !(!narrow && map.getZoom() < 17 && staleIdsRef.current.has(jobId(job)) && chipBlocked(screen)) && reservePinLabel(screen.x, screen.y, occupied, narrow ? 50 : 112);
               const askedGone = Boolean(finMark && glowHit && /^🔥 (Asked|Docs)$/.test(glowHit.tag));
               const lit = glowHit || (here ? { tag: `${here.started ? "🔨 Working" : "📍 Visiting"} · ${duration(here.minutes)}`, cls: "is-glow is-glow-onsite" } : undefined);
+              // 💵 Payment rejected: what to fix and its dollars, not "Done" (HPD closed the job, the money is still open).
+              const rejectedLit = Boolean(lit && /is-glow-rejected/.test(lit.cls));
               // 📍 Days left on the map (plan, 21 Nov): an awarded job not sent yet shows the days left to HPD's finish date; same
               // numbers as the Home "Days left to finish" card. 22 Dec: the number is the pin itself (no second badge beside it).
               // 🏷️ 16 Dec: days for the small dot's chip: HPD's finish date, else the job's due date (maturity).
@@ -4931,7 +4956,7 @@ export default function FieldCommandClient() {
                   // dot says its days too; a chip that would cover another is hidden (zoom in and it shows).
                   + (!finMark && dotDays !== null && !mapHideRef.current.includes("dotdays") ? `<span class="fc-dot-days${dotDays < 0 ? " is-late" : dotDays <= 3 ? " is-soon" : ""}" data-hpd-smoke="fc-dot-days" data-days="${dotDays}">${dotDays < 0 ? `${-dotDays}d late` : dotDays === 0 ? "today" : `${dotDays}d left`}</span>` : ""))
                 // 📤 / ✅ Sent or done, clearly on the pin (owner, 1 Dec: "if a job has been sent or completed it needs to be clearly marked").
-                + (finMark && (showLabel || lit) && (askedGone || !(lit && (showLabel || /is-glow-(24h|near|stop)/.test(lit.cls)))) ? `<span class="fc-fin-tag is-${finMark}" data-hpd-smoke="fc-fin-tag" data-mark="${finMark}">${finLine(job, finMark, finFu.sentAt, finFu.state === "hpd-closed")}</span>` : "")
+                + (finMark && !rejectedLit && (showLabel || lit) && (askedGone || !(lit && (showLabel || /is-glow-(24h|near|stop)/.test(lit.cls)))) ? `<span class="fc-fin-tag is-${finMark}" data-hpd-smoke="fc-fin-tag" data-mark="${finMark}">${finLine(job, finMark, finFu.sentAt, finFu.state === "hpd-closed")}</span>` : "")
                 // 📍 Plan item 20: the worker is here and one of HPD's places still has no before / after photo.
                 + ((() => { const n = here ? placesLeftRef.current.get(jobId(job)) || 0 : 0; return n ? `<span class="fc-places-left${accessAnswerLine(job as Record<string, unknown>, nyToday())?.tag ? " is-low" : ""}" data-hpd-smoke="fc-places-left" data-left="${n}">📍 ${n} place${n === 1 ? "" : "s"} left</span>` : ""; })())
                 // 📅 19 Dec: a return visit for his 🚫 places is still waiting for its photos (only when no 📍 tag is there; also on a
@@ -4939,7 +4964,7 @@ export default function FieldCommandClient() {
                 + ((() => { const rv = (here && placesLeftRef.current.get(jobId(job))) ? 0 : returnVisitRef.current.get(jobId(job)) || 0; const rd = returnVisitDaysRef.current.get(jobId(job)) || 0; return rv ? `<span class="fc-return-visit-tag${accessAnswerLine(job as Record<string, unknown>, nyToday())?.tag ? " is-low" : ""}${rd >= RETURN_VISIT_OLD_DAYS ? " is-old" : ""}" data-hpd-smoke="fc-return-visit-tag" data-left="${rv}" data-days="${rd}">📅 return visit${rd >= RETURN_VISIT_OLD_DAYS ? ` · ${rd} days` : ""}</span>` : ""; })())
                 // The notice tag only where there's room (10 Nov: "overlapping pins information"): close pins stay lit
                 // without piling their words on each other; zoom in and each gets its tag.
-                + (lit && !askedGone && (showLabel || /is-glow-(24h|near|stop)/.test(lit.cls)) ? `<span class="fc-glow-tag">${lit.tag}</span>` : "")
+                + (lit && (!askedGone || rejectedLit) && (showLabel || /is-glow-(24h|near|stop)/.test(lit.cls)) ? `<span class="fc-glow-tag">${lit.tag}</span>` : "")
                 // 24-hour notices always show their time (20 Nov); a job near you its distance
                 // 📸 New worker photos (plan item 43): the worker's Before / After came in and the job card wasn't opened yet.
                 + (fromWorker ? `<span class="fc-worker-new" data-hpd-smoke="fc-worker-new">📸 new from worker</span>` : "")
@@ -8283,11 +8308,8 @@ ${link}`;
     if (cmd.intent === "notice-walk") {
       // To send first (overdue / nearest deadline first), then the ones HPD answered; sent & waiting are skipped.
       if (cmd.next && noticeWalk) { setNoticeWalk({ ...noticeWalk, i: Math.min(noticeWalk.i + 1, noticeWalk.keys.length - 1) }); setAgent(null); return; }
-      const order = (r: BoardRow) => (r.problem ? 0 : boardSide(r) === "tosend" ? (r.kind === "ppn" ? 1 : 2) : 3);
-      const todo = boardOpenRows.filter((r) => boardSide(r) === "tosend" || boardSide(r) === "replied" || r.problem)
-        .sort((a, b) => order(a) - order(b) || hoursLeft(a, Date.now()) - hoursLeft(b, Date.now()) || Date.parse(a.noticeAt) - Date.parse(b.noticeAt))
-        .filter((r, i, all) => all.findIndex((x) => x.omo === r.omo) === i); // one card per job
-      const waiting = boardOpenRows.filter((r) => !todo.includes(r)).length;
+      const { todo, waiting: waitingRows } = noticeTodo();
+      const waiting = waitingRows.length;
       if (!todo.length) { answer(`Nothing to send on your notices. 🎉${waiting ? ` ${waiting} are sent and waiting on HPD.` : ""}`); return; }
       closeScreens();
       setNoticeWalk({ keys: todo.map((r) => r.key), i: 0, waiting });
@@ -9379,11 +9401,9 @@ ${link}`;
     if (!walkKey) return;
     const row = boardRows.find((r) => r.key === walkKey);
     if (!row) return;
-    const job = findAnyJob(row.omo);
-    const at = job ? jobLatLng(job) : null;
-    if (at && mapRef.current) { followMeRef.current = false; try { mapRef.current.flyTo([at.lat, at.lng], 17, { duration: 2.4, easeLinearity: 0.1 }); } catch { /* map not ready */ } }
+    // The walk covers the map since 25 Dec: the map stays on all the notices (📍 Open job goes to the one).
     try { if (row.to) sessionStorage.setItem("hpd-vt-send", JSON.stringify({ omo: row.omo, to: row.to, name: row.who, notice: row.key, subject: `RE: ${row.subject}` })); } catch { /* private mode */ }
-    if (noticeWalk) speak(walkSpeech(row, walkFactsOf(row), noticeWalk.i, noticeWalk.keys.length), 900);
+    if (noticeWalk && !noticeWalk.home) speak(walkSpeech(row, walkFactsOf(row), noticeWalk.i, noticeWalk.keys.length), 900);
   }, [walkKey]); // eslint-disable-line react-hooks/exhaustive-deps
   // 🗂 What the app has on a notice's job (the board's "Found on record"), and the walk card's facts.
   const findingsFor = (row: BoardRow) => noticeFindings({ omo: row.omo, job: findAnyJob(row.omo) as Record<string, unknown> | null, sent: followRef.current?.sent?.[row.omo] as { sentAt?: string; count?: number } | undefined, hpd: followRef.current?.hpd?.[row.omo] as { closedReason?: string; amount?: number } | undefined, pip: pipMap[row.omo], rejection: rejections.find((r) => r.omo === row.omo) || null, ourFilesAt: (row.steps.sent.how === "email" ? row.steps.sent.at : "") || pdfsByOmo.get(row.omo) || "" });
@@ -9810,25 +9830,24 @@ ${link}`;
               <JobsIcon /><span className="fc-fab-label">Jobs</span>{jobRows.length && jobCountReady ? <span key={jobsTodo} className={`fc-follow-badge hpd-pop${secondTryJobs.some((r) => r.second.due) || closeOutJobs.length ? " is-rejected" : ""}`} data-hpd-smoke="fc-jobs-count"><CountUp value={jobsTodo} /></span> : null}
             </button>,
             bids: (cls) => <button key="bids" type="button" className={`${cls} ${bidsOpen ? "is-active" : ""}${bidsDue.unsentToday ? " is-glow" : ""}`} data-hpd-smoke="fc-bids-open" data-glow={bidsDue.unsentToday ? "1" : undefined} aria-label="Invitations to bid" data-tip={bidsDue.open ? `Invitations to bid: ${bidsDue.open} open${bidsDue.today ? `, ${bidsDue.today} due today` : ""}` : "Invitations to bid"} aria-pressed={bidsOpen} title="Invitations to bid" onClick={() => { if (bidsOpen) { setBidsOpen(false); return; } closeScreens("bids"); setBidsOpen(true); }}><BidsIcon /><span className="fc-fab-label">Bids</span>{bidsDue.open ? <span key={bidsDue.open} className={`fc-follow-badge hpd-pop ${bidsDue.today ? "is-bids-today" : "is-bids-tomorrow"}`} data-hpd-smoke="fc-bids-badge" title={`${bidsDue.open} open${bidsDue.today ? ` · ${bidsDue.today} due today` : ""}${bidsDue.tomorrow ? ` · ${bidsDue.tomorrow} due tomorrow` : ""}`}><CountUp value={bidsDue.open} /></span> : null}</button>,
-            notices: (cls) => <button key="notices" type="button" className={`${cls} fc-notices-fab${followFilter === "notices" ? " is-active" : ""}${boardUrgent.length ? " is-urgent is-glow" : ""}`} data-hpd-smoke="fc-notices-open" data-glow={boardUrgent.length ? "1" : undefined} data-urgent={boardUrgent.length || undefined} aria-label="HPD notices" data-tip="HPD notices: rejections and requests" aria-pressed={noticesOpen || noticeChooser} title="HPD notices: rejected paperwork and requests" onClick={() => {
+            notices: (cls) => <button key="notices" type="button" className={`${cls} fc-notices-fab${followFilter === "notices" ? " is-active" : ""}${boardUrgent.length ? " is-urgent is-glow" : ""}`} data-hpd-smoke="fc-notices-open" data-glow={boardUrgent.length ? "1" : undefined} data-urgent={boardUrgent.length || undefined} aria-label="HPD notices" data-tip="HPD notices: rejections and requests" aria-pressed={noticesOpen || noticeChooser || noticesHome} title="HPD notices: rejected paperwork and requests" onClick={() => {
             // Asks what you're looking for (Priority, Payment rejected, Corrections, Print); the pick shows those
             // jobs on the map right away. Tapping again closes. ✕ on the map goes back to every job.
+            if (noticeWalk) { setNoticeWalk(null); setNoticesHome(true); return; }
+            if (noticesHome) { closeNoticesHome(); return; }
             if (noticesOpen) { setNoticesOpen(false); return; }
-            // Stay on the notices (owner, 10 Nov: "no button that takes me back to the jobs; I want to stay on the notices"):
-            // a second tap folds the board to the thin bar; the notice jobs stay on the map.
-            if (boardOpen) { setBoardOpen(false); setBoardWithMap(false); setNoticeChooser(true); setNoticeMini(true); return; }
+            // From the board (also one reopened after a reload): the boxes, like from everywhere else (25 Dec).
             // 📩 Notices (owner, 10 Nov: "when I click the notices, first I want to see the board; on the board I click the
             // priority ones and they all come up on the map"): the board opens with the notice jobs on the map above it and
             // the picks (Priority, Lewis, Gafur, rejected…) on top of the board; a pick shows those jobs on the map.
             // ⏱ The map first (owner, 20 Nov: "when I click I want a map view, I do not like the vendor board"): the 24 / 72-hour
             // notices on the map with the time left on each pin, the list (most urgent first) one line at the bottom. The
             // board and the other picks are one tap away (Change ▴ / Vendor tracking board).
-            // Already on the notice map: a second tap goes back to every job.
-            if (followFilter === "notices" && noticeChooser && noticeMini) { setNoticeChooser(false); setFollowFilter(""); setNoticeKind(""); setTrayOpen(false); return; }
             closeScreens("notices");
             pickNotices(noticeSets.clock.size ? "clock" : "priority");
+            setNoticesHome(true); // the four boxes first (25 Dec); 🗺 See them on the map is under them
           }}>
-            <NoticesIcon /><span className="fc-fab-label">Notices</span>{boardUrgent.length ? <span className="fc-urgent-tag" data-hpd-smoke="fc-urgent-tag">⏱ {boardUrgent.length} &lt;6h</span> : null}{openRejections.length + followReport.counts.hpdAsked ? <span className={`fc-follow-badge${openRejections.length ? " is-rejected" : ""}`}>{openRejections.length + followReport.counts.hpdAsked}</span> : null}
+            <NoticesIcon /><span className="fc-fab-label">Notices</span>{noticesToAnswer ? <span className="fc-follow-badge is-calm" data-hpd-smoke="fc-notices-badge">{noticesToAnswer}</span> : null}
           </button>,
             follow: (cls) => <button key="follow" type="button" className={`${cls} fc-follow-fab${followFilter ? " is-active" : ""}`} data-hpd-smoke="fc-follow-open" aria-label="Follow-up report" data-tip="Late: jobs past due or due this week" title="Follow-up report" aria-pressed={followOpen} onClick={() => { if (followOpen) { setFollowOpen(false); return; } closeScreens("follow"); setFollowOpen(true); }}>
             <FollowIcon /><span className="fc-fab-label">Late</span>{followReport.counts.overdue + followReport.counts.dueWeek ? <span className="fc-follow-badge" data-hpd-smoke="fc-follow-badge">{followReport.counts.overdue + followReport.counts.dueWeek}</span> : null}
@@ -9939,7 +9958,7 @@ ${link}`;
                   );
                 })() : <span className="fc-dock-gap" aria-hidden="true" />}
                 {make[dockSlots[2]]("fc-dock-btn")}
-                <button type="button" className="fc-dock-btn" data-hpd-smoke="fc-more-open" aria-label="All: every screen" aria-pressed={moreOpen} onClick={() => { if (boardOpen) { setBoardOpen(false); setBoardWithMap(false); if (noticeChooser) setNoticeMini(true); } setMoreOpen((o) => !o); }}>
+                <button type="button" className="fc-dock-btn" data-hpd-smoke="fc-more-open" aria-label="All: every screen" aria-pressed={moreOpen} onClick={() => { if (boardOpen) { setBoardOpen(false); setBoardWithMap(false); if (noticeChooser) setNoticeMini(true); } setNoticesHome(false); setNoticeWalk(null); /* the boxes covered this menu */ setMoreOpen((o) => !o); }}>
               <MenuIcon /><span className="fc-fab-label">All</span>{boardUrgent.length || bidsDue.today || followReport.counts.overdue || newReplies ? <span className="fc-more-dot" aria-hidden="true" /> : null}
             </button>
               </nav>
@@ -12919,17 +12938,31 @@ ${link}`;
           </div>
         </div>
       ) : null}
+      {noticesHome && !noticesOpen && !noticeWalk && !selectedJob && !boardOpen && !bidsOpen ? (() => {
+        const { todo, waiting } = noticeTodo();
+        const list = (tab: typeof noticesTab, all = false) => { setNoticesTab(tab); setNoticesAll(all); setNoticesOpen(true); };
+        return (
+          <NoticesHome todo={todo} waiting={waiting} loading={!followLoaded} signedOut={threads === null}
+            fixCount={openRejections.length + threadsOf(CORRECTION_KINDS).filter((t) => t.waiting).length} held={payTrack.summary.held ? money(payTrack.summary.held) : ""}
+            messageCount={threadsOf(MESSAGE_KINDS).filter((t) => t.waiting).length} addressOf={(omo) => noZip(addressOf(omo))}
+            onAnswer={() => { setAgent(null); setNoticeWalk({ keys: todo.map((r) => r.key), i: 0, waiting: waiting.length, home: true }); }}
+            onFix={() => list("rejected")} onMessages={() => list("messages")} onLists={() => list("priority", true)}
+            onJob={(omo) => { const j = findAnyJob(omo); if (j) setSelectedJob(j); }}
+            onMap={() => { pickNotices(noticeSets.clock.size ? "clock" : "priority"); setNoticesHome(false); }} onClose={closeNoticesHome} />
+        );
+      })() : null}
       {noticesOpen ? (
         <div className="fc-package-sheet fc-summary-sheet fc-notices-sheet" role="dialog" aria-label="HPD notices" data-hpd-smoke="fc-notices-sheet">
           <header>
-            <strong>📩 HPD notices</strong>
-            <button type="button" aria-label="Close" onClick={() => setNoticesOpen(false)}>Close (keep on map)</button>
+            <strong>{noticesHome && !noticesAll && noticesTab === "messages" ? "💬 Read messages" : noticesHome && !noticesAll && noticesTab !== "priority" && noticesTab !== "requests" ? "💵 Fix and get paid" : "📩 HPD notices"}</strong>
+            <button type="button" aria-label="Close" onClick={() => setNoticesOpen(false)}>{noticesHome ? "‹ Notices" : "Close (keep on map)"}</button>
             {/* No "Show all jobs" here (owner, 10 Nov: "there should be no show all jobs; I want to stay on the notices"). */}
           </header>
           <div className="fc-summary-body fc-follow-body" data-hpd-smoke="fc-notices-body">
             {/* Two departments, never mixed (owner, 16 Oct): PROCUREMENT pays you (job done, invoice sent; they reject
                 the invoice / affidavit and you correct it) and VENDOR TRACKING (Lewis, Gafur) asks for documents or updates. */}
-            <nav className="fc-notice-tabs fc-notice-depts" role="tablist" data-hpd-smoke="fc-notice-tabs">
+            {/* From a box (25 Dec) only that box's own tabs; 📋 All lists shows both departments. */}
+            <nav hidden={noticesHome && !noticesAll && noticesTab === "messages"} className={`fc-notice-tabs fc-notice-depts${noticesHome && !noticesAll ? " is-one" : ""}`} role="tablist" data-hpd-smoke="fc-notice-tabs">
               {([
                 ["procure", "💵 Procurement", "Pays you. Job done, invoice sent: fix what they rejected.", [
                   ["rejected", "❗ Rejected", openRejections.length],
@@ -12946,6 +12979,7 @@ ${link}`;
                 const tabs = tabsRaw as readonly (readonly [typeof noticesTab, string, number])[];
                 const on = tabs.some(([key]) => key === noticesTab);
                 const total = tabs.reduce((a, [, , n]) => a + n, 0);
+                if (noticesHome && !noticesAll && !on) return null;
                 return (
                   <div key={dept} className={`fc-notice-dept is-${dept}${on ? " is-on" : ""}`} data-hpd-smoke={`fc-notice-dept-${dept}`}>
                     <button type="button" className="fc-notice-dept-head" onClick={() => { const k = tabs[0][0]; setNoticesTab(k); setNoticeKind(k === "money" ? "rejected" : k === "priority" || k === "rejected" || k === "corrections" || k === "print" ? k : ""); }}><strong>{title}</strong>{total ? <b>{total}</b> : null}<small>{note}</small></button>
@@ -13520,6 +13554,7 @@ ${link}`;
         const facts = walkFactsOf(row);
         const say = () => speak(walkSpeech(row, facts, noticeWalk.i, keys.length), 0);
         const go = (i: number) => {
+          if (i >= keys.length && noticeWalk.home) { setNoticeWalk(null); setNoticesHome(true); return; }
           if (i >= keys.length) { const t = `That's all ${keys.length} notice${keys.length === 1 ? "" : "s"}. 👍${noticeWalk.waiting ? ` ${noticeWalk.waiting} more are sent and waiting on HPD.` : ""} ${offerNext("notices")}`; setNoticeWalk(null); setAgent({ heard: "", reply: t }); speak(t, 100); return; }
           setNoticeWalk({ ...noticeWalk, i });
         };
@@ -13532,7 +13567,7 @@ ${link}`;
             onJob={() => { const j = findAnyJob(row.omo); if (j) { setNoticeWalk(null); openIssueJob(j, true); } }}
             onThread={() => setThreadView({ ids: [row.threadId], title: `${row.omo}: ${row.subject}` })}
             onHandled={() => { markHandled(row.omo); window.setTimeout(() => go(noticeWalk.i + 1), 900); }}
-            onNext={() => go(noticeWalk.i + 1)} onPrev={() => go(Math.max(0, noticeWalk.i - 1))} onStop={() => setNoticeWalk(null)} onSpeak={say} />
+            onNext={() => go(noticeWalk.i + 1)} onPrev={() => go(Math.max(0, noticeWalk.i - 1))} onStop={() => { setNoticeWalk(null); if (noticeWalk.home) setNoticesHome(true); }} onSpeak={say} />
         );
       })() : null}
       {(!agent || agentTucked) && !oneClaude && !selectedJob && !moreOpen && !routeOpen && dockEdit < 0 ? (
@@ -14034,21 +14069,11 @@ ${link}`;
       {critical ? (
         <div className="fc-critical" role="alertdialog" aria-label="Urgent" data-hpd-smoke="fc-critical" data-kind={critical.kind}>
           <div className="fc-critical-box">
-            <span className="fc-critical-icon" aria-hidden="true">{critical.kind === "fax-bad" ? "❌" : "⏰"}</span>
+            <span className="fc-critical-icon" aria-hidden="true">❌</span>
             <b>{critical.title.replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u, "")}</b>
             {critical.text ? <p>{critical.text}</p> : null}
-            <button type="button" className="is-go" data-hpd-smoke="fc-critical-go" onClick={() => { const c = critical; setCritical(null); goTo(c.go, c.omo || ""); }}>{critical.kind === "fax-bad" ? "📠 Send the bid again" : "Answer now"}</button>
-            {critical.kind === "urgent" && critical.omo ? (
-              <button type="button" className={armedTap === `handled:${critical.omo}` ? "is-armed" : ""} data-hpd-smoke="fc-critical-handled" onClick={() => {
-                const c = critical;
-                if (armedTap !== `handled:${c.omo}`) { setArmedTap(`handled:${c.omo}`); return; }
-                setArmedTap("");
-                markHandled(c.omo);
-                setCritical(null);
-              }}>{armedTap === `handled:${critical.omo}` ? "✅ Tap again: it's handled (stops the reminders)" : "✓ I handled it"}</button>
-            ) : null}
-            {critical.kind === "fax-bad" ? <button type="button" data-hpd-smoke="fc-critical-ok" onClick={() => setCritical(null)}>OK</button> : null}
-            {critical.kind === "fax-bad" ? null : <button type="button" data-hpd-smoke="fc-critical-snooze" onClick={() => { try { localStorage.setItem(snoozeKey(critical), String(Date.now() + 30 * 60000)); } catch { /* private mode */ } setCritical(null); }}>Snooze 30 min</button>}
+            <button type="button" className="is-go" data-hpd-smoke="fc-critical-go" onClick={() => { const c = critical; setCritical(null); goTo(c.go, c.omo || ""); }}>📠 Send the bid again</button>
+            <button type="button" data-hpd-smoke="fc-critical-ok" onClick={() => setCritical(null)}>OK</button>
             <small>Stays here until you choose.</small>
           </div>
         </div>

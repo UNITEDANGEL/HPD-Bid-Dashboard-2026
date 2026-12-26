@@ -73,22 +73,20 @@ try {
   await wait(/EQ99997: \d+ h left on the notice|24-hour notice · EQ99997/);
   // The new 24-hour notice alerts as a ⏱ notice, then (under 6 h) as a ⏰ deadline.
   // Under 6 hours: the critical box in the middle (21 Oct); it rings once and stays on screen quietly (22 Oct).
-  const crit = page.locator('[data-hpd-smoke="fc-critical"]');
+  const crit = page.locator('[data-hpd-smoke="fc-hpd-ping"][data-kind="urgent"]');
   // It rings only while you're working the notices (owner, 5 Nov: "it keeps saying urgent ... only when we engage to
   // solve the notices"): open Notices.
-  await page.locator('[data-hpd-smoke="fc-notices-open"]').click();
+  await page.locator('[data-hpd-smoke="fc-notices-open"]').click().then(() => page.locator('[data-hpd-smoke="fc-nhome-map"]').click());
   for (let i = 0; i < 90 && !(await crit.count()); i++) await page.clock.runFor(5000);
   await crit.waitFor({ timeout: 5000 });
-  assert.match(await crit.innerText(), /EQ99997: \d+ h left on the notice[\s\S]*Answer now[\s\S]*Snooze 30 min/);
-  assert.equal(await crit.getAttribute("data-kind"), "urgent");
+  assert.match(await crit.innerText(), /EQ99997: \d+ h left on the notice/);
+  assert.equal(await page.locator('[data-hpd-smoke="fc-critical"]').count(), 0, "no red box over the screen (25 Dec)");
   assert.ok((await vib()).includes("[120,60,120,60,120]"), "urgent ring");
   const v0 = (await vib()).length;
   await page.clock.runFor(31000);
   assert.equal((await vib()).length, v0, "rings once: no ring again after 30 s");
-  assert.equal(await crit.count(), 1, "still on screen");
+  assert.equal(await crit.count(), 0, "it leaves by itself");
   if (shots) await page.screenshot({ path: `${shots}/ring-3-urgent.png` });
-  await crit.locator('[data-hpd-smoke="fc-critical-snooze"]').click();
-  assert.equal(await crit.count(), 0);
   // Back to the bids screen (Notices was opened for the deadline alarm).
   await page.locator('[data-hpd-smoke="fc-notice-chooser-close"]').click({ timeout: 2000 }).catch(() => {});
   await page.locator('[data-hpd-smoke="fc-bids-open"]').click();

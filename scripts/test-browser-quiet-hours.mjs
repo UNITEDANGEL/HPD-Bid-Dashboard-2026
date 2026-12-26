@@ -37,7 +37,7 @@ try {
   await page.locator('[data-hpd-smoke="fc-hpd-ping"]').first().waitFor({ timeout: 5000 });
   for (const ok of await page.locator('[data-hpd-smoke="fc-hpd-ping-ok"]').all()) await ok.click().catch(() => {});
   // Working the notices: it rings.
-  await page.locator('[data-hpd-smoke="fc-notices-open"]').click();
+  await page.locator('[data-hpd-smoke="fc-notices-open"]').click().then(() => page.locator('[data-hpd-smoke="fc-nhome-map"]').click());
   await page.clock.runFor(500);
   await alert();
   await page.clock.runFor(3000);

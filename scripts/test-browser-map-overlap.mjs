@@ -29,10 +29,9 @@ try {
       for (const [q, d] of chips) if (p !== q && hit(box(c), box(d))) bad.push(`chip "${c.textContent}" on chip "${d.textContent}"`);
       for (const q of pins) { const head = q.querySelector(".fc-pin-head"); if (q !== p && head && hit(box(c), box(head))) bad.push(`chip "${c.textContent}" on a pin`); }
     }
-    const tag = document.querySelector(".fc-dock-btn.fc-notices-fab .fc-urgent-tag");
-    const count = document.querySelector(".fc-dock-btn.fc-notices-fab .fc-follow-badge");
-    if (tag && count && hit(box(tag), box(count))) bad.push("⏱ tag on the Notices count");
-    return { bad, chips: chips.length, pins: pins.length, tag: Boolean(tag && count) };
+    // One number on Notices, no red label over it (owner, 25 Dec).
+    if (document.querySelector(".fc-notices-fab .fc-urgent-tag")) bad.push("red label on the Notices button");
+    return { bad, chips: chips.length, pins: pins.length };
   });
   const first = await overlaps();
   assert.ok(first.pins > 0, "pins on the map");
@@ -42,7 +41,7 @@ try {
   const out = await overlaps();
   assert.deepEqual(out.bad, [], `zoomed out: ${out.bad.join("; ")}`);
   assert.deepEqual(errors, []);
-  console.log(`PASS: map overlap (${first.pins} pins, ${first.chips} with words, zoomed out ${out.chips}; ⏱ tag checked: ${first.tag})`);
+  console.log(`PASS: map overlap (${first.pins} pins, ${first.chips} with words, zoomed out ${out.chips}; no red label on Notices)`);
 } finally {
   await browser.close();
 }

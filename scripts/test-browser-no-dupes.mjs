@@ -56,21 +56,12 @@ try {
   assert.ok(card.filter((t) => /^Waze$/i.test(t)).length <= 1 && card.filter((t) => /^Google$/i.test(t)).length <= 1, `job card: Waze ${card.filter((t) => /^Waze$/i.test(t)).length}, Google ${card.filter((t) => /^Google$/i.test(t)).length}`);
   await page.locator(".fc-job-sheet-close").click();
 
-  // The urgent box: "✓ I handled it" takes two taps, closes it and tells the server.
-  await page.evaluate(() => { try { localStorage.removeItem("hpd-snooze-ER01987"); } catch { /* private mode */ } }); // snoozed above
+  // No red box for a notice deadline (owner, 25 Dec: "I don't like the red board thing"): one slim line on top.
   await page.evaluate(() => window.dispatchEvent(new CustomEvent("hpd-notify", { detail: { kind: "urgent", go: "board", omo: "ER01987", title: "⏰ ER01987: notice overdue", text: "Nothing sent yet: answer them now" } })));
-  const box = page.locator('[data-hpd-smoke="fc-critical"]');
-  await box.waitFor({ timeout: 10000 });
-  assert.equal(await page.locator('[data-hpd-smoke="fc-focus-chip"]').count(), 0, "the overdue chip steps aside while the box shows the same notice");
-  await box.locator('[data-hpd-smoke="fc-critical-handled"]').click();
-  assert.match(await box.locator('[data-hpd-smoke="fc-critical-handled"]').innerText(), /Tap again/);
-  assert.equal(posted.filter((p) => p.key === "HANDLED-ER01987").length, 0, "first tap only asks");
-  await box.locator('[data-hpd-smoke="fc-critical-handled"]').click();
-  await page.waitForTimeout(500);
-  assert.equal(await box.count(), 0, "closed");
-  assert.ok(posted.some((p) => p.key === "HANDLED-ER01987" && p.patch?.at), "the server is told (phone reminders stop)");
+  await page.locator('[data-hpd-smoke="fc-hpd-ping"][data-kind="urgent"]').waitFor({ timeout: 10000 });
+  assert.equal(await page.locator('[data-hpd-smoke="fc-critical"]').count(), 0, "no box over the screen for a notice");
   assert.deepEqual(errors, []);
-  console.log(`PASS no duplicates: map ${mapNames.length} buttons, none twice (Route only, Appts), route panel none twice, job card one Waze / one Google; "✓ I handled it" (two taps) closes the urgent box and saves HANDLED-ER01987`);
+  console.log(`PASS no duplicates: map ${mapNames.length} buttons, none twice (Route only, Appts), route panel none twice, job card one Waze / one Google; a notice deadline is one slim line, no box`);
   await c.close();
 } finally {
   await browser.close();

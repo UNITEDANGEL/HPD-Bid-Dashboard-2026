@@ -643,7 +643,7 @@
 .fc-bid-in { position: absolute; inset: 0; border-radius: 50%; background: #fff; border: 4px solid var(--due, #f97316); box-shadow: 0 4px 12px #0f172a66; color: #0f172a; }
 .fc-bid-pin.is-today { --due: #dc2626; }
 .fc-bid-pin.is-soon { --due: #ea580c; }
-.fc-bid-pin.is-later { --due: #f59e0b; }
+.fc-bid-pin.is-later { --due: #b45309; }
 .fc-bid-pin.is-past { --due: #94a3b8; }
 .fc-bid-pin.is-sent { --due: #16a34a; }
 .fc-bid-pin.is-pending { --due: #2563eb; }

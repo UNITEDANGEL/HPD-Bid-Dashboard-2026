@@ -73,6 +73,7 @@ try {
     await page.waitForTimeout(2500);
     if (await page.locator('[data-hpd-smoke="fc-newupdate-ok"]').isVisible().catch(() => false)) await page.locator('[data-hpd-smoke="fc-newupdate-ok"]').click();
     await page.locator(`[data-hpd-smoke="${open}"]`).click();
+    if (open === "fc-notices-open") await page.locator('[data-hpd-smoke="fc-nhome-map"]').click();
     await page.waitForFunction((q) => [...document.querySelectorAll(q)].some((e) => e.getBoundingClientRect().width > 0), sel, { timeout: 30000 });
     await page.waitForTimeout(1200);
     const dark = await page.evaluate(([src, q]) => { const lum = eval(src); return [...document.querySelectorAll(q)].filter((e) => e.getBoundingClientRect().width > 0 && lum(getComputedStyle(e).backgroundColor) < 0.8).map((e) => `${e.className}: ${getComputedStyle(e).backgroundColor}`); }, [lumJs, sel]);

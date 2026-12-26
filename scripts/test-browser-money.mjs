@@ -20,13 +20,14 @@ try {
   await page.waitForFunction(() => document.querySelectorAll(".fc-pin, .leaflet-marker-icon").length > 20, null, { timeout: 120000 });
 
   // The picker: "$X held" on Payment rejected; picking it tags each pin with its dollars.
-  if (!(await page.locator('[data-hpd-smoke="fc-notice-chooser"]').count())) await page.locator('[data-hpd-smoke="fc-notices-open"]').click(); await page.locator('[data-hpd-smoke="fc-notice-chooser"]').waitFor(); if (await page.locator('[data-hpd-smoke="fc-notice-chooser"].is-mini').count()) await page.locator('[data-hpd-smoke="fc-notice-change"]').click(); /* Notices opens the map (20 Nov); Change ▴ shows the picks */
+  if (!(await page.locator('[data-hpd-smoke="fc-notice-chooser"]').count())) await page.locator('[data-hpd-smoke="fc-notices-open"]').click().then(() => page.locator('[data-hpd-smoke="fc-nhome-map"]').click()); await page.locator('[data-hpd-smoke="fc-notice-chooser"]').waitFor(); if (await page.locator('[data-hpd-smoke="fc-notice-chooser"].is-mini').count()) await page.locator('[data-hpd-smoke="fc-notice-change"]').click(); /* Notices opens the map (20 Nov); Change ▴ shows the picks */
   const held = page.locator('[data-hpd-smoke="fc-notice-held"]');
   // On the board the picks are a compact strip (their small lines are hidden there, 10 Nov): the amount is still in it.
   await held.waitFor({ state: "attached", timeout: 20000 });
   const heldText = ((await held.textContent()) || "").trim();
   assert.match(heldText, /^\$[\d,]+ held$/);
   await page.locator('[data-hpd-smoke="fc-notice-pick-rejected"]').click();
+  await page.locator('[data-hpd-smoke="fc-notice-tray-toggle"]').click(); // the list starts folded (15 Dec)
   // 1 Dec: the pick also opens its cards under the filter row; the dollars show on the pins that have room and on each card.
   await page.waitForFunction(() => [...document.querySelectorAll(".is-glow .fc-glow-tag")].some((t) => /^💵 \$[\d,]+$/.test(t.textContent || "")) || [...document.querySelectorAll('[data-hpd-smoke="fc-notice-tray-row"] small')].some((t) => /^💵 \$[\d,]+ held · /.test(t.textContent || "")), null, { timeout: 15000 });
   if (shots) await page.screenshot({ path: `${shots}/money-1-map.png` });

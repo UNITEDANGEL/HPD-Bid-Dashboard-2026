@@ -39,7 +39,7 @@ try {
   for (const ok of await page.locator('[data-hpd-smoke="fc-hpd-ping-ok"]').all()) await ok.click().catch(() => {});
   // Lewis's emails here are minutes old: a new email opens its job card by itself (2 Dec); close it to use Notices.
   if (await page.locator(".fc-job-sheet-close").first().waitFor({ timeout: 15000 }).then(() => true, () => false)) await page.locator(".fc-job-sheet-close").first().click();
-  await page.locator('[data-hpd-smoke="fc-notices-open"]').click();
+  await page.locator('[data-hpd-smoke="fc-notices-open"]').click().then(() => page.locator('[data-hpd-smoke="fc-nhome-map"]').click());
   await page.locator('[data-hpd-smoke="fc-board"]').waitFor({ timeout: 5000 }).catch(() => {}); if (!(await page.locator('[data-hpd-smoke="fc-board"]').count())) await page.locator('[data-hpd-smoke="fc-notice-board-open"]').click(); // Notices opens the board itself (10 Nov)
   const all = page.locator('[data-hpd-smoke="fc-board-fix-all"]');
   await all.waitFor({ timeout: 20000 });

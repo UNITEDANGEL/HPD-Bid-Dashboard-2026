@@ -616,6 +616,7 @@ jobs:
             scripts/test-browser-talk-store.mjs \
             scripts/test-browser-tenant-lang.mjs \
             scripts/test-browser-notice-walk.mjs \
+            scripts/test-browser-notices-home.mjs \
             scripts/test-browser-claude-ask-quick.mjs \
             scripts/test-browser-chat-view.mjs \
             scripts/test-browser-you-dot.mjs \

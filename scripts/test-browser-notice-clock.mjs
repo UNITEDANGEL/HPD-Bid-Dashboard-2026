@@ -36,7 +36,7 @@ try {
   for (const ok of await page.locator('[data-hpd-smoke="fc-hpd-ping-ok"]').all()) await ok.click().catch(() => {});
   while (await page.locator('[data-hpd-smoke="fc-critical-snooze"]').count()) await page.locator('[data-hpd-smoke="fc-critical-snooze"]').first().click();
 
-  await page.locator('[data-hpd-smoke="fc-notices-open"]').click();
+  await page.locator('[data-hpd-smoke="fc-notices-open"]').click().then(() => page.locator('[data-hpd-smoke="fc-nhome-map"]').click());
   const bar = page.locator('[data-hpd-smoke="fc-notice-chooser"]');
   await bar.waitFor({ timeout: 15000 });
   assert.equal(await page.locator('[data-hpd-smoke="fc-board"]').count(), 0, "Notices opens the map, not the vendor board");

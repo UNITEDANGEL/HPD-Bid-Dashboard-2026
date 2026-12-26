@@ -25,7 +25,7 @@ try {
   assert.equal(await page.evaluate(() => document.documentElement.dataset.textSize), "1.3");
   await page.reload({ waitUntil: "load" });
   await page.waitForFunction(() => document.documentElement.dataset.textSize === "1.3", null, { timeout: 30000 });
-  await page.locator('[data-hpd-smoke="fc-notices-open"]').click();
+  await page.locator('[data-hpd-smoke="fc-notices-open"]').click().then(() => page.locator('[data-hpd-smoke="fc-nhome-map"]').click());
   const zoom = await page.locator('[data-hpd-smoke="fc-notice-chooser"]').evaluate((el) => getComputedStyle(el).zoom);
   assert.equal(String(zoom), "1.3", "the notices box is bigger");
   assert.deepEqual(errors, []);

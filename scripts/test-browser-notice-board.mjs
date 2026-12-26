@@ -39,7 +39,7 @@ United Angel Construction Corp` } });
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto(`${baseUrl}/map/?view=all&map=1`, { waitUntil: "load", timeout: 180000 });
 
-  if (!(await page.locator('[data-hpd-smoke="fc-board"]').count())) await page.locator('[data-hpd-smoke="fc-notices-open"]').click(); // the board can already be open full screen (12 Nov)
+  if (!(await page.locator('[data-hpd-smoke="fc-board"]').count())) await page.locator('[data-hpd-smoke="fc-notices-open"]').click().then(() => page.locator('[data-hpd-smoke="fc-nhome-map"]').click()); // the board can already be open full screen (12 Nov)
   await page.locator('[data-hpd-smoke="fc-board"]').waitFor({ timeout: 5000 }).catch(() => {}); if (!(await page.locator('[data-hpd-smoke="fc-board"]').count())) await page.locator('[data-hpd-smoke="fc-notice-board-open"]').click(); // Notices opens the board itself (10 Nov)
   const board = page.locator('[data-hpd-smoke="fc-board"]');
   await board.waitFor();
@@ -165,7 +165,7 @@ United Angel Construction Corp` } });
   assert.match(await ticked.locator('[data-hpd-smoke="fc-board-clock"]').innerText(), /📤 Sent .* waiting/);
   if (shots) await page.screenshot({ path: `${shots}/board-7-sent.png` });
   await page.reload({ waitUntil: "load" });
-  if (!(await page.locator('[data-hpd-smoke="fc-board"]').count())) await page.locator('[data-hpd-smoke="fc-notices-open"]').click(); // the board can already be open full screen (12 Nov)
+  if (!(await page.locator('[data-hpd-smoke="fc-board"]').count())) await page.locator('[data-hpd-smoke="fc-notices-open"]').click().then(() => page.locator('[data-hpd-smoke="fc-nhome-map"]').click()); // the board can already be open full screen (12 Nov)
   await page.locator('[data-hpd-smoke="fc-board"]').waitFor({ timeout: 5000 }).catch(() => {}); if (!(await page.locator('[data-hpd-smoke="fc-board"]').count())) await page.locator('[data-hpd-smoke="fc-notice-board-open"]').click(); // Notices opens the board itself (10 Nov)
   await board.locator('[data-hpd-smoke="fc-board-side-waiting"]').click();
   await board.locator('[data-hpd-smoke="fc-board-row"]').first().waitFor({ timeout: 20000 });
@@ -184,13 +184,13 @@ United Angel Construction Corp` } });
   const p2 = await ctx2.newPage();
   await p2.clock.install({ time: new Date("2026-10-20T07:00:00Z") }); // Tuesday 3 AM: the Monday 6 AM notice is due 6 AM, 3 hours left
   await p2.goto(`${baseUrl}/map/?view=all&map=1`, { waitUntil: "load", timeout: 180000 });
-  // The Notices button pulses red with an hours tag; Notices -> the board (pulsing) -> hot rows.
-  const tag = p2.locator('[data-hpd-smoke="fc-urgent-tag"]');
+  // The Notices button has one calm number, no red label (owner, 25 Dec); Notices -> the board (pulsing) -> hot rows.
+  const tag = p2.locator('[data-hpd-smoke="fc-notices-badge"]');
   await tag.waitFor({ timeout: 30000 });
-  assert.match(await tag.innerText(), /⏱ \d+ <6h/);
+  assert.match(await tag.innerText(), /^\d+$/);
   assert.match(await p2.locator('[data-hpd-smoke="fc-notices-open"]').getAttribute("class"), /is-urgent/);
   if (shots) await p2.screenshot({ path: `${shots}/board-3-alert.png` });
-  await p2.locator('[data-hpd-smoke="fc-notices-open"]').click();
+  await p2.locator('[data-hpd-smoke="fc-notices-open"]').click().then(() => p2.locator('[data-hpd-smoke="fc-nhome-map"]').click());
   assert.match(await p2.locator('[data-hpd-smoke="fc-notice-board-open"]').textContent(), /under 6 h/);
   await p2.locator('[data-hpd-smoke="fc-board"]').waitFor({ timeout: 5000 }).catch(() => {}); if (!(await p2.locator('[data-hpd-smoke="fc-board"]').count())) await p2.locator('[data-hpd-smoke="fc-notice-board-open"]').click(); // Notices opens the board itself (10 Nov)
   await p2.locator('[data-hpd-smoke="fc-board"]').waitFor();
@@ -204,7 +204,7 @@ United Angel Construction Corp` } });
   const p3 = await ctx3.newPage();
   await p3.clock.install({ time: new Date("2026-10-10T14:00:00Z") });
   await p3.goto(`${baseUrl}/map/?view=all&map=1`, { waitUntil: "load", timeout: 180000 });
-  await p3.locator('[data-hpd-smoke="fc-notices-open"]').click();
+  await p3.locator('[data-hpd-smoke="fc-notices-open"]').click().then(() => p3.locator('[data-hpd-smoke="fc-nhome-map"]').click());
   await p3.locator('[data-hpd-smoke="fc-board"]').waitFor({ timeout: 5000 }).catch(() => {}); if (!(await p3.locator('[data-hpd-smoke="fc-board"]').count())) await p3.locator('[data-hpd-smoke="fc-notice-board-open"]').click(); // Notices opens the board itself (10 Nov)
   const holRow = p3.locator('[data-hpd-smoke="fc-board-row"]', { hasText: "EQ99998" });
   const due = holRow.locator('[data-hpd-smoke="fc-board-due"]');

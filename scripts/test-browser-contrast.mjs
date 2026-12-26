@@ -41,8 +41,10 @@ try {
     while (await page.locator('[data-hpd-smoke="fc-critical-snooze"]').count()) await page.locator('[data-hpd-smoke="fc-critical-snooze"]').click();
   };
   await scan("map");
-  await open(["fc-notices-open", "fc-notice-board-open"], "vendor tracking board", "body");
+  await open(["fc-notices-open", "fc-nhome-map", "fc-notice-board-open"], "vendor tracking board", "body");
   await open("fc-notices-open", "notices", "body");
+  await open(["fc-notices-open", "fc-nhome-map"], "notices on the map", "body");
+  await open(["fc-notices-open", "fc-nhome-answer"], "one notice at a time", "body");
   await open("fc-jobs-open", "jobs list", "body");
   await open("fc-bids-open", "bids", "body");
   await open("fc-more-open", "menu (All)", "body");

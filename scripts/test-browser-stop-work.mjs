@@ -44,7 +44,7 @@ try {
   assert.ok(anims.length && anims.every((a) => / => fc-stop-blink$/.test(a)), `the pins blink: ${anims.join(" | ")}`);
 
   // 2. Still there with a notices filter on (Payment rejected shows only those jobs).
-  await page.locator('[data-hpd-smoke="fc-notices-open"]').click();
+  await page.locator('[data-hpd-smoke="fc-notices-open"]').click().then(() => page.locator('[data-hpd-smoke="fc-nhome-map"]').click());
   await page.locator('[data-hpd-smoke="fc-notice-change"], [data-hpd-smoke="fc-notice-pick-rejected"]').first().waitFor({ timeout: 15000 });
   if (await page.locator('[data-hpd-smoke="fc-notice-change"]').isVisible().catch(() => false)) await page.locator('[data-hpd-smoke="fc-notice-change"]').click();
   await page.locator('[data-hpd-smoke="fc-notice-pick-rejected"]').click();

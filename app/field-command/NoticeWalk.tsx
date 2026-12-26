@@ -30,6 +30,16 @@ export function walkClock(row: BoardRow, now = Date.now()) {
   return h < 0 ? `OVERDUE ${t}` : `${t} left`;
 }
 
+// The badge in plain words: "15 days late", "4 hours left".
+export function walkBadge(row: BoardRow, now = Date.now()) {
+  if (row.kind === "docs") return `asked ${day(row.noticeAt)}`;
+  if (row.steps.sent.done && !row.problem) return "sent";
+  const h = hoursLeft(row, now);
+  const m = Math.round(Math.abs(h) * 60);
+  const [n, unit] = m >= 1440 ? [Math.floor(m / 1440), "day"] : m >= 60 ? [Math.floor(m / 60), "hour"] : [m, "minute"];
+  return `${n} ${unit}${n === 1 ? "" : "s"} ${h < 0 ? "late" : "left"}`;
+}
+
 // What to do now, in one line, and which button does it.
 export function walkNext(row: BoardRow, f: WalkFacts): { text: string; go: "fix" | "tell" | "send" | "make" | "reply" | "read" | "wait" } {
   if (row.problem) return { text: `${first(row.who)} found a problem with what you sent: fix it with the same dates as the original, then send it again.`, go: "fix" };
@@ -58,46 +68,54 @@ export default function NoticeWalk({ row, facts, index, total, waitingCount, pap
   const next = walkNext(row, facts);
   const sent = row.steps.sent.done && !row.problem;
   const late = !sent && row.kind === "ppn" && hoursLeft(row, Date.now()) < 0;
+  const who = first(row.who);
+  const step = Math.round(((index + 1) / Math.max(1, total)) * 100);
+  // One notice, one big green button (owner's pick A, 25 Dec); the facts under it, Later / Handled at the bottom.
   return (
     <section className={`fc-walk${sent ? " is-sent" : " is-unsent"}${late ? " is-late" : ""}`} role="dialog" aria-label={`Notice ${index + 1} of ${total}`} data-hpd-smoke="fc-walk" data-omo={row.omo}>
       <header>
-        <b data-hpd-smoke="fc-walk-count">🗂 Notice {index + 1} of {total}</b>
+        <button type="button" aria-label="The one before" disabled={index === 0} onClick={onPrev}>‹</button>
+        <h2>Notices</h2>
+        <b data-hpd-smoke="fc-walk-count">{index + 1} of {total}</b>
         <button type="button" aria-label="Read it to me" onClick={onSpeak}>🔊</button>
-        <button type="button" data-hpd-smoke="fc-walk-stop" onClick={onStop}>✕</button>
+        <button type="button" aria-label="Close" data-hpd-smoke="fc-walk-stop" onClick={onStop}>✕</button>
       </header>
-      <p className="fc-walk-kind">
-        {row.kind === "ppn" && !sent ? <span className="fc-fire" aria-hidden="true">🔥</span> : sent ? <span className="fc-walk-ok" aria-hidden="true">✓</span> : <span aria-hidden="true">📋</span>}
-        <b>{row.kind === "docs" ? "Missing documents" : `${row.hours}-hour notice`}</b> from {row.who} · {day(row.noticeAt)} · <em data-hpd-smoke="fc-walk-clock">{walkClock(row)}</em>
-      </p>
-      <p className="fc-walk-job"><b>{row.omo}</b>{facts.address ? ` · ${facts.address}` : ""}</p>
-      <dl>
-        <div><dt>❓ They ask</dt><dd data-hpd-smoke="fc-walk-want">{row.want}</dd></div>
-        <div><dt>📧 Your email</dt><dd data-hpd-smoke="fc-walk-email">
-          {row.filed ? <span className="is-good">✅ Affidavit &amp; invoice emailed {day(row.filed.at)} ({row.filed.name})</span> : row.steps.sent.done ? <span className="is-good">✅ Paperwork sent {day(row.steps.sent.at)}</span> : <span className="is-bad">❌ No affidavit or invoice in your sent email for this notice</span>}
-          {row.steps.replied.done && !row.filed ? <span> · ✉ you replied {day(row.steps.replied.at)}</span> : null}
-          {row.problem ? <span className="is-bad" data-hpd-smoke="fc-walk-problem">⚠️ {first(row.who)} wrote {day(row.problem.at)}: “{row.problem.text}”</span> : null}
-          {row.answered && !row.problem ? <span className="is-good">✅ {first(row.who)} answered {day(row.answered.at)}: “{row.answered.text.slice(0, 90)}”</span> : null}
-        </dd></div>
-        {facts.work ? <div><dt>🔧 The work</dt><dd data-hpd-smoke="fc-walk-work">{facts.where ? <b>{facts.where} · </b> : null}{facts.work}</dd></div> : null}
-        <div><dt>👤 Tenant</dt><dd data-hpd-smoke="fc-walk-tenant">{facts.tenant && (facts.tenant.name || facts.tenant.phone) ? <>{facts.tenant.name || "Tenant"}{facts.tenant.phone ? <> · <a href={`tel:${facts.tenant.phone.replace(/[^\d+]/g, "")}`}>{facts.tenant.phone}</a></> : null}</> : facts.where === "Public hall" ? "Public area: no tenant needed" : "No name or phone on record"}</dd></div>
-        {facts.calls.length ? <div><dt>☎️ HPD on the phone</dt><dd>{facts.calls.slice(-2).join(" · ")}</dd></div> : null}
-        {facts.found.length ? <div><dt>🔎 On record</dt><dd>{facts.found.slice(0, 3).join(" · ")}</dd></div> : null}
-      </dl>
-      <p className="fc-walk-next" data-hpd-smoke="fc-walk-next">👉 {next.text}</p>
-      <div className="fc-walk-go">
-        {next.go === "fix" ? <a className="is-main" data-hpd-smoke="fc-walk-fix" href={fixHref}>✏️ Fix it (same dates)</a> : null}
-        {next.go === "send" || next.go === "make" ? <a className="is-main" data-hpd-smoke="fc-walk-paper" href={paperHref}>{next.go === "send" ? "📤 Send the paperwork" : "📄 Make the paperwork"}</a> : null}
-        {next.go === "read" ? <button type="button" className="is-main" onClick={onThread}>💬 Read their answer</button> : null}
-        {next.go !== "wait" ? <button type="button" className={next.go === "tell" || next.go === "reply" ? "is-main" : ""} data-hpd-smoke="fc-walk-reply" onClick={onReply}>✨ {next.go === "tell" ? "Tell them the date (AI)" : "Reply with AI"}</button> : null}
-        {next.go === "reply" ? <a data-hpd-smoke="fc-walk-paper" href={paperHref}>📄 Make the paperwork</a> : null}
-        {!sent ? <button type="button" className={`is-done${armed === row.key ? " is-armed" : ""}`} data-hpd-smoke="fc-walk-handled" onClick={() => { if (armed !== row.key) { setArmed(row.key); return; } setArmed(""); onHandled(); }}>{armed === row.key ? "✅ Tap again: it's sent / fixed" : "✅ Already sent / fixed"}</button> : null}
-        <button type="button" onClick={onBoard}>📋 On the board</button>
-        <button type="button" onClick={onJob}>Job card</button>
+      <div className="fc-walk-bar" aria-hidden="true"><i style={{ width: `${step}%` }} /></div>
+      <div className="fc-walk-scroll">
+        <div className="fc-walk-card">
+          <p className="fc-walk-badge">{row.kind === "docs" ? "Missing papers" : `${row.hours}-hour notice`} · <em data-hpd-smoke="fc-walk-clock">{walkBadge(row)}</em></p>
+          <p className="fc-walk-omo">{row.omo}</p>
+          {facts.address ? <p className="fc-walk-address">{facts.address}</p> : null}
+          <p className="fc-walk-ask"><b>{who} wants:</b> <span data-hpd-smoke="fc-walk-want">{row.want}</span></p>
+          <p className="fc-walk-next" data-hpd-smoke="fc-walk-next">👉 {next.text}</p>
+          <div className="fc-walk-go">
+            {next.go === "fix" ? <a className="is-main" data-hpd-smoke="fc-walk-fix" href={fixHref}>✏️ Fix it (same dates)</a> : null}
+            {next.go === "send" || next.go === "make" ? <a className="is-main" data-hpd-smoke="fc-walk-paper" href={paperHref}>{next.go === "send" ? "📤 Send the paperwork" : "📄 Make the paperwork"}</a> : null}
+            {next.go === "read" ? <button type="button" className="is-main" onClick={onThread}>💬 Read their answer</button> : null}
+            {next.go !== "wait" ? <button type="button" className={next.go === "tell" || next.go === "reply" ? "is-main" : ""} data-hpd-smoke="fc-walk-reply" onClick={onReply}>✉️ {next.go === "tell" ? `Tell ${who} the date` : `Reply to ${who}`}</button> : null}
+            {next.go === "reply" ? <a data-hpd-smoke="fc-walk-paper" href={paperHref}>📄 Make the paperwork</a> : null}
+            <button type="button" className="is-half" data-hpd-smoke="fc-walk-job" onClick={onJob}>Open job</button>
+            <button type="button" className="is-half" data-hpd-smoke="fc-walk-thread" onClick={onThread}>HPD&apos;s email</button>
+          </div>
+        </div>
+        <dl>
+          <div><dt>📧 Your email</dt><dd data-hpd-smoke="fc-walk-email">
+            {row.filed ? <span className="is-good">✅ Affidavit &amp; invoice emailed {day(row.filed.at)} ({row.filed.name})</span> : row.steps.sent.done ? <span className="is-good">✅ Paperwork sent {day(row.steps.sent.at)}</span> : <span className="is-bad">❌ No affidavit or invoice in your sent email for this notice</span>}
+            {row.steps.replied.done && !row.filed ? <span> · ✉ you replied {day(row.steps.replied.at)}</span> : null}
+            {row.problem ? <span className="is-bad" data-hpd-smoke="fc-walk-problem">⚠️ {who} wrote {day(row.problem.at)}: “{row.problem.text}”</span> : null}
+            {row.answered && !row.problem ? <span className="is-good">✅ {who} answered {day(row.answered.at)}: “{row.answered.text.slice(0, 90)}”</span> : null}
+          </dd></div>
+          {facts.work ? <div><dt>🔧 The work</dt><dd data-hpd-smoke="fc-walk-work">{facts.where ? <b>{facts.where} · </b> : null}{facts.work}</dd></div> : null}
+          <div><dt>👤 Tenant</dt><dd data-hpd-smoke="fc-walk-tenant">{facts.tenant && (facts.tenant.name || facts.tenant.phone) ? <>{facts.tenant.name || "Tenant"}{facts.tenant.phone ? <> · <a href={`tel:${facts.tenant.phone.replace(/[^\d+]/g, "")}`}>{facts.tenant.phone}</a></> : null}</> : facts.where === "Public hall" ? "Public area: no tenant needed" : "No name or phone on record"}</dd></div>
+          {facts.calls.length ? <div><dt>☎️ HPD on the phone</dt><dd>{facts.calls.slice(-2).join(" · ")}</dd></div> : null}
+          {facts.found.length ? <div><dt>🔎 On record</dt><dd>{facts.found.slice(0, 3).join(" · ")}</dd></div> : null}
+        </dl>
+        <button type="button" className="fc-walk-board" onClick={onBoard}>📋 See it on the board</button>
+        {waitingCount ? <small className="fc-walk-skipped">{waitingCount} more are answered and waiting on HPD</small> : null}
       </div>
       <footer>
-        <button type="button" disabled={index === 0} onClick={onPrev}>◀ Back</button>
-        <small>{waitingCount ? `${waitingCount} sent & waiting on HPD (skipped)` : ""}</small>
-        <button type="button" className="is-next" data-hpd-smoke="fc-walk-next-btn" onClick={onNext}>{index + 1 >= total ? "Finish ✓" : "Next ▶"}</button>
+        <button type="button" data-hpd-smoke="fc-walk-next-btn" onClick={onNext}>{sent ? (index + 1 >= total ? "Finish" : "Next ›") : "Later"}</button>
+        {!sent ? <button type="button" className={`is-done${armed === row.key ? " is-armed" : ""}`} data-hpd-smoke="fc-walk-handled" onClick={() => { if (armed !== row.key) { setArmed(row.key); return; } setArmed(""); onHandled(); }}>{armed === row.key ? "Tap again: it's sent or fixed" : "✓ Handled, next ›"}</button> : null}
       </footer>
     </section>
   );
