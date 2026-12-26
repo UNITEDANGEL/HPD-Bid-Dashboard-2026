@@ -3,13 +3,6 @@
   "updated": "2026-12-25T23:45:00.000Z",
   "ideas": [
     {
-      "id": "after-photo-asked-still-missing",
-      "icon": "⏰",
-      "kind": "add",
-      "title": "Still no after photo the next day",
-      "why": "When you asked your worker for an after photo and it still hasn't come by the next morning, the job card says \"asked yesterday, still missing\" so it doesn't slip."
-    },
-    {
       "id": "left-job-first-on-list",
       "icon": "🌅",
       "kind": "add",
@@ -797,6 +790,13 @@
       "kind": "better",
       "title": "Tap the alert, land on the late return visits",
       "why": "When the 8 AM alert names late 📅 return visits, tapping it opens Today right at that list, with 📩 Remind him under each one."
+    },
+    {
+      "id": "after-photos-missing-in-today",
+      "icon": "🚪",
+      "kind": "add",
+      "title": "Missing after photos listed in Today",
+      "why": "Today lists every job your worker left without an after photo, with 📩 Ask him under each one, so you don't open the cards one by one."
     }
   ],
   "plan": {

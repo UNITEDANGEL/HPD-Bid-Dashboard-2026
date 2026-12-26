@@ -11762,14 +11762,20 @@ ${link}`;
                   // 📩 18 Dec (auto upgrade): one tap asks him for those after photos in his chat; once asked (after his clock out), it says so.
                   const askText = `Send the after photo of: ${leftNoAfter.join(" · ")}`;
                   const clockAt = String(rec.WorkerClockAt || "");
-                  const asked = leftNoAfter.length > 0 && msgs.some((m) => m.from === "boss" && m.text.startsWith("Send the after photo of:") && (!clockAt || m.at >= clockAt));
+                  const askedAt = leftNoAfter.length ? msgs.filter((m) => m.from === "boss" && m.text.startsWith("Send the after photo of:") && (!clockAt || m.at >= clockAt)).map((m) => m.at).sort().pop() || "" : "";
+                  const asked = Boolean(askedAt);
+                  // ⏰ 25 Dec (auto upgrade): the next day (New York) it turns red, "Asked yesterday, still missing", with 📩 Ask him again.
+                  const askedDay = asked ? new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date(askedAt)) : "";
+                  const askedDays = askedDay ? Math.round((Date.parse(today) - Date.parse(askedDay)) / 86400000) : 0;
+                  const askLate = askedDays >= 1;
                   return (
                     <>
                       <button type="button" className={`jc-crew-toggle${crewOpen ? " is-open" : ""}`} data-hpd-smoke="jc-crew-toggle" aria-expanded={crewOpen} onClick={() => setCrewOpen((v) => !v)}><b>👷 Crew</b><span data-hpd-smoke="jc-crew-toggle-sum">{bits.length ? bits.join(" · ") : "Send to your worker · chat · hours"}{leftNoAfter.length ? <strong className="jc-crew-left" data-hpd-smoke="jc-crew-left">🚪 left without an after photo: {leftNoAfter.join(" · ")}</strong> : null}</span><i aria-hidden="true">{crewOpen ? "▴" : "▾"}</i></button>
-                      {leftNoAfter.length ? (asked
+                      {askLate ? <p className="jc-ask-after is-late" role="status" data-hpd-smoke="jc-ask-after-late" data-days={askedDays}>⏰ Asked {askedDays === 1 ? "yesterday" : `${askedDays} days ago`}, still missing: {leftNoAfter.join(" · ")}</p> : null}
+                      {leftNoAfter.length ? (asked && !askLate
                         ? <p className="jc-ask-after is-asked" data-hpd-smoke="jc-ask-after-done">📩 You asked him for the after photo. It goes away when the photo comes in.</p>
-                        : <button type="button" className="jc-ask-after" data-hpd-smoke="jc-ask-after" disabled={chatBusy} onClick={async () => { if (chatBusy) return; setChatBusy(true); if (await bossChat(id, askText)) chatSeenNow(id); setChatBusy(false); }}>{chatBusy ? "Sending…" : `📩 Ask him for the after photo${leftNoAfter.length === 1 ? "" : "s"}`}</button>) : null}
-                      {leftNoAfter.length && chatNote && !asked ? <p className="jc-worker-status is-error" role="alert" data-hpd-smoke="jc-ask-after-note">{chatNote}</p> : null}
+                        : <button type="button" className="jc-ask-after" data-hpd-smoke="jc-ask-after" disabled={chatBusy} onClick={async () => { if (chatBusy) return; setChatBusy(true); if (await bossChat(id, askText)) chatSeenNow(id); setChatBusy(false); }}>{chatBusy ? "Sending…" : askLate ? "📩 Ask him again" : `📩 Ask him for the after photo${leftNoAfter.length === 1 ? "" : "s"}`}</button>) : null}
+                      {leftNoAfter.length && chatNote && (!asked || askLate) ? <p className="jc-worker-status is-error" role="alert" data-hpd-smoke="jc-ask-after-note">{chatNote}</p> : null}
                     </>
                   );
                 })()}

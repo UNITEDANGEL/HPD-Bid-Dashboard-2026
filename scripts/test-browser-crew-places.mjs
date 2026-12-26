@@ -134,7 +134,7 @@ try {
   // so the folded Crew line shows only the public hall, in red. Clocked back in = no red line.
   const p4 = await c.newPage();
   p4.on("pageerror", (e) => errors.push(e.message));
-  await p4.addInitScript((job) => { try { localStorage.setItem("hpd-job-workflow-overrides-v2", JSON.stringify({ [job]: { WorkerClockKind: localStorage.getItem("t-kind") || "out", WorkerClockAt: new Date(Date.now() - 20 * 60000).toISOString(), WorkerClockLeft: "Building entrance door · Public hall" } })); } catch { /* */ } }, JOB);
+  await p4.addInitScript((job) => { try { localStorage.setItem("hpd-job-workflow-overrides-v2", JSON.stringify({ [job]: { WorkerClockKind: localStorage.getItem("t-kind") || "out", WorkerClockAt: new Date(Date.now() - 20 * 60000 - Number(localStorage.getItem("t-out-days") || 0) * 86400000).toISOString(), WorkerClockLeft: "Building entrance door · Public hall" } })); } catch { /* */ } }, JOB);
   await p4.goto(`${baseUrl}/map/?omo=${JOB}&view=all`, { waitUntil: "load", timeout: 180000 });
   await p4.locator("#fc-job-card").waitFor({ timeout: 60000 });
   const leftLine = p4.locator('[data-hpd-smoke="jc-crew-left"]');
@@ -159,6 +159,36 @@ try {
   await p4.locator('[data-hpd-smoke="jc-ask-after-done"]').waitFor({ timeout: 10000 });
   assert.equal(said, "Send the after photo of: Public hall");
   assert.equal(await p4.locator('[data-hpd-smoke="jc-ask-after"]').count(), 0, "button gone once asked");
+  // ⏰ 25 Dec (auto upgrade): asked yesterday and still no photo -> red line with the place + 📩 Ask him again; asked again = back to green.
+  const back = async (days, r) => {
+    const at = new Date(Date.now() - days * 86400000).toISOString();
+    let again = "";
+    await p4.unroute(/\/api\/drive\/worker-chat-boss$/);
+    await p4.route(/\/api\/drive\/worker-chat-boss$/, (q) => {
+      const b = JSON.parse(q.request().postData() || "{}");
+      if (b.text) again = b.text;
+      return q.fulfill({ json: { messages: [{ at, from: "boss", text: "Send the after photo of: Public hall" }, ...(again ? [{ at: new Date().toISOString(), from: "boss", text: again }] : [])] } });
+    });
+    await p4.evaluate((n) => localStorage.setItem("t-out-days", String(n)), days + 1);
+    await p4.goto(`${baseUrl}/map/?omo=${JOB}&view=all&r=${r}`, { waitUntil: "load", timeout: 180000 });
+    await p4.locator("#fc-job-card").waitFor({ timeout: 60000 });
+    const late = p4.locator('[data-hpd-smoke="jc-ask-after-late"]');
+    await late.waitFor({ timeout: 30000 });
+    return { late, sent: () => again };
+  };
+  const y = await back(1, "y");
+  assert.equal((await y.late.innerText()).trim(), "⏰ Asked yesterday, still missing: Public hall");
+  const lateLook = await y.late.evaluate((el) => ({ bg: getComputedStyle(el).backgroundColor, color: getComputedStyle(el).color, font: parseFloat(getComputedStyle(el).fontSize), right: el.getBoundingClientRect().right }));
+  assert.ok(lateLook.bg === "rgb(127, 29, 29)" && lateLook.color === "rgb(255, 255, 255)" && lateLook.font >= 16 && lateLook.right <= 390, JSON.stringify(lateLook));
+  assert.equal((await askBtn.innerText()).trim(), "📩 Ask him again");
+  assert.equal(y.sent(), "", "nothing goes without the tap");
+  if (process.env.SHOT) await p4.locator('[data-hpd-smoke="jc-crew-toggle"]').evaluate((el) => el.scrollIntoView({ block: "center" })).then(() => p4.screenshot({ path: process.env.SHOT }));
+  await askBtn.click();
+  await p4.locator('[data-hpd-smoke="jc-ask-after-done"]').waitFor({ timeout: 10000 });
+  assert.equal(y.sent(), "Send the after photo of: Public hall");
+  assert.equal(await y.late.count(), 0, "asked again today: no red line");
+  const d3 = await back(3, "d3");
+  assert.match(await d3.late.innerText(), /Asked 3 days ago, still missing: Public hall/);
   await p4.unroute(/\/api\/drive\/worker-chat-boss$/);
   await p4.evaluate(() => localStorage.setItem("t-kind", "in"));
   await p4.goto(`${baseUrl}/map/?omo=${JOB}&view=all&r=2`, { waitUntil: "load", timeout: 180000 });
