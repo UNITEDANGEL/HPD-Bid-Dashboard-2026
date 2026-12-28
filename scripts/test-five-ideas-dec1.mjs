@@ -30,6 +30,12 @@ const stops = [
 ];
 assert.deepEqual(dayOrder(home, stops).map((s) => s.id), ["NEAR", "MID", "FAR", "NOPLACE", "DONE"]);
 assert.deepEqual(dayOrder(null, stops).map((s) => s.id), ["FAR", "NOPLACE", "MID", "NEAR", "DONE"], "no place: due soonest first");
+// 🌅 28 Dec: a job he left without an after photo goes first, place known or not; a finished one stays last.
+const leftFirst = (...ids) => stops.map((s) => ({ ...s, first: ids.includes(s.id) }));
+assert.equal(dayOrder(home, leftFirst("FAR"))[0].id, "FAR");
+assert.equal(dayOrder(home, leftFirst("NOPLACE"))[0].id, "NOPLACE");
+assert.equal(dayOrder(null, leftFirst("NEAR"))[0].id, "NEAR");
+assert.equal(dayOrder(home, leftFirst("DONE")).at(-1).id, "DONE");
 // 🏢 22 Dec: open jobs in the same building = one stop (AVE = AVENUE; not another borough; not a neighbour; not a finished job).
 const twin = { id: "TWIN", lat: 40.81, lng: -73.95, address: "2 NEAR STREET, Manhattan" };
 assert.ok(sameBuilding(stops[1], twin));

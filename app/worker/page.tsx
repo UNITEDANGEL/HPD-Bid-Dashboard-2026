@@ -18,6 +18,7 @@ import { labelWorkerPhoto } from "../../lib/field-photo-store";
 import { keepLang, makeT, startLang, type Lang } from "../../lib/worker-lang";
 import WorkerInstall from "./WorkerInstall";
 import { dayOrder, groupStops, metersBetween as apart, milesText, routeUrl, type Stop } from "../../lib/worker-route";
+import { keepLeft, leftPlaces, readLeft } from "../../lib/worker-left";
 import { smsHref } from "../../lib/tenant-text";
 import { buyText, materialList } from "../../lib/material-list";
 import { loadMeasured } from "../../lib/measured-size";
@@ -61,6 +62,13 @@ function metersBetween(a: number, b: number, c: number, d: number) {
   const r = Math.PI / 180, dLat = (c - a) * r, dLng = (d - b) * r;
   const h = Math.sin(dLat / 2) ** 2 + Math.cos(a * r) * Math.cos(c * r) * Math.sin(dLng / 2) ** 2;
   return Math.round(2 * 6371000 * Math.asin(Math.sqrt(h)));
+}
+
+// 🌅 28 Dec: keeps the places he left without an AFTER photo on this phone, for the red tag on "All my jobs". Waits (ready)
+// until the chat, the photos and HPD's places are all loaded, so a slow signal never clears it.
+function KeepLeft({ id, ready, at, places }: { id: string; ready: boolean; at: string; places: string }) {
+  useEffect(() => { if (ready) keepLeft(id, at, places ? places.split("\n") : []); }, [id, ready, at, places]);
+  return null;
 }
 
 export default function WorkerPage() {
@@ -672,7 +680,7 @@ export default function WorkerPage() {
         {(() => {
           // 🗺 1 Dec idea 5: nearest first from where the phone is (straight-line), then one route button for the open jobs.
           const finishedOf = (id: string) => { try { return Boolean(JSON.parse(localStorage.getItem(key(id)) || "{}").finished); } catch { return false; } };
-          const stops: Stop[] = list.map((x) => ({ id: x.id, lat: listRows[x.id]?.lat, lng: listRows[x.id]?.lng, by: listRows[x.id]?.by, address: listRows[x.id]?.address, finished: finishedOf(x.id) }));
+          const stops: Stop[] = list.map((x) => ({ id: x.id, lat: listRows[x.id]?.lat, lng: listRows[x.id]?.lng, by: listRows[x.id]?.by, address: listRows[x.id]?.address, finished: finishedOf(x.id), first: leftPlaces(readLeft(), x.id).length > 0 }));
           const url = order ? routeUrl(order.ids.map((id) => stops.find((s) => s.id === id)!).filter(Boolean)) : "";
           const openN = groupStops(stops.filter((s) => !s.finished)).length;
           return (
@@ -690,6 +698,10 @@ export default function WorkerPage() {
         })()}
         {(() => {
           const inOrder = (order ? order.ids.map((id) => list.find((x) => x.id === id)!).filter(Boolean) : [...list].sort((a, b) => String(sentMap[b.id] || "").localeCompare(String(sentMap[a.id] || ""))));
+          // 🌅 28 Dec (auto upgrade): a job he left on an earlier day without an AFTER photo comes first, with a red tag.
+          const leftMap = readLeft();
+          const leftOf = (id: string) => { try { if (JSON.parse(localStorage.getItem(key(id)) || "{}").finished) return []; } catch { /* private mode */ } return leftPlaces(leftMap, id); };
+          inOrder.sort((a, b) => Number(leftOf(b.id).length > 0) - Number(leftOf(a.id).length > 0));
           // 🏢 22 Dec (auto upgrade): open jobs in the same building sit together in one box, as one stop.
           const stopsOf = groupStops(inOrder.map((x) => { let done = false; try { done = Boolean(JSON.parse(localStorage.getItem(key(x.id)) || "{}").finished); } catch { /* private mode */ } const at = listRows[x.id]; return { id: x.id, lat: at?.lat, lng: at?.lng, address: at?.address, finished: done }; }));
           const shown = stopsOf.flat().map((s) => inOrder.find((x) => x.id === s.id)!);
@@ -699,8 +711,10 @@ export default function WorkerPage() {
           let st: { finished?: boolean; sent?: { before?: number; after?: number } } = {};
           try { st = JSON.parse(localStorage.getItem(key(x.id)) || "{}"); } catch { /* private mode */ }
           const b = Number(st.sent?.before) || 0, a = Number(st.sent?.after) || 0;
+          const left = leftOf(x.id);
           return (
-            <a key={x.id} href={`/worker/${savedLink(x.id) || workerJobHash(x)}`} onClick={go} data-hpd-smoke="worker-list-job" data-job={x.id} style={{ display: "block", margin: "10px 0", padding: 14, borderRadius: 16, border: `3px solid ${st.finished ? "#30a14e" : "#0a84ff"}`, color: "inherit", textDecoration: "none" }}>
+            <a key={x.id} href={`/worker/${savedLink(x.id) || workerJobHash(x)}`} onClick={go} data-hpd-smoke="worker-list-job" data-job={x.id} style={{ display: "block", margin: "10px 0", padding: 14, borderRadius: 16, border: `3px solid ${st.finished ? "#30a14e" : left.length ? "#ff453a" : "#0a84ff"}`, color: "inherit", textDecoration: "none" }}>
+              {left.length ? <strong data-hpd-smoke="worker-list-left" style={{ display: "block", margin: "0 0 8px", padding: "8px 12px", borderRadius: 12, background: "#c5221b", color: "#fff", fontSize: 18, lineHeight: 1.3 }}>🌅 {t("Go here first. AFTER photo missing")}: {left.join(" · ")}</strong> : null}
               {/* 🗂 18 Dec (owner: "label those jobs with the dates ... a little job card in that job list"). */}
               {(() => {
                 const sent = sentMap[x.id] ? new Date(sentMap[x.id]) : null;
@@ -757,6 +771,7 @@ export default function WorkerPage() {
   const big: React.CSSProperties = { display: "block", boxSizing: "border-box", minHeight: 60, padding: "17px 16px", borderRadius: 18, fontSize: 20, fontWeight: 800, letterSpacing: 0.2, textAlign: "center", textDecoration: "none", background: "#0a84ff", color: "#fff", border: "1px solid rgba(255,255,255,.14)", boxShadow: "0 8px 20px -10px rgba(0,0,0,.7)", width: "100%", marginTop: 10 };
   return (
     <main className="ios-app" data-hpd-smoke="worker-job">
+      <KeepLeft id={job.id} ready={Boolean(job.pass && lastClock && remote && (stage === "noaccess" || askPlaces.length || onePlace))} at={lastClockMsg?.at || ""} places={lastClock === "out" ? afterMissing.join("\n") : ""} />
       <div className="ios-statusbar-spacer" />
       {(() => {
         // ➡ 18 Dec (owner: "he should be able to click the next job and it should pop up"): the next job on his board, not done yet.

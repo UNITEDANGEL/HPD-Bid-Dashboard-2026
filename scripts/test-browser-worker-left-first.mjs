@@ -51,6 +51,31 @@ try {
   await page.locator('[data-hpd-smoke="worker-lang"]').click();
   await page.waitForFunction(() => /Primero hoy/.test(document.querySelector('[data-hpd-smoke="worker-left-first"]')?.textContent || ""), null, { timeout: 5000 });
   await page.locator('[data-hpd-smoke="worker-lang"]').click();
+  // 🌅 28 Dec: "All my jobs" has that job on top with a red tag naming the place, though it is last in the link.
+  const list = async () => {
+    await page.goto(`${baseUrl}/worker/#w=${["EQ15312", "EQ15313", "EQ15311"].map((id) => `${id}.${PASS}`).join("~")}`, { waitUntil: "load" });
+    await page.reload({ waitUntil: "load" });
+    await page.locator('[data-hpd-smoke="worker-list-job"]').nth(2).waitFor({ timeout: 30000 });
+    return page.locator('[data-hpd-smoke="worker-list-job"]').evaluateAll((els) => els.map((e) => e.dataset.job));
+  };
+  const tag = page.locator('[data-hpd-smoke="worker-list-left"]');
+  assert.equal((await list())[0], "EQ15311", "left without an after photo = first on the list");
+  assert.equal(await tag.count(), 1, "only that job has the tag");
+  assert.equal((await tag.innerText()).trim(), "🌅 Go here first. AFTER photo missing: Public hallway floor");
+  assert.ok(await tag.evaluate((el) => parseFloat(getComputedStyle(el).fontSize)) >= 18, "large text");
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), "fits the phone");
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
+  await page.locator('[data-hpd-smoke="worker-lang"]').click();
+  await page.waitForFunction(() => /Vaya aquí primero/.test(document.querySelector('[data-hpd-smoke="worker-list-left"]')?.textContent || ""), null, { timeout: 5000 });
+  await page.locator('[data-hpd-smoke="worker-lang"]').click();
+  // A tap opens the job with its missing places on top; once the photo is in, the tag is gone from the list.
+  await tag.click();
+  await box.waitFor({ timeout: 30000 });
+  files = [...files, { mediaId: "m4", side: "after", where: "Public hallway floor", video: false, ok: true }];
+  await open("EQ15311");
+  await list();
+  assert.equal(await tag.count(), 0, "photo in = no tag");
+  files = files.slice(0, 3);
   // Every place has its after photo: no box.
   files = [...files, { mediaId: "m4", side: "after", where: "Public hallway floor", video: false, ok: true }];
   await open("EQ15312");
@@ -61,6 +86,7 @@ try {
   await open("EQ15313");
   const sameDay = await page.evaluate(() => new Date(Date.now() - 60000).toLocaleDateString("en-US", { timeZone: "America/New_York" }) === new Date().toLocaleDateString("en-US", { timeZone: "America/New_York" }));
   if (sameDay) assert.equal(await box.count(), 0, "same day = no box");
+  if (sameDay) { await list(); assert.equal(await tag.count(), 0, "same day = no tag on the list yet"); }
   assert.deepEqual(errors, []);
   console.log("ok worker left-first");
 } finally {
