@@ -25,8 +25,8 @@ try {
   await mw.waitFor({ timeout: 10000 });
   const mwRows = await mw.locator('[data-hpd-smoke="home-maturity-week-row"]').allInnerTexts();
   assert.equal(mwRows.length, 2, mwRows.join(" | "));
-  assert.match(mwRows[0], /^ZZ00002: \w{3}, \w{3} \d+ \(1 day left\)/);
-  assert.match(mwRows[1], /^ZZ00003: \w{3}, \w{3} \d+ \(6 days left\)/);
+  assert.match(mwRows[0], /^ZZ00002: \w{3}, \w{3} \d+(, \d{4})? \(1 day left\)/);
+  assert.match(mwRows[1], /^ZZ00003: \w{3}, \w{3} \d+(, \d{4})? \(6 days left\)/);
   assert.match(await mw.innerText(), /2 jobs to finish and send by/);
   // 🚧 Not started yet (plan, 25 Nov): red tag on ZZ00002 only (ZZ00003 had a visit), plus the count line.
   await mw.locator('[data-hpd-smoke="home-maturity-week-notstarted-count"]').waitFor({ timeout: 10000 });
@@ -78,7 +78,7 @@ try {
   const shared = await page.evaluate(() => window.__shared);
   assert.ok(shared && shared.text, "the Share menu opened with the list");
   assert.match(shared.text, /^Jobs to finish this week \(2\)/);
-  assert.match(shared.text, /1\. ZZ00002 - 2 Test Ave\., 10472\n   Finish by \w{3}, \w{3} \d+ \(1 day left\)/);
+  assert.match(shared.text, /1\. ZZ00002 - 2 Test Ave\., 10472\n   Finish by \w{3}, \w{3} \d+(, \d{4})? \(1 day left\)/);
   assert.match(shared.text, /2\. ZZ00003 - 3 Test Ave\., 10472/);
   assert.ok(!/\$|ANA SMITH|555/.test(shared.text), "no money, tenant names or phones");
   const card = page.locator('[data-hpd-smoke="home-countdown"]');
