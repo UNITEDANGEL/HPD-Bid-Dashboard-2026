@@ -76,7 +76,7 @@ try {
   const crit = page.locator('[data-hpd-smoke="fc-hpd-ping"][data-kind="urgent"]');
   // It rings only while you're working the notices (owner, 5 Nov: "it keeps saying urgent ... only when we engage to
   // solve the notices"): open Notices.
-  await page.locator('[data-hpd-smoke="fc-notices-open"]').click().then(() => page.locator('[data-hpd-smoke="fc-nhome-map"]').click());
+  await page.locator('[data-hpd-smoke="fc-notices-open"]').click();
   for (let i = 0; i < 90 && !(await crit.count()); i++) await page.clock.runFor(5000);
   await crit.waitFor({ timeout: 5000 });
   assert.match(await crit.innerText(), /EQ99997: \d+ h left on the notice/);

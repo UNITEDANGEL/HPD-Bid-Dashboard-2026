@@ -6774,3 +6774,5 @@ body:has(:is(.fc-nhome, .fc-walk)) .fc-hpd-ping.is-urgent { display: none !impor
 .fc-app .fc-dock .fc-dock-btn.fc-notices-fab { --glow-col: rgba(59, 130, 246, 0.6); }
 .fc-app .fc-dock .fc-dock-btn.fc-notices-fab.is-urgent > svg, .fc-dock-btn.fc-notices-fab.is-glow::before { animation: none !important; }
 .fc-app .fc-notices-fab .fc-follow-badge.is-calm { background: #0f172a !important; color: #fff !important; }
+/* 📩 The four boxes, from the notice map (28 Dec). */
+.fc-notice-boxes { width: 100%; min-height: 46px; border: 0; border-radius: 14px; background: #2563eb; color: #fff; font: 700 15px system-ui, sans-serif; }

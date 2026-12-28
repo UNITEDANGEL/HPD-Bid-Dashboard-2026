@@ -9843,9 +9843,16 @@ ${link}`;
             // ⏱ The map first (owner, 20 Nov: "when I click I want a map view, I do not like the vendor board"): the 24 / 72-hour
             // notices on the map with the time left on each pin, the list (most urgent first) one line at the bottom. The
             // board and the other picks are one tap away (Change ▴ / Vendor tracking board).
+            // 28 Dec (owner: "when I click I want to see the notices on the map, first click"): straight to the map, every time.
+            // The four boxes are one tap away under Change ▴.
+            const kind = noticeSets.clock.size ? "clock" : "priority";
+            const already = followFilter === "notices" && noticeKind === kind;
             closeScreens("notices");
-            pickNotices(noticeSets.clock.size ? "clock" : "priority");
-            setNoticesHome(true); // the four boxes first (25 Dec); 🗺 See them on the map is under them
+            pickNotices(kind);
+            if (already && mapRef.current) { // moved away on the map: bring all the notices back in view
+              const at = jobs.filter((j) => noticeSets[kind].has(jobId(j))).map((j) => jobLatLng(j)).filter((p): p is { lat: number; lng: number } => Boolean(p)).map((p) => [p.lat, p.lng] as [number, number]);
+              if (at.length) mapRef.current.fitBounds(at, { paddingTopLeft: [40, 150], paddingBottomRight: [70, 260], maxZoom: 15 });
+            }
           }}>
             <NoticesIcon /><span className="fc-fab-label">Notices</span>{noticesToAnswer ? <span className="fc-follow-badge is-calm" data-hpd-smoke="fc-notices-badge">{noticesToAnswer}</span> : null}
           </button>,
@@ -12851,6 +12858,7 @@ ${link}`;
           </button>
           <button type="button" className="fc-notice-check-btn" data-hpd-smoke="fc-notice-check" aria-label="Check every notice from my email" onClick={() => { unlockChime(); agentRef.current("check every notice"); }}>🔎<small>Check every notice</small></button>
           </div>
+          {!noticeMini ? <button type="button" className="fc-notice-boxes" data-hpd-smoke="fc-notice-boxes" onClick={() => { closeScreens("notices"); setNoticesHome(true); }}>📩 Answer, get paid, messages, waiting</button> : null}
           <div className="fc-notice-picks">
             {NOTICE_KINDS.map((k) => (
               <button key={k.key} type="button" title={k.note} aria-pressed={noticeKind === k.key} className={`fc-notice-pick is-${k.key}${noticeKind === k.key ? " is-on" : ""}`} data-hpd-smoke={`fc-notice-pick-${k.key}`} onClick={() => pickNotices(k.key)}>

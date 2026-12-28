@@ -34,7 +34,22 @@ try {
   const snooze = async () => { while (await smoke("fc-critical-snooze").count()) await smoke("fc-critical-snooze").first().click(); };
   const num = async (id) => Number((await smoke(id).locator("em").innerText()).replace("✓", "0"));
   const shot = async (n) => { if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/nhome-${n}.png` }); };
+  // First tap: the notices on the map (owner, 28 Dec), no boxes over them; the boxes are under Change.
   await smoke("fc-notices-open").click();
+  await smoke("fc-notice-chooser").waitFor({ timeout: 10000 });
+  assert.equal(await smoke("fc-nhome").count(), 0, "first tap is the map");
+  const pinsInView = () => page.evaluate(() => [...document.querySelectorAll(".leaflet-marker-icon.is-glow")].filter((e) => { const r = e.getBoundingClientRect(); return r.right > 0 && r.left < innerWidth && r.bottom > 0 && r.top < innerHeight; }).length);
+  await page.waitForFunction(() => document.querySelectorAll(".leaflet-marker-icon.is-glow").length > 0, null, { timeout: 20000 });
+  await page.waitForTimeout(1200); await snooze();
+  const inView = await pinsInView();
+  assert.ok(inView > 0, "notice pins on the screen");
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/nhome-0-map.png` });
+  // Tapped again: still the notices on the map.
+  await smoke("fc-notices-open").click();
+  await page.waitForTimeout(800);
+  assert.ok((await pinsInView()) > 0 && (await smoke("fc-nhome").count()) === 0 && (await smoke("fc-notice-chooser").count()) === 1, "second tap stays on the map");
+  await smoke("fc-notice-change").click();
+  await smoke("fc-notice-boxes").click();
   await smoke("fc-nhome").waitFor({ timeout: 10000 });
   await page.waitForFunction(() => /^\d+$/.test(document.querySelector('[data-hpd-smoke="fc-nhome-answer"] em')?.textContent || ""), null, { timeout: 20000 });
   await page.waitForTimeout(1200);
@@ -104,7 +119,7 @@ try {
   // On the map, and ✕ goes back to every job.
   await smoke("fc-nhome-map").click();
   await smoke("fc-notice-chooser").waitFor();
-  await smoke("fc-notices-open").click(); // from the notice map: the boxes again
+  await smoke("fc-notice-change").click(); await smoke("fc-notice-boxes").click(); // from the notice map: the boxes again
   await smoke("fc-nhome").waitFor();
   await smoke("fc-nhome-close").click();
   await smoke("fc-nhome").waitFor({ state: "detached" });

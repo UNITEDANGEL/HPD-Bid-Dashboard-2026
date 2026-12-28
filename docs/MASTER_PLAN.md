@@ -12,6 +12,10 @@ the owner's tap. Dragon / ForexAgent is a separate program: never mixed in here.
 **Owner rule (12 Nov):** do not build ideas on your own. Build only plan items, or an idea after the owner taps Build. Auto-upgrade stays within the plan.
 ---
 
+## 🗺 28 Dec: Notices = the map on the first tap; the calm map with a Next stop card
+- Owner: "notices when i click i want to see the notices on the map first click fix it": the button always opens the notice map; the four boxes moved under Change.
+- Owner: "build the next stop one with the filter row": being built (branch map2-next-stop), goes live after the owner sees the clip.
+
 ## 📩 25 Dec: better Notices (owner: "i want a better notices" → picks C + A: "start with the notices"; "i dont like the red board thing")
 - Notices opens four boxes (NoticesHome.tsx); Answer HPD now = one at a time (NoticeWalk.tsx, dark, one big button, Later / Handled two taps); lists opened from a box come back to it; 📋 All lists keeps both departments; 🗺 See them on the map keeps the old notice map.
 - No red "48 notices under 6 hours" box: a deadline is the slim line and stays in the bell; only a failed bid fax takes the screen. The red bar on the notice map is dark.

@@ -12,7 +12,7 @@ const BUTTONS = {
   today: { tap: '[data-hpd-smoke="fc-appts-open"]', open: ".fc-appointment-agenda" },
   stats: { tap: '[data-hpd-smoke="fc-stats-open"]', open: '[data-hpd-smoke="fc-stats-sheet"]', close: '[data-hpd-smoke="fc-stats-sheet"] header button' },
   // Notices open = the board / the picks; folded to the thin bar = the notice jobs stay on the map (10 Nov).
-  notices: { tap: '[data-hpd-smoke="fc-notices-open"]', open: '[data-hpd-smoke="fc-nhome"]', close: '[data-hpd-smoke="fc-nhome-close"]' }, // 25 Dec: the four boxes first
+  notices: { tap: '[data-hpd-smoke="fc-notices-open"]', open: '[data-hpd-smoke="fc-notice-chooser"]', close: '[data-hpd-smoke="fc-notice-chooser-close"]', stays: true }, // 28 Dec: the notices on the map, every tap
   follow: { tap: '[data-hpd-smoke="fc-follow-open"]', open: '[data-hpd-smoke="fc-follow-sheet"]', close: '[data-hpd-smoke="fc-follow-sheet"] header button' },
   bids: { tap: '[data-hpd-smoke="fc-bids-open"]', open: '[data-hpd-smoke="fc-bids-list"]' },
   jobs: { tap: '[data-hpd-smoke="fc-jobs-open"]', open: '[data-hpd-smoke="fc-jobs"]', close: '[data-hpd-smoke="fc-jobs-close"]' },
@@ -69,8 +69,8 @@ try {
       if (await reachableK(a)) {
         await press(a);
         await page.waitForTimeout(300);
-        assert.equal(await isOpen(a), false, `${where}: second tap on ${a} closes it`);
-        await press(a);
+        assert.equal(await isOpen(a), Boolean(BUTTONS[a].stays), `${where}: second tap on ${a} ${BUTTONS[a].stays ? "stays" : "closes it"}`);
+        if (!BUTTONS[a].stays) await press(a);
         await page.locator(BUTTONS[a].open).first().waitFor({ timeout: 8000 });
       }
       // Every other button from here: if it's on screen, it opens its screen and closes this one.
@@ -117,14 +117,12 @@ try {
     await backToMap();
     await page.locator(BUTTONS.notices.tap).click();
     await page.locator(BUTTONS.notices.open).waitFor();
-    await page.locator('[data-hpd-smoke="fc-nhome-map"]').click();
     await page.locator('[data-hpd-smoke="fc-notice-chooser"].is-mini').waitFor(); // 20 Nov: the map, not the board
     assert.equal(await page.locator('[data-hpd-smoke="fc-board"]').count(), 0, `${where}: folded`);
     await page.locator('[data-hpd-smoke="fc-notice-mini-list"]').click();
     await page.locator('[data-hpd-smoke="fc-notices-sheet"]').waitFor({ timeout: 5000 });
     assert.equal(await page.locator('[data-hpd-smoke="fc-notices-show-all"]').count(), 0, `${where}: no Show all jobs`);
     await page.locator('[data-hpd-smoke="fc-notices-sheet"] header button[aria-label="Close"]').click();
-    await page.locator(BUTTONS.notices.tap).click(); // from the notice map: the boxes, and ✕ is back to every job
     await page.locator(BUTTONS.notices.close).click();
     await page.locator('[data-hpd-smoke="fc-notice-chooser"]').waitFor({ state: "detached" });
     // A job card, then a map button: the card closes.
