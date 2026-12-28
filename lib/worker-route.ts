@@ -4,7 +4,7 @@
 // soonest first. The route opens in Google Maps (from where the phone is, up to 10 stops).
 import { buildingKey } from "./building-history";
 
-export type Stop = { id: string; lat?: number; lng?: number; by?: string; finished?: boolean; address?: string };
+export type Stop = { id: string; lat?: number; lng?: number; by?: string; finished?: boolean; address?: string; first?: boolean };
 
 export function metersBetween(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
   const r = Math.PI / 180, dLat = (b.lat - a.lat) * r, dLng = (b.lng - a.lng) * r;
@@ -17,19 +17,22 @@ export function dayOrder(start: { lat: number; lng: number } | null, stops: Stop
   const due = (s: Stop) => (Number.isFinite(Date.parse(String(s.by || ""))) ? Date.parse(String(s.by)) : Infinity);
   const open = stops.filter((s) => !s.finished);
   const done = stops.filter((s) => s.finished);
-  const byDue = (a: Stop, b: Stop) => due(a) - due(b) || a.id.localeCompare(b.id);
+  // 🌅 28 Dec: a job he left without an after photo (first) goes before the others, nearest first among them.
+  const byFirst = (a: Stop, b: Stop) => Number(Boolean(b.first)) - Number(Boolean(a.first));
+  const byDue = (a: Stop, b: Stop) => byFirst(a, b) || due(a) - due(b) || a.id.localeCompare(b.id);
   if (!start) return [...[...open].sort(byDue), ...done];
   const left = open.filter(placed);
   const out: Stop[] = [];
   let at = start;
   while (left.length) {
     let best = 0;
-    for (let i = 1; i < left.length; i++) if (metersBetween(at, left[i]) < metersBetween(at, left[best])) best = i;
+    for (let i = 1; i < left.length; i++) if ((byFirst(left[i], left[best]) || metersBetween(at, left[i]) - metersBetween(at, left[best])) < 0) best = i;
     const [next] = left.splice(best, 1);
     out.push(next);
     at = next;
   }
-  return [...out, ...open.filter((s) => !placed(s)).sort(byDue), ...done];
+  const noPlace = open.filter((s) => !placed(s)).sort(byDue);
+  return [...noPlace.filter((s) => s.first), ...out, ...noPlace.filter((s) => !s.first), ...done];
 }
 
 // 🏢 Idea (auto upgrade 22 Dec): two open jobs in the same building = one stop. Same street address (AVE = AVENUE) and,

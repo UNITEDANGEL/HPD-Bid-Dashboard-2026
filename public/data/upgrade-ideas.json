@@ -1,14 +1,7 @@
 {
   "note": "Claude's next upgrade ideas, shown in the app (🤖 Claude > 💡 Ideas, or ask the chat \"give me ideas\"). 👍 Do it turns one into a request. Claude keeps this list fresh: take out what was built, add new ones. Plain words, no tenant data. \"plan\" = the next items of docs/MASTER_PLAN.md: the app asks the owner \"✅ Do all\" and sends them as one request (\"(plan) Do all, in order ...\"); when they are live, put the next plan items here with a new id.",
-  "updated": "2026-12-25T23:45:00.000Z",
+  "updated": "2026-12-28T21:51:35.527Z",
   "ideas": [
-    {
-      "id": "left-job-first-on-list",
-      "icon": "🌅",
-      "kind": "add",
-      "title": "Missing photos first on his job list",
-      "why": "On your worker's \"All my jobs\" page, a job he left without an after photo moves to the top with a red 🌅 tag, so he goes there first."
-    },
     {
       "id": "after-photo-came-in-alert",
       "icon": "📸",
@@ -797,6 +790,13 @@
       "kind": "add",
       "title": "Missing after photos listed in Today",
       "why": "Today lists every job your worker left without an after photo, with 📩 Ask him under each one, so you don't open the cards one by one."
+    },
+    {
+      "id": "left-job-on-boss-map",
+      "icon": "🌅",
+      "kind": "add",
+      "title": "Missing after photo tag on your map",
+      "why": "A job your worker left without an after photo gets a small 🌅 tag on its pin on your map, so you see which buildings he still has to go back to."
     }
   ],
   "plan": {
