@@ -182,7 +182,14 @@ export async function findAlerts({ conversations, bids, sent, requests, now = Da
     try {
       const { afterPhotosIn } = await loadLib("worker-new");
       const { paperworkNextHref } = await loadLib("field-next-action");
+      // 📸 28 Dec (auto upgrade): the after photo you asked your worker for (📩) came in: one alert per ask, and no second
+      // "After photos in" for the same photos. Same rules: not for sent / closed jobs, last 2 days.
+      const askedIn = Object.fromEntries(Object.entries(records || {}).filter(([, v]) => v?.WorkerAskedInAt).map(([k, v]) => [k, { ...v, WorkerAfterAt: v.WorkerAskedInAt }]));
+      for (const a of afterPhotosIn({ overrides: askedIn, sent, closed, now })) {
+        out.push({ key: `ai:${h(`${a.omo}|${records[a.omo].WorkerAskedAt}`)}`, kind: "message", title: `📸 The after photo you asked for is in · ${a.omo}`, body: "Tap to send the paperwork to HPD (you see the preview first).", url: paperworkNextHref(a.omo, a.outcome), tag: `wa-${a.omo}` });
+      }
       for (const a of afterPhotosIn({ overrides: records, sent, closed, now })) {
+        if (Date.parse(a.at) <= Date.parse(records[a.omo].WorkerAskedInAt || "")) continue;
         out.push({ key: `wa:${h(`${a.omo}|${a.at}`)}`, kind: "message", title: `📸 After photos in for ${a.omo}`, body: "Tap to send the paperwork to HPD (you see the preview first).", url: paperworkNextHref(a.omo, a.outcome), tag: `wa-${a.omo}` });
       }
     } catch { /* no After-photo alert this time */ }
