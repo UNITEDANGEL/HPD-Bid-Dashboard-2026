@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-29T15:13:53.566Z",
+ "generatedAt": "2026-12-29T17:08:02.070Z",
  "note": "From the bids you faxed HPD (price read from each package) against HPD's awards. Totals only.",
  "ocrCheck": {
   "wonJobsChecked": 682,
@@ -26,14 +26,14 @@
   "lostBelow": 1,
   "byWork": [
    {
-    "work": "lock / latch",
-    "lost": 8,
-    "medianGapPct": 60
-   },
-   {
     "work": "window glass",
     "lost": 8,
     "medianGapPct": 208
+   },
+   {
+    "work": "lock / latch",
+    "lost": 8,
+    "medianGapPct": 60
    },
    {
     "work": "hinges",
@@ -46,9 +46,9 @@
     "medianGapPct": 30
    },
    {
-    "work": "entrance lock (Adams Rite / mortise)",
+    "work": "trace & repair leak",
     "lost": 4,
-    "medianGapPct": 19
+    "medianGapPct": 94
    }
   ],
   "lostList": [
@@ -69,20 +69,20 @@
     "gapPct": 466
    },
    {
-    "omo": "ER12137",
-    "work": "lock / latch",
-    "boro": "Brooklyn",
-    "awardDate": "2026-12-22",
-    "winPrice": 350,
-    "gapPct": 17
-   },
-   {
     "omo": "ER12102",
     "work": "hinges",
     "boro": "Brooklyn",
     "awardDate": "2026-12-22",
     "winPrice": 370,
     "gapPct": 11
+   },
+   {
+    "omo": "ER12137",
+    "work": "lock / latch",
+    "boro": "Brooklyn",
+    "awardDate": "2026-12-22",
+    "winPrice": 350,
+    "gapPct": 17
    },
    {
     "omo": "ER12688",
@@ -99,22 +99,6 @@
     "awardDate": "2026-12-18",
     "winPrice": 2489,
     "gapPct": 133
-   },
-   {
-    "omo": "ER13037",
-    "work": "sheetrock / plaster",
-    "boro": "Queens",
-    "awardDate": "2026-12-17",
-    "winPrice": 1885,
-    "gapPct": 5
-   },
-   {
-    "omo": "ER12861",
-    "work": "plumbing",
-    "boro": "Manhattan",
-    "awardDate": "2026-12-17",
-    "winPrice": 800,
-    "gapPct": 136
    },
    {
     "omo": "ER05054",
@@ -141,6 +125,22 @@
     "gapPct": 317
    },
    {
+    "omo": "ER12861",
+    "work": "plumbing",
+    "boro": "Manhattan",
+    "awardDate": "2026-12-17",
+    "winPrice": 800,
+    "gapPct": 136
+   },
+   {
+    "omo": "ER13037",
+    "work": "sheetrock / plaster",
+    "boro": "Queens",
+    "awardDate": "2026-12-17",
+    "winPrice": 1885,
+    "gapPct": 5
+   },
+   {
     "omo": "ER10757",
     "work": "floor / tile",
     "boro": "Manhattan",
@@ -149,28 +149,28 @@
     "gapPct": 402
    },
    {
-    "omo": "ER12573",
-    "work": "sheetrock / plaster",
-    "boro": "Bronx",
+    "omo": "ER10899",
+    "work": "new door",
+    "boro": "Brooklyn",
     "awardDate": "2026-12-16",
-    "winPrice": 4500,
+    "winPrice": 1782,
     "gapPct": 96
    },
    {
-    "omo": "ER12595",
-    "work": "window balance / sash / guard",
-    "boro": "Bronx",
+    "omo": "ER10901",
+    "work": "entrance lock (Adams Rite / mortise)",
+    "boro": "Brooklyn",
     "awardDate": "2026-12-16",
-    "winPrice": 265,
-    "gapPct": 21
+    "winPrice": 498,
+    "gapPct": 18
    },
    {
-    "omo": "ER12895",
-    "work": "sheetrock / plaster",
-    "boro": "Bronx",
+    "omo": "ER12568",
+    "work": "door closer",
+    "boro": "Queens",
     "awardDate": "2026-12-16",
-    "winPrice": 2000,
-    "gapPct": 45
+    "winPrice": 780,
+    "gapPct": 14
    }
   ]
  },
@@ -595,22 +595,22 @@
    "lostBelow": 1
   },
   {
-   "work": "new window",
-   "bids": 16,
-   "won": 1,
-   "winRate": 6,
-   "lostAboveBy": 1051,
-   "lostAbovePct": 67,
-   "closeLosses": 1,
-   "lostBelow": 0
-  },
-  {
    "work": "electric strike",
    "bids": 16,
    "won": 6,
    "winRate": 38,
    "lostAboveBy": 684,
    "lostAbovePct": 79,
+   "closeLosses": 1,
+   "lostBelow": 0
+  },
+  {
+   "work": "new window",
+   "bids": 16,
+   "won": 1,
+   "winRate": 6,
+   "lostAboveBy": 1051,
+   "lostAbovePct": 67,
    "closeLosses": 1,
    "lostBelow": 0
   },

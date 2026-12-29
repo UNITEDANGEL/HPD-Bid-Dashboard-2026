@@ -49,6 +49,7 @@ __pycache__/
 # Master file: only the encrypted copy may be committed (the repository is public).
 data/master/*
 !data/master/master-file.json.enc
+!data/master/bid-history.json.enc
 MASTER_FILE_KEY*
 data/hpd_requests.json
 data/private/

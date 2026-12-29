@@ -1,5 +1,6 @@
-// 🚪 One door = one item (owner, 22 Dec), at iPhone size on the bid card: the 🔊 button says "There are 2 items to fix",
-// then the vestibule and entrance door, never one item per HPD sentence; More detail shows the same, readable, on screen.
+// 🚪 One door = one item (owner, 22 Dec), at iPhone size on the bid card: the 🔊 button tells it like a person
+// (owner, 29 Dec: no "Item 1"): both doors by name when there are two, one door when HPD wrote many sentences about it; More detail
+// lists the same doors as items, readable, on screen.
 // The status server is faked: nothing is sent.
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
@@ -15,8 +16,8 @@ try {
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date());
   const ago = new Date(Date.now() - 30 * 60000).toISOString();
   for (const [text, count, items] of [
-    [ONE, /There is 1 item to fix\./, ["Apartment B2 entrance door: new self-closing hinges"]],
-    [TWO, /There are 2 items to fix\./, ["Building entrance door: new Secure Tech lock", "Vestibule door: new door closer"]],
+    [ONE, /^7 Saved Price St in Brooklyn, apartment B2\. You need to fix the apartment B2 entrance door\. Put in new self-closing hinges/, ["Apartment B2 entrance door: new self-closing hinges"]],
+    [TWO, /two things you need to do\. First, the building entrance door, and second, the vestibule door\./, ["Building entrance door: new Secure Tech lock", "Vestibule door: new door closer"]],
   ]) {
     const bid = { ...real.bids[0], omo: "ER77791", bidDue: today, bidDueTime: "11:59 PM", address: "7 SAVED PRICE ST", borough: "BK", description: text };
     const saved = { omo: "ER77791", address: bid.address, borough: bid.borough, bidDue: today, bidDueTime: "11:59 PM", price: 2400, status: "saved", savedAt: ago, updatedAt: ago, log: [] };
@@ -41,8 +42,8 @@ try {
     await page.locator('[data-hpd-smoke="fc-bid-read"]').first().click();
     const said = await page.evaluate(() => window.__said.at(-1) || "");
     assert.match(said, count, said);
-    assert.deepEqual([...said.matchAll(/Item (\d+): /g)].map((m) => Number(m[1])), items.map((_, i) => i + 1), said);
-    items.forEach((t, i) => assert.ok(said.includes(`Item ${i + 1}: ${t}`), said));
+    assert.ok(!/\bitems?\b|ER77791/i.test(said), said);
+    if (items.length === 1) assert.ok(!/two things|second/i.test(said), `one door is one thing: ${said}`);
     // The same on the card.
     await page.locator('[data-hpd-smoke="fc-job-more"]').first().evaluate((el) => { el.open = true; });
     const box = page.locator('[data-hpd-smoke="fc-job-more"] [data-hpd-smoke="fc-bid-detail-items"]').first();
@@ -56,7 +57,7 @@ try {
     assert.deepEqual(errors, []);
     await context.close();
   }
-  console.log("PASS bid doors: TOTAL DOORS 1 is read as 1 item, entrance + vestibule as 2 items, each with its own work; the card shows the same");
+  console.log("PASS bid doors: TOTAL DOORS 1 is told as one door, entrance + vestibule as two; the card lists the same doors as items");
 } finally {
   await browser.close();
 }

@@ -117,6 +117,17 @@ jobs:
           python -m pip install --quiet --disable-pip-version-check pymupdf pypdf || echo "::warning::PyMuPDF not installed: scanned notices keep no jobs"
           python scripts/fetch_hpd_conversations.py --days 180
 
+      # 29 Dec: your sent bids counted again (My bids: Where you win, How to win more), on the first fetch of each day.
+      # The list of your prices is saved encrypted; the site gets totals only.
+      - name: Count your sent bids (once a day)
+        continue-on-error: true
+        timeout-minutes: 8
+        env:
+          HPD_PRIVATE_DATA_KEY: ${{ secrets.HPD_PRIVATE_DATA_KEY }}
+        run: |
+          python -m pip install --quiet --disable-pip-version-check cryptography pymupdf pytesseract pillow
+          python scripts/recount_bids.py
+
       # Phone alerts (20 Oct): anything new (HPD wrote / replied, a new invitation, a 24-hour notice under 6 hours) ->
       # an alert to every phone that turned them on. Needs the VAPID_PRIVATE_KEY secret; without it, nothing is sent.
       - name: Send phone alerts
@@ -173,6 +184,11 @@ jobs:
             git add data/upcoming_bids.json public/data/upcoming_bids.json
           fi
           if [ -f data/past_bids.json ]; then git add data/past_bids.json public/data/past_bids.json; fi
+
+          # Your sent bids: the totals, and the list they come from (encrypted).
+          if [ -f data/master/bid-history.json.enc ]; then
+            git add public/data/bid_win_stats.json data/master/bid-history.json.enc
+          fi
 
           # What HPD paid for each invitation (open data) and the kept descriptions.
           if [ -f data/market_awards.json ]; then

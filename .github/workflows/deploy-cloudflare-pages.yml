@@ -181,6 +181,8 @@ jobs:
           node scripts/test-weekly-checkup.mjs
           python3 scripts/test-upcoming-bids.py
           python3 scripts/test-bid-fax-watch.py
+          python3 -c "import cryptography" 2>/dev/null || python3 -m pip install --quiet --disable-pip-version-check cryptography
+          python3 scripts/test-recount-bids.py
           python3 scripts/test-own-part.py
           node scripts/test-bid-price.cjs
           node scripts/test-bid-rounds.mjs
