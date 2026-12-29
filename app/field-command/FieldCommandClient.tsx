@@ -121,7 +121,7 @@ import { isLateWeekTime, lateNextWeek, lateWeekLine } from "../../lib/late-week"
 import { forgetWords, learnWords, myMeaning, normWords, parseTeach } from "../../lib/my-words";
 import { notePromise, promisesLine, takeEarlierPromises } from "../../lib/convo-memory";
 import { addTurn, jobBefore, lastAnswer, readConvo, recall, summary as convoSummary, talkedAbout } from "../../lib/convo-memory";
-import { chimeMuted, notify, playChime, quietHours, ring, setAlertsAwake, setChimeMuted, unlockChime, type AppNotice } from "../../lib/chime";
+import { chimeMuted, notify, playChime, quietHours, ring, setChimeMuted, unlockChime, type AppNotice } from "../../lib/chime";
 import { spokenAlert, summarizeHpd } from "../../lib/alert-summary";
 import { chosenVoiceName, englishVoices, isNaturalVoice, langOf, sampleVoice, speakIn, topVoices, setBriefSpeech, setChosenVoice, setVoiceOff, setVoiceRate, speak, stopSpeaking, voiceOff, voiceRate, voiceSupported } from "../../lib/speak";
 import UpgradesDone from "./UpgradesDone";
@@ -666,6 +666,13 @@ const NUMBER_PINS = new Set<StatusKey>(["awarded", "open", "pending", "partial"]
 const PIN_WORDS: Partial<Record<StatusKey, [string, string]>> = {
   done: ["", "DONE"], complete: ["", "DONE"], refused: ["", "REFUSED"], noaccess: ["NO", "ACCESS"], others: ["BY", "OTHERS"], appointment: ["", "APPT"], partial: ["", "PARTIAL"],
 };
+// 📩 A notice's own pin (28 Dec, owner: "when I click Notices the map remains on jobs"): a blue envelope on white, and under it the
+// notice's time (how late or left), the day it was sent, or what to do. A job pin has a dark top.
+type NoticePin = { words: [string, string]; color: string };
+function noticePinHtml(pin: NoticePin) {
+  const size = !pin.words[0] ? " is-word" : pin.words[0].length > 3 ? " is-long" : pin.words[0].length > 2 ? " is-three" : "";
+  return `<div class="fc-pin is-notice" data-hpd-smoke="fc-notice-pin" style="--pin:${pin.color}"><span class="fc-pin-head"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#1d4ed8" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"><path d="M3.5 5.5h17v13h-17z"/><path d="m4 6.5 8 6.5 8-6.5"/></svg><b class="fc-pin-num${size}">${pin.words[0]}<i>${pin.words[1]}</i></b></span></div>`;
+}
 function jobPinHtml(job: JobRecord, meta: { key: StatusKey; color: string }, priority: { days: number | null; pending: boolean }, visits: number, finished: "" | "sent" | "done" = "", trade = "") {
   const classes = ["fc-pin", `is-${meta.key}`];
   let words: [string, string] = PIN_WORDS[meta.key] || ["", "NEW"];
@@ -1689,7 +1696,7 @@ export default function FieldCommandClient() {
     });
   };
   // Jobs that glow on the map for the picked notice kind, with their tag (e.g. "24h · 5h left").
-  const glowRef = useRef<Map<string, { tag: string; cls: string }>>(new Map());
+  const glowRef = useRef<Map<string, { tag: string; cls: string; pin?: NoticePin }>>(new Map());
   const nextOmoRef = useRef("");
   // The days menu on the borough bar (owner, 16 Oct): one small button, the choices open under it.
   const [daysMenuOpen, setDaysMenuOpen] = useState(false);
@@ -3947,17 +3954,17 @@ export default function FieldCommandClient() {
   // A notice running out of time rings once (under 6 hours, nothing sent yet), only while you're working the notices
   // (owner, 5 Nov: "it keeps saying urgent. Do not do that, only do that when we engage to solve the notices").
   const noticeEngaged = boardOpen || noticesOpen || noticeChooser || !!noticeWalk || followFilter === "notices";
-  useEffect(() => { setAlertsAwake(noticeEngaged); }, [noticeEngaged]);
   useEffect(() => {
     if (!boardUrgent.length || !noticeEngaged) return;
     try {
       const rang = new Set<string>(JSON.parse(localStorage.getItem("hpd-rang-urgent") || "[]"));
-      const fresh = boardUrgent.filter((r) => !rang.has(r.key));
+      // 28 Dec (owner: "35 jobs late, why"): only a notice still running out, on a job not sent yet. Late ones are on the map already.
+      const fresh = boardUrgent.filter((r) => !rang.has(r.key) && hoursLeft(r, Date.now()) > 0 && !finOf(r.omo));
       if (!fresh.length) return;
       for (const r of fresh) rang.add(r.key);
       localStorage.setItem("hpd-rang-urgent", JSON.stringify([...rang].slice(-300)));
       const h = Math.max(0, Math.round(hoursLeft(fresh[0], Date.now())));
-      notify({ kind: "urgent", go: "board", omo: fresh[0].omo, title: fresh.length === 1 ? `${fresh[0].omo}: ${h <= 0 ? "notice overdue" : `${h} h left on the notice`}` : `${new Set(fresh.map((r) => r.omo)).size} jobs late or under 6 hours`, text: "Nothing sent yet: answer them now" });
+      notify({ kind: "urgent", go: "board", omo: fresh[0].omo, title: fresh.length === 1 ? `${fresh[0].omo}: ${h <= 0 ? "notice overdue" : `${h} h left on the notice`}` : `${new Set(fresh.map((r) => r.omo)).size} notices due within 6 hours`, text: "Nothing sent yet: answer them now" });
     } catch { /* private mode */ }
   }, [boardUrgent.map((r) => r.key).join(), noticeEngaged]); // eslint-disable-line react-hooks/exhaustive-deps
   // For the morning summary: notices due by tonight (or overdue) with nothing sent, missing documents waiting.
@@ -4054,7 +4061,21 @@ export default function FieldCommandClient() {
   // 📍 Jobs near you pulse (owner, 20 Nov: "as I'm getting closer to the job, they should pulse"): to-do jobs within
   // about a quarter mile of your phone pulse on the map with how far they are (nearest first, up to 3).
   const [nearPins, setNearPins] = useState<{ omo: string; feet: number }[]>([]);
-  const glow = new Map<string, { tag: string; cls: string }>();
+  const glow = new Map<string, { tag: string; cls: string; pin?: NoticePin }>();
+  const noticePinOf = (omo: string, kind: string): NoticePin | undefined => {
+    if (kind === "rejected" || kind === "corrections") return { words: ["", "FIX"], color: "#dc2626" };
+    if (kind === "print") return { words: ["", "MAIL"], color: "#1d4ed8" };
+    if (kind === "archive") return undefined;
+    const fin = finOf(omo);
+    if (fin) {
+      const at = /^(\d{4})-(\d{2})-(\d{2})/.exec(String((followRef.current?.sent as Record<string, { sentAt?: string }> | undefined)?.[omo]?.sentAt || ""));
+      return { words: [fin === "sent" && at ? `${Number(at[2])}/${Number(at[3])}` : "", fin === "sent" ? "SENT" : "DONE"], color: "#1d4ed8" };
+    }
+    const row = clockRow.get(omo) || boardRows.find((r) => r.omo === omo && r.next && r.dueAt);
+    if (!row?.dueAt) return { words: ["", "TO DO"], color: "#c2410c" };
+    const h = (Date.parse(row.dueAt) - Date.now()) / 3600000, n = Math.abs(h);
+    return { words: [n >= 24 ? `${Math.floor(n / 24)}d` : `${Math.max(1, Math.floor(n))}h`, h < 0 ? "LATE" : "LEFT"], color: h < 0 ? "#dc2626" : "#c2410c" };
+  };
   if (followFilter === "notices" && noticeKind) {
     for (const omo of noticeSets[noticeKind]) {
       const kind = noticeKind !== "all" && noticeKind !== "todo" ? noticeKind
@@ -4069,7 +4090,7 @@ export default function FieldCommandClient() {
         : kind === "archive" ? "📦 Sent" : kind === "aep" || kind === "erp" ? (() => { const r = boardRows.filter((x) => x.omo === omo).sort((a, b) => Date.parse(b.noticeAt) - Date.parse(a.noticeAt))[0]; const unit = kind === "aep" ? "🏛 AEP" : "🚨 ERP"; return !r ? unit : !r.next ? `${unit} ✓` : r.steps.sent.done ? `${unit} sent` : `${unit} to do`; })() : kind === "rejected" ? (heldBy.get(omo) ? `💵 ${money(heldBy.get(omo) || 0)}` : "💵 Fix") : kind === "corrections" ? "✏️ Fix" : "🖨 Mail";
       const is24 = ck && (isClk || kind === "erp") ? ck.hours === 24 : kind === "priority" && it?.kind === "24h";
       const late = ck && (isClk || kind === "erp") ? Date.parse(ck.dueAt) < Date.now() : kind === "priority" && /overdue/.test(due);
-      glow.set(omo, { tag, cls: `is-glow is-glow-${isClk ? "erp" : kind}${is24 ? " is-glow-24h" : ""}${late ? " is-glow-late" : ""}` });
+      glow.set(omo, { tag, cls: `is-glow is-glow-${isClk ? "erp" : kind}${is24 ? " is-glow-24h" : ""}${late ? " is-glow-late" : ""}`, pin: noticePinOf(omo, kind) });
     }
   }
   // Calm map (owner, 21 Oct: "everything glowing at once is hard to concentrate"): the others stay still; only the
@@ -4082,11 +4103,11 @@ export default function FieldCommandClient() {
   for (const n of nearPins) {
     const g = glow.get(n.omo);
     const far = n.feet < 1000 ? `${n.feet} ft` : `${(n.feet / 5280).toFixed(1)} mi`;
-    glow.set(n.omo, { tag: `📍 ${far}`, cls: `${g ? g.cls.replace(/ ?is-glow-top/, "") : "is-glow"} is-glow-near` });
+    glow.set(n.omo, { tag: `📍 ${far}`, cls: `${g ? g.cls.replace(/ ?is-glow-top/, "") : "is-glow"} is-glow-near`, pin: g?.pin });
   }
   for (const omo of stopOpen) glow.set(omo, { tag: "🛑 STOP WORK", cls: "is-glow is-glow-stop" });
   glowRef.current = glow;
-  const glowKey = [...glow].map(([o, g]) => `${o}:${g.tag}:${g.cls}`).join("|");
+  const glowKey = [...glow].map(([o, g]) => `${o}:${g.tag}:${g.cls}:${g.pin?.words.join(" ") || ""}`).join("|");
   // Narrow the map to one kind; the picker stays so you can switch like the other filters.
   // ✕ on the four boxes: back to the map with every job.
   const closeNoticesHome = () => { setNoticesHome(false); setNoticesOpen(false); setNoticeChooser(false); setFollowFilter(""); setNoticeKind(""); setTrayOpen(false); };
@@ -4968,13 +4989,13 @@ export default function FieldCommandClient() {
               const doneDays = (showLabel || lit) ? doneNotSent({ awards: [job as Record<string, unknown>], sent: followRef.current?.sent, closed: followRef.current?.hpd, today: nyToday(), now: Date.now() })[0]?.days ?? null : null;
               // One label per finished pin (owner, 1 Dec: outcome and Sent / Done "conflicting each other"): no chip under it.
               const html = (showLabel || lit
-                ? jobPinHtml(job, meta, { days: dotDays === null ? null : -dotDays, pending: !finMark && (priority.pending || Boolean(left)) }, visit.count, finMark, finMark ? "" : tradeIcon(getJobDescription(job)))
+                ? glowHit?.pin ? noticePinHtml(glowHit.pin) : jobPinHtml(job, meta, { days: dotDays === null ? null : -dotDays, pending: !finMark && (priority.pending || Boolean(left)) }, visit.count, finMark, finMark ? "" : tradeIcon(getJobDescription(job)))
                 : `<span class="fc-job-dot${finMark ? ` is-${finMark}` : ""}${!finMark && dotDays !== null && dotDays < 0 ? " is-late" : !finMark && dotDays !== null && dotDays <= 3 ? " is-soon" : ""}" style="--pin-color:${!finMark && dotDays !== null && NUMBER_PINS.has(meta.key) ? TONE_COLOR[pinTone(-dotDays)] : meta.color}"></span>`
                   // 🏷️ 16 Dec (owner: "the blue pin with the little icon ... needs a bit more information ... glowing"): each small
                   // dot says its days too; a chip that would cover another is hidden (zoom in and it shows).
                   + (!finMark && dotDays !== null && !mapHideRef.current.includes("dotdays") ? `<span class="fc-dot-days${dotDays < 0 ? " is-late" : dotDays <= 3 ? " is-soon" : ""}" data-hpd-smoke="fc-dot-days" data-days="${dotDays}">${dotDays < 0 ? `${-dotDays}d late` : dotDays === 0 ? "today" : `${dotDays}d left`}</span>` : ""))
                 // 📤 / ✅ Sent or done, clearly on the pin (owner, 1 Dec: "if a job has been sent or completed it needs to be clearly marked").
-                + (finMark && !rejectedLit && (showLabel || lit) && (askedGone || !(lit && (showLabel || /is-glow-(24h|near|stop)/.test(lit.cls)))) ? `<span class="fc-fin-tag is-${finMark}" data-hpd-smoke="fc-fin-tag" data-mark="${finMark}">${finLine(job, finMark, finFu.sentAt, finFu.state === "hpd-closed")}</span>` : "")
+                + (finMark && !glowHit?.pin && !rejectedLit && (showLabel || lit) && (askedGone || !(lit && (showLabel || /is-glow-(24h|near|stop)/.test(lit.cls)))) ? `<span class="fc-fin-tag is-${finMark}" data-hpd-smoke="fc-fin-tag" data-mark="${finMark}">${finLine(job, finMark, finFu.sentAt, finFu.state === "hpd-closed")}</span>` : "")
                 // 📍 Plan item 20: the worker is here and one of HPD's places still has no before / after photo.
                 + ((() => { const n = here ? placesLeftRef.current.get(jobId(job)) || 0 : 0; return n ? `<span class="fc-places-left${accessAnswerLine(job as Record<string, unknown>, nyToday())?.tag ? " is-low" : ""}" data-hpd-smoke="fc-places-left" data-left="${n}">📍 ${n} place${n === 1 ? "" : "s"} left</span>` : ""; })())
                 // 📅 19 Dec: a return visit for his 🚫 places is still waiting for its photos (only when no 📍 tag is there; also on a
@@ -5985,7 +6006,6 @@ export default function FieldCommandClient() {
       if (!beat.length) return;
       setOrbHappy(true); window.setTimeout(() => setOrbHappy(false), 4000);
       setOrbSay({ text: beat[0], full: beat.join(" "), at: Date.now(), run: "my streaks" });
-      speak(beat[0].replace(/^\S+\s/, ""), 600);
     };
     const t = window.setTimeout(check, 4000);
     // A bid sent or a package out shows up in this phone's records: look again every 2 minutes.
@@ -6152,11 +6172,11 @@ export default function FieldCommandClient() {
               setAgent((a) => (a && a.heard === heardLine ? { heard: heardLine,
                 reply: `${who} texted back about ${where} (${jobId(job)}) in ${LANG_NAME[lang]}.${english ? ` It says: "${english}"` : " I couldn't translate it right now (no signal?)."}${theirs ? `\n\nI can answer in ${LANG_NAME[lang]}: "${theirs}"\n(In English: "${answerEn}")` : !answerEn && english ? " It sounds like they don't want texts: I won't answer." : ""}`,
                 offers: theirs ? [`text the tenant at ${jobId(job)} ${theirs}`, `open ${jobId(job)}`] : [`open ${jobId(job)}`], offersLabel: theirs ? "Send it?" : "Open the job?" } : a));
-              if (!quietHours() || drivingRef.current) speak(english ? `${who} texted in ${LANG_NAME[lang]}. It says: ${english}.${theirs ? " Want me to answer?" : ""}` : `${who} texted in ${LANG_NAME[lang]}.`, 20, () => { if (drivingRef.current || convoRef.current) { convoRef.current = true; convoMissRef.current = 0; setConvo(true); startListeningRef.current(); } });
+              if (drivingRef.current) speak(english ? `${who} texted in ${LANG_NAME[lang]}. It says: ${english}.${theirs ? " Want me to answer?" : ""}` : `${who} texted in ${LANG_NAME[lang]}.`, 20, () => { if (drivingRef.current || convoRef.current) { convoRef.current = true; convoMissRef.current = 0; setConvo(true); startListeningRef.current(); } });
             })();
           } else {
           setAgent({ heard: `💬 ${who}: "${m.body.slice(0, 160)}"`, reply: `${who} texted back about ${where} (${jobId(job)}).${spanish ? ` In Spanish. It says: ${spanishToEnglish(m.body)}.` : ""}${answerText ? ` I can answer${spanish ? " in Spanish" : ""}: "${answerText}"` : " It sounds like they don't want texts: I won't answer."}`, offers: answerText ? [`text the tenant at ${jobId(job)} ${answerText}`, `open ${jobId(job)}`] : [`open ${jobId(job)}`], offersLabel: answerText ? "Send it?" : "Open the job?" });
-          if (!quietHours() || drivingRef.current) speak(`${who} texted back: ${m.body.slice(0, 200)}.${answerText ? " Want me to answer?" : ""}`, 20, () => { if (drivingRef.current || convoRef.current) { convoRef.current = true; convoMissRef.current = 0; setConvo(true); startListeningRef.current(); } });
+          if (drivingRef.current) speak(`${who} texted back: ${m.body.slice(0, 200)}.${answerText ? " Want me to answer?" : ""}`, 20, () => { if (drivingRef.current || convoRef.current) { convoRef.current = true; convoMissRef.current = 0; setConvo(true); startListeningRef.current(); } });
           }
         }
         window.dispatchEvent(new CustomEvent("hpd-notify", { detail: { kind: "message", go: job ? "job" : undefined, omo: job ? jobId(job) : undefined, title: `💬 ${job ? `${tenantInfo(job).name?.split(/\s+/)[0] || "The tenant"} replied · ${jobId(job)}` : `Text from ***${last10(m.from).slice(-4)}`}`, text: m.body.slice(0, 200) } }));

@@ -54,6 +54,9 @@ try {
     assert.equal(m.seen, m.all, `${when}: every notice pin is in view`);
   };
   assert.equal(await page.locator(".fc-orb-say:visible, .fc-chat-nudge:visible").count(), 0, "no speech bubble over the pins");
+  // They look like notices, not like the job pins (owner, 28 Dec: "the map remains on jobs"): an envelope on every one, no job pins.
+  const looks = await page.evaluate(() => ({ notice: document.querySelectorAll('[data-hpd-smoke="fc-notice-pin"]').length, all: document.querySelectorAll(".leaflet-marker-icon.is-glow").length, jobs: document.querySelectorAll(".leaflet-marker-icon .fc-pin:not(.is-notice)").length }));
+  assert.ok(looks.notice > 0 && looks.notice === looks.all && looks.jobs === 0, `every pin is a notice pin: ${JSON.stringify(looks)}`);
   await seesAll("first tap");
   await smoke("fc-notices-open").click(); await page.waitForTimeout(1200);
   await seesAll("second tap");

@@ -5,8 +5,7 @@
 // Muting is remembered on this phone.
 
 import { kindOf, type AlertKind } from "./alert-kinds";
-import { spokenAlert } from "./alert-summary";
-import { playThroughSilent, primeVoice, speak } from "./speak";
+import { playThroughSilent, primeVoice } from "./speak";
 
 let ctx: AudioContext | null = null;
 const KEY = "hpd-chime-off";
@@ -94,18 +93,13 @@ export type AppNotice = { kind: RingKind; title: string; text?: string; go?: "bo
 
 // The tone, then the words (owner, 22 Oct: "an actual voice instead of beeps"): "Urgent email. 24-hour notice from
 // Lewis, work order E Q 3 1 3 6 4. They want the affidavit and invoice." Muting the sound mutes the voice too.
-// 🔕 Quiet hours (plan item 26): 9 PM-7 AM New York, alerts show on the screen without a sound, a voice or a buzz,
-// unless you're working the notices right now (the app says so with setAlertsAwake).
+// 🔕 Quiet hours (plan item 26): 9 PM-7 AM New York, alerts show on the screen without a sound or a buzz.
 export const quietHours = (d = new Date()) => { const h = Number(new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "2-digit", hourCycle: "h23" }).format(d)); return h >= 21 || h < 7; };
-let awake = false;
-export function setAlertsAwake(on: boolean) { awake = on; }
 export function ring(n: AppNotice) {
-  if (quietHours() && !awake) return false;
-  const played = playChime(n.kind);
-  // A fax that went through is said by the little chime and the banner only, never out loud (owner, 10 Nov: "my
-  // microphone keeps freezing; I don't need voice for fax confirmed": speaking took the mic over).
-  if (played && kindOf(n.kind) !== "fax-ok") speak(spokenAlert(n), kindOf(n.kind) === "award" ? 1500 : 950);
-  return played;
+  // 🤫 28 Dec (owner: "my app keeps talking, stop it"): an alert never speaks by itself, only its short tone, and nothing at
+  // all at night. The words are on the screen and in 🔔 (Read aloud there still reads them when he taps it).
+  if (quietHours()) return false;
+  return playChime(n.kind);
 }
 export function notify(n: AppNotice) {
   if (typeof window === "undefined") return;

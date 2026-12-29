@@ -6794,3 +6794,8 @@ body:has(.fc-notice-chooser.is-mini) .fc-wx-row { display: none !important; }
 .fc-notice-chooser.is-mini:has(.fc-notice-tray:not(.is-open)) [data-hpd-smoke="fc-notice-chooser-close"]::before { content: "✕"; font: 800 17px/1 system-ui, sans-serif; }
 body:has(.fc-notice-chooser.is-mini) :is(.fc-chat-nudge, .fc-orb-say) { display: none !important; }
 @media (max-height: 600px) { body:has(.fc-notice-chooser.is-mini) .fc-chatbar { display: none !important; } }
+/* 📩 The notice pin (28 Dec): a white top with a blue envelope and a blue edge, so Notices never looks like the jobs. */
+.fc-pin.is-notice .fc-pin-head { border-color: #2563eb; }
+.fc-pin.is-notice .fc-pin-head svg { background: #fff; color: #1d4ed8; border-bottom-color: #2563eb; }
+.fc-notice-chooser.is-mini:has(.fc-notice-tray:not(.is-open)) .fc-notice-tray-head { padding: 0 9px; }
+.fc-notice-chooser.is-mini:has(.fc-notice-tray:not(.is-open)) .fc-notice-tray-fold { margin-left: 3px !important; }

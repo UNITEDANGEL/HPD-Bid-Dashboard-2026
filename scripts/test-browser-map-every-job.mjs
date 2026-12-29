@@ -38,7 +38,7 @@ try {
   // Close up: the kind of work as a small picture on the pin.
   const rows = await (await fetch(`${baseUrl}/data/COA_Fetcher_2026.json`)).json();
   const list = Array.isArray(rows) ? rows : rows.jobs || [];
-  const shown = await page.evaluate(() => [...document.querySelectorAll(".leaflet-marker-icon[title]")].filter((m) => m.querySelector(".fc-pin-num[data-days]")).map((m) => m.title.split(" ")[0]));
+  const shown = await page.evaluate(() => [...document.querySelectorAll(".leaflet-marker-icon[title]")].filter((m) => m.querySelector(".fc-pin-num")).map((m) => m.title.split(" ")[0]));
   const near = list.find((j) => shown.includes(j.OMO) && Number(j.Latitude) && /door|lock|window|paint|plaster/i.test(j.JobDescription || ""));
   assert.ok(near, "a job on the map with door / window / paint work");
   await page.evaluate((v) => localStorage.setItem("hpd-map-view-v1", JSON.stringify(v)), { lat: Number(near.Latitude), lng: Number(near.Longitude), zoom: 16 });

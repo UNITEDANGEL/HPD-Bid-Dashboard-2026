@@ -36,15 +36,23 @@ try {
   // It still shows on the screen (silently); OK puts it away.
   await page.locator('[data-hpd-smoke="fc-hpd-ping"]').first().waitFor({ timeout: 5000 });
   for (const ok of await page.locator('[data-hpd-smoke="fc-hpd-ping-ok"]').all()) await ok.click().catch(() => {});
-  // Working the notices: it rings.
+  // Also while working the notices: silent (owner, 28 Dec: "my app keeps talking, stop it").
   await page.locator('[data-hpd-smoke="fc-notices-open"]').click();
   await page.clock.runFor(500);
+  await page.evaluate(() => { window.__vib = window.__vib.filter((v) => /,/.test(v)); window.__said = []; }); // the finger tap's own tiny buzz is not an alert
   await alert();
   await page.clock.runFor(3000);
   const h = await heard();
-  assert.ok(h.vib >= 1, `on the notices it rings (${JSON.stringify(h)})`);
+  assert.deepEqual(h, { vib: 0, said: 0 }, "on the notices, at night: still silent");
+  // By day: the short tone, never the voice.
+  await page.clock.setFixedTime(new Date("2026-11-10T17:00:00Z"));
+  await page.evaluate(() => { window.__vib = []; window.__said = []; });
+  await alert();
+  await page.clock.runFor(3000);
+  const day = await page.evaluate(() => ({ vib: window.__vib.length, said: window.__said.length }));
+  assert.ok(day.vib >= 1 && day.said === 0, `by day it rings but never talks (${JSON.stringify(day)})`);
   assert.deepEqual(errors, []);
-  console.log("PASS quiet hours: at 10 PM an alert is silent (no sound, voice or buzz); on the notices it rings");
+  console.log("PASS quiet hours: at 10 PM an alert is silent (no sound, voice or buzz), also on the notices; by day a tone, never a voice");
 } finally {
   await browser.close();
 }
