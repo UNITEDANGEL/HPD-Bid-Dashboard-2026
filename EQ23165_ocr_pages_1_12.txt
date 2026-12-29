@@ -14,7 +14,7 @@ TO:
 Fax Number: (212) 863-8655 # of Pages: 9
 FROM: {including cover sheet)
 Name: Jotjagraj Singh
-Fax Number: (718) 719-1950
+Fax Number: (phone: sign in to see)
 
 Subject: EQ23165_032326051145_3211_PARKSIDE_PLACE_Bronx_NY
 
@@ -32,7 +32,7 @@ Fax Number: (212) 863-8655 # of Pages: 9
 {including cover sheet)
 FROM:
 Name: Jotjagraj Singh
-Fax Number: (718) 719-1950
+Fax Number: (phone: sign in to see)
 Subject: EQ23165_ 032326051145 3211_PARKSIDE_PLACE_Bronx_NY
 Sent with HumbleFax.com
 
@@ -54,7 +54,7 @@ FROM:
 
 Name: Jotjagraj Singh
 
-Fax Number: (718) 719-1950
+Fax Number: (phone: sign in to see)
 
 Subject: EQ23165_032326051145_3211_PARKSIDE_PLACE_Bronx_NY
 
@@ -127,7 +127,7 @@ Contractor: United Angel Construction Corp. Owner: __Jot Singh
 Address: 12017 91st Ave Signature: Jot Singh
 Richmond Hill, NY 11418
 Date: 2026-03-24
-Phone No.: 718-989-1381 Fax Number: 718-989-1382
+Phone No.: (phone: sign in to see) Fax Number: (phone: sign in to see)
 
 Form No. (IB-1 R-3/07) fREP:] [OBI: 101) Page | of 3
 
@@ -178,7 +178,7 @@ Contractor: United Angel Construction Corp. Owner: Jot Singh
 Address: 12017 91st Ave Signature: Jot Singh
 Richmond Hill, NY 11418
 Date: 2026-03-24 nanennennennnne
-Phone No.: 718-989-1381 Fax Number: 718-989-1382
+Phone No.: (phone: sign in to see) Fax Number: (phone: sign in to see)
 Form No. (IB-1 R-3/07) fREP:] [OBI: 101) Page | of 3
 
 --- PSM 11 ---
@@ -321,9 +321,9 @@ Date:
 
 Phone No.:
 
-718-989-1381
+(phone: sign in to see)
 
-Fax Number: 718-989-1382
+Fax Number: (phone: sign in to see)
 
 Form No. (1B-1 R-3/07)
 
@@ -1109,7 +1109,7 @@ Contractor: United Angel Construction Corp. Owner: __Jot Singh
 Address: 12017 91st Ave Signature: Jot Singh
 Richmond Hill, NY 11418
 Date: 2026-03-24
-Phone No.: 718-989-1381 Fax Number: 718-989-1382
+Phone No.: (phone: sign in to see) Fax Number: (phone: sign in to see)
 
 Form No. (IB-1 R-3/07) — fREP:] [OB): 101) Page | of 3
 
@@ -1159,7 +1159,7 @@ Contractor: United Angel Construction Corp. Owner: Jot Singh
 Address: 12017 91st Ave Signature: Jot Singh
 Richmond Hill, NY 11418
 Date: 2026-03-24 nanennennennnne
-Phone No.: 718-989-1381 Fax Number: 718-989-1382
+Phone No.: (phone: sign in to see) Fax Number: (phone: sign in to see)
 Form No. ({B-1 R-3/07) — [REP:] (OBI: 101] Page | of 3
 
 --- PSM 11 ---
@@ -1302,9 +1302,9 @@ Date:
 
 Phone No.:
 
-718-989-1381
+(phone: sign in to see)
 
-Fax Number: 718-989-1382
+Fax Number: (phone: sign in to see)
 
 Form No. (1B-1 R-3/07)
 

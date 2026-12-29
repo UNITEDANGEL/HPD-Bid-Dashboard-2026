@@ -37,12 +37,12 @@ export function decrypt(buf, key = KEY) {
 // Fields that hold a tenant's name / phone / apartment contact (access type, appointment flags stay public).
 export const PRIVATE_FIELDS = new Set(["TenantName", "TenantPhone", "ItbTenantName", "ItbTenantPhone", "ItbTenantApartment",
   "tenantName", "tenantPhone", "itbTenantName", "itbTenantPhone", "itbTenantApartment", "tenant"]);
-const PHONE = /\(?\d{3}\)?[\s.-]{0,3}\d{3}[\s.-]{0,3}\d{4}/; // any spacing ("(347) 737- 6305", 22 Oct)
-// "TENANT:- (FERNANDEZ, ESTER 718-490-9430)", "TENANT CONTACT: 347 526 1673": the contact part is masked.
+const PHONE = /\(?\d{3}\)?[\s.-]{0,3}\d{3}[\s.-]{0,3}\d{4}/; // any spacing ("(347) 555- 0105", 22 Oct)
+// "TENANT:- (LAST, FIRST 718-555-0130)", "TENANT CONTACT: 347 555 0173": the contact part is masked.
 const TENANT_TEXT = /\b((?:TENANT|OCCUPANT|RESIDENT)S?(?:\s+(?:CONTACT|NAME|PHONE|INFO))?\s*[:\-–]*\s*)([^\n]{0,90}?\(?\d{3}\)?[\s.-]{0,3}\d{3}[\s.-]{0,3}\d{4}\)?)/gi;
 export const MASK = "(tenant contact: sign in to see)";
 
-// Any other person's phone in HPD's text (tenant, super, owner: "TENANT: AVENIA PHONE # 6462865786", "MARK FLYNN
+// Any other person's phone in HPD's text (tenant, super, owner: "TENANT: NAME PHONE # 6465550186", "FIRST LAST
 // (212) 555-0100") is masked too; HPD's office lines (212-863-xxxx) stay. NYC-area codes only, so building /
 // violation numbers aren't touched.
 const AREA = "(?:212|332|347|516|631|646|718|845|914|917|929|201|551|732|862|973|908|203|475|860|215|267|610|484)";
@@ -64,7 +64,7 @@ export function maskText(value) {
 }
 
 // Stricter, for text that goes on the public site / repo as is (HPD's descriptions in the awards list and the search
-// index; 22 Oct: "TENANT CONTACT: ROSERIO, NELLY (347) 737- 6305" got past maskText because of the odd spacing):
+// index; 22 Oct: "TENANT CONTACT: LAST, FIRST (347) 555- 0105" got past maskText because of the odd spacing):
 // any phone-shaped number (any spacing) and the name after "TENANT / OCCUPANT / RESIDENT (CONTACT|NAME):" are masked.
 // HPD's office lines (212-863-xxxx) stay.
 const LOOSE_PHONE = /(?<![\d-])\(?\d{3}\)?[\s.-]{0,3}\d{3}[\s.-]{0,3}\d{4}(?![\d-])/g;

@@ -12,7 +12,7 @@ assert.equal(pub.ItbTenantAccessType, "common_area", "access type is not persona
 assert.ok(pub.JobDescription.includes(MASK) && !pub.JobDescription.includes("718-000-0000"), pub.JobDescription);
 assert.ok(pub.JobDescription.includes("212 863-5262"), "HPD's own phone numbers stay");
 assert.equal(priv.TenantName, "JANE TEST"); assert.equal(priv.JobDescription, job.JobDescription);
-assert.equal(maskText("TENANT CONTACT: 347 526 1673"), `TENANT CONTACT: ${MASK}`);
+assert.equal(maskText("TENANT CONTACT: 347 555 0173"), `TENANT CONTACT: ${MASK}`);
 assert.equal(maskText("NO TENANT HERE 212 863 6046"), "NO TENANT HERE 212 863 6046".replace(/.*/, (s) => s), "a phone with no tenant label right before it is kept");
 assert.equal(maskText("REPLACE GLASS"), "REPLACE GLASS");
 const { PHONE_MASK } = await import("./privatize_public_data.mjs");

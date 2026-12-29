@@ -1,5 +1,5 @@
 // No tenant phone numbers / contact names in anything public (the repo and the site are public; 22 Oct a tenant's
-// "(347) 737- 6305" was found in the awards list): every public data file is scanned for phone-shaped numbers (any
+// "347 555 0100" was found in the awards list): every public data file is scanned for phone-shaped numbers (any
 // spacing, HPD's 212-863 office lines allowed) and "TENANT CONTACT: <name>" lines. The full text stays encrypted
 // (public/private/*.enc) for the owner, signed in.
 import assert from "node:assert/strict";

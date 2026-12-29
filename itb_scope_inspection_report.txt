@@ -60,7 +60,7 @@ Fax Number: (212) 863-8655 # of Pages: 21
 {including cover sheet)
 FROM:
 Name: Jotjagraj Singh
-Fax Number: (718) 719-1950
+Fax Number: (phone: sign in to see)
 Sent with HumbleFax.com
 
 --- OCR page-01.png PSM 4 ---
@@ -73,7 +73,7 @@ TO:
 Fax Number: (212) 863-8655 _# of Pages: 21
 FROM: (including cover sheet)
 Name: Jotjagraj Singh
-Fax Number: (718) 719-1950
+Fax Number: (phone: sign in to see)
 
 Subject: £Q23444_040126114540_1727_WALTON_AVENUE_Apt._35A_Bronx_NY
 
@@ -123,7 +123,7 @@ Contractor: United Angel Construction Corp. Owner: _JotSingh oo
 Address: _ 12017 91st Ave Signature: Jot Singh
 Richmond Hill, NY 11418
 Date: 2026-04-02 Lanne
-Phone No.: 718-989-1381 Fax Number: 718-989-1382
+Phone No.: (phone: sign in to see) Fax Number: (phone: sign in to see)
 Form No. (1B-1 R-3/07) FREP:] [OBI 101} Page | of 3
 
 --- OCR page-02.png PSM 4 ---
@@ -177,7 +177,7 @@ Contractor: United Angel Construction Corp. Owner: __ Jot Singh
 Address: _ 12017 91st Ave Signature: Jot Singh
 Richmond Hill, NY 11418
 Date: 2026-04-02
-Phone No.: 718-989-1381 Fax Number: 718-989-1382
+Phone No.: (phone: sign in to see) Fax Number: (phone: sign in to see)
 
 Form No. (1B-1 R-3/07) FREP:] [OBI 101} Page | of 3
 
@@ -1653,7 +1653,7 @@ Fax Number: (212) 863-8655 # of Pages: 21
 {including cover sheet)
 FROM:
 Name: Jotjagraj Singh
-Fax Number: (718) 719-1950
+Fax Number: (phone: sign in to see)
 
 Subject: Fwd: Bids
 
@@ -1702,7 +1702,7 @@ Fax Number: (212) 863-8655 # of Pages: 21
 {including cover sheet)
 FROM:
 Name: Jotjagraj Singh
-Fax Number: (718) 719-1950
+Fax Number: (phone: sign in to see)
 From: Jot Singh
 
 Message:
@@ -1780,7 +1780,7 @@ Contractor: United Angel Construction Corp. Owner: _JotSingh oo
 Address: _ 12017 91st Ave Signature: jot Singh
 Richmond Hill, NY 11418
 Date: 2025-12-30 _
-Phone No.: 718-989-1381 Fax Number: 718-989-1382
+Phone No.: (phone: sign in to see) Fax Number: (phone: sign in to see)
 Form No. (IB-1 R-3/07} fREP:] [OBL 101] Page | of 3
 
 --- OCR page-02.png PSM 4 ---
@@ -1840,7 +1840,7 @@ Contractor: United Angel Construction Corp. Owner: __Jot Singh
 Address: _ 12017 91st Ave Signature: jot Singh
 Richmond Hill, NY 11418
 Date: 2025-12-30
-Phone No.: 718-989-1381 Fax Number: 718-989-1382
+Phone No.: (phone: sign in to see) Fax Number: (phone: sign in to see)
 
 Form No. (IB-1 R-3/07)— fREP:] [OBJ: 101) Page | of 3
 
@@ -2176,7 +2176,7 @@ Priority Non-Emergency
 9551 03132 0017 2070 
 2070 VYSE A VENUE 
 ELVY LIRIANO ERP REPAIRS 
-(347) 339-1373 Page 2 of 3 
+(phone: sign in to see) Page 2 of 3 
 Furnish All Labor / Materials Required To Perform T he Following Work, See Invitation For Bid For Gener al Conditions. 
 Submit Invoice* In Quadruplicate Along With Complet ed Work Sheet Information-Reverse Side Copy No.3 to : 
 EOD, 100 Gold Street, 6th Floor, New York, New York , 10038 
@@ -2383,7 +2383,7 @@ L 1 2 3 4 5 |C.D. Site Block No. Lot No. Bldg. No. NSA
 ° [| man. X] Bx. [| Bklyn | Qns. | Si 551 03132 0017 2070
 Program
 A | Tenant Name Tel. No. Apt. Apt. Key With
-T ELVY LIRIANO (347) 339-1373
+T ELVY LIRIANO (phone: sign in to see)
 \ Supt. Name Tel. No Apt. Address
 Number of Units: Type of Condition:
 N Occupied: Vacant: Total: 9 [x] Emergency [| Priority [| Non-Emergency [| Permit Required
@@ -2459,7 +2459,7 @@ Program
 Street Address 2070 VYSE AVENUE ERP REPAIRS
 
 Tenant Name Tel. No. Apt. Apt. Key With
-ELVY LIRIANO (347) 339-1373
+ELVY LIRIANO (phone: sign in to see)
 Supt. Name Tel. No Apt. Address
 
 L

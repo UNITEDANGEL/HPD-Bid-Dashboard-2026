@@ -22,8 +22,8 @@ assert.equal(name('X'.repeat(45)), '');
 
 // Phones: formatted when they can be a US number, dropped when they can't (area code 0/1).
 assert.equal(phone('(212) 863-6959'), '(212) 863-6959');
-assert.equal(phone('2024140669'), '(202) 414-0669');
-assert.equal(phone('1-929-638-4274'), '(929) 638-4274');
+assert.equal(phone('2025550169'), '(202) 555-0169');
+assert.equal(phone('1-929-555-0174'), '(929) 555-0174');
 assert.equal(phone('109 551 0156'), '');
 assert.equal(phone('212 155 0100'), '');
 assert.equal(phone(''), '');
