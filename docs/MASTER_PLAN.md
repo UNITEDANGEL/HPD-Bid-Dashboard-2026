@@ -15,6 +15,7 @@ the owner's tap. Dragon / ForexAgent is a separate program: never mixed in here.
 ## 🗺 28 Dec: Notices = the map on the first tap; the calm map with a Next stop card
 - Owner: "notices when i click i want to see the notices on the map first click fix it": the button always opens the notice map; the four boxes moved under Change.
 - Owner: "show all 35 on the map": Notices opens "📩 To answer", the same jobs as the number on the button; 24 / 72 h is a pick under Change.
+- Owner: "I CLICK NOTICES I SHOULD SEE THE MAP RIGHT AWAY": no black box, one thin row; the pins fill the visible map also on a short screen and on the second tap.
 - Owner: "build the next stop one with the filter row": being built (branch map2-next-stop), goes live after the owner sees the clip.
 
 ## 📩 25 Dec: better Notices (owner: "i want a better notices" → picks C + A: "start with the notices"; "i dont like the red board thing")

@@ -855,6 +855,19 @@ function roomyPad(map: { getSize: () => { x: number; y: number } }, tl: [number,
   return { paddingTopLeft: [l, t] as [number, number], paddingBottomRight: [r, d] as [number, number] };
 }
 
+// 📩 The notice pins in the part of the map you can really see: under the borough buttons, above the notice row (28 Dec, owner:
+// "I click Notices, I should see the map right away"). Quarter zoom steps, so they fill that space on a short screen too.
+function fitNotices(map: { getSize: () => { x: number; y: number }; options: { zoomSnap?: number }; fitBounds: (b: [number, number][], o: object) => unknown }, bounds: [number, number][]) {
+  const h = map.getSize().y;
+  const bar = document.querySelector(".fc-borough-bar")?.getBoundingClientRect();
+  const row = document.querySelector('[data-hpd-smoke="fc-notice-chooser"]')?.getBoundingClientRect();
+  const top = (bar && bar.bottom > 0 && bar.bottom < h / 2 ? bar.bottom : 60) + 56; // a pin stands about 50 px above its spot
+  const below = (row && row.top > h / 3 ? h - row.top : 150) + 10;
+  const snap = map.options.zoomSnap;
+  map.options.zoomSnap = 0.25;
+  try { map.fitBounds(bounds, { ...roomyPad(map, [34, top], [84, below], 0.22), maxZoom: 15 }); } finally { map.options.zoomSnap = snap; }
+}
+
 function distanceMiles(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
   const toRad = (n: number) => (n * Math.PI) / 180;
   const dLat = toRad(b.lat - a.lat);
@@ -5170,7 +5183,8 @@ export default function FieldCommandClient() {
           // Framed in the part of the map you can see (10 Nov, checked live: the pins were under the board): above the
           // board when it's open over the map, above the thin bar and the list line otherwise; never more padding than
           // the screen has.
-          if (followFilter === "notices") {
+          if (followFilter === "notices" && !boardOverMapRef.current && noticeMiniRef.current && !trayOpenRef.current) fitNotices(map, bounds);
+          else if (followFilter === "notices") {
             const h = window.innerHeight;
             // 1 Dec: the Notices sheet now holds the filter row and the cards, so frame above its real top edge.
             const sheetTop = document.querySelector('[data-hpd-smoke="fc-notice-chooser"]')?.getBoundingClientRect().top || 0;
@@ -9856,7 +9870,7 @@ ${link}`;
             pickNotices(kind);
             if (already && mapRef.current) { // moved away on the map: bring all the notices back in view
               const at = [...jobs, ...olderJobs].filter((j) => noticeSets[kind].has(jobId(j))).map((j) => jobLatLng(j)).filter((p): p is { lat: number; lng: number } => Boolean(p)).map((p) => [p.lat, p.lng] as [number, number]);
-              if (at.length) mapRef.current.fitBounds(at, { paddingTopLeft: [40, 150], paddingBottomRight: [70, 260], maxZoom: 15 });
+              if (at.length) fitNotices(mapRef.current, at);
             }
           }}>
             <NoticesIcon /><span className="fc-fab-label">Notices</span>{noticesToAnswer ? <span className="fc-follow-badge is-calm" data-hpd-smoke="fc-notices-badge">{noticesToAnswer}</span> : null}
@@ -12902,7 +12916,7 @@ ${link}`;
         return (
           <div className={`fc-notice-tray${trayOpen ? " is-open" : ""}`} data-hpd-smoke="fc-notice-tray">
             <button type="button" className="fc-notice-tray-head" data-hpd-smoke="fc-notice-tray-toggle" aria-expanded={trayOpen} onClick={() => setTrayOpen((v) => !v)}>
-              <b>{noticeKind === "todo" ? `📩 ${items.length} to answer · first: ${items[0].omo}` : (noticeKind === "clock" || noticeKind === "h24" || noticeKind === "h72") ? (() => { const left = items.filter((x) => x.due && Date.parse(x.due) >= dueNow).length; const late = items.filter((x) => x.due && Date.parse(x.due) < dueNow).length; const first = `${items[0].omo} ${items[0].what.replace(/^⏱ /, "").split(" · ").slice(0, 2).join(" ")}`; return left ? `⏱ ${left} due soon${late ? ` · ${late} late` : ""} · next: ${first}` : `⏱ ${items.length} notice${items.length === 1 ? "" : "s"} · most urgent: ${first}`; })() : `📋 ${items.length} to do · oldest first`}</b><span className="fc-notice-tray-fold" aria-label={trayOpen ? "Fold the list" : "Open the list"}>{trayOpen ? "⌄" : "⌃"}</span>
+              <b>{noticeKind === "todo" ? (trayOpen ? `📩 ${items.length} notices · first: ${items[0].omo}` : `📩 ${items.length} notices`) : (noticeKind === "clock" || noticeKind === "h24" || noticeKind === "h72") ? (() => { const left = items.filter((x) => x.due && Date.parse(x.due) >= dueNow).length; const late = items.filter((x) => x.due && Date.parse(x.due) < dueNow).length; const first = `${items[0].omo} ${items[0].what.replace(/^⏱ /, "").split(" · ").slice(0, 2).join(" ")}`; return left ? `⏱ ${left} due soon${late ? ` · ${late} late` : ""} · next: ${first}` : `⏱ ${items.length} notice${items.length === 1 ? "" : "s"} · most urgent: ${first}`; })() : `📋 ${items.length} to do · oldest first`}</b><span className="fc-notice-tray-fold" aria-label={trayOpen ? "Fold the list" : "Open the list"}>{trayOpen ? "⌄" : "⌃"}</span>
             </button>
             {trayOpen ? (
               <ol>

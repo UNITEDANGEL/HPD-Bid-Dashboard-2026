@@ -6776,3 +6776,21 @@ body:has(:is(.fc-nhome, .fc-walk)) .fc-hpd-ping.is-urgent { display: none !impor
 .fc-app .fc-notices-fab .fc-follow-badge.is-calm { background: #0f172a !important; color: #fff !important; }
 /* 📩 The four boxes, from the notice map (28 Dec). */
 .fc-notice-boxes { width: 100%; min-height: 46px; border: 0; border-radius: 14px; background: #2563eb; color: #fff; font: 700 15px system-ui, sans-serif; }
+/* 📩 Notices = the map (28 Dec, owner: "I click Notices, I should see the map right away"): no black box, one thin row of small
+   buttons over the map; the list opens from "35 notices". The Today and weather bars step aside meanwhile. */
+.fc-notice-chooser.is-mini:has(.fc-notice-tray:not(.is-open)) { display: flex !important; align-items: center; gap: 5px !important; padding: 0 !important; background: transparent !important; border: 0 !important; box-shadow: none !important; backdrop-filter: none !important; pointer-events: none; overflow: visible !important; }
+.fc-notice-chooser.is-mini:has(.fc-notice-tray:not(.is-open)) > * { pointer-events: auto; flex: 0 0 auto; }
+.fc-notice-chooser.is-mini:has(.fc-notice-tray:not(.is-open)) > header { order: 2; gap: 5px; }
+.fc-notice-chooser.is-mini:has(.fc-notice-tray:not(.is-open)) > header strong { display: none; }
+.fc-notice-chooser.is-mini:has(.fc-notice-tray:not(.is-open)) > .fc-board-row2 { order: 3; }
+.fc-notice-chooser.is-mini:has(.fc-notice-tray:not(.is-open)) > .fc-notice-tray { order: 1; flex: 0 1 auto; min-width: 0; border: 0; border-radius: 20px; }
+.fc-notice-chooser.is-mini:has(.fc-notice-tray:not(.is-open)) .fc-notice-tray-head { height: 40px; padding: 0 12px; border-radius: 20px; background: #2563eb; color: #fff; }
+.fc-notice-chooser.is-mini:has(.fc-notice-tray:not(.is-open)) :is(.fc-notice-mini-btn, .fc-board-open, [data-hpd-smoke="fc-notice-chooser-close"]) { height: 40px !important; min-height: 40px !important; box-shadow: 0 2px 8px rgba(2, 6, 23, 0.35); }
+.fc-notice-chooser.is-mini:has(.fc-notice-tray:not(.is-open)) .fc-board-open::after { content: none; }
+.fc-notice-chooser.is-mini:has(.fc-notice-tray:not(.is-open)) .fc-board-open { min-width: 40px; justify-content: center; }
+.fc-notice-chooser.is-mini:has(.fc-notice-tray:not(.is-open)) [data-hpd-smoke="fc-notice-chooser-close"] { padding: 0 10px !important; min-width: 40px; }
+body:has(.fc-notice-chooser.is-mini) .fc-wx-row { display: none !important; }
+.fc-notice-chooser.is-mini:has(.fc-notice-tray:not(.is-open)) [data-hpd-smoke="fc-notice-chooser-close"] { font-size: 0 !important; padding: 0 !important; width: 40px !important; }
+.fc-notice-chooser.is-mini:has(.fc-notice-tray:not(.is-open)) [data-hpd-smoke="fc-notice-chooser-close"]::before { content: "✕"; font: 800 17px/1 system-ui, sans-serif; }
+body:has(.fc-notice-chooser.is-mini) :is(.fc-chat-nudge, .fc-orb-say) { display: none !important; }
+@media (max-height: 600px) { body:has(.fc-notice-chooser.is-mini) .fc-chatbar { display: none !important; } }

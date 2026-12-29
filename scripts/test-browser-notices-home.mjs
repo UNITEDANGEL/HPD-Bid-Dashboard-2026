@@ -46,6 +46,17 @@ try {
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/nhome-0-map.png` });
   // Every notice to answer is on the map: the same number as on the button (owner, 28 Dec: "show all 35 on the map").
   assert.equal(Number((await smoke("fc-notice-chooser-title").innerText()).match(/(\d+)\s*$/)?.[1]), Number(await smoke("fc-notices-badge").innerText()) - 1, "the map has as many as the button (less the made-up job, which has no address)");
+  // The map, not a box (owner, 28 Dec: "I should see the map right away"): one thin row, and every notice pin between the
+  // borough buttons and that row, also on the second tap.
+  const seesAll = async (when) => {
+    const m = await page.evaluate(() => { const q = (s) => document.querySelector(s).getBoundingClientRect(); const row = q('[data-hpd-smoke="fc-notice-chooser"]'), top = q(".fc-borough-bar").bottom; const pins = [...document.querySelectorAll(".leaflet-marker-icon.is-glow")].map((e) => (e.querySelector(".fc-pin") || e).getBoundingClientRect()); return { row: row.height, all: pins.length, seen: pins.filter((r) => r.top >= top - 6 && r.bottom <= row.top + 6 && r.left >= -2 && r.right <= innerWidth + 2).length }; });
+    assert.ok(m.row <= 50, `${when}: a thin row, not a box: ${m.row}px`);
+    assert.equal(m.seen, m.all, `${when}: every notice pin is in view`);
+  };
+  assert.equal(await page.locator(".fc-orb-say:visible, .fc-chat-nudge:visible").count(), 0, "no speech bubble over the pins");
+  await seesAll("first tap");
+  await smoke("fc-notices-open").click(); await page.waitForTimeout(1200);
+  await seesAll("second tap");
   // Tapped again: still the notices on the map.
   await smoke("fc-notices-open").click();
   await page.waitForTimeout(800);
