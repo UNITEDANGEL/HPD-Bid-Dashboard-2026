@@ -18,6 +18,7 @@ the owner's tap. Dragon / ForexAgent is a separate program: never mixed in here.
 - Owner: "I CLICK NOTICES I SHOULD SEE THE MAP RIGHT AWAY": no black box, one thin row; the pins fill the visible map also on a short screen and on the second tap.
 - Owner: "STILL SAME WHEN I CLICK NOTICES MAP REMAINS ON JOBS": the pins looked the same as the job pins; notices now have an envelope pin with the notice's own time or the day it was sent.
 - Owner: "MY APP KEEPS TALKING STOP IT 35 JOBS LATE WHY": alerts never speak by themselves (tone only, nothing at night); no more "35 jobs late" pop-up when he taps Notices.
+- 29 Dec, owner: "yes show only the 7 late ones first": the button and the first tap show only notices with nothing sent or done; the ones HPD asked about again after that have their own list (🔁 Asked again), the rest are under 📦 Answered / sent.
 - Owner: "build the next stop one with the filter row": being built (branch map2-next-stop), goes live after the owner sees the clip.
 
 ## 📩 25 Dec: better Notices (owner: "i want a better notices" → picks C + A: "start with the notices"; "i dont like the red board thing")

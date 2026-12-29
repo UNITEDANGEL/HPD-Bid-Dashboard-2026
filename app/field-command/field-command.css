@@ -6799,3 +6799,5 @@ body:has(.fc-notice-chooser.is-mini) :is(.fc-chat-nudge, .fc-orb-say) { display:
 .fc-pin.is-notice .fc-pin-head svg { background: #fff; color: #1d4ed8; border-bottom-color: #2563eb; }
 .fc-notice-chooser.is-mini:has(.fc-notice-tray:not(.is-open)) .fc-notice-tray-head { padding: 0 9px; }
 .fc-notice-chooser.is-mini:has(.fc-notice-tray:not(.is-open)) .fc-notice-tray-fold { margin-left: 3px !important; }
+/* 🔁 Asked again (29 Dec): sent or done, and vendor tracking wrote after that. */
+.fc-notice-pick.is-again { border-color: #ea580c; } .fc-nbox.is-again { --nb: #a16207; }

@@ -7,16 +7,16 @@ import { useState } from "react";
 import type { BoardRow } from "../../lib/notice-board";
 import { walkBadge } from "./NoticeWalk";
 
-export type NoticeTodo = { todo: BoardRow[]; waiting: BoardRow[] };
+export type NoticeTodo = { todo: BoardRow[]; again: BoardRow[]; waiting: BoardRow[] };
 
 type Props = NoticeTodo & {
   loading: boolean; signedOut: boolean; fixCount: number; held: string; messageCount: number;
   addressOf: (omo: string) => string;
-  onAnswer: () => void; onFix: () => void; onMessages: () => void; onJob: (omo: string) => void;
+  onAnswer: () => void; onAgain: () => void; onFix: () => void; onMessages: () => void; onJob: (omo: string) => void;
   onMap: () => void; onLists: () => void; onClose: () => void;
 };
 
-export default function NoticesHome({ todo, waiting, loading, signedOut, fixCount, held, messageCount, addressOf, onAnswer, onFix, onMessages, onJob, onMap, onLists, onClose }: Props) {
+export default function NoticesHome({ todo, again, waiting, loading, signedOut, fixCount, held, messageCount, addressOf, onAnswer, onAgain, onFix, onMessages, onJob, onMap, onLists, onClose }: Props) {
   const [showWaiting, setShowWaiting] = useState(false);
   const top = todo[0];
   // Answered by email but the affidavit / invoice never went: HPD still waits for it.
@@ -33,6 +33,11 @@ export default function NoticesHome({ todo, waiting, loading, signedOut, fixCoun
       <button type="button" className="fc-nbox is-answer" data-hpd-smoke="fc-nhome-answer" disabled={!todo.length} onClick={onAnswer}>
         <span aria-hidden="true">✉️</span><b>Answer HPD now<small>24 and 72 hour notices, missing papers</small></b><em>{n(todo.length)}</em>
       </button>
+      {again.length ? (
+        <button type="button" className="fc-nbox is-again" data-hpd-smoke="fc-nhome-again" onClick={onAgain}>
+          <span aria-hidden="true">🔁</span><b>Asked again<small>Marked sent or done, HPD wrote after that</small></b><em>{again.length}</em>
+        </button>
+      ) : null}
       <button type="button" className="fc-nbox is-fix" data-hpd-smoke="fc-nhome-fix" onClick={onFix}>
         <span aria-hidden="true">💵</span><b>Fix and get paid<small>Rejected and corrections{held ? ` · ${held} held` : ""}</small></b><em>{n(fixCount)}</em>
       </button>

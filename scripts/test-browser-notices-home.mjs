@@ -58,6 +58,20 @@ try {
   const looks = await page.evaluate(() => ({ notice: document.querySelectorAll('[data-hpd-smoke="fc-notice-pin"]').length, all: document.querySelectorAll(".leaflet-marker-icon.is-glow").length, jobs: document.querySelectorAll(".leaflet-marker-icon .fc-pin:not(.is-notice)").length }));
   assert.ok(looks.notice > 0 && looks.notice === looks.all && looks.jobs === 0, `every pin is a notice pin: ${JSON.stringify(looks)}`);
   await seesAll("first tap");
+  // Only what's left to answer comes first (owner, 29 Dec: "show only the 7 late ones first"); sent / done jobs HPD asked about
+  // again after that are one tap away, never lost.
+  const words = () => page.locator('[data-hpd-smoke="fc-notice-pin"] .fc-pin-num').evaluateAll((els) => els.map((e) => e.textContent));
+  assert.ok((await words()).every((w) => !/SENT|DONE|AGAIN/.test(w)), `first tap: nothing sent or done: ${await words()}`);
+  await smoke("fc-notice-change").click();
+  const again = Number(await smoke("fc-notice-pick-again").locator("em").innerText());
+  if (again) {
+    await smoke("fc-notice-pick-again").click();
+    await page.waitForFunction(() => document.querySelectorAll('[data-hpd-smoke="fc-notice-pin"]').length && [...document.querySelectorAll('[data-hpd-smoke="fc-notice-pin"] .fc-pin-num')].every((e) => /AGAIN/.test(e.textContent)), null, { timeout: 8000 });
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/notices-again.png` });
+  }
+  await smoke("fc-notices-open").click();
+  await page.waitForFunction(() => ![...document.querySelectorAll('[data-hpd-smoke="fc-notice-pin"] .fc-pin-num')].some((e) => /AGAIN/.test(e.textContent)), null, { timeout: 8000 });
+  console.log(`  first tap ${(await words()).length}, asked again ${again}`);
   await smoke("fc-notices-open").click(); await page.waitForTimeout(1200);
   await seesAll("second tap");
   // Tapped again: still the notices on the map.
