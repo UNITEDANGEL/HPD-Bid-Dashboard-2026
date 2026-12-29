@@ -368,6 +368,9 @@ try {
 
   // 6. Bid stats: every awarded invitation with the winning price, by kind of work and area.
   await page.locator('[data-hpd-smoke="fc-bids-stats"]').click();
+  // 29 Dec: the stats open on 📊 My bids: the month, the bars, where you win.
+  assert.match(await page.locator('[data-hpd-smoke="fc-mybids-month"]').innerText(), /\d+\s*won of \d+/);
+  await page.locator('[data-hpd-smoke="fc-stats-sub-progress"]').click();
   // Stats opens on Progress (today + the last 7 days), each page on its own.
   const prog = page.locator('[data-hpd-smoke="fc-progress"]');
   await prog.waitFor({ timeout: 10000 });

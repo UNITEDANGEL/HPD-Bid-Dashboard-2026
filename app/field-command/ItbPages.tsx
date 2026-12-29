@@ -7,8 +7,6 @@ import { useEffect, useRef, useState } from "react";
 import { getPages, prunePages, putPages } from "../../lib/page-cache";
 import { usePinchZoom } from "../../lib/use-pinch-zoom";
 import { canReadAloud, readAloud, stopReading } from "../../lib/read-aloud";
-import type { DetailSection } from "../../lib/bid-detail";
-import BidDetail from "./BidDetail";
 
 type Rendered = { page: number; url: string };
 
@@ -133,7 +131,7 @@ function readAlongPage(el: HTMLElement, startAt: number, endAt: number, onDone: 
   return off;
 }
 
-export default function ItbPages({ pdfUrl, pageCount, descPages, everyPage, startAll = true, title, showDescription = 0, readAlong = false, onPrice, onSkip, skipLabel, descChars, readAll, readSummary, summaryDetail, noBid, onNoBidOpen }: { summaryDetail?: DetailSection[]; noBid?: import("react").ReactNode; onNoBidOpen?: () => void; pdfUrl: string; pageCount: number; descPages?: number[]; everyPage?: boolean; startAll?: boolean; title?: string; showDescription?: number; readAlong?: boolean; onPrice?: () => void; onSkip?: () => void; skipLabel?: string; descChars?: number; readAll?: string; readSummary?: string[] }) {
+export default function ItbPages({ pdfUrl, pageCount, descPages, everyPage, startAll = true, title, showDescription = 0, readAlong = false, onPrice, onSkip, skipLabel, descChars, say: sayLines, strip, noBid, onNoBidOpen }: { say?: string[]; strip?: string[]; noBid?: import("react").ReactNode; onNoBidOpen?: () => void; pdfUrl: string; pageCount: number; descPages?: number[]; everyPage?: boolean; startAll?: boolean; title?: string; showDescription?: number; readAlong?: boolean; onPrice?: () => void; onSkip?: () => void; skipLabel?: string; descChars?: number; }) {
   // HPD's form (page 2) and every page the job description is on (3, and 4+ when a long job continues).
   const descriptionPages = bidPages(pageCount, descPages);
   const [shown, setShown] = useState<Rendered[] | null>(null);
@@ -154,46 +152,26 @@ export default function ItbPages({ pdfUrl, pageCount, descPages, everyPage, star
   const [noBidOpen, setNoBidOpen] = useState(false);
   useEffect(() => { setNoBidOpen(false); }, [pdfUrl]); // the next bid opens with it closed
   const [speed, setSpeed] = useState(1);
-  // 🔊 Read it to me (idea "Read the bid out loud"; owner, 9 Nov: "an option for a readout and a summary option"): the
-  // phone's own voice reads HPD's whole work description, or a short summary (also shown on the page). The one you pick
-  // is used for every work description you open after (kept on this phone); Stop turns it off.
-  type Voice = "" | "all" | "summary";
-  const [voice, setVoice] = useState<Voice>("");
-  const [speaking, setSpeaking] = useState<Voice>("");
-  const [showSummary, setShowSummary] = useState(false);
+  // 🔊 Read it to me (owner, 29 Dec: "more human ... just the address, the borough, apartment or hallway, then the description ... two things you
+  // need to do"): one button; the phone's own voice tells the job in plain words (lib/bid-say.ts). Once turned on it talks on every work
+  // description you open after (kept on this phone); Stop turns it off.
+  const [voice, setVoice] = useState(false);
+  const [speaking, setSpeaking] = useState(false);
   const [voiceNote, setVoiceNote] = useState("");
-  // 📝 The summary: a small window that scrolls itself (2 Dec); ⤢ makes it big. A touch stops the scrolling for a moment.
-  const [summaryBig, setSummaryBig] = useState(false);
-  const summaryRef = useRef<HTMLDivElement | null>(null);
-  const summaryHold = useRef(0);
-  useEffect(() => {
-    if (!showSummary || summaryBig) return;
-    let pauseUntil = Date.now() + 2500; // a moment to start reading at the top
-    const t = window.setInterval(() => {
-      const el = summaryRef.current;
-      if (!el || Date.now() < Math.max(pauseUntil, summaryHold.current)) return;
-      if (el.scrollTop + el.clientHeight >= el.scrollHeight - 2) { pauseUntil = Date.now() + 3000; window.setTimeout(() => { if (summaryRef.current) summaryRef.current.scrollTop = 0; }, 2500); return; }
-      el.scrollTop += 1;
-    }, 55); // ~18 px a second: about one line every 1.1 s, slow enough to read along
-    return () => window.clearInterval(t);
-  }, [showSummary, summaryBig, pdfUrl]);
-  useEffect(() => { setSummaryBig(false); if (summaryRef.current) summaryRef.current.scrollTop = 0; }, [pdfUrl]);
-  const canVoice = !!(readAll || readSummary?.length) && canReadAloud();
-  const summaryText = (readSummary || []).map((l) => l.replace(/[.;:]+$/, "")).join(". ");
-  const say = (v: Voice) => {
-    const text = v === "all" ? readAll : summaryText;
-    if (v === "summary") setShowSummary(true);
+  const sayText = (sayLines || []).join(" ");
+  const canVoice = !!sayText && canReadAloud();
+  const say = () => {
     setVoiceNote("");
-    if (text && readAloud(text, () => setSpeaking(""), undefined, () => setVoiceNote("🔇 The phone didn't start the voice. Turn the ringer on and the volume up, then tap again."))) setSpeaking(v);
+    if (sayText && readAloud(sayText, () => setSpeaking(false), undefined, () => setVoiceNote("🔇 The phone didn't start the voice. Turn the ringer on and the volume up, then tap again."))) setSpeaking(true);
   };
-  const hush = () => { stopReading(); setSpeaking(""); };
-  const pick = (v: Voice) => {
-    const next: Voice = speaking === v ? "" : v;
+  const hush = () => { stopReading(); setSpeaking(false); };
+  const pick = () => {
+    const next = !speaking;
     setVoice(next);
-    try { localStorage.setItem("hpd-read-voice", next || "off"); } catch {}
-    if (next) say(next); else { hush(); setShowSummary(false); }
+    try { localStorage.setItem("hpd-read-voice", next ? "on" : "off"); } catch {}
+    if (next) say(); else hush();
   };
-  useEffect(() => { try { const v = localStorage.getItem("hpd-read-voice"); setVoice(v === "all" || v === "on" ? "all" : v === "summary" ? "summary" : ""); } catch {} }, []);
+  useEffect(() => { try { const v = localStorage.getItem("hpd-read-voice"); setVoice(!!v && v !== "off"); } catch {} }, []);
   useEffect(() => () => { stopReading(); }, []);
   useEffect(() => { setSpeed(readSpeed.x); }, []);
   useEffect(() => () => stopRead.current(), []);
@@ -260,7 +238,7 @@ export default function ItbPages({ pdfUrl, pageCount, descPages, everyPage, star
               </span>
             ) : null}
             <button type="button" data-hpd-smoke="fc-itb-zoom" aria-label="Zoom" onClick={() => zoomTo(zoom >= 2.95 ? 1 : Math.floor(zoom) + 1)}>🔍 {zoom >= 2.95 ? "1×" : `${Math.floor(zoom) + 1}×`}</button>
-            <button type="button" data-hpd-smoke="fc-itb-close" onClick={() => { hush(); setShowSummary(false); stopRead.current(); setReading(""); setBig(null); zoomTo(1); }}>Close</button>
+            <button type="button" data-hpd-smoke="fc-itb-close" onClick={() => { hush(); stopRead.current(); setReading(""); setBig(null); zoomTo(1); }}>Close</button>
           </div>
           <div className="fc-itb-full-body" {...bind} data-hpd-smoke="fc-itb-zoombox">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -277,50 +255,42 @@ export default function ItbPages({ pdfUrl, pageCount, descPages, everyPage, star
                 if (!readAlong) return;
                 setReading("reading");
                 stopRead.current();
-                try { const v = localStorage.getItem("hpd-read-voice"); if (canVoice && (v === "all" || v === "on" || v === "summary")) say(v === "summary" ? "summary" : "all"); } catch {}
+                try { const v = localStorage.getItem("hpd-read-voice"); if (canVoice && v && v !== "off") say(); } catch {}
                 // Page 3: the description fills most of the page; page 2's work box is shorter.
                 stopRead.current = readAlongPage(el, at, big.page === 2 ? at + 0.22 : workEndAt(descChars), () => setReading("read"));
               }));
             }} />
           </div>
-          {reading === "reading" ? (
-            <div className="fc-itb-read-row">
-              <button type="button" className="fc-itb-speed" data-hpd-smoke="fc-itb-slower" aria-label="Read slower" onClick={() => setSpeed(setReadSpeed(speed * 1.35))}>🐢</button>
-              <button type="button" className="fc-itb-reading" data-hpd-smoke="fc-itb-reading" onClick={() => { stopRead.current(); setReading(""); }}>👀 Reading with you · tap to take over</button>
-              <button type="button" className="fc-itb-speed" data-hpd-smoke="fc-itb-faster" aria-label="Read faster" onClick={() => setSpeed(setReadSpeed(speed / 1.35))}>🐇</button>
-            </div>
-          )
-            : <small className="fc-itb-hint">Pinch or double-tap the page to zoom · drag to move</small>}
-          {/* Read it, then one tap to the price box (2 Nov): the page closes and the keyboard opens on the price. */}
-          {/* 2 Dec (owner: "the summary is taking over the whole page ... it needs to stay on the bottom ... scrolling by
-              itself in a small window ... I should be able to expand it"): a small window at the bottom that scrolls slowly by
-              itself (stops while you touch it); tap ⤢ for big, tap again for small. HPD's page stays in view. */}
-          {showSummary && readSummary?.length ? (
-            <div ref={summaryRef} className={`fc-itb-summary is-ticker${summaryBig ? " is-big" : ""}`} data-hpd-smoke="fc-itb-summary" data-big={summaryBig ? "1" : undefined}
-              onPointerDown={() => { summaryHold.current = Date.now() + 6000; }} onWheel={() => { summaryHold.current = Date.now() + 6000; }}>
-              <div className="fc-itb-summary-btns">
-                <button type="button" data-hpd-smoke="fc-itb-summary-size" aria-label={summaryBig ? "Make the summary small" : "Make the summary bigger"} onClick={() => { setSummaryBig((b) => !b); summaryHold.current = Date.now() + 4000; }}>{summaryBig ? "⤡" : "⤢"}</button>
-                <button type="button" aria-label="Hide the summary" onClick={() => setShowSummary(false)}>✕</button>
+          {/* 29 Dec (owner: "a full work description page, nice, and on the bottom one little box ... scrolling: four hinges, one passage
+              lock, Queens, highlighted ... much bigger"): HPD's page keeps the screen; under it one line of big words runs by itself. */}
+          {strip?.length ? (
+            <div className="fc-itb-strip-run" data-hpd-smoke="fc-itb-strip" aria-label={strip.join(", ")}>
+              <div style={{ animationDuration: `${Math.max(12, Math.round(strip.join("   ").length * 0.24))}s` }}>
+                {[0, 1].map((k) => <span key={k} aria-hidden={k === 1}>{strip.map((w, i) => <b key={i} className={i === 0 ? "is-boro" : ""}>{w}</b>)}</span>)}
               </div>
-              <b>📝 The work in detail</b>
-              {summaryDetail?.length ? <BidDetail sections={summaryDetail} className="is-light" /> : <ul>{readSummary.map((l, i) => <li key={i}>{l}</li>)}</ul>}
             </div>
           ) : null}
           {voiceNote ? <p className="fc-itb-voice-note" role="status" data-hpd-smoke="fc-itb-voice-note">{voiceNote}</p> : null}
-          {canVoice ? (
+          {canVoice || reading === "reading" ? (
             <div className="fc-itb-voice-row" data-hpd-smoke="fc-itb-voice-row">
-              {readAll ? <button type="button" className={speaking === "all" ? "is-on" : voice === "all" ? "is-picked" : ""} data-hpd-smoke="fc-itb-voice-all" aria-pressed={speaking === "all"} onClick={() => pick("all")}>{speaking === "all" ? "🔇 Stop" : "🔊 Read it all"}</button> : null}
-              {readSummary?.length ? <button type="button" className={speaking === "summary" ? "is-on" : voice === "summary" ? "is-picked" : ""} data-hpd-smoke="fc-itb-voice-summary" aria-pressed={speaking === "summary"} onClick={() => pick("summary")}>{speaking === "summary" ? "🔇 Stop" : "📝 Summary"}</button> : null}
+              {canVoice ? <button type="button" className={speaking ? "is-on" : voice ? "is-picked" : ""} data-hpd-smoke="fc-itb-voice-all" aria-pressed={speaking} onClick={pick}>{speaking ? "🔇 Stop talking" : "🔊 Read it to me"}</button> : null}
+              {reading === "reading" ? (
+                <>
+                  <button type="button" className="fc-itb-speed" data-hpd-smoke="fc-itb-slower" aria-label="Move the page slower" onClick={() => setSpeed(setReadSpeed(speed * 1.35))}>🐢</button>
+                  <button type="button" className="fc-itb-speed" data-hpd-smoke="fc-itb-reading" aria-label="Stop the page moving" onClick={() => { stopRead.current(); setReading(""); }}>⏸</button>
+                  <button type="button" className="fc-itb-speed" data-hpd-smoke="fc-itb-faster" aria-label="Move the page faster" onClick={() => setSpeed(setReadSpeed(speed / 1.35))}>🐇</button>
+                </>
+              ) : null}
             </div>
-          ) : null}
+          ) : <small className="fc-itb-hint">Pinch or double-tap the page to zoom · drag to move</small>}
           {/* ⏭ Skip while reading (owner, 18 Nov: "a skip button when I'm reading the description so I don't waste time;
               the job I skip goes to the end of the list so I can come back to it"). */}
           {noBid && noBidOpen ? <div className="fc-itb-nobid" data-hpd-smoke="fc-itb-nobid">{noBid}</div> : null}
           {onPrice || onSkip ? (
             <div className="fc-itb-actions">
               {noBid ? <button type="button" className={`fc-itb-nobid-btn${noBidOpen ? " is-on" : ""}`} data-hpd-smoke="fc-itb-nobid-btn" aria-expanded={noBidOpen} onClick={() => { hush(); stopRead.current(); setReading(""); setNoBidOpen((o) => { if (!o) onNoBidOpen?.(); return !o; }); }}>🚫 No bid<small>{noBidOpen ? "close" : "send it from here"}</small></button> : null}
-              {onSkip ? <button type="button" className="fc-itb-skip" data-hpd-smoke="fc-itb-skip" onClick={() => { hush(); setShowSummary(false); stopRead.current(); setReading(""); setBig(null); zoomTo(1); onSkip(); }}>⏭ Skip<small>{skipLabel || "back at the end"}</small></button> : null}
-              {onPrice ? <button type="button" className={`fc-itb-price${reading === "read" ? " is-ready" : ""}`} data-hpd-smoke="fc-itb-price" onClick={() => { hush(); setShowSummary(false); stopRead.current(); setReading(""); setBig(null); zoomTo(1); onPrice(); }}>💰 Price it</button> : null}
+              {onSkip ? <button type="button" className="fc-itb-skip" data-hpd-smoke="fc-itb-skip" onClick={() => { hush(); stopRead.current(); setReading(""); setBig(null); zoomTo(1); onSkip(); }}>⏭ Skip<small>{skipLabel || "back at the end"}</small></button> : null}
+              {onPrice ? <button type="button" className={`fc-itb-price${reading === "read" ? " is-ready" : ""}`} data-hpd-smoke="fc-itb-price" onClick={() => { hush(); stopRead.current(); setReading(""); setBig(null); zoomTo(1); onPrice(); }}>💰 Price it</button> : null}
             </div>
           ) : null}
         </div>

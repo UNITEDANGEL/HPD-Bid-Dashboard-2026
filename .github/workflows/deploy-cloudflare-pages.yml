@@ -195,6 +195,7 @@ jobs:
           node scripts/test-job-summary.mjs
           node scripts/test-job-story.mjs
           node scripts/test-bid-detail.mjs
+          node scripts/test-bid-say.mjs
           node scripts/test-door-items.mjs
           node scripts/test-material-list.mjs
           node scripts/test-measured-size.mjs

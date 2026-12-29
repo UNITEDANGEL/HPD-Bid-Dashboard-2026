@@ -57,7 +57,7 @@ const PARTS: [RegExp, string][] = [
 ];
 const list = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
 
-function workOn(text: string): string {
+export function workOn(text: string): string {
   const sentences = text.split(/[.;]+/).map((s) => s.trim()).filter((s) => s && !/to remain\b/.test(s));
   const newDoor = readScope(text).items.includes("door-new");
   const fresh: string[] = [], fix: string[] = [];

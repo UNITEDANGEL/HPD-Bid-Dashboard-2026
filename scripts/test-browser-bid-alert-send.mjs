@@ -61,18 +61,14 @@ try {
   assert.equal(await page.locator('[data-hpd-smoke="fc-itb-full"]').count(), 0, "HPD's description page doesn't open");
   if (shots) await page.screenshot({ path: `${shots}/bid-alert-send.png` });
 
-  // 🔊 Read this bid: borough and address first, how many items, then Item 1, 2 ...
+  // 🔊 Read this bid: the address and borough first, then the work in plain words (29 Dec).
   await page.locator('[data-hpd-smoke="fc-bid-read"]').first().click();
   const said = await page.evaluate(() => window.__said.at(-1) || "");
-  assert.match(said, /^Bid 1 of 2\. Brooklyn, 7 SAVED PRICE ST, job ER77791\./, said);
-  if (/Item 1: /.test(said)) {
-    assert.match(said, /There (is 1 item|are \d+ items)/, said);
-    const nums = [...said.matchAll(/Item (\d+): /g)].map((m) => Number(m[1]));
-    assert.deepEqual(nums, nums.map((_, i) => i + 1), "numbered in order");
-  }
+  assert.match(said, /^7 Saved Price St in Brooklyn/, said);
+  assert.ok(!/ER77791|\bItem \d/.test(said), said); // 29 Dec: like a person, no job number
   assert.equal(faxes.length, 0, "nothing sent by itself");
   assert.deepEqual(errors, []);
-  console.log(`PASS bid alert -> Send: the failed-fax alarm says "Send the bid again" and opens the card on its Send button (no map walk, no description); the read-out starts "Bid 1 of 2. Brooklyn, …" and numbers the items`);
+  console.log(`PASS bid alert -> Send: the failed-fax alarm says "Send the bid again" and opens the card on its Send button (no map walk, no description); the read-out starts with the address and borough`);
   await context.close();
 } finally {
   await browser.close();

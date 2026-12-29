@@ -5,6 +5,10 @@ import { sayTerms } from "./construction-terms";
 function bestVoice() {
   const voices = window.speechSynthesis.getVoices();
   const english = voices.filter((voice) => /^en[-_]/i.test(voice.lang || ""));
+  // The phone's natural voices first (iPhone: "Ava (Premium)", "Samantha (Enhanced)"; computer: "... Natural"), American ones before others.
+  const us = english.filter((voice) => /^en[-_]us/i.test(voice.lang));
+  const natural = [/premium/i, /natural/i, /enhanced/i].map((re) => us.find((voice) => re.test(`${voice.name} ${voice.voiceURI || ""}`))).find(Boolean);
+  if (natural) return natural;
   const preferred = ["Samantha", "Google US English", "Microsoft Aria", "Microsoft Jenny", "Alex", "Karen", "Daniel"];
   for (const name of preferred) {
     const found = english.find((voice) => voice.name.toLowerCase().includes(name.toLowerCase()));
@@ -33,7 +37,7 @@ export function readAloud(text: string, onDone?: () => void, onStart?: () => voi
     const voice = bestVoice();
     if (voice) utterance.voice = voice;
     utterance.lang = voice?.lang || "en-US";
-    utterance.rate = 0.9;
+    utterance.rate = 0.95;
     utterance.onstart = () => { started = true; onStart?.(); };
     utterance.onend = () => { started = true; onDone?.(); };
     utterance.onerror = (e) => { if ((e as SpeechSynthesisErrorEvent).error === "interrupted" || (e as SpeechSynthesisErrorEvent).error === "canceled") { onDone?.(); return; } if (!started && tries < 2) return; onDone?.(); };

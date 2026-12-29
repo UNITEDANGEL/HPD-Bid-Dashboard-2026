@@ -12,6 +12,13 @@ the owner's tap. Dragon / ForexAgent is a separate program: never mixed in here.
 **Owner rule (12 Nov):** do not build ideas on your own. Build only plan items, or an idea after the owner taps Build. Auto-upgrade stays within the plan.
 ---
 
+## 🗣 29 Dec: bids told like a person, Bid stats on one screen, a new Notices row
+- Owner: "it needs to be more human ... tell me the address, the borough, apartment or hallway and then the description ... two things you need to do ... how many days": lib/bid-say.ts says it that way; no job number, no "Item 1", no HPD boilerplate; "Don't miss" for the small things (re-entry handle, transom, wired glass ...).
+- Owner: "a full work description page nice, and on the bottom a summary that's scrolling, highlighted": one low line of big words under HPD's page; one "Read it to me" button; the big summary box is gone.
+- Owner: "I like the Bid stats you gave me" (picture 1): 📊 My bids opens first, with how to win more; sent bids recounted to 29 Dec (bid_win_stats.json). Next: that recount by itself every day.
+- Owner: "more options for the list, 7 to do etc, I don't like the look and layout": six pictures (docs/screens/notices-row-options.png); "do it, let's try": layout 1, one late notice at a time with Answer HPD / Open job / next.
+- Owner: "I need better Claude chat on phone, live like this": waiting for his OK on the free live connection (status server deploy).
+
 ## 🗺 28 Dec: Notices = the map on the first tap; the calm map with a Next stop card
 - Owner: "notices when i click i want to see the notices on the map first click fix it": the button always opens the notice map; the four boxes moved under Change.
 - Owner: "show all 35 on the map": Notices opens "📩 To answer", the same jobs as the number on the button; 24 / 72 h is a pick under Change.

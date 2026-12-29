@@ -26,7 +26,9 @@ import { materialList, buyText } from "../../lib/material-list";
 import { loadMeasured, parseMeasured, saveMeasured, withMeasured } from "../../lib/measured-size";
 import { termsIn } from "../../lib/construction-terms";
 import { jobStory } from "../../lib/job-story";
-import { bidDetail, detailSpeech, finishDays } from "../../lib/bid-detail";
+import { bidDetail } from "../../lib/bid-detail";
+import { bidSay } from "../../lib/bid-say";
+import MyBids from "./MyBids";
 import BidDetail from "./BidDetail";
 import type { ChatCard } from "../../lib/chat-cards";
 import { jobGlyphSvg, jobIcon } from "../../lib/job-icon";
@@ -181,7 +183,7 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
   const [error, setError] = useState("");
   const [tab, setTab] = useState<"open" | "mine" | "stats" | "history">("open");
   // Stats in separate pages, not one long scroll (owner, 19 Oct): progress, wins & prices, your costs & rates.
-  const [statsPage, setStatsPage] = useState<"progress" | "prices" | "costs">("progress");
+  const [statsPage, setStatsPage] = useState<"mine" | "progress" | "prices" | "costs">("mine");
   // The home screen's "Bid stats" opens straight on Stats (this stays mounted, so check each time it opens).
   useEffect(() => {
     if (!open) return;
@@ -670,6 +672,8 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
   };
   const summary = useMemo(() => withMeasured(hpdSummary, measured), [hpdSummary, measured]);
   // 📝 The bid in detail (owner, 1 Dec: "go into more details"): step by step, sizes, materials, watch out, HPD wants, time.
+  // The bid told in plain words (the voice) and its few big words (the strip under HPD's page).
+  const told = useMemo(() => (selected ? bidSay(selected.description || "", selected, { address: selected.address, borough: selected.borough }) : null), [selected]);
   const detail = useMemo(() => (selected ? bidDetail(selected.description || "", selected, rates) : null), [selected, rates]);
   // Bid calculator: your rates + extras (floors, locations, borough), lines changed for this job, +/- %.
   const [calcOverride, setCalcOverride] = useState<Record<string, number>>({});
@@ -859,20 +863,6 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
     const ordered = [...left.filter((b) => rank(b) < 0), ...left.filter((b) => rank(b) >= 0).sort((a, b) => rank(a) - rank(b))];
     return { next: ordered[0], left: left.length };
   }
-  // "Bid 3 of 10" for the voice (owner, 16 Dec: "start from number one, the first, 2nd, third ... so we can keep
-  // track"): that day's bids; the ones already sent or no-bid, plus the ones you skipped (still waiting at the end),
-  // come before this one. A skipped bid comes back as the last number.
-  function linePos(omo: string) {
-    const day = workDay(omo);
-    const dayBids = [...shownBids].filter((b) => b.bidDue === day || b.omo === omo);
-    const finished = (b: UpcomingBid) => Boolean(noBidOf(b)) || ["sent", "confirmed"].includes(currentRecord(b, records)?.status || "");
-    const me = dayBids.find((b) => b.omo === omo);
-    if (!me || finished(me) || dayBids.length < 2) return {};
-    const done = dayBids.filter((b) => b.omo !== omo && finished(b)).length;
-    const skippedAhead = dayBids.filter((b) => b.omo !== omo && !finished(b) && parked.includes(b.omo)).length;
-    return { pos: done + skippedAhead + 1, of: dayBids.length, skipped: parked.includes(omo) };
-  }
-  const speechAbout = (b: UpcomingBid) => ({ omo: b.omo, borough: String(b.borough || ""), address: b.address || "", ...linePos(b.omo) });
   // ⏭ Skip while reading HPD's description (18 Nov): this bid goes to the end of the line and the next one opens.
   // Bidding them in a row: the row's own Skip (skipped bids come back at the end).
   function skipFromDesc() {
@@ -1596,7 +1586,7 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
               setListCollapsed(true);
               if (Number.isFinite(b.lat) && Number.isFinite(b.lng)) map?.setView?.([b.lat, b.lng], 16);
             }}>🗺 Map</button>
-            <button type="button" className="fc-bid-read" aria-label="Read this bid to me" data-hpd-smoke="fc-bid-read" onClick={() => { const b = selected; window.dispatchEvent(new CustomEvent("hpd-read-aloud", { detail: { title: `Bid ${b.omo}`, go: b.address ? `https://waze.com/ul?q=${encodeURIComponent(`${b.address}${b.borough ? `, ${BORO_NAME[String(b.borough).toUpperCase()] || b.borough}` : ""}, NY`)}&navigate=yes` : undefined, text: bidDetail(b.description || "").sections.length ? detailSpeech(bidDetail(b.description || ""), b, speechAbout(b)).map((l) => l.replace(/[.;:]+$/, "")).join(". ") + "." : `${b.omo}, ${b.address || ""}${b.borough ? `, ${BORO_NAME[String(b.borough).toUpperCase()] || b.borough}` : ""}. The work: ${jobSummary(b.description || "").lines.map(lineText).map((l) => l.replace(/[.;:]+$/, "")).join(". ") || "see HPD's page"}. ${finishDays(b)}` } })); }}>🔊</button>
+            <button type="button" className="fc-bid-read" aria-label="Read this bid to me" data-hpd-smoke="fc-bid-read" onClick={() => { const b = selected; window.dispatchEvent(new CustomEvent("hpd-read-aloud", { detail: { title: `Bid ${b.omo}`, go: b.address ? `https://waze.com/ul?q=${encodeURIComponent(`${b.address}${b.borough ? `, ${BORO_NAME[String(b.borough).toUpperCase()] || b.borough}` : ""}, NY`)}&navigate=yes` : undefined, text: bidSay(b.description || "", b, { address: b.address, borough: b.borough }).lines.join(" ") } })); }}>🔊</button>
             {!(sitting && !sitting.done) ? (() => {
               const { next, left } = nextInLine(selected.omo);
               return next ? <button type="button" className="fc-bid-next" data-hpd-smoke="fc-bid-next" aria-label={`Next bid: ${next.omo} (${left} left)`} onClick={() => { park(selected.omo); goToBid(next, undefined, true); }}>Next ▶<small>{left} left</small></button> : null;
@@ -1687,7 +1677,7 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
               </div>
             ) : null}
             <section>
-              {selected.itbFile ? <ItbPages pdfUrl={itbPdfUrl(selected.itbFile)} pageCount={selected.pages || 3} descPages={selected.descPages} showDescription={showDesc} readAlong={walk} onPrice={sentLocked ? undefined : goToPrice} onSkip={skipFromDesc} noBid={renderNoBid()} onNoBidOpen={() => setNoBidAsk(true)} skipLabel={skipDescLabel} descChars={(selected.description || "").length} readAll={selected.description ? `${selected.omo}. ${selected.description.replace(/\s+/g, " ").trim()}` : undefined} readSummary={detail?.sections.length ? detailSpeech(detail, selected, speechAbout(selected)) : jobSummary(selected.description || "").lines.map(lineText)} summaryDetail={detail?.sections} /> : null}
+              {selected.itbFile ? <ItbPages pdfUrl={itbPdfUrl(selected.itbFile)} pageCount={selected.pages || 3} descPages={selected.descPages} showDescription={showDesc} readAlong={walk} onPrice={sentLocked ? undefined : goToPrice} onSkip={skipFromDesc} noBid={renderNoBid()} onNoBidOpen={() => setNoBidAsk(true)} skipLabel={skipDescLabel} descChars={(selected.description || "").length} say={told?.lines} strip={told?.strip} /> : null}
               <button type="button" className="fc-bid-walk" data-hpd-smoke="fc-bid-walk" aria-pressed={walk} onClick={toggleWalk}>{walk ? "🗺 Opening a bid: map first, then HPD's page ✓" : "🗺 Opening a bid: map first, then HPD's page (off)"}</button>
               <div className="fc-bid-desc-head">
                 <button type="button" className="fc-bid-text-toggle" data-hpd-smoke="fc-bid-text-toggle" aria-expanded={showText} onClick={() => setShowText((v) => !v)}>{showText ? "▾ HPD's text" : "▸ Show HPD's text"}</button>
@@ -2187,7 +2177,7 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
           <div className="fc-bid-tabs" role="tablist">
             <button type="button" role="tab" aria-selected={tab === "open"} className={tab === "open" ? "is-active" : ""} onClick={() => setTab("open")}>Open ({shownBids.length})</button>
             <button type="button" role="tab" aria-selected={tab === "mine"} className={tab === "mine" ? "is-active" : ""} data-hpd-smoke="fc-bids-mine" onClick={() => { setTab("mine"); setListSize((v) => (v === "peek" ? "half" : v)); }}>Mine ({sentCount})</button>
-            <button type="button" role="tab" aria-selected={tab === "stats"} className={tab === "stats" ? "is-active" : ""} data-hpd-smoke="fc-bids-stats" onClick={() => { setTab("stats"); setListSize((v) => (v === "peek" ? "half" : v)); }}>Stats</button>
+            <button type="button" role="tab" aria-selected={tab === "stats"} className={tab === "stats" ? "is-active" : ""} data-hpd-smoke="fc-bids-stats" onClick={() => { setTab("stats"); setListSize("full"); }}>Stats</button>
             <button type="button" role="tab" aria-selected={tab === "history"} className={tab === "history" ? "is-active" : ""} data-hpd-smoke="fc-bids-history" onClick={() => { setTab("history"); setListSize((v) => (v === "peek" ? "half" : v)); }}>History</button>
           </div>
           {/* Today's checklist and the bidding session belong to Open (Mine / Stats / History start clean). */}
@@ -2328,10 +2318,16 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
           ) : tab === "stats" ? (
             <>
               <div className="fc-stats-pages" role="tablist" data-hpd-smoke="fc-stats-pages">
-                {([["progress", "📈 Progress"], ["prices", "🏆 Wins & prices"], ["costs", "🧾 Costs & rates"]] as const).map(([k, label]) => (
+                {([["mine", "📊 My bids"], ["progress", "📈 Progress"], ["prices", "🏆 Wins & prices"], ["costs", "🧾 Costs & rates"]] as const).map(([k, label]) => (
                   <button key={k} type="button" role="tab" aria-selected={statsPage === k} className={statsPage === k ? "is-on" : ""} data-hpd-smoke={`fc-stats-sub-${k}`} onClick={() => setStatsPage(k)}>{label}</button>
                 ))}
               </div>
+              {statsPage === "mine" ? (() => {
+                // The first day with bids still to send: today, tomorrow or the day after.
+                const left = (d: string) => list.filter((b) => b.bidDue === d && !noBidOf(b) && !["sent", "confirmed"].includes(currentRecord(b, records)?.status || ""));
+                const n = dayKeys.findIndex((d) => left(d).length > 0);
+                return <MyBids stats={stats} loading={market === null} due={n < 0 ? null : { count: left(dayKeys[n]).length, label: ["today", "tomorrow", "in 2 days"][n] }} onStart={() => { setDayPick(String(n) as typeof dayPick); setTab("open"); goToBid(left(dayKeys[n])[0]); }} />;
+              })() : null}
               {statsPage === "progress" ? <BidProgress bids={list} mine={mine} awarded={awarded} today={today} rate={rate} /> : null}
               {statsPage === "costs" ? (
               <section className="fc-stats-block fc-floors" data-hpd-smoke="fc-floors">

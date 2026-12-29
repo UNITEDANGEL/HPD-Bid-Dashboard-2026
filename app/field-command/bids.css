@@ -1137,3 +1137,41 @@ i.is-won { background: #16a34a; }
 .fc-itb-summary.is-ticker { padding-right: 10px; overscroll-behavior: contain; }
 .fc-itb-summary .fc-itb-summary-btns { position: sticky; top: 0; float: right; display: flex; gap: 6px; margin: -4px -4px 0 6px; z-index: 1; }
 .fc-itb-summary .fc-itb-summary-btns button { position: static; width: 34px; height: 34px; border-radius: 17px; box-shadow: 0 1px 4px #0003; }
+
+/* 29 Dec: one line of big highlighted words under HPD's page (parts, borough, days), running by itself. */
+.fc-itb-strip-run { flex: none; margin: 4px 8px 0; height: 46px; overflow: hidden; border-radius: 12px; background: #1e293b; border: 1px solid #475569; }
+.fc-itb-strip-run > div { display: inline-flex; height: 100%; align-items: center; white-space: nowrap; animation: fc-strip-run 20s linear infinite; will-change: transform; }
+.fc-itb-strip-run:active > div { animation-play-state: paused; }
+.fc-itb-strip-run span { display: inline-flex; align-items: center; }
+.fc-itb-strip-run b { margin-left: 8px; padding: 4px 12px; border-radius: 9px; background: #fde047; color: #111827; font: 800 21px/1.25 system-ui, sans-serif; }
+.fc-itb-strip-run b.is-boro { margin-left: 28px; background: #f97316; color: #1c0a00; }
+@keyframes fc-strip-run { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) { .fc-itb-strip-run { overflow-x: auto; } .fc-itb-strip-run > div { animation: none; } }
+.fc-itb-voice-row .fc-itb-speed.fc-itb-speed { flex: 0 0 48px; padding: 0; }
+/* 📊 My bids (29 Dec, picture 1): one screen, am I winning and where. */
+.fc-mybids { display: grid; gap: 12px; }
+.fc-mybids-card { padding: 14px; border-radius: 18px; background: #151f33; border: 1px solid #2a3750; color: #fff; }
+.fc-mybids-card h4 { margin: 0 0 6px; color: #fff; font: 800 17px system-ui, sans-serif; }
+.fc-mybids-card small, .fc-mybids-card p { display: block; margin: 8px 0 0; color: #b6c2d6; font: 500 14px/1.35 system-ui, sans-serif; }
+.fc-mybids-hero { font: 800 44px/1 system-ui, sans-serif; color: #fff; }
+.fc-mybids-hero span { font-size: 20px; }
+.fc-mybids-bars { display: flex; align-items: flex-end; gap: 10px; height: 118px; margin-top: 12px; }
+.fc-mybids-bars div { flex: 1; text-align: center; color: #b6c2d6; font: 500 13px system-ui, sans-serif; }
+.fc-mybids-bars b { color: #fff; font: 800 14px system-ui, sans-serif; }
+.fc-mybids-bars i { display: block; margin: 3px 0; border-radius: 5px 5px 0 0; background: #3b82f6; }
+.fc-mybids-bars div:last-child i { background: #f97316; }
+.fc-mybids-row { display: grid; grid-template-columns: 116px 1fr 44px; gap: 8px; align-items: center; margin: 9px 0; font: 600 15px system-ui, sans-serif; color: #fff; }
+.fc-mybids-row i { display: block; height: 12px; border-radius: 4px; background: #3b82f6; }
+.fc-mybids-row b { text-align: right; }
+.fc-mybids-go { width: 100%; min-height: 54px; border: 0; border-radius: 15px; background: #f97316; color: #1c0a00; font: 800 18px system-ui, sans-serif; }
+.fc-stats-pages.fc-stats-pages { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+.fc-stats-pages.fc-stats-pages button { padding: 4px 2px; font-size: 13px; }
+.fc-mybids-tip + .fc-mybids-tip { margin-top: 12px; padding-top: 12px; border-top: 1px solid #2a3750; }
+.fc-mybids-tip b { color: #fdba74; font: 800 16px/1.3 system-ui, sans-serif; }
+.fc-mybids-card .fc-mybids-tip p { margin-top: 3px; color: #e2e8f0; }
+/* Stats use the whole width of the phone. */
+.fc-bids-list.is-full:has(.fc-mybids) { width: calc(100vw - 16px); max-width: 560px; z-index: 100001; }
+/* HPD's page gets the room: the buttons under it are one low row. */
+.fc-itb-full .fc-itb-actions { margin-top: 4px; }
+.fc-itb-full .fc-itb-actions > button { min-height: 48px; height: 48px; padding: 2px 6px; white-space: nowrap; }
+.fc-itb-full .fc-itb-nobid-btn small { display: none; }
