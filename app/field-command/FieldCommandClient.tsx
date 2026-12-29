@@ -48,7 +48,7 @@ import { vtAsks } from "../../lib/vt-asks";
 import { line2Fixes, line2Href, usDay, type SentDates } from "../../lib/affidavit-line2";
 import { buildingHistory, buildingKey, historyLine } from "../../lib/building-history";
 import { costLine, parseCost, readCosts, receiptFromText, RECEIPT_QUESTION, usd } from "../../lib/job-costs";
-import { clockAt, duration, onSite, onSiteRecord, workerOnly } from "../../lib/on-site";
+import { clockAt, duration, onSite, onSiteRecord, workerHere, workerOnly } from "../../lib/on-site";
 import { overnightLine } from "../../lib/overnight";
 import { lastHpdContact, prettyPhone } from "../../lib/hpd-contact";
 import { nextStop, nextStopLine, workInWords } from "../../lib/next-stop";
@@ -14386,6 +14386,20 @@ ${link}`;
                 <span key={label} className={n ? "has" : ""}><b>{n}</b>{label}</span>
               ))}
             </div>
+            {(() => {
+              // 👷 Auto upgrade (29 Dec): is your worker on a job right now? One line per job, tap opens its card.
+              const here = jobs.map((j) => ({ j, h: workerHere(j as Record<string, unknown>) })).filter((x) => x.h).sort((a, b) => b.h!.since - a.h!.since);
+              return here.length ? (
+                <section className="fc-today-here" data-hpd-smoke="fc-today-here" data-count={here.length}>
+                  <h3>👷 {here.length} on site now</h3>
+                  {here.map(({ j, h }) => (
+                    <button type="button" key={jobId(j)} data-hpd-smoke="fc-today-here-job" data-job={jobId(j)} onClick={() => { setSummaryOpen(false); openIssueJob(j); }}>
+                      <b>{jobId(j)}</b> <span>{jobAddress(j)}</span><small>Since {clockAt(h!.since)}</small>
+                    </button>
+                  ))}
+                </section>
+              ) : null;
+            })()}
             {([["Today", summary.visited, "Nothing recorded today."], ["Ready to close out", summary.closeOut, "None."], ["Tomorrow", summary.tomorrow, "Nothing due."], ...returnVisitRows()] as [string, SummaryRow[], string][]).map(([title, rows, none]) => (
               <section key={title}>
                 <h3>{title} <small>({rows.length})</small></h3>

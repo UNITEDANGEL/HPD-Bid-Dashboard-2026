@@ -127,8 +127,18 @@ try {
   assert.equal(await rowTag.getAttribute("data-left"), "1");
   assert.match(await rowTag.textContent(), /📍 1 place left/);
   assert.match(await rowTag.locator("xpath=..").innerText(), new RegExp(`${JOB}[\\s\\S]*👷 worker started`));
+  // 👷 29 Dec (auto upgrade): his Start today = "1 on site now" on top of Today, before the list; tap opens the job card.
+  const hereBox = p3.locator('[data-hpd-smoke="fc-today-here"]');
+  assert.equal(await hereBox.getAttribute("data-count"), "1");
+  assert.match(await hereBox.innerText(), new RegExp(`1 on site now[\\s\\S]*${JOB}[\\s\\S]*Since \\d`));
+  const hereLook = await p3.locator('[data-hpd-smoke="fc-today-here-job"]').evaluate((el) => ({ h: el.getBoundingClientRect().height, font: parseFloat(getComputedStyle(el).fontSize), right: el.getBoundingClientRect().right, first: !!(el.compareDocumentPosition(document.querySelector('[data-hpd-smoke="fc-today-places-left"]')) & Node.DOCUMENT_POSITION_FOLLOWING) }));
+  assert.ok(hereLook.h >= 44 && hereLook.font >= 16 && hereLook.right <= 390 && hereLook.first, JSON.stringify(hereLook));
+  if (process.env.SHOT_HERE) await p3.screenshot({ path: process.env.SHOT_HERE });
   const rowLook = await rowTag.evaluate((el) => ({ font: parseFloat(getComputedStyle(el).fontSize), bg: getComputedStyle(el).backgroundColor, right: el.getBoundingClientRect().right }));
   assert.ok(rowLook.font >= 13 && rowLook.bg === "rgb(234, 88, 12)" && rowLook.right <= 400, JSON.stringify(rowLook));
+  await p3.locator('[data-hpd-smoke="fc-today-here-job"]').click();
+  await p3.locator("#fc-job-card").waitFor({ timeout: 15000 });
+  assert.match(await p3.locator("#fc-job-card").innerText(), new RegExp(JOB), "tap opens his job");
   await p3.close();
   // 🚪 Plan item 32: he tapped Clock out anyway with the door + public hall missing an after photo; the door's came in since,
   // so the folded Crew line shows only the public hall, in red. Clocked back in = no red line.

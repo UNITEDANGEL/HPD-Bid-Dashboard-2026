@@ -1,6 +1,6 @@
 {
   "note": "Claude's next upgrade ideas, shown in the app (🤖 Claude > 💡 Ideas, or ask the chat \"give me ideas\"). 👍 Do it turns one into a request. Claude keeps this list fresh: take out what was built, add new ones. Plain words, no tenant data. \"plan\" = the next items of docs/MASTER_PLAN.md: the app asks the owner \"✅ Do all\" and sends them as one request (\"(plan) Do all, in order ...\"); when they are live, put the next plan items here with a new id.",
-  "updated": "2026-12-29T14:25:00.000Z",
+  "updated": "2026-12-29T15:28:15.001Z",
   "ideas": [
     {
       "id": "cantdo-pin-tag",
@@ -31,11 +31,11 @@
       "why": "Tapping the orange 📍 tag on a Today summary row opens that job card right at HPD's places list, like the map pin does."
     },
     {
-      "id": "today-worker-on-site-count",
-      "icon": "👷",
+      "id": "today-worker-on-his-way",
+      "icon": "🚗",
       "kind": "add",
-      "title": "\"On site now\" at the top of Today",
-      "why": "The Today summary's counts show \"👷 1 on site now\", so you see at a glance whether your worker is working right now."
+      "title": "\"On his way\" in Today too",
+      "why": "When your worker taps On my way, the top of Today shows \"🚗 on his way\" with the job, before he clocks in, so you know he left."
     },
     {
       "id": "retake-reason-memory",
