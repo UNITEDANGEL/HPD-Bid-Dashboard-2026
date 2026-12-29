@@ -1,266 +1,6 @@
 {
-  "generatedAt": "2026-12-28T21:34:54.487171+00:00",
+  "generatedAt": "2026-12-29T07:03:51.654680+00:00",
   "bids": [
-    {
-      "omo": "ER09852",
-      "bidDue": "2026-11-13",
-      "bidDueTime": "11:00 AM",
-      "workStart": "2026-11-13",
-      "workCompletion": "2026-12-10",
-      "address": "148 NORTH 10 STREET",
-      "borough": "BK",
-      "itbFile": "ER09852_111226121804.pdf",
-      "description": "DEFECTIVE WOODEN FLOOR TILES IN THE KITCHEN LOCATED AT APT 3D, 3rd STORY. NYC HPD EMERGENCY OPERATIONS DIVISION – “ESSENTIAL SERVICE WORK “ BUCKLED FLOORING APPROXIMATLEY 12 SQ.FT CAREFULLY RELOCATE TENANTS FURNITURE/APPLIANCES AWAY FROM WORK AREA AS NEEDED. PROPERLY DEMO AND REMOVE THE DEFECTIVE FLOORING, REPAIR SUB FLOOR WHERE NEEDED. REPLACE WITH SIMILAR TO EXISTING WOOD FLOORING. RESTORE ALL AFFECTED AREAS: WALLS, DOORS, MOLDINGS ECT. AT APT 3D, 3rd STORY, 2nd APARTMENT FROM SOUTH AT WEST. RETURN FLOOR TO A PROPER LEVEL AND IN A SAFE MANNER. REMOVE ALL WORK-RELATED DEBRIS. ALL WORK MUST BE DONE AS PER HPD SPECIFICATIONS.",
-      "descPages": [
-        3
-      ],
-      "receivedAt": 1794503888000,
-      "pages": 5,
-      "fields": {
-        "price": {
-          "page": 0,
-          "x": 95.9,
-          "y": 107.6,
-          "rotate": 0
-        },
-        "contractor": {
-          "page": 0,
-          "x": 88.3,
-          "y": 91.1,
-          "rotate": 0
-        },
-        "owner": {
-          "page": 0,
-          "x": 325,
-          "y": 91.1,
-          "rotate": 0
-        },
-        "address": {
-          "page": 0,
-          "x": 76.8,
-          "y": 73.1,
-          "rotate": 0
-        },
-        "signature": {
-          "page": 0,
-          "x": 339.7,
-          "y": 73.1,
-          "rotate": 0
-        },
-        "date": {
-          "page": 0,
-          "x": 315.4,
-          "y": 56.5,
-          "rotate": 0
-        },
-        "phone": {
-          "page": 0,
-          "x": 86.6,
-          "y": 40.1,
-          "rotate": 0
-        },
-        "fax": {
-          "page": 0,
-          "x": 351.4,
-          "y": 40.8,
-          "rotate": 0
-        },
-        "pageTotal": {
-          "page": 1,
-          "x": 489.8,
-          "y": 209.5,
-          "rotate": 0
-        },
-        "bidAmount": {
-          "page": 4,
-          "x": 628.8,
-          "y": 500.4,
-          "rotate": 0
-        },
-        "preparedBy": {
-          "page": 4,
-          "x": 102.7,
-          "y": 45,
-          "rotate": 0
-        },
-        "lastSignature": {
-          "page": 4,
-          "x": 284.5,
-          "y": 43.6,
-          "rotate": 0
-        },
-        "lastDate": {
-          "page": 4,
-          "x": 496,
-          "y": 45,
-          "rotate": 0
-        },
-        "lastContractor": {
-          "page": 4,
-          "x": 646.2,
-          "y": 44.3,
-          "rotate": 0
-        },
-        "permitNo": {
-          "page": 4,
-          "x": 233.2,
-          "y": 87.8,
-          "rotate": 0
-        },
-        "bridgeNo": {
-          "page": 4,
-          "x": 525.6,
-          "y": 87.8,
-          "rotate": 0
-        },
-        "description": {
-          "page": 4,
-          "x": 267.8,
-          "y": 467,
-          "rotate": 0,
-          "width": 494.2
-        },
-        "stamp3": {
-          "page": 2,
-          "x": 24,
-          "y": 774,
-          "rotate": 0
-        }
-      },
-      "emailedBy": "Department of Housing Preservation and Development",
-      "lat": 40.719662,
-      "lng": -73.956664
-    },
-    {
-      "omo": "ER10076",
-      "bidDue": "2026-11-13",
-      "bidDueTime": "11:00 AM",
-      "workStart": "2026-11-13",
-      "workCompletion": "2026-11-20",
-      "address": "2311 2 AVENUE",
-      "borough": "MN",
-      "itbFile": "ER10076_111226124631.pdf",
-      "description": "ALTERNATIVE ENFORCEMENT PROGRAM – AEP; 2311 2ND AVENUE, MANHATTAN. ***@ BLDG. ENTRANCE DOOR*** DEFECTIVE DOOR LATCH-SET [1]*REPLACE WITH NEW THE DEFECTIVE LATCH-SET AT BUILDING ENTRANCE DOOR LEADING TO VESTIBULE @ 1ST STORY PUBLIC HALL TO RESTORE TO PROPER WORKING CONDITION; [2]*ENSURE TO CONFIGURE NEW LOCKSET TO MATCH WITH THE DOOR AND PROVIDE RESTORARTION TO BUZZER SYSTEM TO PROPER FUNCTION @ THE COMPLETION OF THIS JOB. *ENSURE TO PROVIDE RESTORATION TO THE SELF-CLOSING HINGES TO RESTORE DOOR TO ORDER; ** TOTAL = 9 UNITS; **SUPPLY PAIR OF KEYS TO ALL OCCUPANT – (tenant contact: sign in to see).1A, 2A, 2B, 3A, 3B, 4A, 4B, 5A, 5B; TOTAL KEYS: (18) FOR ACCESS CONTACT TENANT (tenant contact: sign in to see);",
-      "descPages": [
-        3
-      ],
-      "receivedAt": 1794505596000,
-      "pages": 4,
-      "fields": {
-        "price": {
-          "page": 0,
-          "x": 95.9,
-          "y": 107.6,
-          "rotate": 0
-        },
-        "contractor": {
-          "page": 0,
-          "x": 88.3,
-          "y": 91.1,
-          "rotate": 0
-        },
-        "owner": {
-          "page": 0,
-          "x": 325,
-          "y": 91.1,
-          "rotate": 0
-        },
-        "address": {
-          "page": 0,
-          "x": 76.8,
-          "y": 73.1,
-          "rotate": 0
-        },
-        "signature": {
-          "page": 0,
-          "x": 339.7,
-          "y": 73.1,
-          "rotate": 0
-        },
-        "date": {
-          "page": 0,
-          "x": 315.4,
-          "y": 56.5,
-          "rotate": 0
-        },
-        "phone": {
-          "page": 0,
-          "x": 86.6,
-          "y": 40.1,
-          "rotate": 0
-        },
-        "fax": {
-          "page": 0,
-          "x": 351.4,
-          "y": 40.8,
-          "rotate": 0
-        },
-        "pageTotal": {
-          "page": 1,
-          "x": 489.8,
-          "y": 209.5,
-          "rotate": 0
-        },
-        "bidAmount": {
-          "page": 3,
-          "x": 628.8,
-          "y": 500.4,
-          "rotate": 0
-        },
-        "preparedBy": {
-          "page": 3,
-          "x": 102.7,
-          "y": 45,
-          "rotate": 0
-        },
-        "lastSignature": {
-          "page": 3,
-          "x": 284.5,
-          "y": 43.6,
-          "rotate": 0
-        },
-        "lastDate": {
-          "page": 3,
-          "x": 496,
-          "y": 45,
-          "rotate": 0
-        },
-        "lastContractor": {
-          "page": 3,
-          "x": 646.2,
-          "y": 44.3,
-          "rotate": 0
-        },
-        "permitNo": {
-          "page": 3,
-          "x": 233.2,
-          "y": 87.8,
-          "rotate": 0
-        },
-        "bridgeNo": {
-          "page": 3,
-          "x": 525.6,
-          "y": 87.8,
-          "rotate": 0
-        },
-        "description": {
-          "page": 3,
-          "x": 267.8,
-          "y": 467,
-          "rotate": 0,
-          "width": 494.2
-        },
-        "stamp3": {
-          "page": 2,
-          "x": 24,
-          "y": 774,
-          "rotate": 0
-        }
-      },
-      "emailedBy": "Department of Housing Preservation and Development",
-      "lat": 40.798779,
-      "lng": -73.936827
-    },
     {
       "omo": "ER09099",
       "bidDue": "2026-11-16",
@@ -36196,6 +35936,1696 @@
       "emailedBy": "Department of Housing Preservation and Development",
       "lat": 40.684734,
       "lng": -73.933396
+    },
+    {
+      "omo": "ER11537",
+      "bidDue": "2026-12-28",
+      "bidDueTime": "11:00 AM",
+      "workStart": "2026-12-29",
+      "workCompletion": "2027-01-09",
+      "address": "305 CLARKSON AVENUE",
+      "borough": "BK",
+      "itbFile": "ER11537_122426021954.pdf",
+      "description": "FLOOR TILES 1ST STRY ‘‘ NYC HPD EMERENCY OPERATIONS DIVISION ’’ AT PUBLIC PARTS, 1ST STORY HALLWAY: REMOVE DEFECTIVE MOSAIC FLOOR TILES AT MAIN HALLWAY AND LANDING AREA BY THE APTS. INSTALL NEW MOSAIC TILES SIMILAR TO EXISTING FLOORING. RETURN TO SAFE AND PROPER ORDER. MAIN HALLWAY: (APROX 72SQFT) LANDING AREA: (APROX 52.5SQFT) TOATL OF: (APROX 125SQFT) REMOVE ALL WORK-RELATED DEBRIS.",
+      "descPages": [
+        3
+      ],
+      "receivedAt": 1798139997000,
+      "pages": 4,
+      "fields": {
+        "price": {
+          "page": 0,
+          "x": 95.9,
+          "y": 107.6,
+          "rotate": 0
+        },
+        "contractor": {
+          "page": 0,
+          "x": 88.3,
+          "y": 91.1,
+          "rotate": 0
+        },
+        "owner": {
+          "page": 0,
+          "x": 325,
+          "y": 91.1,
+          "rotate": 0
+        },
+        "address": {
+          "page": 0,
+          "x": 76.8,
+          "y": 73.1,
+          "rotate": 0
+        },
+        "signature": {
+          "page": 0,
+          "x": 339.7,
+          "y": 73.1,
+          "rotate": 0
+        },
+        "date": {
+          "page": 0,
+          "x": 315.4,
+          "y": 56.5,
+          "rotate": 0
+        },
+        "phone": {
+          "page": 0,
+          "x": 86.6,
+          "y": 40.1,
+          "rotate": 0
+        },
+        "fax": {
+          "page": 0,
+          "x": 351.4,
+          "y": 40.8,
+          "rotate": 0
+        },
+        "pageTotal": {
+          "page": 1,
+          "x": 489.8,
+          "y": 209.5,
+          "rotate": 0
+        },
+        "bidAmount": {
+          "page": 3,
+          "x": 628.8,
+          "y": 500.4,
+          "rotate": 0
+        },
+        "preparedBy": {
+          "page": 3,
+          "x": 102.7,
+          "y": 45,
+          "rotate": 0
+        },
+        "lastSignature": {
+          "page": 3,
+          "x": 284.5,
+          "y": 43.6,
+          "rotate": 0
+        },
+        "lastDate": {
+          "page": 3,
+          "x": 496,
+          "y": 45,
+          "rotate": 0
+        },
+        "lastContractor": {
+          "page": 3,
+          "x": 646.2,
+          "y": 44.3,
+          "rotate": 0
+        },
+        "permitNo": {
+          "page": 3,
+          "x": 233.2,
+          "y": 87.8,
+          "rotate": 0
+        },
+        "bridgeNo": {
+          "page": 3,
+          "x": 525.6,
+          "y": 87.8,
+          "rotate": 0
+        },
+        "description": {
+          "page": 3,
+          "x": 267.8,
+          "y": 467,
+          "rotate": 0,
+          "width": 494.2
+        },
+        "stamp3": {
+          "page": 2,
+          "x": 24,
+          "y": 774,
+          "rotate": 0
+        }
+      },
+      "emailedBy": "Department of Housing Preservation and Development",
+      "lat": 40.655664,
+      "lng": -73.949569
+    },
+    {
+      "omo": "ER12537",
+      "bidDue": "2026-12-28",
+      "bidDueTime": "11:00 PM",
+      "workStart": "2026-12-28",
+      "workCompletion": "2027-01-28",
+      "address": "3343 BARKER AVENUE",
+      "borough": "BX",
+      "itbFile": "ER12537_122426125430.pdf",
+      "description": "URGENT HEAT/ HOT WATER REPAIRS NYC HPD EMERGENCY OPERATIONS DIVISION – “ESSENTIAL SERVICE WORK ***URGENT HEAT / HW WORK*** AT APT#1R 1ST STORY AT BASEMENT - MAKE ALL NECESSARY REPAIRS TO #2 OIL FIRE BOILER, SO AS TO PROVIDE ADEQUATE HOT WATER AND HEAT TO APT#1R 1ST STORY REPAIRS MUST PROVIDE ADEQUATE SUPPLY OF HOT WATER AND HEAT APARTMENT #-1R. ALSO MAKE ALL NECESSARY REPAIRS TO HEATING DISTRIBUTION SYSTEM TO ALLOW HEATING TO FUNCTION PROPERLY AFTER REPAIRS. HOT WATER TEMP, SHOULD BE THE LEGAL SPECTRUM OF 120F AND NOT GREATER THAN 130F . RESTORE THE BOILER TO PROPER WORKING CONDITION, REMOVE ALL WORK-RELATED DEBRIS. ALL WORK MUST BE DONE AS PER HPD SPECIFICATIONS",
+      "descPages": [
+        3
+      ],
+      "receivedAt": 1798134871000,
+      "pages": 5,
+      "fields": {
+        "price": {
+          "page": 0,
+          "x": 95.9,
+          "y": 107.6,
+          "rotate": 0
+        },
+        "contractor": {
+          "page": 0,
+          "x": 88.3,
+          "y": 91.1,
+          "rotate": 0
+        },
+        "owner": {
+          "page": 0,
+          "x": 325,
+          "y": 91.1,
+          "rotate": 0
+        },
+        "address": {
+          "page": 0,
+          "x": 76.8,
+          "y": 73.1,
+          "rotate": 0
+        },
+        "signature": {
+          "page": 0,
+          "x": 339.7,
+          "y": 73.1,
+          "rotate": 0
+        },
+        "date": {
+          "page": 0,
+          "x": 315.4,
+          "y": 56.5,
+          "rotate": 0
+        },
+        "phone": {
+          "page": 0,
+          "x": 86.6,
+          "y": 40.1,
+          "rotate": 0
+        },
+        "fax": {
+          "page": 0,
+          "x": 351.4,
+          "y": 40.8,
+          "rotate": 0
+        },
+        "pageTotal": {
+          "page": 1,
+          "x": 489.8,
+          "y": 209.5,
+          "rotate": 0
+        },
+        "bidAmount": {
+          "page": 4,
+          "x": 628.8,
+          "y": 500.4,
+          "rotate": 0
+        },
+        "preparedBy": {
+          "page": 4,
+          "x": 102.7,
+          "y": 45,
+          "rotate": 0
+        },
+        "lastSignature": {
+          "page": 4,
+          "x": 284.5,
+          "y": 43.6,
+          "rotate": 0
+        },
+        "lastDate": {
+          "page": 4,
+          "x": 496,
+          "y": 45,
+          "rotate": 0
+        },
+        "lastContractor": {
+          "page": 4,
+          "x": 646.2,
+          "y": 44.3,
+          "rotate": 0
+        },
+        "permitNo": {
+          "page": 4,
+          "x": 233.2,
+          "y": 87.8,
+          "rotate": 0
+        },
+        "bridgeNo": {
+          "page": 4,
+          "x": 525.6,
+          "y": 87.8,
+          "rotate": 0
+        },
+        "description": {
+          "page": 4,
+          "x": 267.8,
+          "y": 467,
+          "rotate": 0,
+          "width": 494.2
+        },
+        "stamp3": {
+          "page": 2,
+          "x": 24,
+          "y": 774,
+          "rotate": 0
+        }
+      },
+      "emailedBy": "Department of Housing Preservation and Development",
+      "lat": 40.874549,
+      "lng": -73.869504
+    },
+    {
+      "omo": "ER12660",
+      "bidDue": "2026-12-28",
+      "bidDueTime": "11:00 AM",
+      "workStart": "2026-12-29",
+      "workCompletion": "2027-01-15",
+      "address": "1719 EAST 8 STREET",
+      "borough": "BK",
+      "itbFile": "ER12660_122626043133.pdf",
+      "description": "NYC HPD EMERGENCY OPERATIONS DIVISION – “ ESSENTIAL SERVICE WORK “ AT VESTIBULE DOORWAY 1ST STORY: CERAMIC FLOOR TILE. PROPERLY DEMOLISH/REMOVE THE CERAMIC FLOOR TILES AT LEAST 6SQ. FT. FASTEN, REINFORCE OR REPLACE ALL LOOSE AREAS WHERE NECESSARY.. INSTALL NEW CERAMIC FLOOR TILES SIMILAR TO EXISTING, GROUT AND MAKE ALL NECESSARY CLEAN UP TO RESTORE FLOOR TO A SAFE/APPROPRIATE ORDER. REMOVE ALL WORK-RELATED DEBRIS.",
+      "descPages": [
+        3
+      ],
+      "receivedAt": 1798320698000,
+      "pages": 4,
+      "fields": {
+        "price": {
+          "page": 0,
+          "x": 95.9,
+          "y": 107.6,
+          "rotate": 0
+        },
+        "contractor": {
+          "page": 0,
+          "x": 88.3,
+          "y": 91.1,
+          "rotate": 0
+        },
+        "owner": {
+          "page": 0,
+          "x": 325,
+          "y": 91.1,
+          "rotate": 0
+        },
+        "address": {
+          "page": 0,
+          "x": 76.8,
+          "y": 73.1,
+          "rotate": 0
+        },
+        "signature": {
+          "page": 0,
+          "x": 339.7,
+          "y": 73.1,
+          "rotate": 0
+        },
+        "date": {
+          "page": 0,
+          "x": 315.4,
+          "y": 56.5,
+          "rotate": 0
+        },
+        "phone": {
+          "page": 0,
+          "x": 86.6,
+          "y": 40.1,
+          "rotate": 0
+        },
+        "fax": {
+          "page": 0,
+          "x": 351.4,
+          "y": 40.8,
+          "rotate": 0
+        },
+        "pageTotal": {
+          "page": 1,
+          "x": 489.8,
+          "y": 209.5,
+          "rotate": 0
+        },
+        "bidAmount": {
+          "page": 3,
+          "x": 628.8,
+          "y": 500.4,
+          "rotate": 0
+        },
+        "preparedBy": {
+          "page": 3,
+          "x": 102.7,
+          "y": 45,
+          "rotate": 0
+        },
+        "lastSignature": {
+          "page": 3,
+          "x": 284.5,
+          "y": 43.6,
+          "rotate": 0
+        },
+        "lastDate": {
+          "page": 3,
+          "x": 496,
+          "y": 45,
+          "rotate": 0
+        },
+        "lastContractor": {
+          "page": 3,
+          "x": 646.2,
+          "y": 44.3,
+          "rotate": 0
+        },
+        "permitNo": {
+          "page": 3,
+          "x": 233.2,
+          "y": 87.8,
+          "rotate": 0
+        },
+        "bridgeNo": {
+          "page": 3,
+          "x": 525.6,
+          "y": 87.8,
+          "rotate": 0
+        },
+        "description": {
+          "page": 3,
+          "x": 267.8,
+          "y": 467,
+          "rotate": 0,
+          "width": 494.2
+        },
+        "stamp3": {
+          "page": 2,
+          "x": 24,
+          "y": 774,
+          "rotate": 0
+        }
+      },
+      "emailedBy": "Department of Housing Preservation and Development",
+      "lat": 40.60701,
+      "lng": -73.964428
+    },
+    {
+      "omo": "ER13212",
+      "bidDue": "2026-12-28",
+      "bidDueTime": "11:00 AM",
+      "workStart": "2026-12-29",
+      "workCompletion": "2027-01-08",
+      "address": "457 CLASSON AVENUE",
+      "borough": "BK",
+      "itbFile": "ER13212_122426032237.pdf",
+      "description": "DOOR REPAIR 1. MAKE ALL NECESSARY REPAIRS TO REPLACE BROKEN/DEFECTIVE HINGES WITH NEW HINGES TO ENSURE DOOR SELF CLOSES AND LATCHES AT BUILDING ENTRANCE DOOR. 2. MAKE ALL NECESSARY REPAIRS TO REPLACE BROKEN/DEFECTIVE HINGES WITH NEW HINGES, ALSO BORE A HOLE TO INSTALL A PASSAGE LOCK SET TO ENSURE DOOR SELF CLOSES AT 2ND STORY BATHROOM TOTAL DOORS= 2",
+      "descPages": [
+        3
+      ],
+      "receivedAt": 1798143760000,
+      "pages": 4,
+      "fields": {
+        "price": {
+          "page": 0,
+          "x": 95.9,
+          "y": 107.6,
+          "rotate": 0
+        },
+        "contractor": {
+          "page": 0,
+          "x": 88.3,
+          "y": 91.1,
+          "rotate": 0
+        },
+        "owner": {
+          "page": 0,
+          "x": 325,
+          "y": 91.1,
+          "rotate": 0
+        },
+        "address": {
+          "page": 0,
+          "x": 76.8,
+          "y": 73.1,
+          "rotate": 0
+        },
+        "signature": {
+          "page": 0,
+          "x": 339.7,
+          "y": 73.1,
+          "rotate": 0
+        },
+        "date": {
+          "page": 0,
+          "x": 315.4,
+          "y": 56.5,
+          "rotate": 0
+        },
+        "phone": {
+          "page": 0,
+          "x": 86.6,
+          "y": 40.1,
+          "rotate": 0
+        },
+        "fax": {
+          "page": 0,
+          "x": 351.4,
+          "y": 40.8,
+          "rotate": 0
+        },
+        "pageTotal": {
+          "page": 1,
+          "x": 489.8,
+          "y": 209.5,
+          "rotate": 0
+        },
+        "bidAmount": {
+          "page": 3,
+          "x": 628.8,
+          "y": 500.4,
+          "rotate": 0
+        },
+        "preparedBy": {
+          "page": 3,
+          "x": 102.7,
+          "y": 45,
+          "rotate": 0
+        },
+        "lastSignature": {
+          "page": 3,
+          "x": 284.5,
+          "y": 43.6,
+          "rotate": 0
+        },
+        "lastDate": {
+          "page": 3,
+          "x": 496,
+          "y": 45,
+          "rotate": 0
+        },
+        "lastContractor": {
+          "page": 3,
+          "x": 646.2,
+          "y": 44.3,
+          "rotate": 0
+        },
+        "permitNo": {
+          "page": 3,
+          "x": 233.2,
+          "y": 87.8,
+          "rotate": 0
+        },
+        "bridgeNo": {
+          "page": 3,
+          "x": 525.6,
+          "y": 87.8,
+          "rotate": 0
+        },
+        "description": {
+          "page": 3,
+          "x": 267.8,
+          "y": 467,
+          "rotate": 0,
+          "width": 494.2
+        },
+        "stamp3": {
+          "page": 2,
+          "x": 24,
+          "y": 774,
+          "rotate": 0
+        }
+      },
+      "emailedBy": "Department of Housing Preservation and Development",
+      "lat": 40.685018,
+      "lng": -73.959013
+    },
+    {
+      "omo": "ER13219",
+      "bidDue": "2026-12-28",
+      "bidDueTime": "11:00 AM",
+      "workStart": "2026-12-29",
+      "workCompletion": "2027-01-10",
+      "address": "215 31 STREET",
+      "borough": "BK",
+      "itbFile": "ER13219_122626051814.pdf",
+      "description": "AT APT 2S FIX FALLING WINDOW SASH AND REMOVE LOCK FROM WINDOW GATES **NYC HPD EMERGENCY OPERATIONS DIVISION-ESSENTIAL SERVICE WORK. AT APT 2S, 1ST STORY, 2 WINDOW SASH REPAIRS AT BOTH (2) WINDOWS IN LIVING ROOM INSTALL NEW TENSION MECHANISM FOR LOWER SASH AND REPAIR/REPLACE SAME DEFECTIVE SASH. ADJUST TENSION AND REMOVE LOCK FROM WINDOW GATES. ENSURE WINDOWS ARE IN SAFE PROPER WORKING ORDER. TOTAL NUMBER OF WINDOWS (2) REMOVE ALL WORK RELATED DEBRIS. ¿",
+      "descPages": [
+        3
+      ],
+      "receivedAt": 1798323498000,
+      "pages": 4,
+      "fields": {
+        "price": {
+          "page": 0,
+          "x": 95.9,
+          "y": 107.6,
+          "rotate": 0
+        },
+        "contractor": {
+          "page": 0,
+          "x": 88.3,
+          "y": 91.1,
+          "rotate": 0
+        },
+        "owner": {
+          "page": 0,
+          "x": 325,
+          "y": 91.1,
+          "rotate": 0
+        },
+        "address": {
+          "page": 0,
+          "x": 76.8,
+          "y": 73.1,
+          "rotate": 0
+        },
+        "signature": {
+          "page": 0,
+          "x": 339.7,
+          "y": 73.1,
+          "rotate": 0
+        },
+        "date": {
+          "page": 0,
+          "x": 315.4,
+          "y": 56.5,
+          "rotate": 0
+        },
+        "phone": {
+          "page": 0,
+          "x": 86.6,
+          "y": 40.1,
+          "rotate": 0
+        },
+        "fax": {
+          "page": 0,
+          "x": 351.4,
+          "y": 40.8,
+          "rotate": 0
+        },
+        "pageTotal": {
+          "page": 1,
+          "x": 489.8,
+          "y": 209.5,
+          "rotate": 0
+        },
+        "bidAmount": {
+          "page": 3,
+          "x": 628.8,
+          "y": 500.4,
+          "rotate": 0
+        },
+        "preparedBy": {
+          "page": 3,
+          "x": 102.7,
+          "y": 45,
+          "rotate": 0
+        },
+        "lastSignature": {
+          "page": 3,
+          "x": 284.5,
+          "y": 43.6,
+          "rotate": 0
+        },
+        "lastDate": {
+          "page": 3,
+          "x": 496,
+          "y": 45,
+          "rotate": 0
+        },
+        "lastContractor": {
+          "page": 3,
+          "x": 646.2,
+          "y": 44.3,
+          "rotate": 0
+        },
+        "permitNo": {
+          "page": 3,
+          "x": 233.2,
+          "y": 87.8,
+          "rotate": 0
+        },
+        "bridgeNo": {
+          "page": 3,
+          "x": 525.6,
+          "y": 87.8,
+          "rotate": 0
+        },
+        "description": {
+          "page": 3,
+          "x": 267.8,
+          "y": 467,
+          "rotate": 0,
+          "width": 494.2
+        },
+        "stamp3": {
+          "page": 2,
+          "x": 24,
+          "y": 774,
+          "rotate": 0
+        }
+      },
+      "emailedBy": "Department of Housing Preservation and Development",
+      "lat": 40.656193,
+      "lng": -73.999578
+    },
+    {
+      "omo": "ER13242",
+      "bidDue": "2026-12-28",
+      "bidDueTime": "11:00 AM",
+      "workStart": "2026-12-30",
+      "workCompletion": "2027-01-20",
+      "address": "64 GRAHAM AVENUE",
+      "borough": "BK",
+      "itbFile": "ER13242_122426040835.pdf",
+      "description": "DOOR REPAIR MAKE ALL NECESSARY REPAIRS TO REALIGN DOOR TO ENSURE DOOR SELF CLOSES AND LATCHES AT ROOF DOOR. TOTAL DOORS= 1",
+      "descPages": [
+        3
+      ],
+      "receivedAt": 1798146520000,
+      "pages": 4,
+      "fields": {
+        "price": {
+          "page": 0,
+          "x": 95.9,
+          "y": 107.6,
+          "rotate": 0
+        },
+        "contractor": {
+          "page": 0,
+          "x": 88.3,
+          "y": 91.1,
+          "rotate": 0
+        },
+        "owner": {
+          "page": 0,
+          "x": 325,
+          "y": 91.1,
+          "rotate": 0
+        },
+        "address": {
+          "page": 0,
+          "x": 76.8,
+          "y": 73.1,
+          "rotate": 0
+        },
+        "signature": {
+          "page": 0,
+          "x": 339.7,
+          "y": 73.1,
+          "rotate": 0
+        },
+        "date": {
+          "page": 0,
+          "x": 315.4,
+          "y": 56.5,
+          "rotate": 0
+        },
+        "phone": {
+          "page": 0,
+          "x": 86.6,
+          "y": 40.1,
+          "rotate": 0
+        },
+        "fax": {
+          "page": 0,
+          "x": 351.4,
+          "y": 40.8,
+          "rotate": 0
+        },
+        "pageTotal": {
+          "page": 1,
+          "x": 489.8,
+          "y": 209.5,
+          "rotate": 0
+        },
+        "bidAmount": {
+          "page": 3,
+          "x": 628.8,
+          "y": 501,
+          "rotate": 0
+        },
+        "preparedBy": {
+          "page": 3,
+          "x": 102.8,
+          "y": 45.5,
+          "rotate": 0
+        },
+        "lastSignature": {
+          "page": 3,
+          "x": 284.5,
+          "y": 44.2,
+          "rotate": 0
+        },
+        "lastDate": {
+          "page": 3,
+          "x": 496.6,
+          "y": 45.5,
+          "rotate": 0
+        },
+        "lastContractor": {
+          "page": 3,
+          "x": 646.5,
+          "y": 44.9,
+          "rotate": 0
+        },
+        "permitNo": {
+          "page": 3,
+          "x": 233.8,
+          "y": 88.6,
+          "rotate": 0
+        },
+        "bridgeNo": {
+          "page": 3,
+          "x": 525.6,
+          "y": 88.6,
+          "rotate": 0
+        },
+        "description": {
+          "page": 3,
+          "x": 268.1,
+          "y": 467.6,
+          "rotate": 0,
+          "width": 493.9
+        },
+        "stamp3": {
+          "page": 2,
+          "x": 24,
+          "y": 774,
+          "rotate": 0
+        }
+      },
+      "emailedBy": "Department of Housing Preservation and Development",
+      "lat": 40.703241,
+      "lng": -73.942205
+    },
+    {
+      "omo": "ER13284",
+      "bidDue": "2026-12-28",
+      "bidDueTime": "11:00 AM",
+      "workStart": "2026-12-30",
+      "workCompletion": "2027-01-21",
+      "address": "48-46 41 STREET",
+      "borough": "QN",
+      "itbFile": "ER13284_122426091937.pdf",
+      "description": "APARTMENT # 2R HALLWAY CLOSET REPAIR WALL NYC HPD EMERGENCY OPERATIONS DIVISION – ESSENTIAL SERVICE WORK MAKE ALL NECESSARY REPAIRS TO DEMOLISH THE DAMAGED AREA OF THE CLOSET WALL LOCATED IN THE HALLWAY OF APARTMENT #2R; REMOVE ALL LOOSE MATERIALS FROM WALL; CLEAN SURFACE THOROUGHLY; FILL DAMAGED AREA WITH CONCRETE AND MORTAR; SMOOTH AREA; PRIME AND PAINT REPAIRED AREA WITH THE SAME OR SIMILAR COLOR; APPROX: 20 SQFT; :REMOVE ALL WORK RELATED DEBRIS: ALL WORK MUST BE DONE AS PER HPD SPECIFICATIONS:",
+      "descPages": [
+        3
+      ],
+      "receivedAt": 1798121983000,
+      "pages": 4,
+      "fields": {
+        "price": {
+          "page": 0,
+          "x": 95.9,
+          "y": 107.6,
+          "rotate": 0
+        },
+        "contractor": {
+          "page": 0,
+          "x": 88.3,
+          "y": 91.1,
+          "rotate": 0
+        },
+        "owner": {
+          "page": 0,
+          "x": 325,
+          "y": 91.1,
+          "rotate": 0
+        },
+        "address": {
+          "page": 0,
+          "x": 76.8,
+          "y": 73.1,
+          "rotate": 0
+        },
+        "signature": {
+          "page": 0,
+          "x": 339.7,
+          "y": 73.1,
+          "rotate": 0
+        },
+        "date": {
+          "page": 0,
+          "x": 315.4,
+          "y": 56.5,
+          "rotate": 0
+        },
+        "phone": {
+          "page": 0,
+          "x": 86.6,
+          "y": 40.1,
+          "rotate": 0
+        },
+        "fax": {
+          "page": 0,
+          "x": 351.4,
+          "y": 40.8,
+          "rotate": 0
+        },
+        "pageTotal": {
+          "page": 1,
+          "x": 489.8,
+          "y": 209.5,
+          "rotate": 0
+        },
+        "bidAmount": {
+          "page": 3,
+          "x": 628.8,
+          "y": 501,
+          "rotate": 0
+        },
+        "preparedBy": {
+          "page": 3,
+          "x": 102.8,
+          "y": 45.5,
+          "rotate": 0
+        },
+        "lastSignature": {
+          "page": 3,
+          "x": 284.5,
+          "y": 44.2,
+          "rotate": 0
+        },
+        "lastDate": {
+          "page": 3,
+          "x": 496.6,
+          "y": 45.5,
+          "rotate": 0
+        },
+        "lastContractor": {
+          "page": 3,
+          "x": 646.5,
+          "y": 44.9,
+          "rotate": 0
+        },
+        "permitNo": {
+          "page": 3,
+          "x": 233.8,
+          "y": 88.6,
+          "rotate": 0
+        },
+        "bridgeNo": {
+          "page": 3,
+          "x": 525.6,
+          "y": 88.6,
+          "rotate": 0
+        },
+        "description": {
+          "page": 3,
+          "x": 268.1,
+          "y": 467.6,
+          "rotate": 0,
+          "width": 493.9
+        },
+        "stamp3": {
+          "page": 2,
+          "x": 24,
+          "y": 774,
+          "rotate": 0
+        }
+      },
+      "emailedBy": "Department of Housing Preservation and Development",
+      "lat": 40.738597,
+      "lng": -73.924598
+    },
+    {
+      "omo": "ER13295",
+      "bidDue": "2026-12-28",
+      "bidDueTime": "11:00 AM",
+      "workStart": "2026-12-28",
+      "workCompletion": "2027-01-20",
+      "address": "4-35 27 AVENUE",
+      "borough": "QN",
+      "itbFile": "ER13295_122326121038.pdf",
+      "description": "BUILDING ENTRANCE DOOR REPLACE ELECTRO-MAGNETIC STRIKEPLATE NYC HPD EMERGENCY OPERATIONS DIVISION – ESSENTIAL SERVICE WORK REPLACE THE ELECTRIC STRIKEPLATE TO ENSURE THE BUILDING ENTRANCE DOOR LATCHES PROPERLY AS PER NYC GUIDELINES. TOTAL DOORS= (1) :REMOVE ALL WORK RELATED DEBRIS: ALL WORK MUST BE DONE AS PER HPD SPECIFICATIONS:",
+      "descPages": [
+        3
+      ],
+      "receivedAt": 1798045839000,
+      "pages": 4,
+      "fields": {
+        "price": {
+          "page": 0,
+          "x": 95.9,
+          "y": 107.6,
+          "rotate": 0
+        },
+        "contractor": {
+          "page": 0,
+          "x": 88.3,
+          "y": 91.1,
+          "rotate": 0
+        },
+        "owner": {
+          "page": 0,
+          "x": 325,
+          "y": 91.1,
+          "rotate": 0
+        },
+        "address": {
+          "page": 0,
+          "x": 76.8,
+          "y": 73.1,
+          "rotate": 0
+        },
+        "signature": {
+          "page": 0,
+          "x": 339.7,
+          "y": 73.1,
+          "rotate": 0
+        },
+        "date": {
+          "page": 0,
+          "x": 315.4,
+          "y": 56.5,
+          "rotate": 0
+        },
+        "phone": {
+          "page": 0,
+          "x": 86.6,
+          "y": 40.1,
+          "rotate": 0
+        },
+        "fax": {
+          "page": 0,
+          "x": 351.4,
+          "y": 40.8,
+          "rotate": 0
+        },
+        "pageTotal": {
+          "page": 1,
+          "x": 489.8,
+          "y": 209.5,
+          "rotate": 0
+        },
+        "bidAmount": {
+          "page": 3,
+          "x": 628.8,
+          "y": 500.4,
+          "rotate": 0
+        },
+        "preparedBy": {
+          "page": 3,
+          "x": 102.7,
+          "y": 45,
+          "rotate": 0
+        },
+        "lastSignature": {
+          "page": 3,
+          "x": 284.5,
+          "y": 43.6,
+          "rotate": 0
+        },
+        "lastDate": {
+          "page": 3,
+          "x": 496,
+          "y": 45,
+          "rotate": 0
+        },
+        "lastContractor": {
+          "page": 3,
+          "x": 646.2,
+          "y": 44.3,
+          "rotate": 0
+        },
+        "permitNo": {
+          "page": 3,
+          "x": 233.2,
+          "y": 87.8,
+          "rotate": 0
+        },
+        "bridgeNo": {
+          "page": 3,
+          "x": 525.6,
+          "y": 87.8,
+          "rotate": 0
+        },
+        "description": {
+          "page": 3,
+          "x": 267.8,
+          "y": 467,
+          "rotate": 0,
+          "width": 494.2
+        },
+        "stamp3": {
+          "page": 2,
+          "x": 24,
+          "y": 774,
+          "rotate": 0
+        }
+      },
+      "emailedBy": "Department of Housing Preservation and Development",
+      "lat": 40.774508,
+      "lng": -73.93201
+    },
+    {
+      "omo": "ER13298",
+      "bidDue": "2026-12-28",
+      "bidDueTime": "11:00 AM",
+      "workStart": "2026-12-28",
+      "workCompletion": "2027-01-20",
+      "address": "23-57 31 DRIVE",
+      "borough": "QN",
+      "itbFile": "ER13298_122426033328.pdf",
+      "description": "COMPACTOR HOPPER DOOR 1ST STORY, PUBLIC HALL REPLACE COMPACTOR HOPPER DOOR COMPACTOR CLOSET DOOR 1ST STORY, PUBLIC HALL REPLACE VINTAGE PASSAGE LOCK SET NYC HPD EMERGENCY OPERATIONS DIVISION – ESSENTIAL SERVICE WORK COMPACTOR HOPPER DOOR: REPLACE THE EXISTING COMPACTOR HOPPER DOOR LOCATED ON THE 1ST STORY, PUBLIC HALL. COMPACTOR CLOSET DOOR: REPLACE THE VINTAGE PASSAGE LOCK SET TO THE COMPACTOR CLOSET DOOR LOCATED ON THE 1ST STORY, PUBLIC HALL. TOTAL DOORS= (2) :REMOVE ALL WORK RELATED DEBRIS: ALL WORK MUST BE DONE AS PER HPD SPECIFICATIONS:",
+      "descPages": [
+        3
+      ],
+      "receivedAt": 1798144410000,
+      "pages": 4,
+      "fields": {
+        "price": {
+          "page": 0,
+          "x": 95.9,
+          "y": 107.6,
+          "rotate": 0
+        },
+        "contractor": {
+          "page": 0,
+          "x": 88.3,
+          "y": 91.1,
+          "rotate": 0
+        },
+        "owner": {
+          "page": 0,
+          "x": 325,
+          "y": 91.1,
+          "rotate": 0
+        },
+        "address": {
+          "page": 0,
+          "x": 76.8,
+          "y": 73.1,
+          "rotate": 0
+        },
+        "signature": {
+          "page": 0,
+          "x": 339.7,
+          "y": 73.1,
+          "rotate": 0
+        },
+        "date": {
+          "page": 0,
+          "x": 315.4,
+          "y": 56.5,
+          "rotate": 0
+        },
+        "phone": {
+          "page": 0,
+          "x": 86.6,
+          "y": 40.1,
+          "rotate": 0
+        },
+        "fax": {
+          "page": 0,
+          "x": 351.4,
+          "y": 40.8,
+          "rotate": 0
+        },
+        "pageTotal": {
+          "page": 1,
+          "x": 489.8,
+          "y": 209.5,
+          "rotate": 0
+        },
+        "bidAmount": {
+          "page": 3,
+          "x": 628.8,
+          "y": 500.4,
+          "rotate": 0
+        },
+        "preparedBy": {
+          "page": 3,
+          "x": 102.7,
+          "y": 45,
+          "rotate": 0
+        },
+        "lastSignature": {
+          "page": 3,
+          "x": 284.5,
+          "y": 43.6,
+          "rotate": 0
+        },
+        "lastDate": {
+          "page": 3,
+          "x": 496,
+          "y": 45,
+          "rotate": 0
+        },
+        "lastContractor": {
+          "page": 3,
+          "x": 646.2,
+          "y": 44.3,
+          "rotate": 0
+        },
+        "permitNo": {
+          "page": 3,
+          "x": 233.2,
+          "y": 87.8,
+          "rotate": 0
+        },
+        "bridgeNo": {
+          "page": 3,
+          "x": 525.6,
+          "y": 87.8,
+          "rotate": 0
+        },
+        "description": {
+          "page": 3,
+          "x": 267.8,
+          "y": 467,
+          "rotate": 0,
+          "width": 494.2
+        },
+        "stamp3": {
+          "page": 2,
+          "x": 24,
+          "y": 774,
+          "rotate": 0
+        }
+      },
+      "emailedBy": "Department of Housing Preservation and Development",
+      "lat": 40.764554,
+      "lng": -73.927613
+    },
+    {
+      "omo": "ER13383",
+      "bidDue": "2026-12-28",
+      "bidDueTime": "11:00 AM",
+      "workStart": "2026-12-29",
+      "workCompletion": "2027-01-15",
+      "address": "1050 LOWELL STREET",
+      "borough": "BX",
+      "itbFile": "ER13383_122626045747.pdf",
+      "description": "AEP VESTIBULE REPAIR WATER LEAK AT VESTIBULE CEILING DEMO WATER LEAK DAMAGED CEILING AND WALL IN VESTIBULE (APPROX. 4 SF); TRACE, LOCATE AND REPAIR SOURCE OF LEAK, INSTALL NEW 5/8” MOLD RESISTANT SHEETROCK, TAPE AND COMPOUND ALL JOINTS, PRIME AND TWO COAT PAINT THE ENTIRE VESTIBULE CEILING APPROXIMATE 35 SQ FT. • CONTRACTORS ARE REQUIRED TO DOCUMENT THEIR WORK BY TAKING PICTURES BEFORE, DURING AND AFTER THE JOB IS COMPLETED. THESE PHOTOS SHOULD BE SENT VIA EMAIL TO perezbia@hpd.nyc.gov / gafurd@hpd.nyc.gov / reddings@hpd.nyc.gov ALONG WITH THE AFFIDAVIT AND INVOICE UPON THE COMPLETION OF THE WORK. NOTE: •FIELD DIMENSION AND QUANTITIES ARE TO BE VERIFIED BY THE VENDOR PRIOR TO BID. VENDOR MUST SUBMIT UNIT BREAKDOWN OF HIS BID AWARDED AMOUNT. •CONTRACTORS MUST HAVE BEFORE, DURING AND COMPLETED PHOTOGRAPHS OF JOB. •CONTRACTOR IS RESPONSIABLE TO APPLY FOR ALL PERMITS IF NESSARY FOR JOB. •ALL WORK MUST COMPLY WITH HPD STANDARD SPECIFICATION. •VENDOR MUST FOLLOW OSHA AND DOB REGULATION. •VENDOR SHALL BE RESPONSIBLE FOR FULL RESTORATION TO DAMAGE CAUSED DURING CONSTRUCTION PHASE. •REMOVE ALL WORK-RELATED DEBRIS. •COMPLETED WORK MUST BE LEFT IN PROPER WORKING AND OR STANDING ORDER. •VENDOR MUST CONTACT CPM TING MOY 212-863-8217, (phone: sign in to see) OR SUPERVISOR Asaad Emad 212-863-8346 TO INFORM THE STARTING DATE AND THE DATES AND TIMES OF THE DIFFERENT STAGES OF WORK AND COPY OF DRAWINGS. ALTERNATIVE ENFORCEMENT PROGRAM",
+      "descPages": [
+        3
+      ],
+      "receivedAt": 1798322268000,
+      "pages": 4,
+      "fields": {
+        "price": {
+          "page": 0,
+          "x": 95.9,
+          "y": 107.6,
+          "rotate": 0
+        },
+        "contractor": {
+          "page": 0,
+          "x": 88.3,
+          "y": 91.1,
+          "rotate": 0
+        },
+        "owner": {
+          "page": 0,
+          "x": 325,
+          "y": 91.1,
+          "rotate": 0
+        },
+        "address": {
+          "page": 0,
+          "x": 76.8,
+          "y": 73.1,
+          "rotate": 0
+        },
+        "signature": {
+          "page": 0,
+          "x": 339.7,
+          "y": 73.1,
+          "rotate": 0
+        },
+        "date": {
+          "page": 0,
+          "x": 315.4,
+          "y": 56.5,
+          "rotate": 0
+        },
+        "phone": {
+          "page": 0,
+          "x": 86.6,
+          "y": 40.1,
+          "rotate": 0
+        },
+        "fax": {
+          "page": 0,
+          "x": 351.4,
+          "y": 40.8,
+          "rotate": 0
+        },
+        "pageTotal": {
+          "page": 1,
+          "x": 489.8,
+          "y": 209.5,
+          "rotate": 0
+        },
+        "bidAmount": {
+          "page": 3,
+          "x": 628.8,
+          "y": 500.4,
+          "rotate": 0
+        },
+        "preparedBy": {
+          "page": 3,
+          "x": 102.7,
+          "y": 45,
+          "rotate": 0
+        },
+        "lastSignature": {
+          "page": 3,
+          "x": 284.5,
+          "y": 43.6,
+          "rotate": 0
+        },
+        "lastDate": {
+          "page": 3,
+          "x": 496,
+          "y": 45,
+          "rotate": 0
+        },
+        "lastContractor": {
+          "page": 3,
+          "x": 646.2,
+          "y": 44.3,
+          "rotate": 0
+        },
+        "permitNo": {
+          "page": 3,
+          "x": 233.2,
+          "y": 87.8,
+          "rotate": 0
+        },
+        "bridgeNo": {
+          "page": 3,
+          "x": 525.6,
+          "y": 87.8,
+          "rotate": 0
+        },
+        "description": {
+          "page": 3,
+          "x": 267.8,
+          "y": 467,
+          "rotate": 0,
+          "width": 494.2
+        },
+        "stamp3": {
+          "page": 2,
+          "x": 24,
+          "y": 774,
+          "rotate": 0
+        }
+      },
+      "emailedBy": "Department of Housing Preservation and Development",
+      "lat": 40.825815,
+      "lng": -73.88694
+    },
+    {
+      "omo": "ER13491",
+      "bidDue": "2026-12-28",
+      "bidDueTime": "11:00 AM",
+      "workStart": "2026-12-30",
+      "workCompletion": "2027-01-20",
+      "address": "2750 HOMECREST AVENUE",
+      "borough": "BK",
+      "itbFile": "ER13491_122426104951.pdf",
+      "description": "LOCATION: APARTMENT 601, 5TH STORY PUBLIC HALL(LABELED 6TH STORY), 7TH APARTMENT FROM SOUTH AT WEST: MAKE (SELF CLOSE/ LATCH) -EMERGENCY OPERATIONS DIVISION \"ESSENTIAL SERVICE REPAIRS\"- AT ENTRANCE DOOR TO APARTMENT MAKE ALL NECESSARY REPAIRS TO MAKE DOOR SELF CLOSE AND LATCH. INSTALL NEW HINGES. RESTORE DOOR TO IT'S PROPER WORKING CONDITION. TOTAL DOORS = (1) REMOVE ALL WORK RELATED DEBRIS. ALL WORK MUST BE DONE AS PER HPD SPECIFICATIONS.",
+      "descPages": [
+        3
+      ],
+      "receivedAt": 1798127394000,
+      "pages": 4,
+      "fields": {
+        "price": {
+          "page": 0,
+          "x": 95.9,
+          "y": 107.6,
+          "rotate": 0
+        },
+        "contractor": {
+          "page": 0,
+          "x": 88.3,
+          "y": 91.1,
+          "rotate": 0
+        },
+        "owner": {
+          "page": 0,
+          "x": 325,
+          "y": 91.1,
+          "rotate": 0
+        },
+        "address": {
+          "page": 0,
+          "x": 76.8,
+          "y": 73.1,
+          "rotate": 0
+        },
+        "signature": {
+          "page": 0,
+          "x": 339.7,
+          "y": 73.1,
+          "rotate": 0
+        },
+        "date": {
+          "page": 0,
+          "x": 315.4,
+          "y": 56.5,
+          "rotate": 0
+        },
+        "phone": {
+          "page": 0,
+          "x": 86.6,
+          "y": 40.1,
+          "rotate": 0
+        },
+        "fax": {
+          "page": 0,
+          "x": 351.4,
+          "y": 40.8,
+          "rotate": 0
+        },
+        "pageTotal": {
+          "page": 1,
+          "x": 489.8,
+          "y": 209.5,
+          "rotate": 0
+        },
+        "bidAmount": {
+          "page": 3,
+          "x": 628.8,
+          "y": 501,
+          "rotate": 0
+        },
+        "preparedBy": {
+          "page": 3,
+          "x": 102.8,
+          "y": 45.5,
+          "rotate": 0
+        },
+        "lastSignature": {
+          "page": 3,
+          "x": 284.5,
+          "y": 44.2,
+          "rotate": 0
+        },
+        "lastDate": {
+          "page": 3,
+          "x": 496.6,
+          "y": 45.5,
+          "rotate": 0
+        },
+        "lastContractor": {
+          "page": 3,
+          "x": 646.5,
+          "y": 44.9,
+          "rotate": 0
+        },
+        "permitNo": {
+          "page": 3,
+          "x": 233.8,
+          "y": 88.6,
+          "rotate": 0
+        },
+        "bridgeNo": {
+          "page": 3,
+          "x": 525.6,
+          "y": 88.6,
+          "rotate": 0
+        },
+        "description": {
+          "page": 3,
+          "x": 268.1,
+          "y": 467.6,
+          "rotate": 0,
+          "width": 493.9
+        },
+        "stamp3": {
+          "page": 2,
+          "x": 24,
+          "y": 774,
+          "rotate": 0
+        }
+      },
+      "emailedBy": "Department of Housing Preservation and Development",
+      "lat": 40.584083,
+      "lng": -73.956668
+    },
+    {
+      "omo": "ER13493",
+      "bidDue": "2026-12-28",
+      "bidDueTime": "3:00 PM",
+      "workStart": "2026-12-29",
+      "workCompletion": "2027-01-11",
+      "address": "741 EAST 102 STREET",
+      "borough": "BK",
+      "itbFile": "ER13493_122426044027.pdf",
+      "description": "LOCATION: BUILDING FRONT: 1. 1ST INTERMEDIATE LANDING GOING UP TO 2ND STORY LANDING LEADING TO ENTRANCE DOOR TO APARTMENT AT BUILDING FRONT. (CERAMIC FLOOR TILES) 2. 2ND STORY LANDING LEADING TO ENTRANCE DOOR TO APARTMENT AT BUILDING FRONT. (CERAMIC FLOOR TILES) -EMERGENCY OPERATIONS DIVISION \"ESSENTIAL SERVICE REPAIRS\"- AT THE 1ST INTERMEDIATE LANDING GOING UP TO 2ND STORY LANDING LEADING TO ENTRANCE DOOR TO APARTMENT AT BUILDING FRONT. REPLACE THE BROKEN/ DEFECTIVE 12\" X 12: CERAMIC FLOOR TILES, APPROX. 4 SQ. FT.. MAKE ALL NECESSARY PREPARATIONS, AND INSTALL WITH NEW SIMILAR GLAZED CERAMIC OR PORCELAIN FLOOR TILE MATERIALS APPROX. 4 SQ. FT. APPLY THE APPROPRIATE EPOXY OR PRE-SEALED GROUTE. RESTORE FLOOR TO IT'S ORIGINAL SAFE CONDITION. AT THE 2ND STORY LANDING LEADING TO ENTRANCE DOOR TO APARTMENT AT BUILDING FRONT: REPLACE THE BROKEN/ DEFECTIVE 12\" X 12: CERAMIC FLOOR TILES, APPROX. 30 SQ. FT.. MAKE ALL NECESSARY PREPARATIONS, AND INSTALL WITH NEW SIMILAR GLAZED CERAMIC OR PORCELAIN FLOOR TILE MATERIALS APPROX. 30 SQ. FT. APPLY THE APPROPRIATE EPOXY OR PRE-SEALED GROUTE. RESTORE FLOOR TO IT'S ORIGINAL SAFE CONDITION. REMOVE ALL WORK RELATED DEBRIS. ALL WORK MUST BE DONE AS PER HPD SPECIFICATIONS.",
+      "descPages": [
+        3
+      ],
+      "receivedAt": 1798148429000,
+      "pages": 5,
+      "fields": {
+        "price": {
+          "page": 0,
+          "x": 95.9,
+          "y": 107.6,
+          "rotate": 0
+        },
+        "contractor": {
+          "page": 0,
+          "x": 88.3,
+          "y": 91.1,
+          "rotate": 0
+        },
+        "owner": {
+          "page": 0,
+          "x": 325,
+          "y": 91.1,
+          "rotate": 0
+        },
+        "address": {
+          "page": 0,
+          "x": 76.8,
+          "y": 73.1,
+          "rotate": 0
+        },
+        "signature": {
+          "page": 0,
+          "x": 339.7,
+          "y": 73.1,
+          "rotate": 0
+        },
+        "date": {
+          "page": 0,
+          "x": 315.4,
+          "y": 56.5,
+          "rotate": 0
+        },
+        "phone": {
+          "page": 0,
+          "x": 86.6,
+          "y": 40.1,
+          "rotate": 0
+        },
+        "fax": {
+          "page": 0,
+          "x": 351.4,
+          "y": 40.8,
+          "rotate": 0
+        },
+        "pageTotal": {
+          "page": 1,
+          "x": 489.8,
+          "y": 209.5,
+          "rotate": 0
+        },
+        "bidAmount": {
+          "page": 4,
+          "x": 628.8,
+          "y": 500.4,
+          "rotate": 0
+        },
+        "preparedBy": {
+          "page": 4,
+          "x": 102.7,
+          "y": 45,
+          "rotate": 0
+        },
+        "lastSignature": {
+          "page": 4,
+          "x": 284.5,
+          "y": 43.6,
+          "rotate": 0
+        },
+        "lastDate": {
+          "page": 4,
+          "x": 496,
+          "y": 45,
+          "rotate": 0
+        },
+        "lastContractor": {
+          "page": 4,
+          "x": 646.2,
+          "y": 44.3,
+          "rotate": 0
+        },
+        "permitNo": {
+          "page": 4,
+          "x": 233.2,
+          "y": 87.8,
+          "rotate": 0
+        },
+        "bridgeNo": {
+          "page": 4,
+          "x": 525.6,
+          "y": 87.8,
+          "rotate": 0
+        },
+        "description": {
+          "page": 4,
+          "x": 267.8,
+          "y": 467,
+          "rotate": 0,
+          "width": 494.2
+        },
+        "stamp3": {
+          "page": 2,
+          "x": 24,
+          "y": 774,
+          "rotate": 0
+        }
+      },
+      "emailedBy": "Department of Housing Preservation and Development",
+      "lat": 40.646912,
+      "lng": -73.897461
+    },
+    {
+      "omo": "ER13536",
+      "bidDue": "2026-12-28",
+      "bidDueTime": "11:00 AM",
+      "workStart": "2026-12-30",
+      "workCompletion": "2027-01-20",
+      "address": "136-51 35 AVENUE",
+      "borough": "QN",
+      "itbFile": "ER13536_122426105330.pdf",
+      "description": "DEFECTIVE FLOORING LOCATED AT 3RD FLOOR APT.. REMOVE ALL DEFECTIVE VINYL FLOORING LOCATED 3RD FLOOR APT AT THE FOYER, LIVING ROOM AND KITCHEN...APPROX 225 SF...PROPERLY PREPARE THE EXISTING HARDWOOD FLOOR AND INSTALL NEW VINYL FLOORING..INSTALL NEW QUARTER ROUND MOLDING AND ALL REQUIRED SADDLES AND RESTORE ALL AFFECTED AREAS....EXISTING VINYL FLOOR INSTALLED OVER HARDWOOD FLOOR.",
+      "descPages": [
+        3
+      ],
+      "receivedAt": 1798127613000,
+      "pages": 4,
+      "fields": {
+        "price": {
+          "page": 0,
+          "x": 95.9,
+          "y": 107.6,
+          "rotate": 0
+        },
+        "contractor": {
+          "page": 0,
+          "x": 88.3,
+          "y": 91.1,
+          "rotate": 0
+        },
+        "owner": {
+          "page": 0,
+          "x": 325,
+          "y": 91.1,
+          "rotate": 0
+        },
+        "address": {
+          "page": 0,
+          "x": 76.8,
+          "y": 73.1,
+          "rotate": 0
+        },
+        "signature": {
+          "page": 0,
+          "x": 339.7,
+          "y": 73.1,
+          "rotate": 0
+        },
+        "date": {
+          "page": 0,
+          "x": 315.4,
+          "y": 56.5,
+          "rotate": 0
+        },
+        "phone": {
+          "page": 0,
+          "x": 86.6,
+          "y": 40.1,
+          "rotate": 0
+        },
+        "fax": {
+          "page": 0,
+          "x": 351.4,
+          "y": 40.8,
+          "rotate": 0
+        },
+        "pageTotal": {
+          "page": 1,
+          "x": 489.8,
+          "y": 209.5,
+          "rotate": 0
+        },
+        "bidAmount": {
+          "page": 3,
+          "x": 628.8,
+          "y": 501,
+          "rotate": 0
+        },
+        "preparedBy": {
+          "page": 3,
+          "x": 102.8,
+          "y": 45.5,
+          "rotate": 0
+        },
+        "lastSignature": {
+          "page": 3,
+          "x": 284.5,
+          "y": 44.2,
+          "rotate": 0
+        },
+        "lastDate": {
+          "page": 3,
+          "x": 496.6,
+          "y": 45.5,
+          "rotate": 0
+        },
+        "lastContractor": {
+          "page": 3,
+          "x": 646.5,
+          "y": 44.9,
+          "rotate": 0
+        },
+        "permitNo": {
+          "page": 3,
+          "x": 233.8,
+          "y": 88.6,
+          "rotate": 0
+        },
+        "bridgeNo": {
+          "page": 3,
+          "x": 525.6,
+          "y": 88.6,
+          "rotate": 0
+        },
+        "description": {
+          "page": 3,
+          "x": 268.1,
+          "y": 467.6,
+          "rotate": 0,
+          "width": 493.9
+        },
+        "stamp3": {
+          "page": 2,
+          "x": 24,
+          "y": 774,
+          "rotate": 0
+        }
+      },
+      "emailedBy": "Department of Housing Preservation and Development",
+      "lat": 40.765347,
+      "lng": -73.829362
     }
   ]
 }

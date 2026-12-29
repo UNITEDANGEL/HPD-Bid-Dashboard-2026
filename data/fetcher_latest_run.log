@@ -1,4 +1,4 @@
-Fetcher run started: 2026-12-28T21:29:32.512Z
+Fetcher run started: 2026-12-29T06:59:39.220Z
 credentials.json validated as JSON.
 token.json validated as JSON.
 Credentials file exists. Starting 14-day fetcher pipeline.
@@ -15,19 +15,19 @@ $ python FetchrMatcherV5.py --update --days 14
 === FETCHR MATCHER V5 PIPELINE ===
 Loaded Gmail token.json with OAuth client fields.
 Refreshing expired Gmail token headlessly.
-GMAIL COA QUERY: from:OMOBid@hpd.nyc.gov subject:"CONFIRMATION OF AWARD" has:attachment filename:pdf after:2026/12/14 before:2026/12/29
-COA items parsed (latest per OMO): 11
-ITB items parsed (latest per OMO): 11
-Final JobRows: 11
+GMAIL COA QUERY: from:OMOBid@hpd.nyc.gov subject:"CONFIRMATION OF AWARD" has:attachment filename:pdf after:2026/12/15 before:2026/12/30
+COA items parsed (latest per OMO): 9
+ITB items parsed (latest per OMO): 9
+Final JobRows: 9
 
 CSV saved -> /home/runner/work/HPD-Bid-Dashboard-2026/HPD-Bid-Dashboard-2026/mereged_data_csv_2025/COA_Fetcher_2026.csv
 JSON saved -> /home/runner/work/HPD-Bid-Dashboard-2026/HPD-Bid-Dashboard-2026/mereged_data_csv_2025/COA_Fetcher_2026.json
 
 === FETCHR MATCHER V5 DONE ===
 
-Downloading COA messages:   0%|          | 0/11 [00:00<?, ?it/s]Downloading COA messages:  18%|█▊        | 2/11 [00:00<00:00, 10.42it/s]Downloading COA messages:  36%|███▋      | 4/11 [00:00<00:00,  9.92it/s]Downloading COA messages:  45%|████▌     | 5/11 [00:00<00:00,  9.62it/s]Downloading COA messages:  55%|█████▍    | 6/11 [00:00<00:00,  9.62it/s]Downloading COA messages:  64%|██████▎   | 7/11 [00:00<00:00,  8.34it/s]Downloading COA messages:  73%|███████▎  | 8/11 [00:00<00:00,  8.77it/s]Downloading COA messages:  91%|█████████ | 10/11 [00:01<00:00,  9.37it/s]Downloading COA messages: 100%|██████████| 11/11 [00:01<00:00,  9.02it/s]Downloading COA messages: 100%|██████████| 11/11 [00:01<00:00,  9.22it/s]
-Geocoding COA addresses:   0%|          | 0/11 [00:00<?, ?it/s]Geocoding COA addresses: 100%|██████████| 11/11 [00:00<00:00, 292008.51it/s]
-Fetching ITBs for COA OMOs:   0%|          | 0/11 [00:00<?, ?it/s]Fetching ITBs for COA OMOs:   9%|▉         | 1/11 [00:00<00:08,  1.15it/s]Fetching ITBs for COA OMOs:  18%|█▊        | 2/11 [00:01<00:07,  1.14it/s]Fetching ITBs for COA OMOs:  27%|██▋       | 3/11 [00:02<00:05,  1.49it/s]Fetching ITBs for COA OMOs:  36%|███▋      | 4/11 [00:02<00:04,  1.73it/s]Fetching ITBs for COA OMOs:  45%|████▌     | 5/11 [00:03<00:03,  1.94it/s]Fetching ITBs for COA OMOs:  55%|█████▍    | 6/11 [00:03<00:02,  1.85it/s]Fetching ITBs for COA OMOs:  64%|██████▎   | 7/11 [00:04<00:02,  1.88it/s]Fetching ITBs for COA OMOs:  73%|███████▎  | 8/11 [00:04<00:01,  2.02it/s]Fetching ITBs for COA OMOs:  82%|████████▏ | 9/11 [00:04<00:00,  2.19it/s]Fetching ITBs for COA OMOs:  91%|█████████ | 10/11 [00:05<00:00,  2.02it/s]Fetching ITBs for COA OMOs: 100%|██████████| 11/11 [00:05<00:00,  2.15it/s]Fetching ITBs for COA OMOs: 100%|██████████| 11/11 [00:05<00:00,  1.87it/s]
+Downloading COA messages:   0%|          | 0/9 [00:00<?, ?it/s]Downloading COA messages:  11%|█         | 1/9 [00:00<00:00,  9.40it/s]Downloading COA messages:  22%|██▏       | 2/9 [00:00<00:01,  6.61it/s]Downloading COA messages:  44%|████▍     | 4/9 [00:00<00:00, 10.16it/s]Downloading COA messages:  67%|██████▋   | 6/9 [00:00<00:00, 11.77it/s]Downloading COA messages:  89%|████████▉ | 8/9 [00:00<00:00, 12.51it/s]Downloading COA messages: 100%|██████████| 9/9 [00:00<00:00, 11.74it/s]
+Geocoding COA addresses:   0%|          | 0/9 [00:00<?, ?it/s]Geocoding COA addresses: 100%|██████████| 9/9 [00:00<00:00, 255059.03it/s]
+Fetching ITBs for COA OMOs:   0%|          | 0/9 [00:00<?, ?it/s]Fetching ITBs for COA OMOs:  11%|█         | 1/9 [00:00<00:04,  1.72it/s]Fetching ITBs for COA OMOs:  22%|██▏       | 2/9 [00:00<00:03,  2.08it/s]Fetching ITBs for COA OMOs:  33%|███▎      | 3/9 [00:01<00:02,  2.25it/s]Fetching ITBs for COA OMOs:  44%|████▍     | 4/9 [00:01<00:01,  2.51it/s]Fetching ITBs for COA OMOs:  56%|█████▌    | 5/9 [00:02<00:01,  2.74it/s]Fetching ITBs for COA OMOs:  67%|██████▋   | 6/9 [00:02<00:01,  2.83it/s]Fetching ITBs for COA OMOs:  78%|███████▊  | 7/9 [00:02<00:00,  3.00it/s]Fetching ITBs for COA OMOs:  89%|████████▉ | 8/9 [00:03<00:00,  2.88it/s]Fetching ITBs for COA OMOs: 100%|██████████| 9/9 [00:03<00:00,  3.01it/s]Fetching ITBs for COA OMOs: 100%|██████████| 9/9 [00:03<00:00,  2.71it/s]
 
 
 ========== Safe merge fetcher output into dashboard data ==========
@@ -41,13 +41,11 @@ Award amount check ER11652: stored 404.00, COA 404.00
 Award amount check ER11143: stored 980.00, COA 980.00
 Award amount check ER12579: stored 325.00, COA 325.00
 Award amount check ER11031: stored 390.00, COA 390.00
-Award amount check ER11828: stored 420.00, COA 420.00
-Award amount check ER12428: stored 440.00, COA 440.00
 Safe merge complete
 Master before: 747
-Incoming rows: 11
+Incoming rows: 9
 Added new OMOs: 0
-Skipped existing OMOs: 11
+Skipped existing OMOs: 9
 Updated existing OMOs: 0
 Need geocode: 0
 Missing ITB: 0
@@ -113,9 +111,9 @@ $ python scripts/sync-itb-page3-descriptions.py
 {
   "jobs": 747,
   "manifestEntries": 746,
-  "descriptionsAdded": 8,
+  "descriptionsAdded": 7,
   "legacyDescriptionReplaced": 0,
-  "missingManifestEntry": 739,
+  "missingManifestEntry": 740,
   "extractFailed": 0
 }
 
@@ -131,50 +129,50 @@ $ python scripts/fetch_upcoming_bids.py --days 14
 
 Ã¢Å¡Â Ã¯Â¸Â  WARNING: No Google API key found. Geocoding will return NO_KEY.
 Loaded Gmail token.json with OAuth client fields.
-UPCOMING BIDS QUERY: from:OMOBid@hpd.nyc.gov "INVITATION TO BID" has:attachment filename:pdf after:2026/12/14
-UPCOMING BIDS QUERY: from:hpd.nyc.gov -from:OMOBid@hpd.nyc.gov has:attachment filename:pdf ("invitation to bid" OR "scope of work") after:2026/12/14
-Past bids kept for revising: 278
-Upcoming bids: 26 not awarded yet (26 on the map), 13 received today, from 113 emails
+UPCOMING BIDS QUERY: from:OMOBid@hpd.nyc.gov "INVITATION TO BID" has:attachment filename:pdf after:2026/12/15
+UPCOMING BIDS QUERY: from:hpd.nyc.gov -from:OMOBid@hpd.nyc.gov has:attachment filename:pdf ("invitation to bid" OR "scope of work") after:2026/12/15
+Past bids kept for revising: 289
+Upcoming bids: 15 not awarded yet (15 on the map), 0 received today, from 104 emails
 
 /home/runner/.local/lib/python3.12/site-packages/fitz/__init__.py:17: FutureWarning: The `fitz` API is deprecated and will be removed in future. Use `import pymupdf` instead.
   warnings.warn(
 
 
 ========== Read award emails ==========
-$ python scripts/fetch_award_history.py --since 2026/11/13
+$ python scripts/fetch_award_history.py --since 2026/11/14
 
 === FETCHR MATCHER V5 START (Last 95 Days) ===
 
 Ã¢Å¡Â Ã¯Â¸Â  WARNING: No Google API key found. Geocoding will return NO_KEY.
 Loaded Gmail token.json with OAuth client fields.
-  0/40
-Your awards: 1492 OMOs from 40 award emails since 2026/11/13 (0 without an OMO)
+  0/36
+Your awards: 1492 OMOs from 36 award emails since 2026/11/14 (0 without an OMO)
 
 
 ========== Read sent affidavits and invoices ==========
-$ python scripts/fetch_sent_paperwork.py --since 2026/12/14
+$ python scripts/fetch_sent_paperwork.py --since 2026/12/15
 
 === FETCHR MATCHER V5 START (Last 95 Days) ===
 
 Ã¢Å¡Â Ã¯Â¸Â  WARNING: No Google API key found. Geocoding will return NO_KEY.
 Loaded Gmail token.json with OAuth client fields.
-Reading 176 sent emails with attachments...
-  0/176
-  100/176
-Sent paperwork: 1053 OMOs with an affidavit / invoice sent (104 with the affidavit type read) from 176 emails since 2026/12/14
+Reading 169 sent emails with attachments...
+  0/169
+  100/169
+Sent paperwork: 1053 OMOs with an affidavit / invoice sent (104 with the affidavit type read) from 169 emails since 2026/12/15
 
 
 ========== Read HPD requests for paperwork ==========
-$ python scripts/fetch_hpd_requests.py --since 2026/12/14
+$ python scripts/fetch_hpd_requests.py --since 2026/12/15
 
 === FETCHR MATCHER V5 START (Last 95 Days) ===
 
 Ã¢Å¡Â Ã¯Â¸Â  WARNING: No Google API key found. Geocoding will return NO_KEY.
 Loaded Gmail token.json with OAuth client fields.
-Reading 34 emails from HPD staff...
-Reading 49 emails you sent HPD staff...
+Reading 30 emails from HPD staff...
+Reading 48 emails you sent HPD staff...
 HPD closing emails: EP04029
-HPD requests: 23 OMOs HPD asked about (paperwork / status) from 34 staff emails since 2026/12/14
+HPD requests: 22 OMOs HPD asked about (paperwork / status) from 30 staff emails since 2026/12/15
 
 /home/runner/.local/lib/python3.12/site-packages/fitz/__init__.py:17: FutureWarning: The `fitz` API is deprecated and will be removed in future. Use `import pymupdf` instead.
   warnings.warn(
@@ -188,7 +186,7 @@ HPD job status: 975 of 1059 jobs found, 166 still open at HPD, 809 closed
 ========== Update market awards from NYC Open Data ==========
 $ node scripts/update-market-awards.mjs
 Full descriptions not re-sealed (Invalid key length); award prices still updated.
-Market awards: 4043 awarded jobs with full descriptions (1018 yours, 3025 other contractors) from 4525 invitations; 12 new descriptions kept tonight; 43641 awards in Open Data since 2025-01-01
+Market awards: 4043 awarded jobs with full descriptions (1018 yours, 3025 other contractors) from 4527 invitations; 0 new descriptions kept tonight; 43641 awards in Open Data since 2025-01-01
 
 
 ========== Verify mapping ==========
@@ -276,13 +274,13 @@ Junk-only description sample:
 PAPERWORK DATA QUALITY CHECKED
 
 
-Fetcher run finished: 2026-12-28T21:35:31.531Z
+Fetcher run finished: 2026-12-29T07:04:26.576Z
 {
-  "fetchedCoaItems": 11,
-  "fetchedItbItems": 11,
-  "fetchedFinalJobRows": 11,
+  "fetchedCoaItems": 9,
+  "fetchedItbItems": 9,
+  "fetchedFinalJobRows": 9,
   "addedNewOmos": 0,
-  "skippedExistingOmos": 11,
+  "skippedExistingOmos": 9,
   "rawRows": 747,
   "rows2026": 696,
   "mapped2026": 696,
