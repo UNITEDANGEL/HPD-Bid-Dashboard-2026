@@ -1568,7 +1568,7 @@ export default function FieldCommandClient() {
   // The 2024-2025 layer (scripts/build-older-jobs-layer.mjs): shown on the map only when turned on.
   const [showOlderLayer, setShowOlderLayer] = useState(false);
   // Notices button (owner, 16 Oct): first asks what you're looking for, then the map shows just those jobs.
-  type NoticeKind = "" | "clock" | "h24" | "h72" | "all" | "priority" | "rejected" | "corrections" | "print" | "aep" | "erp" | "archive";
+  type NoticeKind = "" | "todo" | "clock" | "h24" | "h72" | "all" | "priority" | "rejected" | "corrections" | "print" | "aep" | "erp" | "archive";
   const [noticeChooser, setNoticeChooser] = useState(false);
   // After a pick the picker shrinks to a thin bar so the map is in view (owner, 17 Oct: "take me to the map").
   const [noticeMini, setNoticeMini] = useState(false);
@@ -3928,7 +3928,8 @@ export default function FieldCommandClient() {
     return { todo, waiting };
   };
   // The one number on the Notices button (owner, 25 Dec: no red label): the same as the first box.
-  const noticesToAnswer = followLoaded && pipLoaded ? noticeTodo().todo.length : 0;
+  const todoOmos = followLoaded && pipLoaded ? noticeTodo().todo.map((r) => r.omo) : [];
+  const noticesToAnswer = todoOmos.length;
   const boardUrgent = followLoaded && pipLoaded ? urgentRows(boardRows) : [];
   // A notice running out of time rings once (under 6 hours, nothing sent yet), only while you're working the notices
   // (owner, 5 Nov: "it keeps saying urgent. Do not do that, only do that when we engage to solve the notices").
@@ -3998,6 +3999,8 @@ export default function FieldCommandClient() {
     return `${r.hours}h · ${/^overdue /.test(d) ? `${d.replace("overdue ", "")} late` : d}`;
   };
   const noticeSets: Record<Exclude<NoticeKind, "">, Set<string>> = {
+    // 📩 Every notice to answer: the same jobs as the number on the button, most urgent first (28 Dec: "show all 35 on the map").
+    todo: new Set(todoOmos),
     clock: new Set([...clockRow.values()].sort((a, b) => Date.parse(a.dueAt) - Date.parse(b.dueAt)).map((r) => r.omo)),
     h24: new Set([...clockRow.values()].filter((r) => r.hours === 24).sort((a, b) => Date.parse(a.dueAt) - Date.parse(b.dueAt)).map((r) => r.omo)),
     h72: new Set([...clockRow.values()].filter((r) => r.hours === 72).sort((a, b) => Date.parse(a.dueAt) - Date.parse(b.dueAt)).map((r) => r.omo)),
@@ -4019,6 +4022,7 @@ export default function FieldCommandClient() {
   noticeSets.all = new Set([...noticeSets.priority, ...noticeSets.erp, ...noticeSets.aep, ...noticeSets.rejected, ...noticeSets.corrections, ...noticeSets.print].filter((o) => !noticeSets.archive.has(o) || vtOpen.has(o) || noticeSets.rejected.has(o) || noticeSets.corrections.has(o) || noticeSets.print.has(o)));
   const noticeSetKey = noticeKind ? [...noticeSets[noticeKind]].sort().join(",") : "";
   const NOTICE_KINDS = [
+    { key: "todo", icon: "📩", short: "To answer", title: "All notices to answer", note: "Every notice waiting on you: 24 / 72-hour ones and missing papers, the most urgent first" },
     { key: "clock", icon: "⏱", short: "24 / 72 h", title: "24 / 72-hour notices", note: "Lewis's 24 and 72-hour notices still to send: time left on each pin, the most urgent first" },
     { key: "h24", icon: "⏰", short: "24 hour", title: "24-hour notices", note: "Only the 24-hour notices still to send, time left on each pin" },
     { key: "h72", icon: "🕒", short: "72 hour", title: "72-hour notices", note: "Only the 72-hour notices still to send, time left on each pin" },
@@ -4040,7 +4044,8 @@ export default function FieldCommandClient() {
   const glow = new Map<string, { tag: string; cls: string }>();
   if (followFilter === "notices" && noticeKind) {
     for (const omo of noticeSets[noticeKind]) {
-      const kind = noticeKind !== "all" ? noticeKind
+      const kind = noticeKind !== "all" && noticeKind !== "todo" ? noticeKind
+        : noticeKind === "todo" && !noticeSets.clock.has(omo) && !noticeSets.priority.has(omo) ? (boardRows.some((r) => r.omo === omo && r.next && r.kind === "ppn") ? "erp" : "aep")
         : noticeSets.clock.has(omo) ? "clock" : noticeSets.priority.has(omo) ? "priority" : noticeSets.aep.has(omo) ? "aep" : noticeSets.erp.has(omo) ? "erp" : noticeSets.archive.has(omo) ? "archive" : noticeSets.rejected.has(omo) ? "rejected" : noticeSets.corrections.has(omo) ? "corrections" : "print";
       const it = prioByOmo.get(omo);
       const due = it ? dueText(it.dueAt) : "";
@@ -4076,7 +4081,7 @@ export default function FieldCommandClient() {
     setSelectedJob(null);
     setFollowFilter("notices");
     setNoticeKind(kind);
-    if (kind && kind !== "all" && kind !== "clock" && kind !== "h24" && kind !== "h72" && kind !== "aep" && kind !== "erp" && kind !== "archive") setNoticesTab(kind);
+    if (kind && kind !== "all" && kind !== "todo" && kind !== "clock" && kind !== "h24" && kind !== "h72" && kind !== "aep" && kind !== "erp" && kind !== "archive") setNoticesTab(kind);
     setNoticeChooser(true);
     setNoticeMini(true);
     // Priority / Gafur / Lewis (owner, 10 Nov: "every time I click priority it should open the map where all the jobs are
@@ -9845,12 +9850,12 @@ ${link}`;
             // board and the other picks are one tap away (Change ▴ / Vendor tracking board).
             // 28 Dec (owner: "when I click I want to see the notices on the map, first click"): straight to the map, every time.
             // The four boxes are one tap away under Change ▴.
-            const kind = noticeSets.clock.size ? "clock" : "priority";
+            const kind = !followLoaded || !pipLoaded || noticeSets.todo.size ? "todo" : "priority";
             const already = followFilter === "notices" && noticeKind === kind;
             closeScreens("notices");
             pickNotices(kind);
             if (already && mapRef.current) { // moved away on the map: bring all the notices back in view
-              const at = jobs.filter((j) => noticeSets[kind].has(jobId(j))).map((j) => jobLatLng(j)).filter((p): p is { lat: number; lng: number } => Boolean(p)).map((p) => [p.lat, p.lng] as [number, number]);
+              const at = [...jobs, ...olderJobs].filter((j) => noticeSets[kind].has(jobId(j))).map((j) => jobLatLng(j)).filter((p): p is { lat: number; lng: number } => Boolean(p)).map((p) => [p.lat, p.lng] as [number, number]);
               if (at.length) mapRef.current.fitBounds(at, { paddingTopLeft: [40, 150], paddingBottomRight: [70, 260], maxZoom: 15 });
             }
           }}>
@@ -12887,17 +12892,17 @@ ${link}`;
           const ask = asks.get(omo);
           const at = ask?.at || row?.noticeAt || String(job?.HpdAskedAt || "") || "";
           const what = ask ? `${ask.who}: ${ask.subject.replace(/\s+/g, " ").slice(0, 70)}` : row ? `${row.kind === "docs" ? "Gafur" : (row.who || "Lewis").split(/\s+/)[0]}: ${row.subject ? row.subject.slice(0, 70) : "notice"}` : String(job?.HpdAskedFor || "HPD asked");
-          const ck = (noticeKind === "clock" || noticeKind === "h24" || noticeKind === "h72") ? clockRow.get(omo) : undefined;
+          const ck = (noticeKind === "todo" || noticeKind === "clock" || noticeKind === "h24" || noticeKind === "h72") ? clockRow.get(omo) : undefined;
           // 💵 The money held on each Payment rejected card (1 Dec: the map has less room for the $ tags with the cards open).
           const held = noticeKind === "rejected" ? heldBy.get(omo) || 0 : 0;
           return { omo, job, row: ck || row, at, what: ck ? `⏱ ${clockLine(ck)} · ${(ck.who || "Lewis").split(/\s+/)[0]}` : held ? `💵 ${money(held)} held · ${what}` : what, due: ck?.dueAt || "" };
-        }).filter((x) => x.job).sort((a, b) => (a.due && b.due ? dueOrder(a.due) - dueOrder(b.due) : 0) || (a.at || "9").localeCompare(b.at || "9"));
+        }).filter((x) => x.job).sort((a, b) => noticeKind === "todo" ? 0 /* already most urgent first */ : (a.due && b.due ? dueOrder(a.due) - dueOrder(b.due) : 0) || (a.at || "9").localeCompare(b.at || "9"));
         if (!items.length) return null;
         const day = (iso: string) => (iso ? new Date(iso).toLocaleDateString("en-US", { month: "numeric", day: "numeric" }) : "");
         return (
           <div className={`fc-notice-tray${trayOpen ? " is-open" : ""}`} data-hpd-smoke="fc-notice-tray">
             <button type="button" className="fc-notice-tray-head" data-hpd-smoke="fc-notice-tray-toggle" aria-expanded={trayOpen} onClick={() => setTrayOpen((v) => !v)}>
-              <b>{(noticeKind === "clock" || noticeKind === "h24" || noticeKind === "h72") ? (() => { const left = items.filter((x) => x.due && Date.parse(x.due) >= dueNow).length; const late = items.filter((x) => x.due && Date.parse(x.due) < dueNow).length; const first = `${items[0].omo} ${items[0].what.replace(/^⏱ /, "").split(" · ").slice(0, 2).join(" ")}`; return left ? `⏱ ${left} due soon${late ? ` · ${late} late` : ""} · next: ${first}` : `⏱ ${items.length} notice${items.length === 1 ? "" : "s"} · most urgent: ${first}`; })() : `📋 ${items.length} to do · oldest first`}</b><span className="fc-notice-tray-fold" aria-label={trayOpen ? "Fold the list" : "Open the list"}>{trayOpen ? "⌄" : "⌃"}</span>
+              <b>{noticeKind === "todo" ? `📩 ${items.length} to answer · first: ${items[0].omo}` : (noticeKind === "clock" || noticeKind === "h24" || noticeKind === "h72") ? (() => { const left = items.filter((x) => x.due && Date.parse(x.due) >= dueNow).length; const late = items.filter((x) => x.due && Date.parse(x.due) < dueNow).length; const first = `${items[0].omo} ${items[0].what.replace(/^⏱ /, "").split(" · ").slice(0, 2).join(" ")}`; return left ? `⏱ ${left} due soon${late ? ` · ${late} late` : ""} · next: ${first}` : `⏱ ${items.length} notice${items.length === 1 ? "" : "s"} · most urgent: ${first}`; })() : `📋 ${items.length} to do · oldest first`}</b><span className="fc-notice-tray-fold" aria-label={trayOpen ? "Fold the list" : "Open the list"}>{trayOpen ? "⌄" : "⌃"}</span>
             </button>
             {trayOpen ? (
               <ol>
@@ -12962,7 +12967,7 @@ ${link}`;
             onAnswer={() => { setAgent(null); setNoticeWalk({ keys: todo.map((r) => r.key), i: 0, waiting: waiting.length, home: true }); }}
             onFix={() => list("rejected")} onMessages={() => list("messages")} onLists={() => list("priority", true)}
             onJob={(omo) => { const j = findAnyJob(omo); if (j) setSelectedJob(j); }}
-            onMap={() => { pickNotices(noticeSets.clock.size ? "clock" : "priority"); setNoticesHome(false); }} onClose={closeNoticesHome} />
+            onMap={() => { pickNotices("todo"); setNoticesHome(false); }} onClose={closeNoticesHome} />
         );
       })() : null}
       {noticesOpen ? (

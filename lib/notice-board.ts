@@ -81,7 +81,8 @@ const DOCS = /missing (required )?documents?/i;
 const HPD_EMAIL = /([a-z0-9._%+-]+@hpd\.nyc\.gov)/i;
 type Step = BoardRow["steps"][BoardStep];
 const step = (email: string, record: string, tap: string | undefined): Step =>
-  email ? { done: true, at: email, how: "email" } : record ? { done: true, at: record, how: "record" } : tap ? { done: true, at: tap, how: "tap" } : { done: false, at: "", how: "" };
+  // Answered again from the app after an older email (28 Dec): the newest answer is the one that counts.
+  email ? { done: true, at: tap && Date.parse(tap) > Date.parse(email) ? tap : email, how: "email" } : record ? { done: true, at: record, how: "record" } : tap ? { done: true, at: tap, how: "tap" } : { done: false, at: "", how: "" };
 
 export function buildBoard(input: {
   threads: BoardThread[];

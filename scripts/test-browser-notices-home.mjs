@@ -44,6 +44,8 @@ try {
   const inView = await pinsInView();
   assert.ok(inView > 0, "notice pins on the screen");
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/nhome-0-map.png` });
+  // Every notice to answer is on the map: the same number as on the button (owner, 28 Dec: "show all 35 on the map").
+  assert.equal(Number((await smoke("fc-notice-chooser-title").innerText()).match(/(\d+)\s*$/)?.[1]), Number(await smoke("fc-notices-badge").innerText()) - 1, "the map has as many as the button (less the made-up job, which has no address)");
   // Tapped again: still the notices on the map.
   await smoke("fc-notices-open").click();
   await page.waitForTimeout(800);

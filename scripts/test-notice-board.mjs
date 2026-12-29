@@ -203,3 +203,15 @@ console.log("PASS no answer: flagged after 5 days with no answer, waits again af
   assert.equal(r.filter((x) => x.next && x.kind === "ppn").length, 5, "the Lewis tab counts every open one");
   console.log("PASS one notice email for many jobs: a row per job with its own 24 / 72 hours, the list reply counts for all, paperwork only for the job it names");
 }
+// Answered again from the board after an older email and HPD's reply to it (28 Dec): waiting on them, not "they replied".
+{
+  const now = Date.parse("2026-12-10T15:00:00Z");
+  const m = (at, mine, text) => ({ at, mine, hpd: !mine, from: "", text, files: [] });
+  const threads = [{ id: "again", subject: "24 HR POOR PERFORMANCE NOTICE - OMO#ER70009", omos: ["ER70009"], people: ["Test Tracker"], messages: [
+    m("2026-12-08T15:00:00Z", false, "Notice for ER70009"), m("2026-12-08T17:00:00Z", true, "ER70009: I will send it."), m("2026-12-09T15:00:00Z", false, "ER70009: please send today.")] }];
+  const side = (marks) => boardSide(buildBoard({ threads, sent: {}, marks, now })[0]);
+  assert.equal(side({}), "replied", "HPD has the last word");
+  assert.equal(side({ "ER70009:again": { replied: "2026-12-10T14:00:00Z" } }), "waiting", "the newest answer counts");
+  assert.equal(side({ "ER70009:again": { replied: "2026-12-08T18:00:00Z" } }), "replied", "an answer before their last word doesn't");
+  console.log("PASS answered again from the board: off the to-answer list right away");
+}

@@ -40,6 +40,8 @@ try {
   const bar = page.locator('[data-hpd-smoke="fc-notice-chooser"]');
   await bar.waitFor({ timeout: 15000 });
   assert.equal(await page.locator('[data-hpd-smoke="fc-board"]').count(), 0, "Notices opens the map, not the vendor board");
+  assert.match(await page.locator('[data-hpd-smoke="fc-notice-chooser-title"]').innerText(), /📩 To answer/); // 28 Dec: everything to answer
+  await page.locator('[data-hpd-smoke="fc-notice-change"]').click(); await page.locator('[data-hpd-smoke="fc-notice-pick-clock"]').click();
   assert.match(await page.locator('[data-hpd-smoke="fc-notice-chooser-title"]').innerText(), /⏱ 24 \/ 72 h/);
 
   // The pins: the time on each, the late 24-hour one too (Wednesday-style list 80 h ago: 24 h is past, 72 weekday hours may not be).
@@ -83,8 +85,8 @@ try {
   // The other picks and the board are one tap away; ⏱ 24 / 72 h is the first pick.
   await page.locator('[data-hpd-smoke="fc-notice-change"]').click();
   const picks = page.locator('[data-hpd-smoke="fc-notice-chooser"] .fc-notice-pick');
-  assert.equal(await picks.first().getAttribute("data-hpd-smoke"), "fc-notice-pick-clock");
-  assert.match(await picks.first().innerText(), /24 \/ 72 h/);
+  assert.equal(await picks.first().getAttribute("data-hpd-smoke"), "fc-notice-pick-todo"); // 28 Dec: everything to answer first, then 24 / 72 h
+  assert.match(await picks.nth(1).innerText(), /24 \/ 72 h/);
   // 24 hour and 72 hour are picks of their own (owner, 20 Nov), each with only its own jobs, and nothing overlaps in the menu.
   await page.locator('[data-hpd-smoke="fc-notice-pick-h24"]').click();
   assert.match(await page.locator('[data-hpd-smoke="fc-notice-chooser-title"]').innerText(), /24 hour · 2/); // the late one and the new one
@@ -99,7 +101,7 @@ try {
   }
   assert.ok(await page.locator('[data-hpd-smoke="fc-notice-board-open"]').isVisible(), "the board is still there");
   assert.deepEqual(errors, []);
-  console.log(`PASS notices open on the map: ${LATE} "⏱ 24h · … late", ${LEFT} 72h with its time, the list starts with the most urgent (red when late), ⏱ 24 / 72 h is the first pick, no board`);
+  console.log(`PASS notices open on the map: ${LATE} "⏱ 24h · … late", ${LEFT} 72h with its time, the list starts with the most urgent (red when late), ⏱ 24 / 72 h is one tap away, no board`);
 } finally {
   await browser.close();
 }
