@@ -2,6 +2,13 @@
   "note": "Plain-words list of changes, newest first. Add an entry with every change (shown in the app: tap the version at the bottom of the map).",
   "versions": [
     {
+      "date": "Dec 29, 2026",
+      "title": "📅 Your phone rings when the return visit is done",
+      "items": [
+        "📅 New phone alert: when your worker has sent the after photo of every place you sent him back for, your phone says \"Return visit done\" once. Tap it to open the paperwork preview; nothing is sent until you tap send."
+      ]
+    },
+    {
       "date": "Dec 28, 2026",
       "title": "🌅 Missing after photos first on his job list",
       "items": [
