@@ -87,6 +87,20 @@ try {
   const sameDay = await page.evaluate(() => new Date(Date.now() - 60000).toLocaleDateString("en-US", { timeZone: "America/New_York" }) === new Date().toLocaleDateString("en-US", { timeZone: "America/New_York" }));
   if (sameDay) assert.equal(await box.count(), 0, "same day = no box");
   if (sameDay) { await list(); assert.equal(await tag.count(), 0, "same day = no tag on the list yet"); }
+  // 📸 28 Dec: the boss asked for that after photo: once it is sent, his page tells the server to check (after the upload).
+  outHoursAgo = 30;
+  const calls = [];
+  await c.unroute(/\/api\/drive\/worker-chat$/);
+  await c.route(/\/api\/drive\/worker-chat$/, (r) => {
+    if (r.request().postDataJSON()?.askedIn) { calls.push("askedIn"); return r.fulfill({ json: { asked: true, left: 0, told: true } }); }
+    return r.fulfill({ json: { messages: [...chat(), { at: new Date().toISOString(), from: "boss", text: "Send the after photo of: Public hallway floor" }], files } });
+  });
+  await c.route(/\/api\/drive\/worker-start$/, (r) => r.fulfill({ json: { session: "s" } }));
+  await c.route(/\/api\/drive\/worker-piece$/, (r) => { calls.push("piece"); return r.fulfill({ json: { done: true } }); });
+  await open("EQ15311");
+  await page.locator('[data-hpd-smoke="worker-left-file"]').setInputFiles({ name: "a.jpg", mimeType: "image/jpeg", buffer: Buffer.from("x") });
+  for (let i = 0; i < 100 && !calls.includes("askedIn"); i++) await page.waitForTimeout(100);
+  assert.deepEqual(calls, ["piece", "askedIn"], "one check, after the photo arrived");
   assert.deepEqual(errors, []);
   console.log("ok worker left-first");
 } finally {

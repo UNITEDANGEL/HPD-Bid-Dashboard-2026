@@ -1,14 +1,7 @@
 {
   "note": "Claude's next upgrade ideas, shown in the app (🤖 Claude > 💡 Ideas, or ask the chat \"give me ideas\"). 👍 Do it turns one into a request. Claude keeps this list fresh: take out what was built, add new ones. Plain words, no tenant data. \"plan\" = the next items of docs/MASTER_PLAN.md: the app asks the owner \"✅ Do all\" and sends them as one request (\"(plan) Do all, in order ...\"); when they are live, put the next plan items here with a new id.",
-  "updated": "2026-12-28T21:51:35.527Z",
+  "updated": "2026-12-28T23:06:43.000Z",
   "ideas": [
-    {
-      "id": "after-photo-came-in-alert",
-      "icon": "📸",
-      "kind": "add",
-      "title": "Alert when the missing after photo comes in",
-      "why": "After you tap 📩 Ask him for the after photo, your phone tells you as soon as that photo arrives, so you know the job is ready for the paperwork."
-    },
     {
       "id": "return-visit-done-alert",
       "icon": "🔔",
@@ -797,6 +790,13 @@
       "kind": "add",
       "title": "Missing after photo tag on your map",
       "why": "A job your worker left without an after photo gets a small 🌅 tag on its pin on your map, so you see which buildings he still has to go back to."
+    },
+    {
+      "id": "asked-photo-on-card",
+      "icon": "📸",
+      "kind": "better",
+      "title": "See the photo you asked for, right on the card",
+      "why": "When the after photo you asked for comes in, the job card shows it next to the before photo with 👍 Good or 🔁 Take it again, so you check it in one tap before the paperwork."
     }
   ],
   "plan": {

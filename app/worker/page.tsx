@@ -132,6 +132,8 @@ export default function WorkerPage() {
   // chat) stay on top in red until a new photo / video for that side and spot is sent from this phone.
   const [retook, setRetook] = useState<string[]>([]);
   const [draft, setDraft] = useState("");
+  const chatNow = useRef(chat); // the newest chat, for an upload that started before it loaded
+  const askedTold = useRef(""); // the boss's ask already answered with every photo
   const [chatBusy, setChatBusy] = useState(false);
   const [chatErr, setChatErr] = useState("");
   const [sentCount, setSentCount] = useState<{ before: number; after: number }>({ before: 0, after: 0 });
@@ -306,6 +308,22 @@ export default function WorkerPage() {
     setSpotAsk(askNext);
     setSpotOpen(false);
   }, [askNext]); // eslint-disable-line react-hooks/exhaustive-deps
+  // 📸 28 Dec (auto upgrade): the boss asked for an after photo ("Send the after photo of: ..."): once this one is on Drive,
+  // the server checks whether every place he asked for is in and his phone rings. Asked once more 5 s later (Drive's list can lag).
+  async function tellAskedIn(head: Record<string, string>) {
+    const seen = chatNow.current;
+    const ask = seen.filter((m) => m.from === "boss" && m.text.startsWith("Send the after photo of:")).pop();
+    if ((seen.length && !ask) || (ask && askedTold.current === ask.at)) return;
+    for (let i = 0; i < 2; i++) {
+      try {
+        const r = await fetch("/api/drive/worker-chat", { method: "POST", headers: { ...head, "Content-Type": "application/json" }, body: JSON.stringify({ askedIn: true }) });
+        const d = await r.json().catch(() => ({}));
+        if (d.told) { if (ask) askedTold.current = ask.at; return; }
+        if (r.ok && d.asked === false) return;
+      } catch { /* no signal: the second try */ }
+      if (!i) await new Promise((ok) => setTimeout(ok, 5000));
+    }
+  }
   // 📤 Each photo / video goes to the job card as soon as it's taken (with the link's pass), in 4 MB pieces, so a video
   // doesn't need a strong signal all at once. Without a pass (an older link) they wait for the WhatsApp button.
   async function send(x: Item): Promise<boolean> {
@@ -335,6 +353,7 @@ export default function WorkerPage() {
       }
       set({ state: "sent", pct: 100 });
       void dropMedia(x.key);
+      if (x.side === "after") void tellAskedIn(head);
       const fixed = openRetakes.current.filter((m) => m.retake!.side === x.side && m.retake!.video === x.video && (!m.retake!.where || m.retake!.where.toLowerCase() === x.spot.toLowerCase())).slice(0, 1).map((m) => m.at);
       if (fixed.length) setRetook((o) => { const next = [...o, ...fixed].slice(-100); try { const k = key(job.id); const s0 = JSON.parse(localStorage.getItem(k) || "{}"); localStorage.setItem(k, JSON.stringify({ ...s0, retook: next })); } catch { /* private mode */ } return next; });
       setSentCount((c) => { const next = { ...c, [x.side]: c[x.side] + 1 }; try { const k = key(job.id); const o = JSON.parse(localStorage.getItem(k) || "{}"); localStorage.setItem(k, JSON.stringify({ ...o, sent: next })); } catch { /* private mode */ } return next; });
@@ -512,6 +531,7 @@ export default function WorkerPage() {
   }, [job?.id, job?.pass, spotMode, spotAt]);
   const retakes = chat.filter((m) => m.from === "boss" && m.retake && !retook.includes(m.at));
   const openRetakes = useRef(retakes);
+  chatNow.current = chat;
   // 📳 A new redo from the boss: the phone buzzes and the page goes to the red box (his camera is one tap away).
   const seenRetakes = useRef(-1);
   useEffect(() => {

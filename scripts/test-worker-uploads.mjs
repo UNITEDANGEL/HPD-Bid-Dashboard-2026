@@ -1,7 +1,7 @@
 // 👷 Worker -> job card (25 Nov): the short pass, the worker's upload (only with a pass, only into that job's folder,
 // labeled BEFORE / AFTER) and the owner's list / download / mark. No network: Google is faked.
 import assert from "node:assert/strict";
-import { makePass, checkPass, handleWorkerPublic, handleWorkerOwner, clockEntry, isWorkerStartText, stampWorkerStarted, stampWorkerWaiting, spotProps, spotsFrom, awayFar, visitProps, visitsFrom, nearProps } from "../server/worker-uploads.mjs";
+import { makePass, checkPass, handleWorkerPublic, handleWorkerOwner, clockEntry, isWorkerStartText, stampWorkerStarted, stampWorkerWaiting, spotProps, spotsFrom, awayFar, visitProps, visitsFrom, nearProps, askedAfterLeft } from "../server/worker-uploads.mjs";
 
 const env = { HPD_DRIVE_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString("base64url") };
 const pass = await makePass(env, "ER08795");
@@ -364,5 +364,26 @@ console.log("PASS worker waiting count stamps the job (merge)");
   assert.equal(stamps.length, n0 + 1, "the boss's opens stamp nothing");
   o = await handleWorkerPublic(up({ "X-HPD-Job": "ER08795" }, { opened: true }), "worker-chat", env, fake, async () => "");
   assert.equal(o.status, 403, "no pass: nothing");
+}
+// 📸 28 Dec: the boss asked for an after photo; the job is stamped once every place he asked for is on Drive.
+{
+  const boss = (text) => handleWorkerOwner(own({ jobId: "ER08795", text }), "worker-chat-boss", {}, fake, env, async () => {});
+  const tell = async (h = { "X-HPD-Job": "ER08795", "X-HPD-Pass": pass }) => handleWorkerPublic(say(h, { askedIn: true }), "worker-chat", env, fake, async () => "tok");
+  const shot = (mediaId, where) => handleWorkerPublic(up({ "X-HPD-Job": "ER08795", "X-HPD-Pass": pass }, { ...photo, mediaId, side: "after", where }), "worker-start", env, fake, async () => "tok");
+  const n0 = stamps.length;
+  assert.deepEqual(await (await tell()).json(), { asked: false, left: 0, told: false }, "never asked: nothing");
+  await boss("Send the after photo of: Zz hallway floor · #3 Zz door/frame");
+  await shot("ask-1", "Zz hallway floor");
+  assert.deepEqual(await (await tell()).json(), { asked: true, left: 1, told: false }, "one of two: not yet");
+  assert.equal(stamps.length, n0, "nothing stamped yet");
+  await shot("ask-2", "#3 Zz door/frame");
+  assert.deepEqual(await (await tell()).json(), { asked: true, left: 0, told: true });
+  assert.equal(stamps.length, n0 + 1);
+  assert.deepEqual(Object.keys(stamps.at(-1).patch).sort(), ["WorkerAskedAt", "WorkerAskedInAt"], "only times, no place names");
+  assert.equal((await tell({ "X-HPD-Job": "ER08795" })).status, 403, "no pass: nothing");
+  const ask = [{ from: "boss", at: "2026-12-28T10:00:00Z", text: "Send the after photo of: " + "x".repeat(40) }];
+  assert.equal(askedAfterLeft(ask, [{ side: "after", where: "x".repeat(46) }]).left.length, 0, "a long name cut to 40 letters still matches");
+  assert.equal(askedAfterLeft(ask, [{ side: "before", where: "x".repeat(40) }]).left.length, 1, "a before photo doesn't count");
+  assert.equal(askedAfterLeft([{ ...ask[0], from: "worker" }], []), null, "only the boss's ask");
 }
 console.log("PASS the test job link sends its photos");

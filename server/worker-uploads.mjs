@@ -406,6 +406,28 @@ export async function announceWorkerNew(env, fetcher, job, now = new Date(), aft
   } catch { return false; }
 }
 
+// 📸 28 Dec (auto upgrade, "Alert when the missing after photo comes in"): the boss tapped 📩 Ask him for the after photo
+// ("Send the after photo of: A · B" in the chat). Once a file of every place he asked for is on Drive, the job's shared
+// entry gets two times (his ask, and now); the alert run (scripts/send-push.mjs) rings once per ask. No names or places.
+const ASK_AFTER = "Send the after photo of:";
+const placeKey = (s) => String(s || "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+// The places of the boss's last ask still without an after photo; null = he never asked. (A long name was cut to 40 letters.)
+export function askedAfterLeft(messages, files) {
+  const ask = (messages || []).filter((m) => m?.from === "boss" && String(m.text || "").startsWith(ASK_AFTER)).pop();
+  const places = ask ? String(ask.text).slice(ASK_AFTER.length).split("·").map((p) => p.trim()).filter(Boolean) : [];
+  if (!places.length) return null;
+  const have = (files || []).filter((f) => f.side === "after").map((f) => placeKey(f.where));
+  return { at: String(ask.at || ""), left: places.filter((p) => { const k = placeKey(p); return !have.some((w) => w === k || (p.length >= 38 && w.startsWith(k))); }) };
+}
+export async function stampAskedAfterIn(env, fetcher, job, askedAt, now = new Date()) {
+  if (!JOB_ID.test(job) || !Number.isFinite(Date.parse(askedAt))) return false;
+  const worker = String(env?.HPD_STATUS_WORKER_URL || "https://hpd-status-worker.uac525.workers.dev").replace(/\/$/, "");
+  try {
+    const r = await fetcher(`${worker}/override`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: job, merge: true, patch: { WorkerAskedInAt: now.toISOString(), WorkerAskedAt: askedAt } }) });
+    return r.ok;
+  } catch { return false; }
+}
+
 // 🔔 Clock in / out and "Job done" (30 Nov idea 2: a phone alert to the boss): the job's shared entry gets the kind, the
 // time and how far from the building (meters, only when far). No place, names or text on the status server; the
 // 10-minute alert run (scripts/send-push.mjs) turns it into an alert.
@@ -566,6 +588,12 @@ export async function handleWorkerPublic(request, action, env, fetcher, getAcces
         const far = ok && !way ? awayFar(b.spot) : 0;
         if (far) await stampWorkerAway(drive, env, fetcher, job, far, at).catch(() => false);
         return reply({ ok });
+      }
+      // 📸 His after photo just arrived: is everything the boss asked for in? (Read from the chat and Drive, not from his phone.)
+      if (b.askedIn === true && !b.text && !b.clock && !b.done) {
+        const asked = askedAfterLeft(await chat(drive, job, null), await sentFiles(drive, job));
+        const all = Boolean(asked && !asked.left.length);
+        return reply({ asked: Boolean(asked), left: asked ? asked.left.length : 0, told: all ? await stampAskedAfterIn(env, fetcher, job, asked.at) : false });
       }
       const clock = clockEntry(b.clock, at);
       const text = cleanText(b.text);

@@ -114,6 +114,22 @@ console.log("PASS phone alert finder: a different alert per kind: 💰 award (ch
   console.log("PASS After photos in: one alert per job that opens the paperwork");
 }
 
+// 📸 28 Dec: the after photo you asked your worker for came in: one alert per ask, instead of "After photos in" for the same photo.
+{
+  const asked = { WorkerAskedAt: "2026-11-30T13:00:00Z", WorkerAskedInAt: "2026-11-30T14:51:00Z" };
+  const run = async (records, sent = {}, at = "2026-11-30T15:00:00Z") => (await findAlerts({ conversations: { threads: [] }, bids: [], sent, requests: {}, records, now: Date.parse(at), loadLib })).filter((x) => x.title.startsWith("📸"));
+  const a = await run({ ER08795: { ...asked, WorkerAfterAt: "2026-11-30T14:50:00Z", FieldOutcome: "WORK_COMPLETED" } });
+  assert.deepEqual(a.map((x) => x.title), ["📸 The after photo you asked for is in · ER08795"], "one alert, not two");
+  assert.equal(a[0].url, "/paperwork?job=ER08795&media=all&auto=package&outcome=work_completed");
+  const more = await run({ ER08795: { ...asked, WorkerAskedInAt: "2026-11-30T14:58:00Z" } });
+  assert.equal(more[0].key, a[0].key, "another photo for the same ask: no second ring");
+  assert.notEqual((await run({ ER08795: { ...asked, WorkerAskedAt: "2026-11-30T14:00:00Z" } }))[0].key, a[0].key, "asked again: rings again");
+  assert.deepEqual((await run({ ER08795: { ...asked, WorkerAfterAt: "2026-11-30T14:55:00Z" } })).map((x) => x.title), ["📸 The after photo you asked for is in · ER08795", "📸 After photos in for ER08795"], "a later visit still has its own alert");
+  assert.deepEqual(await run({ ER08795: asked }, { ER08795: {} }), [], "already sent to HPD: none");
+  assert.deepEqual(await run({ ER08795: asked }, {}, "2026-12-04T15:00:00Z"), [], "older than 2 days: none");
+  console.log("PASS asked after photo in: one alert per ask");
+}
+
 // ⏳ A priced bid not faxed with under 45 minutes left: one alert per bid; sent bids and other days left out.
 {
   const rec = (omo, status, time, day = "2026-10-22") => [`BID-${omo}`, { omo, status, price: 1250, bidDue: day, bidDueTime: time }];
