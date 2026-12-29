@@ -263,14 +263,14 @@ async function setSpot({ call, findOne, jobFolder }, job, spot, at, extra = null
   const r = await call(`${DRIVE}/files/${id}?fields=id`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ appProperties: props }) });
   return r.ok;
 }
-async function sentFiles({ call, jobFolder }, job) {
+async function sentFiles({ call, jobFolder }, job, withTaken = false) {
   const dir = await jobFolder(job, false);
   if (!dir) return [];
   const q = `trashed = false and '${dir}' in parents and appProperties has { key='hpdKind' and value='${FILE_KIND}' }`;
   const r = await call(`${DRIVE}/files?${new URLSearchParams({ q, fields: "files(name,appProperties)", pageSize: "300" })}`);
   if (!r.ok) return [];
   return ((await r.json()).files || []).map((f) => ({ mediaId: String(f.appProperties?.hpdMediaId || ""), side: f.appProperties?.hpdSide === "after" ? "after" : "before",
-    where: String(f.appProperties?.hpdWhere || ""), video: /\bvideo\b/i.test(f.name || ""), ok: f.appProperties?.hpdOk === "1" }));
+    where: String(f.appProperties?.hpdWhere || ""), video: /\bvideo\b/i.test(f.name || ""), ok: f.appProperties?.hpdOk === "1", ...(withTaken ? { taken: String(f.appProperties?.hpdTaken || "") } : {}) }));
 }
 
 // Signed-in owner (called from handleDriveAuth after its Google identity checks).
@@ -426,6 +426,31 @@ export async function stampAskedAfterIn(env, fetcher, job, askedAt, now = new Da
     const r = await fetcher(`${worker}/override`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: job, merge: true, patch: { WorkerAskedInAt: now.toISOString(), WorkerAskedAt: askedAt } }) });
     return r.ok;
   } catch { return false; }
+}
+
+// 📅 29 Dec (auto upgrade, "Alert when the return visit is done"): the boss sent him back for the 🚫 places (ReturnVisitAt +
+// ReturnVisitPlaces on the job's shared entry). Once every one of them has an after photo taken since then (the same rule
+// as "✅ Return visit done" on the job card), the entry gets two times and the alert run rings once per return visit.
+export function returnVisitLeft(entry, files) {
+  const since = Date.parse(entry?.ReturnVisitAt || "");
+  const places = String(entry?.ReturnVisitPlaces || "").split("·").map((p) => p.trim()).filter(Boolean);
+  if (!Number.isFinite(since) || !places.length || String(entry.HpdClosedReason || "").trim()) return null;
+  const have = (files || []).filter((f) => f.side === "after" && !(Date.parse(f.taken || "") < since)).map((f) => placeKey(f.where));
+  return { at: String(entry.ReturnVisitAt), left: places.filter((p) => { const k = placeKey(p); return !have.some((w) => w === k || (w.length > 0 && p.length > 40 && k.startsWith(w) && w.length >= placeKey(p.slice(0, 38)).length)); }) };
+}
+export async function checkReturnVisit(env, fetcher, job, files, now = new Date()) {
+  const worker = String(env?.HPD_STATUS_WORKER_URL || "https://hpd-status-worker.uac525.workers.dev").replace(/\/$/, "");
+  try {
+    const r = await fetcher(`${worker}/overrides`, { signal: AbortSignal.timeout(15000) });
+    if (!r.ok) return { asked: true, left: -1, told: false }; // not known: his phone asks once more
+    const entry = (await r.json())?.overrides?.[job];
+    const visit = returnVisitLeft(entry, files);
+    if (!visit) return { asked: false, left: 0, told: false };
+    if (visit.left.length) return { asked: true, left: visit.left.length, told: false };
+    if (entry.WorkerReturnFor === visit.at) return { asked: true, left: 0, told: true }; // this visit already rang
+    const w = await fetcher(`${worker}/override`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: job, merge: true, patch: { WorkerReturnInAt: now.toISOString(), WorkerReturnFor: visit.at } }) });
+    return { asked: true, left: 0, told: w.ok };
+  } catch { return { asked: true, left: -1, told: false }; }
 }
 
 // 🔔 Clock in / out and "Job done" (30 Nov idea 2: a phone alert to the boss): the job's shared entry gets the kind, the
@@ -591,9 +616,10 @@ export async function handleWorkerPublic(request, action, env, fetcher, getAcces
       }
       // 📸 His after photo just arrived: is everything the boss asked for in? (Read from the chat and Drive, not from his phone.)
       if (b.askedIn === true && !b.text && !b.clock && !b.done) {
-        const asked = askedAfterLeft(await chat(drive, job, null), await sentFiles(drive, job));
+        const inNow = await sentFiles(drive, job, true); // with the time taken: stays here, never sent to his phone
+        const asked = askedAfterLeft(await chat(drive, job, null), inNow);
         const all = Boolean(asked && !asked.left.length);
-        return reply({ asked: Boolean(asked), left: asked ? asked.left.length : 0, told: all ? await stampAskedAfterIn(env, fetcher, job, asked.at) : false });
+        return reply({ asked: Boolean(asked), left: asked ? asked.left.length : 0, told: all ? await stampAskedAfterIn(env, fetcher, job, asked.at) : false, ...(b.revisit === true ? { visit: await checkReturnVisit(env, fetcher, job, inNow) } : {}) });
       }
       const clock = clockEntry(b.clock, at);
       const text = cleanText(b.text);

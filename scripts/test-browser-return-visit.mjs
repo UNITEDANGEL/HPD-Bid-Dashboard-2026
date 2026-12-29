@@ -62,6 +62,24 @@ try {
   const boxLook = await box.evaluate((el) => ({ font: parseFloat(getComputedStyle(el.querySelector("span")).fontSize), right: el.getBoundingClientRect().right }));
   assert.ok(boxLook.font >= 18 && boxLook.right <= 390, JSON.stringify(boxLook));
   assert.ok(await w.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "the worker's page fits the iPhone (no sideways scrolling)");
+  // 📅 29 Dec: his after photo of that place is sent: his page asks the server whether the return visit is done; it asks once
+  // more when the first answer isn't sure, then stops.
+  const asks = [];
+  await c.route(/\/api\/drive\/worker-chat$/, (r) => {
+    const b = r.request().postDataJSON() || {};
+    if (!b.askedIn) return r.fulfill({ json: { messages: [{ at: "2026-12-10T16:00:00Z", from: "worker", text: "🟢 Clocked in" }], files: [] } });
+    asks.push(b);
+    return r.fulfill({ json: { asked: false, left: 0, told: false, visit: asks.length > 1 ? { asked: true, left: 0, told: true } : { asked: true, left: -1, told: false } } });
+  });
+  await c.route(/\/api\/drive\/worker-start$/, (r) => r.fulfill({ json: { session: "s" } }));
+  await c.route(/\/api\/drive\/worker-piece$/, (r) => r.fulfill({ json: { done: true } }));
+  await w.evaluate((k) => localStorage.setItem(k, JSON.stringify({ stage: "finish" })), `hpd-worker-${JOB}-rv-public_hall`); // work done, time for the after photo
+  await w.reload({ waitUntil: "load" });
+  await box.waitFor({ timeout: 30000 });
+  await w.locator('[data-hpd-smoke="worker-lib-after"]').first().setInputFiles({ name: "a.jpg", mimeType: "image/jpeg", buffer: Buffer.from("x") });
+  for (let i = 0; i < 150 && asks.length < 2; i++) await w.waitForTimeout(100);
+  await w.waitForTimeout(1500);
+  assert.deepEqual(asks, [{ askedIn: true, revisit: true }, { askedIn: true, revisit: true }], "asked again once, then told");
   // Its own progress on the phone: the first visit's key is left alone.
   const keys = await w.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("hpd-worker-EQ")));
   assert.ok(!keys.includes(`hpd-worker-${JOB}`) || keys.some((k) => k.includes("-rv-")), JSON.stringify(keys));

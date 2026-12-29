@@ -1,7 +1,7 @@
 // 👷 Worker -> job card (25 Nov): the short pass, the worker's upload (only with a pass, only into that job's folder,
 // labeled BEFORE / AFTER) and the owner's list / download / mark. No network: Google is faked.
 import assert from "node:assert/strict";
-import { makePass, checkPass, handleWorkerPublic, handleWorkerOwner, clockEntry, isWorkerStartText, stampWorkerStarted, stampWorkerWaiting, spotProps, spotsFrom, awayFar, visitProps, visitsFrom, nearProps, askedAfterLeft } from "../server/worker-uploads.mjs";
+import { makePass, checkPass, handleWorkerPublic, handleWorkerOwner, clockEntry, isWorkerStartText, stampWorkerStarted, stampWorkerWaiting, spotProps, spotsFrom, awayFar, visitProps, visitsFrom, nearProps, askedAfterLeft, returnVisitLeft } from "../server/worker-uploads.mjs";
 
 const env = { HPD_DRIVE_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString("base64url") };
 const pass = await makePass(env, "ER08795");
@@ -45,9 +45,11 @@ const fake = async (url, opt = {}) => {
   }
   if (u.hostname === "api.twilio.com") { sms.push(Object.fromEntries(new URLSearchParams(opt.body))); return Response.json({ sid: "SM1", status: "queued" }); }
   if (u.hostname.endsWith(".workers.dev") && u.pathname === "/override") { stamps.push(JSON.parse(opt.body)); return Response.json({ ok: true }); }
+  if (u.hostname.endsWith(".workers.dev") && u.pathname === "/overrides") return shared.down ? new Response("error code: 1102", { status: 503 }) : Response.json({ overrides: shared.overrides });
   throw new Error(`unexpected ${method} ${url}`);
 };
 const stamps = [];
+const shared = { overrides: {}, down: false };
 const sms = [];
 const up = (headers, body) => new Request("https://app.example.test/api/drive/worker-start", { method: "POST", headers: { "Content-Type": "application/json", ...headers }, body: JSON.stringify(body) });
 const photo = { mediaId: "w-1", size: 1234, mimeType: "image/jpeg", side: "before", n: 1, takenAt: "2026-11-20T15:00:00Z" };
@@ -385,5 +387,39 @@ console.log("PASS worker waiting count stamps the job (merge)");
   assert.equal(askedAfterLeft(ask, [{ side: "after", where: "x".repeat(46) }]).left.length, 0, "a long name cut to 40 letters still matches");
   assert.equal(askedAfterLeft(ask, [{ side: "before", where: "x".repeat(40) }]).left.length, 1, "a before photo doesn't count");
   assert.equal(askedAfterLeft([{ ...ask[0], from: "worker" }], []), null, "only the boss's ask");
+}
+// 📅 29 Dec: a return visit is stamped once every 🚫 place has an after photo taken since the boss sent it.
+{
+  const h = { "X-HPD-Job": "ER08795", "X-HPD-Pass": pass };
+  const tell = async (b = { askedIn: true, revisit: true }, head = h) => handleWorkerPublic(say(head, b), "worker-chat", env, fake, async () => "tok");
+  const visit = async () => (await (await tell()).json()).visit;
+  const shot = (mediaId, where, takenAt) => handleWorkerPublic(up(h, { ...photo, mediaId, side: "after", where, takenAt }), "worker-start", env, fake, async () => "tok");
+  const mine = () => stamps.filter((s) => s.patch.WorkerReturnInAt);
+  const sentAt = "2026-12-20T15:00:00.000Z";
+  assert.deepEqual(await visit(), { asked: false, left: 0, told: false }, "no return visit: nothing");
+  shared.overrides = { ER08795: { ReturnVisitAt: sentAt, ReturnVisitPlaces: "Yy public hall · #4 Yy door/frame" } };
+  await shot("rv-old", "Yy public hall", "2026-12-10T15:00:00Z");
+  assert.deepEqual(await visit(), { asked: true, left: 2, told: false }, "a photo from before the return visit doesn't count");
+  await shot("rv-1", "Yy public hall", "2026-12-21T15:00:00Z");
+  assert.deepEqual(await visit(), { asked: true, left: 1, told: false }, "one of two: not yet");
+  await shot("rv-2", "#4 Yy door/frame", "2026-12-21T15:10:00Z");
+  shared.down = true;
+  assert.deepEqual(await visit(), { asked: true, left: -1, told: false }, "status server busy: not told, his phone asks again");
+  shared.down = false;
+  assert.equal(mine().length, 0, "nothing stamped yet");
+  assert.equal((await (await tell({ askedIn: true })).json()).visit, undefined, "a normal job never reads the shared list");
+  assert.deepEqual(await visit(), { asked: true, left: 0, told: true });
+  assert.equal(mine().length, 1);
+  assert.equal(mine()[0].merge, true, "the job's other fields stay");
+  assert.deepEqual(Object.keys(mine()[0].patch).sort(), ["WorkerReturnFor", "WorkerReturnInAt"], "only times");
+  assert.equal(mine()[0].patch.WorkerReturnFor, sentAt);
+  Object.assign(shared.overrides.ER08795, mine()[0].patch);
+  assert.equal((await visit()).told, true);
+  assert.equal(mine().length, 1, "another photo of the same visit: not stamped again");
+  assert.equal((await tell({ askedIn: true, revisit: true }, { "X-HPD-Job": "ER08795" })).status, 403, "no pass: nothing");
+  const long = "Second floor public hallway ceiling and the walls";
+  assert.equal(returnVisitLeft({ ReturnVisitAt: sentAt, ReturnVisitPlaces: long }, [{ side: "after", where: long.slice(0, 40).trim(), taken: "2026-12-21T15:00:00Z" }]).left.length, 0, "a long name cut to 40 letters by the link still matches");
+  assert.equal(returnVisitLeft({ ReturnVisitAt: sentAt, ReturnVisitPlaces: "Kitchen", HpdClosedReason: "Closed" }, []), null, "closed by HPD: nothing");
+  console.log("PASS return visit done: stamped once, when every place is in");
 }
 console.log("PASS the test job link sends its photos");

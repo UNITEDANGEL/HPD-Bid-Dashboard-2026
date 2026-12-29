@@ -313,13 +313,17 @@ export default function WorkerPage() {
   async function tellAskedIn(head: Record<string, string>) {
     const seen = chatNow.current;
     const ask = seen.filter((m) => m.from === "boss" && m.text.startsWith("Send the after photo of:")).pop();
-    if ((seen.length && !ask) || (ask && askedTold.current === ask.at)) return;
+    // 📅 29 Dec: on a return visit (this link, or one opened on this phone before) the server also checks the boss's 🚫 places.
+    let back = !!job?.revisit?.length;
+    try { back = back || Object.keys(localStorage).some((k) => k.startsWith(`hpd-worker-${job?.id}-rv-`)); } catch { /* private mode */ }
+    if (!back && ((seen.length && !ask) || (ask && askedTold.current === ask.at))) return;
     for (let i = 0; i < 2; i++) {
       try {
-        const r = await fetch("/api/drive/worker-chat", { method: "POST", headers: { ...head, "Content-Type": "application/json" }, body: JSON.stringify({ askedIn: true }) });
+        const r = await fetch("/api/drive/worker-chat", { method: "POST", headers: { ...head, "Content-Type": "application/json" }, body: JSON.stringify({ askedIn: true, ...(back ? { revisit: true } : {}) }) });
         const d = await r.json().catch(() => ({}));
-        if (d.told) { if (ask) askedTold.current = ask.at; return; }
-        if (r.ok && d.asked === false) return;
+        if (d.told && ask) askedTold.current = ask.at;
+        const visitOk = !back || d.visit?.told || d.visit?.asked === false;
+        if (r.ok && (d.told || d.asked === false) && visitOk) return;
       } catch { /* no signal: the second try */ }
       if (!i) await new Promise((ok) => setTimeout(ok, 5000));
     }

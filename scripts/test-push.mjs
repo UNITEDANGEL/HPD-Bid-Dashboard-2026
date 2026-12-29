@@ -130,6 +130,22 @@ console.log("PASS phone alert finder: a different alert per kind: 💰 award (ch
   console.log("PASS asked after photo in: one alert per ask");
 }
 
+// 📅 29 Dec: the last place of a return visit is in: one alert per visit, instead of the other two for the same photos.
+{
+  const back = { ReturnVisitAt: "2026-11-29T15:00:00Z", ReturnVisitPlaces: "Public hall", WorkerReturnFor: "2026-11-29T15:00:00Z", WorkerReturnInAt: "2026-11-30T14:51:00Z", FieldOutcome: "WORK_COMPLETED" };
+  const run = async (rec, sent = {}, at = "2026-11-30T15:00:00Z") => (await findAlerts({ conversations: { threads: [] }, bids: [], sent, requests: {}, records: { ER08795: rec }, now: Date.parse(at), loadLib })).filter((x) => /^(📸|📅)/u.test(x.title));
+  const a = await run({ ...back, WorkerAfterAt: "2026-11-30T14:50:00Z", WorkerAskedAt: "2026-11-30T13:00:00Z", WorkerAskedInAt: "2026-11-30T14:50:58Z" });
+  assert.deepEqual(a.map((x) => x.title), ["📅 Return visit done · ER08795"], "one alert, not three");
+  assert.equal(a[0].url, "/paperwork?job=ER08795&media=all&auto=package&outcome=work_completed");
+  assert.doesNotMatch(a[0].title + a[0].body, /Public hall/, "no place names on the lock screen");
+  assert.equal((await run({ ...back, WorkerReturnInAt: "2026-11-30T14:58:00Z" }))[0].key, a[0].key, "same visit: no second ring");
+  assert.deepEqual(await run({ ...back, ReturnVisitAt: "2026-11-30T14:55:00Z" }), [], "sent back again since: waits for the new photos");
+  assert.deepEqual((await run({ ...back, WorkerAfterAt: "2026-11-30T14:55:00Z" })).map((x) => x.title), ["📅 Return visit done · ER08795", "📸 After photos in for ER08795"], "a later visit still has its own alert");
+  assert.deepEqual(await run(back, { ER08795: {} }), [], "already sent to HPD: none");
+  assert.deepEqual(await run(back, {}, "2026-12-04T15:00:00Z"), [], "older than 2 days: none");
+  console.log("PASS return visit done: one alert per visit");
+}
+
 // ⏳ A priced bid not faxed with under 45 minutes left: one alert per bid; sent bids and other days left out.
 {
   const rec = (omo, status, time, day = "2026-10-22") => [`BID-${omo}`, { omo, status, price: 1250, bidDue: day, bidDueTime: time }];
