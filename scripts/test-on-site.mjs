@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { loadLib } from "./daily-report.mjs";
 
-const { onSite, duration, onSiteRecord, workerOnly } = await loadLib("on-site");
+const { onSite, duration, onSiteRecord, workerHere, workerOnly } = await loadLib("on-site");
 const now = Date.parse("2026-11-06T15:30:00-05:00");
 const arrived = "2026-11-06T14:10:00-05:00";
 assert.deepEqual(onSite({ FieldArrivedAt: arrived }, now), { since: Date.parse(arrived), minutes: 80, started: false });
@@ -36,6 +36,16 @@ assert.ok(onSite({ WorkerStartedAt: t("14:40") }, now)?.started, "the worker's S
 assert.equal(workerOnly({ FieldArrivedAt: t("14:10"), WorkerStartedAt: t("14:40") }, now), false, "you arrived too: your own visit");
 assert.equal(workerOnly({ WorkerStartedAt: "2026-11-05T14:40:00-05:00" }, now), false, "yesterday's Start doesn't count");
 assert.equal(workerOnly({}, now), false);
+// 29 Dec: "On site now" in Today: only your worker, only right now.
+assert.deepEqual(workerHere({ WorkerStartedAt: t("14:40") }, now), { since: Date.parse(t("14:40")) }, "started = on site");
+assert.ok(workerHere({ WorkerStartedAt: t("14:40"), FieldArrivedAt: t("14:10") }, now), "also when you are there too");
+assert.equal(workerHere({ WorkerStartedAt: t("14:10"), WorkerClockKind: "in", WorkerClockAt: t("14:50") }, now)?.since, Date.parse(t("14:50")), "since his last clock in");
+assert.ok(workerHere({ WorkerClockKind: "in", WorkerClockAt: t("14:50") }, now), "clocked in, no photo yet");
+assert.equal(workerHere({ WorkerStartedAt: t("14:10"), WorkerClockKind: "out", WorkerClockAt: t("14:50") }, now), null, "clocked out");
+assert.equal(workerHere({ FieldArrivedAt: t("14:10") }, now), null, "only you are there");
+assert.equal(workerHere({ FieldArrivedAt: t("14:10"), WorkerClockKind: "onway", WorkerClockAt: t("14:20") }, now), null, "on his way is not on site");
+assert.equal(workerHere({ WorkerStartedAt: "2026-11-05T14:40:00-05:00" }, now), null, "yesterday");
+assert.equal(workerHere({ WorkerStartedAt: t("14:10"), FieldOutcome: "WORK_COMPLETED", OutcomeLockedAt: t("15:00") }, now), null, "finished");
 const { finLine, finOutcome } = await loadLib("fin-line");
 assert.equal(finLine({ FieldOutcome: "REFUSED_ACCESS", PackageEmailedAt: "2026-12-01T18:56:28Z" }, "sent"), "📤 Refused access · sent to HPD 12/1");
 assert.equal(finLine({ FieldOutcome: "NO_ACCESS_1_WAITING_72H", NoAccessSecondAttemptAt: "2026-12-01T18:55:19Z", PackageEmailedAt: "2026-12-01T18:56:28Z" }, "sent"), "📤 No access, 2 tries · sent to HPD 12/1");

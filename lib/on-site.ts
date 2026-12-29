@@ -51,6 +51,19 @@ export function workerOnly(job: Job, now = Date.now()): boolean {
   return !!w && nyDay(w) === nyDay(now);
 }
 
+// 29 Dec (auto upgrade: "On site now" at the top of Today): your worker is on this job right now, also when you are there
+// too. On his way or clocked out is not on site.
+export function workerHere(job: Job, now = Date.now()): { since: number } | null {
+  const kind = String(job.WorkerClockKind || "").toLowerCase();
+  const clock = t(job.WorkerClockAt), start = t(job.WorkerStartedAt);
+  const today = (ms: number) => !!ms && nyDay(ms) === nyDay(now);
+  if (today(clock) && /^(out|done)$/.test(kind) && clock >= start) return null;
+  if (today(clock) && kind === "onway" && clock > start) return null;
+  const since = kind === "in" && today(clock) ? clock : today(start) ? start : 0;
+  // The visit itself must still be open (no outcome, package or "I left" since); his clock-in counts as the arrival.
+  return since && onSite({ ...job, WorkerStartedAt: new Date(since).toISOString(), FieldArrivedAt: "", fieldArrivedAt: "" }, now) ? { since } : null;
+}
+
 export const duration = (minutes: number) => (minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, "0")} min`);
 export const clockAt = (ms: number) => new Date(ms).toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" });
 
