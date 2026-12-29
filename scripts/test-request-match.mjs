@@ -21,12 +21,12 @@ const tasks = [
   { id: "d", at: ago(90), text: "Show the worker's hours on Friday", status: "Sent", workingAt: "", steps: [], updates: [], now: null },
   { id: "old", at: ago(30 * 1440), text: "Make the search box bigger", status: "Done", workingAt: "", steps: [], updates: [{ at: ago(30 * 1440), text: "done" }], now: null },
 ];
-assert.equal(findSameRequest("can you make the bell bigger", tasks)?.task.id, "a", "same thing in other words");
-assert.equal(findSameRequest("Bell on the map bigger please", tasks)?.task.id, "a");
-assert.equal(findSameRequest("job card colors light", tasks)?.task.id, "b", "done today still counts");
-assert.equal(findSameRequest("make the search box bigger", tasks), null, "done a month ago: a new request");
-assert.equal(findSameRequest("send the invoice for ER08795", tasks), null, "different thing");
-assert.equal(findSameRequest("bigger", tasks), null, "one word is not enough");
+assert.equal(findSameRequest("can you make the bell bigger", tasks, now)?.task.id, "a", "same thing in other words");
+assert.equal(findSameRequest("Bell on the map bigger please", tasks, now)?.task.id, "a");
+assert.equal(findSameRequest("job card colors light", tasks, now)?.task.id, "b", "done today still counts");
+assert.equal(findSameRequest("make the search box bigger", tasks, now), null, "done a month ago: a new request");
+assert.equal(findSameRequest("send the invoice for ER08795", tasks, now), null, "different thing");
+assert.equal(findSameRequest("bigger", tasks, now), null, "one word is not enough");
 assert.equal(taskTitle("(from the chat) Make it"), "Make it");
 assert.deepEqual(taskLine(tasks[0], now), { icon: "🔨", tone: "work", line: "Doing now · step 2 of 2: Making the bell 44 px" });
 assert.equal(taskLine(tasks[1], now).tone, "done");
