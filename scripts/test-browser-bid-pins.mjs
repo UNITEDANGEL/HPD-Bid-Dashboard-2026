@@ -25,6 +25,9 @@ const bids = [
 const at = new Date(Date.now() - 3 * 60000).toISOString();
 const rec = (b, status, more = {}) => ({ omo: b.omo, address: b.address, borough: b.borough, description: b.description, bidDue: b.bidDue, bidDueTime: b.bidDueTime, price: 409, sentPrice: 409, sentAt: at, updatedAt: at, status, ...more });
 const overrides = { "BID-ER91003": rec(bids[2], "confirmed", { confirmedAt: at }), "BID-ER91004": rec(bids[3], "sent"), "BID-ER91005": rec(bids[4], "failed", { confirmedAt: at, faxNote: "Test: busy", tries: 9 }) };
+const { default: sharp } = await import("sharp").catch(() => ({ default: null }));
+const house = '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400"><rect width="640" height="400" fill="#a5cbe8"/><rect y="60" width="190" height="340" fill="#8a6a55"/><rect x="190" y="20" width="280" height="380" fill="#9a4b3a"/><rect x="470" y="90" width="170" height="310" fill="#b9a68c"/>' + [220, 290, 360, 430].flatMap((x) => [60, 140, 220].map((y) => `<rect x="${x - 10}" y="${y}" width="34" height="48" fill="#93c5fd" stroke="#e7d9c9" stroke-width="4"/>`)).join("") + '<rect x="305" y="310" width="50" height="90" fill="#3b2318"/></svg>';
+const housePng = sharp ? await sharp(Buffer.from(house)).png().toBuffer() : Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
 const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
 try {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: "block" });
@@ -132,6 +135,35 @@ try {
   await q("fc-pop-close").click();
   await pin("ER91001").dispatchEvent("click");
   // Open bid = the full bid screen, as before.
+  await q("fc-pop-open").click();
+  await q("fc-bid-sheet").waitFor();
+  // 🏢 Your own photo of the building, taken on the bid's screen, is the one on top of the pop-up (Google's never loads in a test).
+  await page.locator('input[aria-label="Take building photo"]').first().setInputFiles({ name: "building.png", mimeType: "image/png", buffer: housePng });
+  await page.waitForFunction(() => /Your photo/.test(document.querySelector('[data-hpd-smoke="jc-hero-photo"] figcaption')?.textContent || ""));
+  await page.goto(`${baseUrl}/map/?bids=1`, { waitUntil: "load", timeout: 120000 });
+  await pin("ER91001").waitFor({ state: "attached" });
+  await page.waitForTimeout(2500);
+  await pin("ER91001").dispatchEvent("click");
+  await q("fc-pop-photo").waitFor(); await q("fc-pop-page").waitFor();
+  assert.equal(await q("fc-pop-credit").innerText(), "Your photo");
+  assert.match(await q("fc-pop-360").getAttribute("href"), /google\.com\/maps.*map_action=pano/);
+  await page.waitForTimeout(700);
+  const size = () => q("fc-pop-building").evaluate((el) => el.getBoundingClientRect().height);
+  const small = await size();
+  assert.ok(small >= 150, `the photo has real room (${small})`);
+  const clear = await page.evaluate(() => { const p = document.querySelector('[data-hpd-smoke="fc-pop-building"]').getBoundingClientRect(), a = document.querySelector('[data-hpd-smoke="fc-pop-address"]').getBoundingClientRect(), pin = document.querySelector('.fc-bid-pin[title^="ER91001 "]').getBoundingClientRect(), pop = document.querySelector('[data-hpd-smoke="fc-pop"]').getBoundingClientRect(); return { address: a.top >= p.bottom, pin: pin.bottom <= pop.top + 2 && pin.top > 0 }; });
+  const ring = await page.evaluate(() => { const n = document.querySelector(".fc-pop .fc-pred-ring b").getBoundingClientRect(), w = document.querySelector(".fc-pop .fc-pred-ring small").getBoundingClientRect(), r = document.querySelector(".fc-pop .fc-pred-ring").getBoundingClientRect(); return n.bottom <= w.top + 3 && n.left >= r.left && n.right <= r.right && w.bottom <= r.bottom; });
+  assert.ok(ring, "the chance sits inside its ring, number over words");
+  assert.deepEqual(clear, { address: true, pin: true }, "the address is under the photo, and the pin still shows above the pop-up");
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/pins-house.png` });
+  await q("fc-pop-photo").click(); await page.waitForTimeout(500);
+  assert.ok((await size()) > small * 1.5, "a tap opens the photo big");
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/pins-house-big.png` });
+  await q("fc-pop-look").click(); await page.waitForTimeout(300);
+  assert.equal(await size(), small);
+  await page.locator('[data-hpd-smoke="fc-pop-page"].is-work').click(); await page.waitForTimeout(500);
+  assert.ok(await q("fc-pop-photo").isVisible(), "the building stays on top with HPD's page open");
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/pins-house-page.png` });
   await q("fc-pop-open").click();
   await q("fc-bid-sheet").waitFor();
   assert.equal(await page.locator('[data-hpd-smoke="fc-pop"]').count(), 0);
