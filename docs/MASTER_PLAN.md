@@ -19,10 +19,8 @@ the owner's tap. Dragon / ForexAgent is a separate program: never mixed in here.
 - Owner: "more options for the list, 7 to do etc, I don't like the look and layout": six pictures (docs/screens/notices-row-options.png); "do it, let's try": layout 1, one late notice at a time with Answer HPD / Open job / next.
 - Owner: "I need better Claude chat on phone, live like this": waiting for his OK on the free live connection (status server deploy).
 
-## 📩 29 Dec: Notices, the list slides up and pushes the map (design 2 of 4)
-- Owner: "always the map, no big list", then "the map just pushes up when the list comes up": he picked "Build number 2". Built in a test copy, clip shown, owner said "Put it live" (29 Dec).
-- One thin bar "7 to answer ▲ Slide up"; slide or tap: list on the lower half, map above it, every job in view. Borough buttons (All 7, Bronx 3 ...) move the map there. A number in the list = the same number on the map; a tap on either picks the job (Open job). Answer opens the notice, nothing is sent. HPD asked again and More are the last lines. ✕ = every job again. Sideways: list left, map right.
-- Replaces layout 1 (one late notice at a time) and I + R (side buttons), both never live. NoticesSide.tsx, fitNotices in FieldCommandClient.tsx. Tests: test-browser-notices-home, test-browser-flow, test-browser-job-light-look.
+## ↩️ 30 Dec: Notices put back as before (owner: "NO GOOD MAKE AS BEFORE THIS")
+- Design 2 (list slides up, numbered pins) was live a few hours on 29 Dec and is REJECTED. Notices is again exactly the 28 Dec version below. Don't build it again unless he asks; kept on the branch notices-slide-up-saved (PC only).
 
 ## 🗺 28 Dec: Notices = the map on the first tap; the calm map with a Next stop card
 - Owner: "notices when i click i want to see the notices on the map first click fix it": the button always opens the notice map; the four boxes moved under Change.

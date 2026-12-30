@@ -187,7 +187,6 @@ import { pinNumber, pinTone, TONE_COLOR, tradeIcon } from "../../lib/map-pins";
 import { doorItems, doorItemLines } from "../../lib/door-items";
 import { failKind, getLocation, locateHelp, type LocateFail } from "../../lib/locate";
 import BidDetail from "./BidDetail";
-import { NoticeSheet, spreadPins, type NoticeItem } from "./NoticesSide";
 import { isTestJob, isTestModeJob, setTestJobLocation, setTestModeJob, testJobLocation, testJobPlace, TEST_JOB_ID, withTestJob } from "../../lib/test-job";
 
 type JobRecord = Record<string, unknown>;
@@ -669,10 +668,8 @@ const PIN_WORDS: Partial<Record<StatusKey, [string, string]>> = {
 };
 // 📩 A notice's own pin (28 Dec, owner: "when I click Notices the map remains on jobs"): a blue envelope on white, and under it the
 // notice's time (how late or left), the day it was sent, or what to do. A job pin has a dark top.
-type NoticePin = { words: [string, string]; color: string; num?: number; mark?: "" | "on" | "dim" };
+type NoticePin = { words: [string, string]; color: string };
 function noticePinHtml(pin: NoticePin) {
-  // The same number as in the slide-up list (29 Dec, design 2).
-  if (pin.num) return `<div class="fc-pin is-notice is-num${pin.mark ? ` is-${pin.mark}` : ""}" data-hpd-smoke="fc-notice-pin" data-word="${pin.words.join(" ").trim()}" style="--pin:${pin.color}"><b class="fc-pin-num">${pin.num}</b></div>`;
   const size = !pin.words[0] ? " is-word" : pin.words[0].length > 3 ? " is-long" : pin.words[0].length > 2 ? " is-three" : "";
   return `<div class="fc-pin is-notice" data-hpd-smoke="fc-notice-pin" style="--pin:${pin.color}"><span class="fc-pin-head"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#1d4ed8" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"><path d="M3.5 5.5h17v13h-17z"/><path d="m4 6.5 8 6.5 8-6.5"/></svg><b class="fc-pin-num${size}">${pin.words[0]}<i>${pin.words[1]}</i></b></span></div>`;
 }
@@ -870,15 +867,12 @@ function roomyPad(map: { getSize: () => { x: number; y: number } }, tl: [number,
 function fitNotices(map: { getSize: () => { x: number; y: number }; options: { zoomSnap?: number }; fitBounds: (b: [number, number][], o: object) => unknown }, bounds: [number, number][]) {
   const h = map.getSize().y;
   const bar = document.querySelector(".fc-borough-bar")?.getBoundingClientRect();
-  const row = document.querySelector(".fc-notice-chooser")?.getBoundingClientRect();
-  // 29 Dec (design 2): the list slides up from the bottom and the map moves up with it. data-h is where it is going, not where it is.
-  const sheet = document.querySelector<HTMLElement>(".fc-nsheet"), sheetTop = sheet ? sheet.getBoundingClientRect().bottom - Number(sheet.dataset.h) : 0;
-  const top = (bar && bar.bottom > 0 && bar.bottom < h / 2 ? bar.bottom : 60) + (sheet ? 34 : 56); // a pin stands about 50 px above its spot
-  const beside = sheet?.classList.contains("is-up") && window.innerWidth > window.innerHeight && window.innerHeight <= 520 ? sheet.getBoundingClientRect().right + 30 : 0; // a phone on its side: the list is on the left
-  const below = beside ? 126 : sheet ? h - sheetTop + 30 : (row && row.top > h / 3 ? h - row.top : 110) + 10;
+  const row = document.querySelector('[data-hpd-smoke="fc-notice-chooser"]')?.getBoundingClientRect();
+  const top = (bar && bar.bottom > 0 && bar.bottom < h / 2 ? bar.bottom : 60) + 56; // a pin stands about 50 px above its spot
+  const below = (row && row.top > h / 3 ? h - row.top : 150) + 10;
   const snap = map.options.zoomSnap;
-  map.options.zoomSnap = sheet ? 0 : 0.25;
-  try { map.fitBounds(bounds, { ...roomyPad(map, [beside || 34, top], [sheet?.classList.contains("is-up") ? 34 : 84, below], sheet ? 0.12 : 0.22), maxZoom: bounds.length === 1 ? 14 : 15, animate: true, duration: 0.45 }); } finally { map.options.zoomSnap = snap; }
+  map.options.zoomSnap = 0.25;
+  try { map.fitBounds(bounds, { ...roomyPad(map, [34, top], [84, below], 0.22), maxZoom: 15 }); } finally { map.options.zoomSnap = snap; }
 }
 
 function distanceMiles(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
@@ -1634,12 +1628,6 @@ export default function FieldCommandClient() {
   boardOverMapRef.current = boardOpen && boardWithMap;
   // 📋 The notice list at the bottom of the map (10 Nov): open / folded.
   const [trayOpen, setTrayOpen] = useState(false);
-  // 📩 Notices, design 2 (29 Dec): the list slid up or not, the job tapped, the borough picked.
-  const [noticeList, setNoticeList] = useState(false);
-  const [noticeOn, setNoticeOn] = useState("");
-  const [noticeBoro, setNoticeBoro] = useState("");
-  const noticeSideRef = useRef(false);
-  const noticeFrameRef = useRef<Set<string> | null>(null); // the jobs the map frames while the list is there
   // The map frames the notice pins above the sheet again when its cards open or fold (1 Dec).
   const trayOpenRef = useRef(trayOpen);
   trayOpenRef.current = trayOpen;
@@ -4098,26 +4086,6 @@ export default function FieldCommandClient() {
     const h = (Date.parse(row.dueAt) - Date.now()) / 3600000, n = Math.abs(h);
     return { words: [n >= 24 ? `${Math.floor(n / 24)}d` : `${Math.max(1, Math.floor(n))}h`, h < 0 ? "LATE" : "LEFT"], color: h < 0 ? "#dc2626" : "#c2410c" };
   };
-  // 📩 The notices map (29 Dec, owner picked I + R): then design 2): the list slides up and pushes the map.
-  const noticeSide = noticeChooser && noticeMini && followFilter === "notices" && (noticeKind === "todo" || noticeKind === "again") && !boardOpen && !noticesOpen && !noticesHome && !selectedJob && !bidsOpen;
-  noticeSideRef.current = noticeSide;
-  const BORO_NAME: Record<string, string> = { MN: "Manhattan", BX: "Bronx", BK: "Brooklyn", QN: "Queens", SI: "Staten Island" };
-  const noticeItem = (omo: string): NoticeItem | null => {
-    const job = findAnyJob(omo);
-    if (!job) return null;
-    const [first, word] = noticePinOf(omo, "clock")?.words || ["", "TO DO"];
-    const row = boardRows.find((r) => r.omo === omo && r.next);
-    const street = jobAddress(job).split(",")[0].trim().toLowerCase().replace(/(^|[\s-])([a-z])/g, (_, a: string, c: string) => a + c.toUpperCase());
-    return { omo, address: street || omo, borough: BORO_NAME[String(jobBorough(job))] || "", first, word, fixHref: row?.problem ? `/paperwork/?job=${encodeURIComponent(omo)}&fix=${encodeURIComponent(row.problem.at || "")}&auto=1` : "" };
-  };
-  const noticeAnswer = (omo: string) => { setBoardShow("all"); setBoardFocus(omo); setBoardWithMap(true); setBoardOpen(true); };
-  // What HPD found wrong first, then the ones still in time (soonest first), then the longest late.
-  const noticeOrder = (x: NoticeItem) => { const m = /^(\d+)([dh])$/.exec(x.first), h = m ? Number(m[1]) * (m[2] === "d" ? 24 : 1) : 0; return x.word === "FIX" ? 0 : !m ? 5e6 : x.word === "LATE" ? 2e6 - h : h; };
-  // Same time: borough by borough, so the numbers on the map run together.
-  const noticeItems = noticeSide ? [...noticeSets[noticeKind as "todo" | "again"]].map(noticeItem).filter((x): x is NoticeItem => Boolean(x)).sort((a, b) => noticeOrder(a) - noticeOrder(b) || a.borough.localeCompare(b.borough) || a.address.localeCompare(b.address)) : [];
-  const noticeShown = noticeBoro ? noticeItems.filter((x) => x.borough === noticeBoro) : noticeItems;
-  const noticeAt = new Map(noticeItems.map((x, i) => [x.omo, i + 1]));
-  noticeFrameRef.current = noticeSide ? new Set(noticeOn ? [noticeOn] : noticeShown.map((x) => x.omo)) : null;
   if (followFilter === "notices" && noticeKind) {
     for (const omo of noticeSets[noticeKind]) {
       const kind = noticeKind !== "all" && noticeKind !== "todo" && noticeKind !== "again" ? noticeKind
@@ -4136,8 +4104,6 @@ export default function FieldCommandClient() {
       glow.set(omo, { tag: noticeKind === "todo" || noticeKind === "again" ? "" : tag, cls: `is-glow is-glow-${isClk ? "erp" : kind}${is24 ? " is-glow-24h" : ""}${late ? " is-glow-late" : ""}`, pin: noticePinOf(omo, kind) });
     }
   }
-  // The number in the list is the number on the map; the other boroughs fade, the job you tapped gets bigger.
-  if (noticeSide) for (const [omo, g] of glow) if (g.pin && noticeAt.has(omo)) glow.set(omo, { ...g, cls: g.cls + (omo === noticeOn ? " is-nsel" : ""), pin: { ...g.pin, num: noticeAt.get(omo), mark: omo === noticeOn ? "on" : noticeBoro && !noticeShown.some((x) => x.omo === omo) ? "dim" : "" } });
   // Calm map (owner, 21 Oct: "everything glowing at once is hard to concentrate"): the others stay still; only the
   // most urgent one -- overdue first, then the earliest deadline -- breathes slowly.
   const topGlow = [...glow.keys()].map((omo) => ({ omo, due: clockRow.get(omo)?.dueAt || prioByOmo.get(omo)?.dueAt || "" })).filter((x) => x.due).sort((a, b) => Date.parse(a.due) - Date.parse(b.due))[0]?.omo;
@@ -4152,16 +4118,12 @@ export default function FieldCommandClient() {
   }
   for (const omo of stopOpen) glow.set(omo, { tag: "🛑 STOP WORK", cls: "is-glow is-glow-stop" });
   glowRef.current = glow;
-  const glowKey = [...glow].map(([o, g]) => `${o}:${g.tag}:${g.cls}:${g.pin?.words.join(" ") || ""}:${g.pin?.num || ""}${g.pin?.mark || ""}`).join("|");
+  const glowKey = [...glow].map(([o, g]) => `${o}:${g.tag}:${g.cls}:${g.pin?.words.join(" ") || ""}`).join("|");
   // Narrow the map to one kind; the picker stays so you can switch like the other filters.
   // ✕ on the four boxes: back to the map with every job.
   const closeNoticesHome = () => { setNoticesHome(false); setNoticesOpen(false); setNoticeChooser(false); setFollowFilter(""); setNoticeKind(""); setTrayOpen(false); };
   const pickNotices = (kind: NoticeKind) => {
     setSelectedJob(null);
-    setNoticeList(false);
-    setNoticeOn("");
-    setNoticeBoro("");
-    if (kind === "todo" || kind === "again") setBorough("ALL"); // every notice on the map, also after a borough was picked for the jobs
     setFollowFilter("notices");
     setNoticeKind(kind);
     if (kind && kind !== "all" && kind !== "todo" && kind !== "again" && kind !== "clock" && kind !== "h24" && kind !== "h72" && kind !== "aep" && kind !== "erp" && kind !== "archive") setNoticesTab(kind);
@@ -5142,8 +5104,6 @@ export default function FieldCommandClient() {
                   window.setTimeout(show, 200);
                   return;
                 }
-                // 📩 On the notices map a pin slides the list up at that job, not the whole card (29 Dec, design 2).
-                if (noticeSideRef.current && glowRef.current.get(jobId(job))?.pin?.num) { setNoticeBoro(""); setNoticeOn(jobId(job)); setNoticeList(true); return; }
                 if (!big || location.jobs.length > 1) map.setView([location.lat, location.lng], Math.max(17, map.getZoom()));
                 else pinTapRef.current = true;
                 setSelectedJob(job);
@@ -5157,7 +5117,6 @@ export default function FieldCommandClient() {
               }
             });
           });
-          if (noticeSideRef.current) spreadPins(map.getContainer());
           focusElement?.classList.add("is-focus");
           // 15 Dec (owner: the "72h · late" tags piled on top of each other over the pins): one tag per spot. A tag that
           // would cover one already shown is hidden (its pin stays lit; zoom in and it shows). STOP WORK, then late / 24 h first.
@@ -5196,7 +5155,6 @@ export default function FieldCommandClient() {
             const stacked: HTMLElement[] = [];
             pinOrder.forEach((m, i) => {
               const r = pinRects[i]; if (!r || !r.width) return;
-              if (m.querySelector(".is-num")) { keepers.push({ el: m, r }); return; } // numbered notices step aside instead (spreadPins)
               // 25 Dec: covering a corner (a fifth of its width and height) already hides the icon or the days, so it turns into a dot.
               const k = keepers.find((x) => Math.min(r.right, x.r.right) - Math.max(r.left, x.r.left) > r.width * 0.2 && Math.min(r.bottom, x.r.bottom) - Math.max(r.top, x.r.top) > r.height * 0.2);
               if (k && String(m.title || "").split(" ")[0] !== String(openJobKeyRef.current || "")) { stacked.push(m); } else keepers.push({ el: m, r });
@@ -5257,7 +5215,7 @@ export default function FieldCommandClient() {
           // Framed in the part of the map you can see (10 Nov, checked live: the pins were under the board): above the
           // board when it's open over the map, above the thin bar and the list line otherwise; never more padding than
           // the screen has.
-          if (followFilter === "notices" && !boardOverMapRef.current && noticeMiniRef.current && !trayOpenRef.current) { const only = noticeFrameRef.current, at = only?.size ? points.filter((p) => only.has(jobId(p.job))).map((p) => [p.lat, p.lng] as [number, number]) : []; fitNotices(map, at.length ? at : bounds); }
+          if (followFilter === "notices" && !boardOverMapRef.current && noticeMiniRef.current && !trayOpenRef.current) fitNotices(map, bounds);
           else if (followFilter === "notices") {
             const h = window.innerHeight;
             // 1 Dec: the Notices sheet now holds the filter row and the cards, so frame above its real top edge.
@@ -5291,21 +5249,6 @@ export default function FieldCommandClient() {
   }, [darkTiles]);
   // The glow follows the picked notice kind and the countdowns.
   useEffect(() => { renderMarkersRef.current?.(); }, [glowKey]);
-  // 📩 The list slides, a borough or a job is tapped: the map moves with it, everything picked stays in view above the list.
-  const noticeFrameKey = noticeSide ? `${noticeList}|${noticeBoro}|${noticeOn}|${noticeKind}|${noticeItems.length}` : "";
-  useEffect(() => {
-    const map = mapRef.current, only = noticeFrameRef.current;
-    if (!noticeFrameKey || !map || !only) return;
-    const at = [...only].map((o) => { const j = findAnyJob(o); return j ? jobLatLng(j) : null; }).filter((p): p is { lat: number; lng: number } => Boolean(p)).map((p) => [p.lat, p.lng] as [number, number]);
-    if (at.length) fitNotices(map, at);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [noticeFrameKey]);
-  // A borough button at the top does the same as the one in the list.
-  useEffect(() => {
-    if (!noticeSide || borough === "ALL") return;
-    setNoticeOn(""); setNoticeBoro(BORO_NAME[borough] || ""); setNoticeList(true); setBorough("ALL");
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [noticeSide, borough]);
 
   useEffect(() => () => {
     mapRef.current?.remove();
@@ -12948,12 +12891,7 @@ ${link}`;
           </div>
         </div>
       ) : null}
-      {noticeSide ? (
-        <NoticeSheet kind={noticeKind as "todo" | "again"} other={noticeKind === "todo" ? noticeSets.again.size : noticeSets.todo.size} items={noticeItems} up={noticeList} boro={noticeBoro} on={noticeOn} loading={!followLoaded}
-          onUp={(up) => { setNoticeList(up); if (!up) { setNoticeOn(""); setNoticeBoro(""); } }} onBoro={(b) => { setNoticeOn(""); setNoticeBoro(b); }} onPick={(o) => setNoticeOn(o === noticeOn ? "" : o)}
-          onKind={(k) => { pickNotices(k); setNoticeList(true); }} onAnswer={noticeAnswer} onOpen={(omo) => setSelectedJob(findAnyJob(omo)!)} onMore={() => { setNoticeList(false); setNoticeMini(false); }} onClose={closeNoticesHome} />
-      ) : null}
-      {noticeChooser && !noticeSide && !noticesOpen && !selectedJob && !bidsOpen ? (
+      {noticeChooser && !noticesOpen && !selectedJob && !bidsOpen ? (
         <div className={`fc-notice-chooser${noticeMini ? " is-mini" : ""}${boardOpen && !noticeMini ? " is-on-board" : ""}${boardOpen && !boardWithMap && !noticeMini ? " is-full" : ""}`} role="dialog" aria-label="Notices on the map" data-hpd-smoke="fc-notice-chooser">
           <header>
             <strong data-hpd-smoke="fc-notice-chooser-title">{NOTICE_KINDS.find((k) => k.key === (noticeKind || "all"))?.icon} {NOTICE_KINDS.find((k) => k.key === (noticeKind || "all"))?.short}{noticeMini ? ` · ${filteredJobs.length}` : `: ${filteredJobs.length} on the map${noticeKind && noticeSets[noticeKind].size > filteredJobs.length ? ` (of ${noticeSets[noticeKind].size})` : ""}`}</strong>

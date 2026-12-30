@@ -119,17 +119,11 @@ try {
     await page.locator(BUTTONS.notices.open).waitFor();
     await page.locator('[data-hpd-smoke="fc-notice-chooser"].is-mini').waitFor(); // 20 Nov: the map, not the board
     assert.equal(await page.locator('[data-hpd-smoke="fc-board"]').count(), 0, `${where}: folded`);
-    // 29 Dec (design 2): the list slides up; More › The list is the full one.
-    await page.locator('[data-hpd-smoke="fc-nside-list"]').click();
-    await page.locator('[data-hpd-smoke="fc-nlist"]').waitFor({ timeout: 15000 });
-    await page.locator('[data-hpd-smoke="fc-notice-change"]').click();
-    await page.locator('[data-hpd-smoke="fc-notice-pick-list"]').click();
+    await page.locator('[data-hpd-smoke="fc-notice-mini-list"]').click();
     await page.locator('[data-hpd-smoke="fc-notices-sheet"]').waitFor({ timeout: 5000 });
     assert.equal(await page.locator('[data-hpd-smoke="fc-notices-show-all"]').count(), 0, `${where}: no Show all jobs`);
     await page.locator('[data-hpd-smoke="fc-notices-sheet"] header button[aria-label="Close"]').click();
-    await page.locator(BUTTONS.notices.close).click(); // the picks fold to the slide-up bar
-    await page.locator('[data-hpd-smoke="fc-nside-list"]').waitFor({ timeout: 5000 });
-    await page.locator(BUTTONS.notices.close).click(); // ✕ on the bar: every job again
+    await page.locator(BUTTONS.notices.close).click();
     await page.locator('[data-hpd-smoke="fc-notice-chooser"]').waitFor({ state: "detached" });
     // A job card, then a map button: the card closes.
     // A pin on screen (the first one in the page can be off the edge of the map).

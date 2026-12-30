@@ -40,8 +40,8 @@ try {
   const bar = page.locator('[data-hpd-smoke="fc-notice-chooser"]');
   await bar.waitFor({ timeout: 15000 });
   assert.equal(await page.locator('[data-hpd-smoke="fc-board"]').count(), 0, "Notices opens the map, not the vendor board");
-  assert.match(await page.locator('[data-hpd-smoke="fc-notice-chooser-title"]').innerText(), /\d+ to answer/); // 28 Dec: everything to answer
-  { { const l = page.locator('[data-hpd-smoke="fc-nside-list"]'); if (await l.count()) await l.click(); } await page.locator('[data-hpd-smoke="fc-notice-change"]').click(); }; await page.locator('[data-hpd-smoke="fc-notice-pick-clock"]').click();
+  assert.match(await page.locator('[data-hpd-smoke="fc-notice-chooser-title"]').innerText(), /📩 To answer/); // 28 Dec: everything to answer
+  await page.locator('[data-hpd-smoke="fc-notice-change"]').click(); await page.locator('[data-hpd-smoke="fc-notice-pick-clock"]').click();
   assert.match(await page.locator('[data-hpd-smoke="fc-notice-chooser-title"]').innerText(), /⏱ 24 \/ 72 h/);
 
   // The pins: the time on each, the late 24-hour one too (Wednesday-style list 80 h ago: 24 h is past, 72 weekday hours may not be).
@@ -83,17 +83,17 @@ try {
   await tray.locator('[data-hpd-smoke="fc-notice-tray-toggle"]').click();
 
   // The other picks and the board are one tap away; ⏱ 24 / 72 h is the first pick.
-  { { const l = page.locator('[data-hpd-smoke="fc-nside-list"]'); if (await l.count()) await l.click(); } await page.locator('[data-hpd-smoke="fc-notice-change"]').click(); };
+  await page.locator('[data-hpd-smoke="fc-notice-change"]').click();
   const picks = page.locator('[data-hpd-smoke="fc-notice-chooser"] .fc-notice-pick');
   assert.equal(await picks.first().getAttribute("data-hpd-smoke"), "fc-notice-pick-todo"); // 28 Dec: everything to answer first, then 24 / 72 h
   assert.match(await picks.nth(1).innerText(), /24 \/ 72 h/);
   // 24 hour and 72 hour are picks of their own (owner, 20 Nov), each with only its own jobs, and nothing overlaps in the menu.
   await page.locator('[data-hpd-smoke="fc-notice-pick-h24"]').click();
   assert.match(await page.locator('[data-hpd-smoke="fc-notice-chooser-title"]').innerText(), /24 hour · 2/); // the late one and the new one
-  { { const l = page.locator('[data-hpd-smoke="fc-nside-list"]'); if (await l.count()) await l.click(); } await page.locator('[data-hpd-smoke="fc-notice-change"]').click(); };
+  await page.locator('[data-hpd-smoke="fc-notice-change"]').click();
   await page.locator('[data-hpd-smoke="fc-notice-pick-h72"]').click();
   assert.match(await page.locator('[data-hpd-smoke="fc-notice-chooser-title"]').innerText(), /72 hour · 1/);
-  { { const l = page.locator('[data-hpd-smoke="fc-nside-list"]'); if (await l.count()) await l.click(); } await page.locator('[data-hpd-smoke="fc-notice-change"]').click(); };
+  await page.locator('[data-hpd-smoke="fc-notice-change"]').click();
   const boxes = await page.locator('[data-hpd-smoke="fc-notice-chooser"] .fc-notice-pick').evaluateAll((els) => els.map((e) => e.getBoundingClientRect()));
   for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
     const a = boxes[i], b = boxes[j];
