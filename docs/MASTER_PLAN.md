@@ -31,6 +31,8 @@ the owner's tap. Dragon / ForexAgent is a separate program: never mixed in here.
 - ☐ Materials + labor hours on every job. Owner's prices: hinge $15, lock $10, passage mortise lock $35, Securitech lock $1,500 and up (the app still has $1,000), buzzer from $100, hopper door from Oswald Plumbing (Bronx, contractor account, price to ask). Lock 2 hours, hinges 2 hours, more if the frame is out of line. Labor per hour: to ask.
 - ☐ Wrong reading found: ER13461 asks for an electro-magnetic strike plate and is priced like a plain lock ($385; strike jobs are typically won around $808).
 - ☐ 🔊 Read: say the address more clearly, and the approximate cost of the job at the end.
+- Owner's pick: "bars and A, but A I want to be able to go to any page on the bid and I want the actual page". Built: the list as bars (length = chance to win, green when sent), HPD's real page with a button for every page, prediction, what was counted, materials, hours, price and Send always in view; the sliding words are gone. Test: test-browser-bid-screen.mjs.
+- ☐ Jobs with doors named A & B can be counted as 1 door (ER09972: 3 locks read as 1); hours for a new door, leak, glass and the rest: to ask.
 - ☐ Better pins (6 shown), HPD's page and everything on one screen, no empty space at the top or bottom.
 - ☐ Suggested, not approved: record real receipts and hours; warn when a price is far from what HPD pays; "skip it" sign when the winning price won't cover the job.
 

@@ -159,7 +159,8 @@ assert.equal(g.yours, 1);
 assert.ok(winChance(g, 500) < 0.15, `$500 beats almost none of these winning prices (${winChance(g, 500)})`);
 assert.ok(winChance(g, g.toWin) >= 0.7, `the "win most" price wins about 3 in 4 (${g.toWin}: ${winChance(g, g.toWin)})`);
 assert.ok(g.toWin < g.middle && g.middle < g.high && winChance(g, g.high) < winChance(g, g.middle), 'win most < middle < high, and a higher price wins less often');
-assert.ok(winChance(g, 300) === 1 && winChance(g, 9999) === 0);
+// 30 Dec: a few past jobs never promise 100% or 0% (replay of 372 awards: "74%" won 63%).
+assert.ok(winChance(g, 300) > 0.8 && winChance(g, 300) < 1 && winChance(g, 9999) < 0.2 && winChance(g, 9999) > 0);
 assert.deepEqual(g.trend && [g.trend.recent > g.trend.before, g.trend.change > 0], [true, true], 'glass prices went up in the last 90 days');
 assert.ok(g.middle >= 440, `recent (higher) prices weigh more (${g.middle})`);
 

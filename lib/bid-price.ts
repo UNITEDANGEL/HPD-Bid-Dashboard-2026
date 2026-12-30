@@ -31,7 +31,9 @@ export function winChance(help: Pick<PriceHelp, "prices">, price: number) {
   const total = help.prices.reduce((sum, p) => sum + p.weight, 0);
   if (!total || !(price > 0)) return 0;
   const beat = help.prices.reduce((sum, p) => sum + (p.amount > price ? p.weight : p.amount === price ? p.weight / 2 : 0), 0);
-  return beat / total;
+  // A few past jobs can't promise 100% (or 0%): one more job that could go either way is counted. Replay of 372 past awards (30 Dec):
+  // the best price said 74% and won 63%; with this, "70%" wins 79%, "50%" wins 52%, "30%" wins 35%.
+  return (beat + 0.5) / (total + 1);
 }
 
 function weightedQuantile(rows: { amount: number; weight: number }[], q: number) {
@@ -61,7 +63,7 @@ const ITEMS: [key: string, label: string, pattern: RegExp][] = [
   // A Secure Tech (Securitech) lock alone costs over $1,000: those jobs win at ~$2,000 (35 awards), so they are
   // only compared with each other. An electric strike is ~$150 plus install and programming (~$800-900).
   ["secure-tech", "Secure Tech lock", /secur[a-z]*[ -]?te(c|ch|hc)\b|securi?tech/],
-  ["electric-strike", "electric strike", /electric(?:al)? stri?ke?|electric stik|electronic strike/],
+  ["electric-strike", "electric strike", /electric(?:al)? stri?ke?|electric stik|electronic strike|electro-? ?mag\w* stri\w*|magnetic stri\w*/],
   // Other building-entrance hardware (Adams Rite, mortise, mag lock) costs more than a passage lock, so it is
   // its own kind of work.
   ["entrance-lock", "entrance lock (Adams Rite / mortise)", /adams? ?w?rite|mortise|mag(netic)? ?lock|maglock/],

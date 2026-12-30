@@ -135,7 +135,7 @@ export function jobSummary(description: string): JobSummary {
       qty = windows || 1;
       if (key === "glass" && scope.glassSqft) detail = `~${scope.glassSqft} sq ft of glass`;
     } else if (unit === "each") {
-      qty = key === "secure-tech" ? countOf(text, "secur") || 1 : key === "electric-strike" ? countOf(text, "(?:electric|electronic) strike") || 1 : countOf(text, "detector") || 1;
+      qty = key === "secure-tech" ? countOf(text, "secur") || 1 : key === "electric-strike" ? countOf(text, "(?:electric|electronic|magnetic) strike") || 1 : countOf(text, "detector") || 1;
     } else {
       qty = 1;
       if (key === "leak") detail = /trace/.test(text) ? "trace the source & repair" : "repair";

@@ -106,12 +106,13 @@ try {
     const t = await rowsAll.nth(i).innerText();
     // An invitation whose description couldn't be read has nothing to price from (ER09499, 31 Oct).
     if (!String(open.find((b) => t.includes(b.omo))?.description || "").trim()) continue;
-    assert.ok(/Easy win · ~\$[\d,]+|Best ~\$[\d,]+ \(wins ~\d+%\) · middle \$[\d,]+/.test(t), `prediction on every row: ${t.split("\n")[0]}`);
+// 30 Dec, the list as bars: every row says a price and its chance, where the bid stands, or plainly "not sure".
+    assert.ok(/\$[\d,]+\s+\d+% to win|not sure|saved, not sent|✓ Sent|Going to HPD|Fax failed|No bid/.test(t), `prediction on every row: ${t}`);
   }
   // Every easy-win invitation with a map location has the green $ pin, and no other pin does.
   const easyRows = list.locator("ol > li").filter({ has: page.locator('[data-hpd-smoke="fc-bid-easy-chip"]') });
   const easyOmos = [];
-  for (let i = 0; i < await easyRows.count(); i++) easyOmos.push((await easyRows.nth(i).locator("b").first().innerText()).trim());
+  for (let i = 0; i < await easyRows.count(); i++) easyOmos.push((await easyRows.nth(i).locator(".fc-bid-row b").first().innerText()).trim());
   const easyMapped = easyOmos.filter((o) => Number.isFinite(open.find((b) => b.omo === o)?.lat)).length;
   assert.equal(await page.locator(".fc-bid-pin.is-easy").count(), easyMapped, `easy-win pins (${easyOmos.join(", ") || "none"})`);
   for (const o of easyOmos.filter((o) => Number.isFinite(open.find((b) => b.omo === o)?.lat))) {
