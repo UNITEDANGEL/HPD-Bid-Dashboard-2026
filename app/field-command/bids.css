@@ -1175,3 +1175,33 @@ i.is-won { background: #16a34a; }
 .fc-itb-full .fc-itb-actions { margin-top: 4px; }
 .fc-itb-full .fc-itb-actions > button { min-height: 48px; height: 48px; padding: 2px 6px; white-space: nowrap; }
 .fc-itb-full .fc-itb-nobid-btn small { display: none; }
+
+/* 🅰 Bid screen (owner's pick, 30 Dec): HPD's real page fills the screen; the prediction and the price bar stay in view under it. */
+.fc-bid-page-slot { display: contents; }
+.fc-bid-sheet:has(> .fc-bid-page-slot > .fc-itb-full) { position: fixed; inset: 0; max-height: none; z-index: 300000; border-radius: 0; }
+.fc-bid-sheet:has(> .fc-bid-page-slot > .fc-itb-full) > :not(.fc-bid-page-slot):not(.fc-bid-sending):not(.fc-bid-quick):not(.fc-sitting-bar.is-sent) { display: none; }
+.fc-itb-full.is-docked { position: relative; inset: auto; z-index: auto; flex: 1; min-height: 0; }
+.fc-page-head { display: flex; justify-content: space-between; gap: 10px; padding: calc(env(safe-area-inset-top, 0px) + 8px) 14px 8px; background: #7f1d1d; color: #fff; }
+.fc-page-head span { min-width: 0; } .fc-page-head span + span { flex: none; text-align: right; max-width: 45%; }
+.fc-page-head b { display: block; font: 800 16px/1.2 system-ui; color: #fff; } .fc-page-head small { font: 600 13px/1.3 system-ui; color: #fee2e2; }
+.fc-itb-full.is-docked .fc-itb-bar { padding-top: 6px; padding-bottom: 6px; }
+.fc-itb-nums { display: flex; flex-wrap: wrap; gap: 5px; } .fc-itb-bar .fc-itb-nums button { min-width: 38px; padding: 0 6px; font-size: 16px; } .fc-itb-bar .fc-itb-nums button.is-on { background: #c2410c; border-color: #fdba74; }
+.fc-bid-pred { flex: none; display: flex; align-items: center; gap: 12px; padding: 7px 12px; background: #0b1120; color: #fff; }
+.fc-pred-ring { --c: #4ade80; flex: none; width: 66px; height: 66px; border-radius: 50%; display: grid; place-items: center; background: conic-gradient(var(--c) var(--p), #263248 0); } .fc-pred-ring.is-fair { --c: #fbbf24; } .fc-pred-ring.is-low { --c: #f87171; } .fc-pred-ring.is-unsure { background: none; border: 6px dashed #fbbf24; box-sizing: border-box; }
+.fc-pred-ring span { width: 52px; height: 52px; border-radius: 50%; background: #0b1120; display: flex; flex-direction: column; align-items: center; justify-content: center; } .fc-pred-ring.is-unsure span { width: auto; height: auto; color: #fbbf24; }
+.fc-pred-ring b { font: 900 17px/1 system-ui; } .fc-pred-ring.is-unsure b { font-size: 26px; } .fc-pred-ring small { font: 700 11px/1.2 system-ui; color: #cbd5e1; }
+.fc-pred-text { flex: 1; min-width: 0; display: grid; gap: 1px; } .fc-pred-text b { font: 800 16px/1.25 system-ui; color: #fff; } .fc-pred-text em { font-style: normal; font-weight: 700; font-size: 13.5px; color: #fbbf24; } .fc-pred-text span { font: 600 14px/1.3 system-ui; color: #e2e8f0; } .fc-pred-text .is-left { color: #4ade80; font-weight: 800; } .fc-pred-text .is-short { color: #fca5a5; font-weight: 800; }
+.fc-bid-pred button { flex: none; min-height: 52px; padding: 4px 12px; border: 0; border-radius: 12px; background: #166534; color: #fff; font: 800 15px/1.15 system-ui; }
+.fc-itb-full.is-docked .fc-itb-hint { display: none; } .fc-itb-full.is-docked .fc-itb-actions { margin: 6px 10px; } .fc-itb-full.is-docked .fc-itb-actions button { min-height: 44px; font-size: 15px; } .fc-itb-full.is-docked .fc-itb-voice-row { margin: 5px 10px 0; }
+/* 📊 The list as bars (owner's pick, 30 Dec): the bar's length is the chance to win. */
+.fc-bar-total { display: flex; align-items: baseline; justify-content: space-between; margin: 0; padding: 10px 14px; background: #162036; color: #e2e8f0; font: 700 14px system-ui; } .fc-bar-total b { font: 900 24px system-ui; color: #fff; }
+.fc-bids-list .fc-bars li + li { border-top: 3px solid #0b1120; }
+.fc-bids-list .fc-bars li .fc-bar-row { position: relative; display: flex; align-items: center; gap: 10px; min-height: 92px; overflow: hidden; background: #162036; color: #fff; }
+.fc-bar-fill { position: absolute; left: 0; top: 0; bottom: 0; background: #166534; } .fc-bar-row.is-fair .fc-bar-fill { background: #854d0e; } .fc-bar-row.is-sending .fc-bar-fill { background: #1e40af; } .fc-bar-row.is-sent .fc-bar-fill { background: #15803d; } .fc-bar-row.is-bad .fc-bar-fill { background: #991b1b; }
+.fc-bar-main, .fc-bar-side { position: relative; } .fc-bar-main { flex: 1; min-width: 0; display: grid; gap: 3px; } .fc-bar-addr { font: 800 16px/1.2 system-ui; } .fc-bar-main .fc-bid-row { flex-wrap: wrap; font-size: 13px; } .fc-bids-list .fc-bars .fc-bar-row small, .fc-bids-list .fc-bars .fc-bid-sum, .fc-bids-list .fc-bars .fc-bid-sum b { color: #fff; }
+.fc-bar-side { flex: none; text-align: right; } .fc-bar-side b { display: block; font: 900 20px/1.2 system-ui; } .fc-bar-side small { font: 800 13px system-ui; }
+/* One row for the page buttons, and the bars list across the whole phone. */
+.fc-itb-full.is-docked .fc-itb-bar { flex-wrap: nowrap; } .fc-itb-full.is-docked .fc-itb-bar > b { flex: none; font-size: 13px; } .fc-itb-full.is-docked .fc-itb-nums { flex: 1; justify-content: center; }
+.fc-itb-full.is-docked .fc-itb-bar > button { flex: none; padding: 0 10px; }
+@media (max-width: 600px) { .fc-app.fc-bids-mode .fc-bids-list.is-half, .fc-app.fc-bids-mode .fc-bids-list.is-full { right: 8px; width: auto; } }
+.fc-bids-list .fc-bars li .fc-bid-pages-btn { margin: 0; border-radius: 0; background: #111a2e; }

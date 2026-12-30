@@ -35,7 +35,7 @@ import { jobGlyphSvg, jobIcon } from "../../lib/job-icon";
 import { readRates, saveRate, unitWord, type Rates } from "../../lib/my-rates";
 import { syncPricing } from "../../lib/pricing-sync";
 import { calcContext, calcPrice } from "../../lib/bid-calc";
-import { COST_ITEMS, jobCost, paidProfit, profitAt, readCosts, saveCost, type Costs, type PaidJob } from "../../lib/costs";
+import { COST_ITEMS, jobCost, paidProfit, profitAt, quickCost, readCosts, saveCost, type Costs, type PaidJob } from "../../lib/costs";
 import { isNoBid, mergeServerNoBids, NO_BID_REASONS, noBidsToCheck, readNoBids, saveNoBid, type NoBid } from "../../lib/no-bid";
 import { buildingHistory } from "../../lib/building-bids";
 import { batchCandidates, bidChecklist, earlyDeadline, timeLeft, urgency } from "../../lib/bid-checklist";
@@ -675,6 +675,27 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
     measureTimer.current = window.setTimeout(() => { void saveMeasured(HPD_STATUS_WORKER_URL, omo, sizes).then((ok) => setMeasureSaved(ok ? "saved" : "phone")); }, navigator.webdriver ? 400 : 2000);
   };
   const summary = useMemo(() => withMeasured(hpdSummary, measured), [hpdSummary, measured]);
+  // 🅰 The bid screen (owner's pick, 30 Dec): HPD's real page, then the chance to win, materials and hours, then the price.
+  const [pageSlot, setPageSlot] = useState<HTMLDivElement | null>(null);
+  const predictBox = () => {
+    if (!selected || sentLocked) return null;
+    const p = predictFor(selected);
+    const c = quickCost(summary.lines, costs);
+    const at = draftValue > 0 ? draftValue : p?.sure ? p.price : 0;
+    const chance = p?.sure && help && at ? Math.round(winChance(help, at) * 100) : null;
+    const whole = !c.noCost.length && !c.noHours.length && c.hours > 0;
+    return (
+      <div className="fc-bid-pred" data-hpd-smoke="fc-bid-pred">
+        <div className={`fc-pred-ring${chance === null ? " is-unsure" : chance >= 65 ? " is-good" : chance >= 45 ? " is-fair" : " is-low"}`} style={{ "--p": `${chance ?? 0}%` } as React.CSSProperties}><span><b>{chance === null ? "?" : `${chance}%`}</b>{chance === null ? null : <small>to win</small>}</span></div>
+        <div className="fc-pred-text">
+          {p?.sure ? <b>Best price {money(p.price)}{p.vary ? <em> · not sure, prices vary</em> : null}</b> : <b>Not sure{p ? <em>: only {p.n} like it, {money(p.low)} to {money(p.high)}</em> : <em>: no jobs like it yet</em>}</b>}
+          <span>{[c.material ? `${c.counted.join(" + ")} ${money(c.material)}` : "", c.hours && !c.noHours.length ? `${c.hours} hours` : ""].filter(Boolean).join(" · ")}{c.noCost.length || c.noHours.length ? <em>{c.material ? " · " : ""}no cost yet: {[...new Set([...c.noCost, ...c.noHours.map((x) => (c.noCost.includes(x) ? x : `hours for ${x}`))])].join(", ")}</em> : null}</span>
+          {whole && at ? <span className={at - c.material > 0 ? "is-left" : "is-short"}>{at - c.material > 0 ? `At ${money(at)}: ${money(at - c.material)} left · ${money((at - c.material) / c.hours)}/hour` : `${money(c.material - at)} under your materials`}</span> : null}
+        </div>
+        {p?.sure && draftValue !== p.price ? <button type="button" data-hpd-smoke="fc-pred-use" onClick={() => setDraft(String(p.price))}>Use<br />{money(p.price)}</button> : null}
+      </div>
+    );
+  };
   // 📝 The bid in detail (owner, 1 Dec: "go into more details"): step by step, sizes, materials, watch out, HPD wants, time.
   // The bid told in plain words (the voice) and its few big words (the strip under HPD's page).
   const told = useMemo(() => (selected ? bidSay(selected.description || "", selected, { address: selected.address, borough: selected.borough }) : null), [selected]);
@@ -959,6 +980,24 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
     return () => window.removeEventListener("hpd-bid-come-back", on);
   }, []);
 
+  // 🔮 30 Dec (owner: "I need a prediction for all bids"): the best price and its chance; "sure" is false with too few past jobs.
+  const predictFor = (b: UpcomingBid) => {
+    const h = rowHelp.get(b.omo);
+    if (!h) return null;
+    const best = bestWithFloor(h, floors[floorKind(b.description)]);
+    return { price: best.price, chance: Math.round(best.chance * 100), sure: h.prices.length >= 5, vary: h.confidence === "low", low: h.low, high: h.high, n: h.prices.length };
+  };
+  // 📊 A bid in the list as a bar (owner's pick, 30 Dec): its length is the chance to win; sent bids are full green, blue while it goes.
+  const barLook = (b: UpcomingBid) => {
+    const rec = currentRecord(b, records);
+    const st = rec?.sentAt ? faxState(rec) : "";
+    if (st === "failed") return { tone: "bad", fill: 100, price: money2(rec!.sentPrice || rec!.price), word: "❌ Fax failed" };
+    if (rec && st && st !== "saved") return { tone: st === "confirmed" ? "sent" : "sending", fill: 100, price: money2(rec.sentPrice || rec.price), word: st === "confirmed" ? "✓ Sent" : "✈ Going to HPD" };
+    if (noBidOf(b)) return { tone: "none", fill: 0, price: "No bid", word: "" };
+    const p = predictFor(b);
+    if (!p?.sure) return { tone: "none", fill: 0, price: rec ? money2(rec.price) : "You pick", word: "not sure" };
+    return { tone: p.chance >= 65 ? "good" : "fair", fill: p.chance, price: rec ? money2(rec.price) : money(p.price), word: rec ? "saved, not sent" : `${p.chance}% to win` };
+  };
   // The server's copy is read as the bid opens (30 Dec): saving a price replaces that copy, so a send from another phone has
   // to be known before the save, not after. Already sent = the bid shows as sent and locked.
   const sentCheck = useRef<{ omo: string; found: Promise<BidRecord | null> } | null>(null);
@@ -1460,8 +1499,8 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
   function goToPrice() {
     const box = document.querySelector<HTMLInputElement>('[data-hpd-smoke="fc-bid-price"]');
     if (!box) return;
-    box.focus({ preventScroll: true });
-    box.scrollIntoView({ block: "center", behavior: "smooth" });
+    // The card is hidden while HPD's page is up: it shows again first, then the cursor goes in the box.
+    window.setTimeout(() => { box.focus({ preventScroll: true }); box.scrollIntoView({ block: "center", behavior: "smooth" }); }, 60);
   }
   async function startRevision() {
     if (!record || !selected) return;
@@ -1653,6 +1692,8 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
               </div>
             );
           })() : null}
+          {/* HPD's real page, over the card and above the price bar (ItbPages puts itself here). */}
+          <div className="fc-bid-page-slot" ref={setPageSlot} />
           <div className="fc-bid-body">
             {/* 📎 Pages you add to this bid go in every package made for it (10 Nov, ER09991's Work Description Form). */}
             <div className="fc-bid-extra" data-hpd-smoke="fc-bid-extra">
@@ -1714,7 +1755,7 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
               </div>
             ) : null}
             <section>
-              {selected.itbFile ? <ItbPages pdfUrl={itbPdfUrl(selected.itbFile)} pageCount={selected.pages || 3} descPages={selected.descPages} showDescription={showDesc} readAlong={walk} onPrice={sentLocked ? undefined : goToPrice} onSkip={skipFromDesc} noBid={renderNoBid()} onNoBidOpen={() => setNoBidAsk(true)} skipLabel={skipDescLabel} descChars={(selected.description || "").length} say={told?.lines} strip={told?.strip} /> : null}
+              {selected.itbFile ? <ItbPages pdfUrl={itbPdfUrl(selected.itbFile)} pageCount={selected.pages || 3} descPages={selected.descPages} showDescription={showDesc} readAlong={walk} onPrice={sentLocked ? undefined : goToPrice} onSkip={skipFromDesc} noBid={renderNoBid()} onNoBidOpen={() => setNoBidAsk(true)} skipLabel={skipDescLabel} descChars={(selected.description || "").length} say={told?.lines} dock={pageSlot} predict={predictBox()} head={<div className={`fc-page-head is-${dueWhen(selected).tone}`} data-hpd-smoke="fc-page-head"><span><b>{selected.address}</b><small>{BORO_NAME[String(selected.borough || "").toUpperCase()] || selected.borough} · {selected.omo}</small></span><span><b>{dueWhen(selected).text}</b><small>{dueLabel(selected)}</small></span></div>} /> : null}
               <button type="button" className="fc-bid-walk" data-hpd-smoke="fc-bid-walk" aria-pressed={walk} onClick={toggleWalk}>{walk ? "🗺 Opening a bid: map first, then HPD's page ✓" : "🗺 Opening a bid: map first, then HPD's page (off)"}</button>
               <div className="fc-bid-desc-head">
                 <button type="button" className="fc-bid-text-toggle" data-hpd-smoke="fc-bid-text-toggle" aria-expanded={showText} onClick={() => setShowText((v) => !v)}>{showText ? "▾ HPD's text" : "▸ Show HPD's text"}</button>
@@ -2333,19 +2374,25 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
           ) : null}
           {tab === "open" ? (
             bids === null ? <Skeleton rows={4} label="Loading invitations" /> : shownBids.length ? (
-              <ol>{shownBids.map((bid) => {
+              <>
+              {(() => { const open = shownBids.filter((x) => !currentRecord(x, records)?.sentAt && !noBidOf(x)); const priced = open.map(predictFor).filter((p) => p?.sure); return priced.length ? <p className="fc-bar-total" data-hpd-smoke="fc-bar-total">If you win the {priced.length} with a price<b>{money(priced.reduce((n, p) => n + p!.price, 0))}</b></p> : null; })()}
+              <ol className="fc-bars">{shownBids.map((bid) => {
                 const due = dueWhen(bid);
                 const b = badge(currentRecord(bid, records));
                 const again = earlierRounds(bid, records)[0];
                 const ew = stats && !currentRecord(bid, records) ? easyWin(bid.description, stats.workPrices) : null;
+                const look = barLook(bid);
                 return (
                   <li key={bid.omo}>
-                    <button type="button" data-hpd-smoke="fc-bid-row" onClick={() => goToBid(bid)}>
-                      <span className="fc-bid-row"><span className="fc-bid-row-ico" title={jobIcon(bid.description || "").label} data-icon={jobIcon(bid.description || "").icon} data-hpd-smoke="fc-bid-row-ico" style={{ background: jobIcon(bid.description || "").color }} dangerouslySetInnerHTML={{ __html: jobGlyphSvg(jobIcon(bid.description || "").group, 20) }} /><b>{bid.omo}</b> <span className={`fc-bid-chip is-${due.tone}`}>{dueLabel(bid)}</span>{b ? <span className={`fc-bid-chip is-${b.tone}`} data-hpd-smoke="fc-bid-badge">{b.text}</span> : null}{noBidOf(bid) && !b ? <span className="fc-bid-chip is-nobid" data-hpd-smoke="fc-bid-nobid-chip">🚫 No bid</span> : null}{again ? <span className="fc-bid-chip is-again" data-hpd-smoke="fc-bid-again-chip">🔁 bid before · {money(again.price)}</span> : null}{bid.kind === "lead" ? <span className="fc-bid-chip is-lead" data-hpd-smoke="fc-bid-lead-chip">☣️ Lead · 2 papers</span> : highPriceKind(bid.description || "") ? <span className="fc-bid-chip is-lead" data-hpd-smoke="fc-bid-highprice-chip">💲 High price · {highPriceKind(bid.description || "") === "lead" ? "lead" : "AEP"}</span> : null}{ew ? <span className="fc-bid-chip is-easy" data-hpd-smoke="fc-bid-easy-chip">Easy win · ~{money(ew.suggested)}</span> : null}</span>
-                      {!currentRecord(bid, records) && !ew && rowHelp.get(bid.omo) ? (() => { const h = rowHelp.get(bid.omo)!; const best = bestWithFloor(h, floors[floorKind(bid.description)]); return <span className={`fc-bid-predict is-${h.confidence}`} data-hpd-smoke="fc-bid-predict">💰 Best ~{money(best.price)} (wins ~{Math.round(best.chance * 100)}%) · middle {money(h.middle)}{h.confidence === "low" ? " · rough guide" : ""}</span>; })() : null}
+                    <button type="button" className={`fc-bar-row is-${look.tone}`} data-hpd-smoke="fc-bid-row" onClick={() => goToBid(bid)}>
+                      <i className="fc-bar-fill" aria-hidden="true" style={{ width: `${look.fill}%` }} />
+                      <span className="fc-bar-main">
+                        <span className="fc-bar-addr">{bid.address}{bid.borough ? ` · ${bid.borough}` : ""}</span>
                       {(() => { const sm = rowSummary.get(bid.omo); if (!sm?.lines.length) return null; const mp = calcPrice(sm, rates, calcContext(sm, readScope(bid.description).tasks, bid.borough || "")); return <span className="fc-bid-sum" data-hpd-smoke="fc-bid-sum">📋 {sm.lines.map(lineText).join(" + ")}{mp.complete ? <b data-hpd-smoke="fc-bid-row-mine"> · 🧮 My price {money(mp.total)}</b> : null}</span>; })()}
-                      <span>{bid.address}{bid.borough ? ` · ${bid.borough}` : ""}</span>
-                      <small>{due.text}</small>
+                      <span className="fc-bid-row"><span className="fc-bid-row-ico" title={jobIcon(bid.description || "").label} data-icon={jobIcon(bid.description || "").icon} data-hpd-smoke="fc-bid-row-ico" style={{ background: jobIcon(bid.description || "").color }} dangerouslySetInnerHTML={{ __html: jobGlyphSvg(jobIcon(bid.description || "").group, 20) }} /><b>{bid.omo}</b> <span className={`fc-bid-chip is-${due.tone}`}>{dueLabel(bid)}</span>{b ? <span className={`fc-bid-chip is-${b.tone}`} data-hpd-smoke="fc-bid-badge">{b.text}</span> : null}{noBidOf(bid) && !b ? <span className="fc-bid-chip is-nobid" data-hpd-smoke="fc-bid-nobid-chip">🚫 No bid</span> : null}{again ? <span className="fc-bid-chip is-again" data-hpd-smoke="fc-bid-again-chip">🔁 bid before · {money(again.price)}</span> : null}{bid.kind === "lead" ? <span className="fc-bid-chip is-lead" data-hpd-smoke="fc-bid-lead-chip">☣️ Lead · 2 papers</span> : highPriceKind(bid.description || "") ? <span className="fc-bid-chip is-lead" data-hpd-smoke="fc-bid-highprice-chip">💲 High price · {highPriceKind(bid.description || "") === "lead" ? "lead" : "AEP"}</span> : null}{ew ? <span className="fc-bid-chip is-easy" data-hpd-smoke="fc-bid-easy-chip">Easy win · ~{money(ew.suggested)}</span> : null}</span>
+                        <small>{due.text}</small>
+                      </span>
+                      <span className="fc-bar-side" data-hpd-smoke="fc-bid-predict"><b>{look.price}</b><small>{look.word}</small></span>
                     </button>
                     {bid.itbFile ? (
                       <button type="button" className="fc-bid-pages-btn" data-hpd-smoke="fc-bid-pages-btn" aria-label={`HPD's pages for ${bid.omo}`} onClick={() => setPagesFor(bid)}>
@@ -2357,6 +2404,7 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
                   </li>
                 );
               })}</ol>
+              </>
             ) : <p>{list.length ? "No invitations due that day. Pick another day above." : "No open invitations right now. New ones are read through the day (8 AM to 9 PM)."}</p>
           ) : tab === "stats" ? (
             <>

@@ -2,7 +2,8 @@
 // the price uses (per door, per sq ft, each, per job), plus a trip cost per job. The bid calculator subtracts them
 // to show your profit and % at your price and at the market's best price. Kept on this phone, never published.
 // Starting numbers are the owner's own: hollow metal door ~$500, hopper door ~$300, hinges ~$15 each, door closer
-// ~$30, Secure Tech lock ~$1,000+, electric strike ~$150. Everything else starts empty for the owner to fill in.
+// ~$30, electric strike ~$150; 30 Dec: lock ~$10, passage mortise lock $35, Securitech lock $1,500 and up, buzzer from $100,
+// a lock 2 hours, hinges 2 hours (more when the frame isn't aligned). Everything else starts empty for the owner to fill in.
 
 import { stampPricing } from "./pricing-sync";
 
@@ -38,7 +39,10 @@ export const DEFAULT_COSTS: Costs = {
   "door-new": { material: 500, labor: 0 },
   hinges: { material: 45, labor: 0 },
   closer: { material: 30, labor: 0 },
-  "secure-tech": { material: 1000, labor: 0 },
+  lock: { material: 10, labor: 0 },
+  "entrance-lock": { material: 35, labor: 0 },
+  "secure-tech": { material: 1500, labor: 0 },
+  intercom: { material: 100, labor: 0 },
   "electric-strike": { material: 150, labor: 0 },
 };
 
@@ -78,6 +82,27 @@ export function jobCost(lines: { key: string; qty: number; unit: string }[], cos
   const trip = costs.trip ? costs.trip.material + costs.trip.labor : 0;
   const total = Math.round(material + labor + trip);
   return { material: Math.round(material), labor: Math.round(labor), trip: Math.round(trip), total, missing };
+}
+
+// Hours the owner gave (30 Dec): a lock usually 2, hinges 2. Other work has no hours until the owner says.
+export const JOB_HOURS: Record<string, number> = { lock: 2, "entrance-lock": 2, "secure-tech": 2, hinges: 2 };
+// What was counted, in the owner's words ("3 locks"), so a wrong count shows.
+const COUNTED: Record<string, string> = { lock: "lock", "entrance-lock": "mortise lock", "secure-tech": "Securitech lock", hinges: "door of hinges", closer: "door closer", "door-new": "new door", "electric-strike": "strike", intercom: "buzzer" };
+const some = (n: number, what: string) => `${n} ${n === 1 ? what : what === "door of hinges" ? "doors of hinges" : `${what}s`}`;
+// 🧮 Materials and hours of a bid, for its screen. A kind of work with no number is named, never guessed.
+export function quickCost(lines: { key: string; label: string; qty: number; unit: string }[], saved: Costs) {
+  let material = 0, hours = 0;
+  const noCost: string[] = [], noHours: string[] = [], counted: string[] = [];
+  for (const l of lines) {
+    if (l.key === "door-adjust") continue; // part of the lock / hinge job
+    const own = saved[l.key];
+    // $1,000 was the app's old starting number for a Securitech lock, not the owner's.
+    const c = own && !(l.key === "secure-tech" && own.material === 1000) ? own : DEFAULT_COSTS[l.key];
+    const qty = l.unit === "job" || /per job/.test(l.unit) ? 1 : Math.max(1, l.qty || 1);
+    if (c?.material) { material += c.material * qty; counted.push(some(qty, COUNTED[l.key] || l.label)); } else noCost.push(l.label);
+    if (JOB_HOURS[l.key]) hours += JOB_HOURS[l.key] * qty; else noHours.push(l.label);
+  }
+  return { material: Math.round(material), hours, noCost, noHours, counted };
 }
 
 // Profit and % (of the price) at a price.

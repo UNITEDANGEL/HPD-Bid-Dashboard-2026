@@ -4,6 +4,7 @@
 // wording, tables and sketches read exactly as HPD wrote them. Tap a page to open it full screen
 // (pinch to zoom); "All pages" shows the whole invitation.
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { getPages, prunePages, putPages } from "../../lib/page-cache";
 import { usePinchZoom } from "../../lib/use-pinch-zoom";
 import { canReadAloud, readAloud, stopReading } from "../../lib/read-aloud";
@@ -131,7 +132,7 @@ function readAlongPage(el: HTMLElement, startAt: number, endAt: number, onDone: 
   return off;
 }
 
-export default function ItbPages({ pdfUrl, pageCount, descPages, everyPage, startAll = true, title, showDescription = 0, readAlong = false, onPrice, onSkip, skipLabel, descChars, say: sayLines, strip, noBid, onNoBidOpen }: { say?: string[]; strip?: string[]; noBid?: import("react").ReactNode; onNoBidOpen?: () => void; pdfUrl: string; pageCount: number; descPages?: number[]; everyPage?: boolean; startAll?: boolean; title?: string; showDescription?: number; readAlong?: boolean; onPrice?: () => void; onSkip?: () => void; skipLabel?: string; descChars?: number; }) {
+export default function ItbPages({ pdfUrl, pageCount, descPages, everyPage, startAll = true, title, showDescription = 0, readAlong = false, onPrice, onSkip, skipLabel, descChars, say: sayLines, dock, predict, head, noBid, onNoBidOpen }: { say?: string[]; dock?: HTMLElement | null; predict?: import("react").ReactNode; head?: import("react").ReactNode; noBid?: import("react").ReactNode; onNoBidOpen?: () => void; pdfUrl: string; pageCount: number; descPages?: number[]; everyPage?: boolean; startAll?: boolean; title?: string; showDescription?: number; readAlong?: boolean; onPrice?: () => void; onSkip?: () => void; skipLabel?: string; descChars?: number; }) {
   // HPD's form (page 2) and every page the job description is on (3, and 4+ when a long job continues).
   const descriptionPages = bidPages(pageCount, descPages);
   const [shown, setShown] = useState<Rendered[] | null>(null);
@@ -204,6 +205,11 @@ export default function ItbPages({ pdfUrl, pageCount, descPages, everyPage, star
   }, [pdfUrl, pageCount, all, everyPage, descriptionPages.join()]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => urls.current.forEach((u) => URL.revokeObjectURL(u)), []);
 
+  // On a bid the page sits above the price bar (dock), so the price and Send are always in view.
+  const place = (el: import("react").ReactElement) => (dock ? createPortal(el, dock) : el);
+  // Any page, one tap: it stops moving by itself and starts at the top of that page.
+  const toPage = (p: Rendered) => { stopRead.current(); setReading(""); autoZoom.current = null; setBig(p); zoomTo(1); const top = () => bind.ref.current?.scrollTo({ top: 0, left: 0 }); requestAnimationFrame(() => requestAnimationFrame(top)); window.setTimeout(top, 120); };
+
   return (
     <section className="fc-itb-pages" data-hpd-smoke="fc-itb-pages">
       <div className="fc-itb-head">
@@ -227,18 +233,18 @@ export default function ItbPages({ pdfUrl, pageCount, descPages, everyPage, star
             ))}
           </div>
         )}
-      {big ? (
-        <div className="fc-itb-full" role="dialog" aria-label={`Invitation page ${big.page}`} data-hpd-smoke="fc-itb-full">
+      {big ? place(
+        <div className={`fc-itb-full${dock ? " is-docked" : ""}`} role="dialog" aria-label={`Invitation page ${big.page}`} data-hpd-smoke="fc-itb-full">
+          {dock ? head : null}
           <div className="fc-itb-bar">
             <b>Page {big.page}{everyPage ? "" : ` of ${pageCount}`}</b>
             {shown && shown.length > 1 ? (
-              <span>
-                <button type="button" disabled={shown[0].page === big.page} onClick={() => setBig(shown[shown.findIndex((p) => p.page === big.page) - 1])}>‹ Prev</button>
-                <button type="button" disabled={shown[shown.length - 1].page === big.page} onClick={() => setBig(shown[shown.findIndex((p) => p.page === big.page) + 1])}>Next ›</button>
-              </span>
+              <nav className="fc-itb-nums" aria-label="Pages" data-hpd-smoke="fc-itb-nums">
+                {shown.map((p) => <button key={p.page} type="button" className={p.page === big.page ? "is-on" : ""} aria-current={p.page === big.page ? "page" : undefined} aria-label={`Page ${p.page}`} data-hpd-smoke="fc-itb-num" onClick={() => toPage(p)}>{p.page}</button>)}
+              </nav>
             ) : null}
             <button type="button" data-hpd-smoke="fc-itb-zoom" aria-label="Zoom" onClick={() => zoomTo(zoom >= 2.95 ? 1 : Math.floor(zoom) + 1)}>🔍 {zoom >= 2.95 ? "1×" : `${Math.floor(zoom) + 1}×`}</button>
-            <button type="button" data-hpd-smoke="fc-itb-close" onClick={() => { hush(); stopRead.current(); setReading(""); setBig(null); zoomTo(1); }}>Close</button>
+            <button type="button" data-hpd-smoke="fc-itb-close" onClick={() => { hush(); stopRead.current(); setReading(""); setBig(null); zoomTo(1); }} aria-label="Close">{dock ? "✕" : "Close"}</button>
           </div>
           <div className="fc-itb-full-body" {...bind} data-hpd-smoke="fc-itb-zoombox">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -261,15 +267,8 @@ export default function ItbPages({ pdfUrl, pageCount, descPages, everyPage, star
               }));
             }} />
           </div>
-          {/* 29 Dec (owner: "a full work description page, nice, and on the bottom one little box ... scrolling: four hinges, one passage
-              lock, Queens, highlighted ... much bigger"): HPD's page keeps the screen; under it one line of big words runs by itself. */}
-          {strip?.length ? (
-            <div className="fc-itb-strip-run" data-hpd-smoke="fc-itb-strip" aria-label={strip.join(", ")}>
-              <div style={{ animationDuration: `${Math.max(12, Math.round(strip.join("   ").length * 0.24))}s` }}>
-                {[0, 1].map((k) => <span key={k} aria-hidden={k === 1}>{strip.map((w, i) => <b key={i} className={i === 0 ? "is-boro" : ""}>{w}</b>)}</span>)}
-              </div>
-            </div>
-          ) : null}
+          {/* 30 Dec (owner: "I don't like the scrolling part on the bottom"): the moving words are gone; the prediction and the job's cost sit still here. */}
+          {predict && !noBidOpen ? predict : null}
           {voiceNote ? <p className="fc-itb-voice-note" role="status" data-hpd-smoke="fc-itb-voice-note">{voiceNote}</p> : null}
           {canVoice || reading === "reading" ? (
             <div className="fc-itb-voice-row" data-hpd-smoke="fc-itb-voice-row">
@@ -290,10 +289,10 @@ export default function ItbPages({ pdfUrl, pageCount, descPages, everyPage, star
             <div className="fc-itb-actions">
               {noBid ? <button type="button" className={`fc-itb-nobid-btn${noBidOpen ? " is-on" : ""}`} data-hpd-smoke="fc-itb-nobid-btn" aria-expanded={noBidOpen} onClick={() => { hush(); stopRead.current(); setReading(""); setNoBidOpen((o) => { if (!o) onNoBidOpen?.(); return !o; }); }}>🚫 No bid<small>{noBidOpen ? "close" : "send it from here"}</small></button> : null}
               {onSkip ? <button type="button" className="fc-itb-skip" data-hpd-smoke="fc-itb-skip" onClick={() => { hush(); stopRead.current(); setReading(""); setBig(null); zoomTo(1); onSkip(); }}>⏭ Skip<small>{skipLabel || "back at the end"}</small></button> : null}
-              {onPrice ? <button type="button" className={`fc-itb-price${reading === "read" ? " is-ready" : ""}`} data-hpd-smoke="fc-itb-price" onClick={() => { hush(); stopRead.current(); setReading(""); setBig(null); zoomTo(1); onPrice(); }}>💰 Price it</button> : null}
+              {onPrice || dock ? <button type="button" className={`fc-itb-price${reading === "read" ? " is-ready" : ""}`} data-hpd-smoke="fc-itb-price" onClick={() => { hush(); stopRead.current(); setReading(""); setBig(null); zoomTo(1); onPrice?.(); }}>{dock ? "📋 Details" : "💰 Price it"}</button> : null}
             </div>
           ) : null}
-        </div>
+        </div>,
       ) : null}
     </section>
   );

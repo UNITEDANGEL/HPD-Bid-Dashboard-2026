@@ -46,16 +46,12 @@ try {
   assert.ok(bar.fits, "the page bar fits the iPhone");
   const row = await page.locator('[data-hpd-smoke="fc-itb-voice-row"]').boundingBox();
   assert.ok(row && row.x >= 0 && row.x + row.width <= 390 && row.y + row.height <= 844, "the voice buttons are on the screen");
-  // The strip: big highlighted words in one low line, moving; HPD's page has the most of the screen.
-  const strip = page.locator('[data-hpd-smoke="fc-itb-strip"]');
-  assert.match(await strip.getAttribute("aria-label"), /^Queens, .*hinges/);
-  const sb = await strip.boundingBox();
-  assert.ok(sb.height <= 50 && sb.y > 844 * 0.6, `one low line at the bottom: ${JSON.stringify(sb)}`);
+  // No moving words (owner, 30 Dec: "I don't like the scrolling part on the bottom, my price box got pushed"): HPD's page,
+  // then the price, both in view.
+  assert.equal(await page.locator('[data-hpd-smoke="fc-itb-strip"]').count(), 0, "nothing slides at the bottom");
   const pageBox = await page.locator('[data-hpd-smoke="fc-itb-zoombox"]').boundingBox();
-  assert.ok(pageBox.height >= 844 * 0.62 && pageBox.y + pageBox.height <= sb.y + 1, `HPD's page isn't covered: ${pageBox.height}px`);
-  assert.equal(await page.locator('[data-hpd-smoke="fc-itb-summary"]').count(), 0, "no big summary box");
-  const x0 = (await strip.locator("b").first().boundingBox()).x;
-  await page.waitForFunction((x) => document.querySelector('[data-hpd-smoke="fc-itb-strip"] b').getBoundingClientRect().x < x - 10, x0, { timeout: 5000 });
+  const priceBox = await page.locator('[data-hpd-smoke="fc-bid-quick-price"]').boundingBox();
+  assert.ok(pageBox.height >= 360 && pageBox.y + pageBox.height <= priceBox.y && priceBox.y + priceBox.height <= 844, `page, then price, in view: ${JSON.stringify({ pageBox, priceBox })}`);
   await all.click();
   const s1 = await said();
   assert.equal(s1.length, 1);
