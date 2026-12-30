@@ -15,7 +15,7 @@ const lockWork = "AT STAIRWELL DOORS AT 4TH STORY REPLACE PASSAGE LOCKSET WITH N
 const mk = (omo, address, borough, lat, lng, due, extra = {}) => ({ ...real, omo, address, borough, lat, lng, bidDue: day(due), bidDueTime: "11:00 AM", description: lockWork, kind: undefined, lead: undefined, ...extra });
 const bids = [
   mk("ER91001", "42-40 BOWNE STREET", "QN", 40.757, -73.823, 1),
-  mk("ER91002", "1331 BAY STREET", "SI", 40.612, -74.064, 4, { description: "TRACE AND REPAIR LEAK FROM ROOF. PAINT 180 SQ FT" }),
+  mk("ER91002", "1331 BAY STREET", "SI", 40.612, -74.064, 4, { description: "TRACE AND REPAIR LEAK FROM ROOF. REPLACE DEFECTIVE STAIR TREAD. REPAIR FIRE ESCAPE. REPLACE LOCKSET AND HINGES AT BASEMENT DOOR. PAINT 180 SQ FT" }),
   mk("ER91003", "10 SENT STREET", "BK", 40.62, -73.93, 1),
   mk("ER91004", "20 SENDING STREET", "BK", 40.69, -73.98, 1),
   mk("ER91005", "30 FAILED STREET", "BX", 40.88, -73.86, 1),
@@ -25,6 +25,9 @@ const bids = [
 const at = new Date(Date.now() - 3 * 60000).toISOString();
 const rec = (b, status, more = {}) => ({ omo: b.omo, address: b.address, borough: b.borough, description: b.description, bidDue: b.bidDue, bidDueTime: b.bidDueTime, price: 409, sentPrice: 409, sentAt: at, updatedAt: at, status, ...more });
 const overrides = { "BID-ER91003": rec(bids[2], "confirmed", { confirmedAt: at }), "BID-ER91004": rec(bids[3], "sent"), "BID-ER91005": rec(bids[4], "failed", { confirmedAt: at, faxNote: "Test: busy", tries: 9 }) };
+const { default: sharp } = await import("sharp").catch(() => ({ default: null }));
+const house = '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400"><rect width="640" height="400" fill="#a5cbe8"/><rect y="60" width="190" height="340" fill="#8a6a55"/><rect x="190" y="20" width="280" height="380" fill="#9a4b3a"/><rect x="470" y="90" width="170" height="310" fill="#b9a68c"/>' + [220, 290, 360, 430].flatMap((x) => [60, 140, 220].map((y) => `<rect x="${x - 10}" y="${y}" width="34" height="48" fill="#93c5fd" stroke="#e7d9c9" stroke-width="4"/>`)).join("") + '<rect x="305" y="310" width="50" height="90" fill="#3b2318"/></svg>';
+const housePng = sharp ? await sharp(Buffer.from(house)).png().toBuffer() : Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
 const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
 try {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: "block" });
@@ -132,6 +135,67 @@ try {
   await q("fc-pop-close").click();
   await pin("ER91001").dispatchEvent("click");
   // Open bid = the full bid screen, as before.
+  await q("fc-pop-open").click();
+  await q("fc-bid-sheet").waitFor();
+  // 🏢 Your own photo of the building, taken on the bid's screen, is the one on top of the pop-up (Google's never loads in a test).
+  await page.locator('input[aria-label="Take building photo"]').first().setInputFiles({ name: "building.png", mimeType: "image/png", buffer: housePng });
+  await page.waitForFunction(() => /Your photo/.test(document.querySelector('[data-hpd-smoke="jc-hero-photo"] figcaption')?.textContent || ""));
+  await page.goto(`${baseUrl}/map/?bids=1`, { waitUntil: "load", timeout: 120000 });
+  await pin("ER91001").waitFor({ state: "attached" });
+  await page.waitForTimeout(2500);
+  await pin("ER91001").dispatchEvent("click");
+  await q("fc-pop-photo").waitFor(); await q("fc-pop-page").waitFor();
+  assert.equal(await q("fc-pop-credit").innerText(), "Your photo");
+  assert.match(await q("fc-pop-360").getAttribute("href"), /google\.com\/maps.*map_action=pano/);
+  await page.waitForTimeout(1500);
+  const size = () => q("fc-pop-building").evaluate((el) => el.getBoundingClientRect().height);
+  const small = await size();
+  assert.ok(small >= 150, `the photo has real room (${small})`);
+  const clear = await page.evaluate(() => { const p = document.querySelector('[data-hpd-smoke="fc-pop-building"]').getBoundingClientRect(), a = document.querySelector('[data-hpd-smoke="fc-pop-address"]').getBoundingClientRect(), pin = document.querySelector('.fc-bid-pin[title^="ER91001 "]').getBoundingClientRect(), pop = document.querySelector('[data-hpd-smoke="fc-pop"]').getBoundingClientRect(); return { address: a.top >= p.bottom, pin: pin.bottom <= pop.top + 2 && pin.top > 0 }; });
+  const ring = await page.evaluate(() => { const n = document.querySelector(".fc-pop .fc-pred-ring b").getBoundingClientRect(), w = document.querySelector(".fc-pop .fc-pred-ring small").getBoundingClientRect(), r = document.querySelector(".fc-pop .fc-pred-ring").getBoundingClientRect(); return n.bottom <= w.top + 3 && n.left >= r.left && n.right <= r.right && w.bottom <= r.bottom; });
+  assert.ok(ring, "the chance sits inside its ring, number over words");
+  assert.deepEqual(clear, { address: true, pin: true }, "the address is under the photo, and the pin still shows above the pop-up");
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/pins-house.png` });
+  await q("fc-pop-photo").click(); await page.waitForTimeout(500);
+  assert.ok((await size()) > small * 1.5, "a tap opens the photo big");
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/pins-house-big.png` });
+  await q("fc-pop-look").click(); await page.waitForTimeout(300);
+  assert.equal(await size(), small);
+  await page.locator('[data-hpd-smoke="fc-pop-page"].is-work').click(); await page.waitForTimeout(500);
+  assert.ok(await q("fc-pop-photo").isVisible(), "the building stays on top with HPD's page open");
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/pins-house-page.png` });
+  // Nothing on top of anything else, on tall, short and narrow screens, small pages or a page open, long jobs too (owner,
+  // 30 Dec: "it's overlapping when I click page").
+  const overlaps = () => page.evaluate(() => {
+    const pop = document.querySelector('[data-hpd-smoke="fc-pop"]'), box = (e) => e.getBoundingClientRect(), bad = [];
+    const parts = [...pop.querySelectorAll(".fc-pop-photo, .fc-pop-name b, .fc-pop-name small, .fc-pop-due, [data-hpd-smoke=fc-pop-close], .fc-pop-work, .fc-pop-pages, .fc-pop-nums, .fc-pop-paper, .fc-pop-price, .fc-pop-nav")].filter((e) => box(e).height > 0);
+    for (let i = 0; i < parts.length; i++) for (let j = i + 1; j < parts.length; j++) {
+      const a = box(parts[i]), b = box(parts[j]);
+      if (parts[i].contains(parts[j])) continue;
+      if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1) bad.push(`${parts[i].className || parts[i].tagName} / ${parts[j].className || parts[j].tagName}`);
+    }
+    const p = box(pop), open = box(pop.querySelector('[data-hpd-smoke="fc-pop-open"]')), paper = pop.querySelector(".fc-pop-big .fc-pop-paper");
+    if (p.top < 0 || p.bottom > innerHeight + 1) bad.push("pop-up off the screen");
+    if (open.bottom > p.bottom + 1 || open.top < p.top) bad.push("Open bid out of reach");
+    if (paper && box(paper).height < 118) bad.push(`page only ${box(paper).height} high`);
+    if (paper && box(paper).bottom > open.top + 1) bad.push("page under the buttons");
+    return bad;
+  });
+  await q("fc-pop-close").click();
+  for (const [width, height] of [[390, 844], [390, 664], [375, 553], [406, 477], [320, 568]]) {
+    await page.setViewportSize({ width, height });
+    for (const o of ["ER91001", "ER91002"]) {
+      await pin(o).dispatchEvent("click"); await q("fc-pop-page").waitFor(); await page.waitForTimeout(500);
+      assert.equal(await omo(), o);
+      assert.deepEqual(await overlaps(), [], `${o} at ${width}x${height}`);
+      await page.locator('[data-hpd-smoke="fc-pop-page"].is-work').click(); await page.waitForTimeout(350);
+      assert.deepEqual(await overlaps(), [], `${o} with a page open at ${width}x${height}`);
+      if (SHOTS && o === "ER91002") await page.screenshot({ path: `${SHOTS}/fit-${height}.png` });
+      await q("fc-pop-small").click(); await q("fc-pop-close").click();
+    }
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await pin("ER91001").dispatchEvent("click");
   await q("fc-pop-open").click();
   await q("fc-bid-sheet").waitFor();
   assert.equal(await page.locator('[data-hpd-smoke="fc-pop"]').count(), 0);

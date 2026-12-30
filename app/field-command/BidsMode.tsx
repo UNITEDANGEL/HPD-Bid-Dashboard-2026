@@ -649,10 +649,14 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
     if (!pop || !map) return;
     const b = (bids || []).find((x) => x.omo === pop.omos[pop.at]);
     if (!b || !Number.isFinite(b.lat) || !Number.isFinite(b.lng)) return;
-    const t = window.setTimeout(() => {
-      const box = document.querySelector('[data-hpd-smoke="fc-pop"]')?.getBoundingClientRect();
+    let placed = 0, t = 0;
+    const place = () => {
+      const card = document.querySelector('[data-hpd-smoke="fc-pop"]');
+      const box = card?.getBoundingClientRect();
       const area = map.getContainer().getBoundingClientRect();
-      if (!box) return;
+      // Again when the pop-up grows (HPD's pages and the photo come in a moment later), not while a page or the photo is open big.
+      if (!card || !box || card.matches(".is-page, .is-look") || Math.abs(box.height - placed) < 8) return;
+      placed = box.height;
       const top = bannerRef.current ? bannerRef.current.getBoundingClientRect().bottom - area.top : 90;
       pinLayoutRef.current();
       const y = Math.max(top + 66, (top + box.top - area.top) / 2 + 30);
@@ -663,8 +667,13 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
         const spot = map.project([b.lat, b.lng], zoom), size = map.getSize();
         map.flyTo(map.unproject([spot.x, spot.y + size.y / 2 - y], zoom), zoom, { duration: 0.5 });
       } catch { /* map not ready */ }
-    }, 120);
-    return () => window.clearTimeout(t);
+    };
+    const soon = () => { window.clearTimeout(t); t = window.setTimeout(place, 120); };
+    soon();
+    const card = document.querySelector('[data-hpd-smoke="fc-pop"]');
+    const grows = card && typeof ResizeObserver !== "undefined" ? new ResizeObserver(soon) : null;
+    if (card) grows?.observe(card);
+    return () => { window.clearTimeout(t); grows?.disconnect(); };
   }, [popOmo, map]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (!popOmo) pinLayoutRef.current(); }, [popOmo]);
   useEffect(() => () => { layerRef.current?.remove(); map?.getContainer?.()?.classList.remove("is-bids"); }, [map]);
@@ -1106,7 +1115,7 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
         <div className={`fc-pred-ring${chance === null ? " is-unsure" : chance >= 65 ? " is-good" : chance >= 45 ? " is-fair" : " is-low"}`} style={{ "--p": `${chance ?? 0}%` } as React.CSSProperties}><span><b>{chance === null ? "?" : `${chance}%`}</b>{chance === null ? null : <small>to win</small>}</span></div>
         <div>
           <b>{at ? money2(at).replace(/\.00$/, "") : "Not sure"}<small>{mine ? " saved, not sent" : at ? (p?.vary ? " best price, not sure" : " best price") : p ? ` ${money(p.low)} to ${money(p.high)} before` : " no jobs like it yet"}</small></b>
-          <span>{cost}{c.noCost.length ? <em>{cost ? " · " : ""}no cost yet: {c.noCost.join(", ")}</em> : null}</span>
+          <span>{cost}{c.noCost.length ? <em>{cost ? " · " : ""}no cost yet: {(c.noCost.length > 2 ? c.noCost.slice(0, 1) : c.noCost).map((x) => x.replace(/ \(size not given\)/, "")).join(", ")}{c.noCost.length > 2 ? ` + ${c.noCost.length - 1} more` : ""}</em> : null}</span>
           {whole && at ? <span className={at > c.material ? "is-left" : "is-short"}>{at > c.material ? `${money(at - c.material)} left for you · ${money((at - c.material) / c.hours)} an hour` : `${money(c.material - at)} under your materials`}</span> : null}
         </div>
       </div>
@@ -1789,7 +1798,7 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
         const state = look.tone === "sent" ? `✓ Sent to HPD · ${look.price.replace(/\.00$/, "")}` : look.tone === "sending" ? `✈ Going to HPD · ${look.price.replace(/\.00$/, "")}` : look.tone === "bad" ? `Fax failed · ${look.price.replace(/\.00$/, "")}. Open the bid to send it again.` : noBidOf(b) ? "You said no bid on this one" : "";
         return (
           <BidPopup key={b.omo} omo={b.omo} address={b.address || b.omo} where={[BORO_NAME[String(b.borough || "").toUpperCase()] || b.borough, spot, b.omo].filter(Boolean).join(" · ")}
-            work={kinds.length ? kinds.slice(0, 4).join(" + ") + (kinds.length > 4 ? ` + ${kinds.length - 4} more` : "") : "Read HPD's page for the work"}
+            work={kinds.length ? kinds.slice(0, 3).join(" + ") + (kinds.length > 3 ? ` + ${kinds.length - 3} more` : "") : "Read HPD's page for the work"}
             due={when.tone === "today" ? (mins <= 0 ? "past due" : timeLeft(mins)) : `${when.tone === "soon" ? "tomorrow" : dueLabel(b).split(" ")[0]} ${b.bidDueTime || ""}`.trim()} urgent={when.tone === "today" && !state}
             point={Number.isFinite(b.lat) && Number.isFinite(b.lng) ? { lat: b.lat as number, lng: b.lng as number } : null}
             pdfUrl={b.itbFile ? itbPdfUrl(b.itbFile) : ""} pageCount={b.pages || 3} descPages={b.descPages?.length ? b.descPages : [3]}
