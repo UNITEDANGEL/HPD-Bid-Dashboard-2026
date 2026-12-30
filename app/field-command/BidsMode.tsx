@@ -649,10 +649,14 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
     if (!pop || !map) return;
     const b = (bids || []).find((x) => x.omo === pop.omos[pop.at]);
     if (!b || !Number.isFinite(b.lat) || !Number.isFinite(b.lng)) return;
-    const t = window.setTimeout(() => {
-      const box = document.querySelector('[data-hpd-smoke="fc-pop"]')?.getBoundingClientRect();
+    let placed = 0, t = 0;
+    const place = () => {
+      const card = document.querySelector('[data-hpd-smoke="fc-pop"]');
+      const box = card?.getBoundingClientRect();
       const area = map.getContainer().getBoundingClientRect();
-      if (!box) return;
+      // Again when the pop-up grows (HPD's pages and the photo come in a moment later), not while a page or the photo is open big.
+      if (!card || !box || card.matches(".is-page, .is-look") || Math.abs(box.height - placed) < 8) return;
+      placed = box.height;
       const top = bannerRef.current ? bannerRef.current.getBoundingClientRect().bottom - area.top : 90;
       pinLayoutRef.current();
       const y = Math.max(top + 66, (top + box.top - area.top) / 2 + 30);
@@ -663,8 +667,13 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
         const spot = map.project([b.lat, b.lng], zoom), size = map.getSize();
         map.flyTo(map.unproject([spot.x, spot.y + size.y / 2 - y], zoom), zoom, { duration: 0.5 });
       } catch { /* map not ready */ }
-    }, 120);
-    return () => window.clearTimeout(t);
+    };
+    const soon = () => { window.clearTimeout(t); t = window.setTimeout(place, 120); };
+    soon();
+    const card = document.querySelector('[data-hpd-smoke="fc-pop"]');
+    const grows = card && typeof ResizeObserver !== "undefined" ? new ResizeObserver(soon) : null;
+    if (card) grows?.observe(card);
+    return () => { window.clearTimeout(t); grows?.disconnect(); };
   }, [popOmo, map]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (!popOmo) pinLayoutRef.current(); }, [popOmo]);
   useEffect(() => () => { layerRef.current?.remove(); map?.getContainer?.()?.classList.remove("is-bids"); }, [map]);

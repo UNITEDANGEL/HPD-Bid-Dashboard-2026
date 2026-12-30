@@ -149,7 +149,7 @@ export default function BidPopup({ omo, address, where, work, due, urgent, point
         {!pages ? <p className="fc-pop-wait" data-hpd-smoke="fc-pop-wait">{failed ? "HPD's pages aren't on this phone. Tap Open bid." : "Getting HPD's pages…"}</p> : null}
         {big && pages ? (
           <div className="fc-pop-big" data-hpd-smoke="fc-pop-big">
-            <div className="fc-pop-nums"><b>Page {big} of {pages.length}</b>
+            <div className="fc-pop-nums">
               {pages.map((p) => <button key={p.page} type="button" data-hpd-smoke="fc-pop-num" aria-current={p.page === big ? "page" : undefined} aria-label={`Page ${p.page}`} onClick={() => toPage(p.page)}>{p.page}</button>)}
               <button type="button" aria-label="Back to the building" data-hpd-smoke="fc-pop-small" onClick={() => setBig(0)}>▾</button>
             </div>

@@ -41,6 +41,7 @@ the owner's tap. Dragon / ForexAgent is a separate program: never mixed in here.
 - Pop-up B1 built: the building's Street View picture on top (free monthly count only), HPD's real pages under it (tap = big, 1 2 3 4 = any page), price, chance, materials, what's left; Open bid, Listen, Route. It never sends. No picture = the address on a plain header.
 - Swipe on the pop-up (owner, 30 Dec: "Add swipe"): left = the next bid still to send, right = the one before, most urgent first; ‹ › buttons do the same; the map moves to that bid and its pin glows blue. On HPD's big page a finger moves the page, not the bids.
 - Building photo on the pop-up (owner, 30 Dec: "i want to see building image also like before make better"): bigger and clear, the address under it; your own photo first, else Google's (free count only); 360° view; tap = big, a finger moves it; it stays while HPD's pages are open. Long jobs are shortened so the pin always shows.
+- Fixed (owner, 30 Dec: "look its overlapping when i click page"): with a page open the price covered it on a short screen. Now the page gets the room, the price is one line, and the test checks five screen sizes for anything on top of anything.
 - ☐ Ideas offered with it, not approved: how far the building is from you; your past jobs in that building on the pop-up; price with − and + in the pop-up; night map button.
 - ☐ Suggested, not approved: record real receipts and hours; warn when a price is far from what HPD pays; "skip it" sign when the winning price won't cover the job.
 
