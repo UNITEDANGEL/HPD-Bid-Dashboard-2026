@@ -389,7 +389,11 @@ export default function WorkerPage() {
     if (!job?.pass || flushing.current) return;
     flushing.current = true;
     try {
-      const kept = () => waitingMsgs(job.id).length + itemsNow.current.filter((y) => y.state === "failed").length;
+      const kept = () => waitingMsgs(job.id).length + itemsNow.current.filter((y) => y.state === "failed" && !went.has(y.key)).length;
+      // 30 Dec: a photo in the middle of a try ("sending") isn't in or out yet: no number is told until it's settled (a check
+      // landing right as a try failed told the boss's card 0 while the photo was still here). The next check tells it.
+      const went = new Set<string>();
+      const settled = () => !itemsNow.current.some((y) => y.state === "sending" && !went.has(y.key));
       if (kept() > 0) await reportWaiting(kept());
       for (const m of waitingMsgs(job.id)) {
         try {
@@ -401,9 +405,8 @@ export default function WorkerPage() {
         } catch { break; }
       }
       setWaitMsgs(waitingMsgs(job.id).length);
-      let left = 0;
-      for (const x of itemsNow.current.filter((y) => y.state === "failed")) if (!(await send(x))) left++;
-      await reportWaiting(waitingMsgs(job.id).length + left);
+      for (const x of itemsNow.current.filter((y) => y.state === "failed")) if (await send(x)) went.add(x.key);
+      if (settled()) await reportWaiting(kept());
     } finally { flushing.current = false; }
   }
   // 📶 15 Dec (owner: "Your card shows N waiting on his phone"): whenever this phone reaches the internet it tells the boss's

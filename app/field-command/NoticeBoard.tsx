@@ -37,6 +37,8 @@ type Props = {
   visitOf?: (omo: string) => string;                // the next visit set for the job (yyyy-mm-dd), or "" (9 Nov)
   awardOf?: (omo: string) => string;                // the job's award date as HPD wrote it ("09/04/26")
   onRouteNextDay?: (omos: string[]) => { ok: boolean; day: string; added: number; why?: string }; // 🗺 overdue on the next day's route
+  lists?: { ready: boolean; todo: BoardRow[]; again: BoardRow[] }; // the same lists as the Notices button and the map (30 Dec)
+  scanSignIn?: boolean;                             // the live email check needs the Google sign-in on this phone (30 Dec)
   line2?: Line2Fix[];                               // affidavits sent with the wrong line 2 date (9 Nov)
 };
 // The job on each notice (owner, 6 Nov: "I don't see the work order number, the address, everything is missing ...
@@ -72,7 +74,7 @@ const day = (iso: string) => (iso && iso !== "closed" ? new Date(iso.length === 
 // Email leftovers out of HPD's words: inline-image tags like [cid:…] and extra spaces.
 const noJunk = (t: string) => String(t || "").replace(/\[cid:[^\]]*\]/gi, " ").replace(/\s+/g, " ").trim();
 
-export default function NoticeBoard({ withMap = false, onMapToggle, onRouteNextDay, line2 = [], awardOf, visitOf, factsOf, onHandled, autoReplyOmo = "", locked = false, focusOmo = "", rows, addressOf, hasJob, onOpenJob, onOpenThread, onMark, onClose, initialShow = "all", findingsOf, onScan, scanStatus = "", scanChanged = [] }: Props) {
+export default function NoticeBoard({ withMap = false, onMapToggle, onRouteNextDay, line2 = [], awardOf, visitOf, factsOf, onHandled, autoReplyOmo = "", locked = false, focusOmo = "", rows, addressOf, hasJob, onOpenJob, onOpenThread, onMark, onClose, initialShow = "all", findingsOf, onScan, scanStatus = "", scanChanged = [], scanSignIn = false, lists: todoLists }: Props) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     if (!focusOmo) return;
@@ -212,6 +214,64 @@ export default function NoticeBoard({ withMap = false, onMapToggle, onRouteNextD
   const overdue = open.filter((r) => !r.steps.sent.done && hoursLeft(r, now) < 0).length;
   const waiting = open.filter((r) => r.next === "confirmed").length;
 
+  // 1️⃣ One notice at a time (owner, 30 Dec: "everything has to be scrolling down, I don't like that ... let's do the one at a
+  // time ... every time it's done it should light up green and get archived"): one notice fills the screen, ‹ Next ›, no long
+  // list. Answered (a reply or the paperwork went out, or ✅ Resolved) lights up green and goes to 📦 Archive by itself; HPD
+  // writing back brings it out again (boardSide). ⚡ Do many has the buttons for many at once and the old full list.
+  // Test browsers start on the full list unless hpd-board-view says "one" (the older tests tap the cards in the list).
+  const [view, setView] = useState<"one" | "tools" | "list">("one");
+  useEffect(() => { if (typeof navigator !== "undefined" && navigator.webdriver && localStorage.getItem("hpd-board-view") !== "one") setView("list"); }, []);
+  const viewRef = useRef(view); viewRef.current = view;
+  const [tab, setTab] = useState<"todo" | "again" | "archive">("todo");
+  const [cur, setCur] = useState<{ key: string; i: number }>({ key: "", i: 0 });
+  const [page, setPage] = useState(0);
+  const [detail, setDetail] = useState("");
+  const [workOpen, setWorkOpen] = useState(false);
+  // One card per job, the same ones as the number on the Notices button (owner, 29 Dec: "show only the 7 late ones first"): to
+  // answer / HPD asked again after it was sent / the rest is answered: the archive, the newest first.
+  const ready = Boolean(todoLists?.ready);
+  const todoRows = todoLists?.todo || [], againRows = todoLists?.again || [];
+  const openOmos = new Set([...todoRows, ...againRows].map((r) => r.omo));
+  const isOpenRow = (r: BoardRow) => openOmos.has(r.omo);
+  const doneAt = (r: BoardRow) => Math.max(sentTime(r), Date.parse(r.handledAt || "") || 0);
+  const archRows = rows.filter((r, i, all) => !openOmos.has(r.omo) && all.findIndex((x) => x.omo === r.omo) === i).sort((x, y) => doneAt(y) - doneAt(x));
+  const tabRows = (t: typeof tab) => (t === "archive" ? archRows : t === "again" ? againRows : todoRows);
+  const goTo = (r: BoardRow | undefined, i: number) => { setCur({ key: r?.key || "", i: Math.max(0, i) }); setDetail(""); setWorkOpen(false); setReply(null); setHandledArmed(""); };
+  // An alert's or a pin's notice comes up first.
+  const oneFocus = useRef("");
+  useEffect(() => {
+    const omo = autoReplyOmo || focusOmo;
+    if (!omo || !ready || oneFocus.current === omo) return;
+    const f = [...todoRows, ...againRows].find((r) => r.omo === omo) || rows.find((r) => r.omo === omo);
+    if (!f) return;
+    oneFocus.current = omo;
+    setTab(todoRows.includes(f) ? "todo" : againRows.includes(f) ? "again" : "archive");
+    setCur({ key: f.key, i: 0 });
+    if (!isOpenRow(f)) setDetail(f.key);
+  }, [focusOmo, autoReplyOmo, rows, ready]); // eslint-disable-line react-hooks/exhaustive-deps
+  // ✅ Green, then the archive. The list of notices still to answer is remembered on this phone, so one answered on the
+  // paperwork page, by email or on another phone also lights up green the next time you look.
+  const [green, setGreen] = useState<{ omos: string[]; undo: string } | null>(null);
+  const greenDone = useRef(new Set<string>());
+  const showGreen = (omos: string[], tapped = false, undo = "") => {
+    const list = tapped ? omos : omos.filter((o) => !greenDone.current.has(o));
+    if (!list.length) return;
+    for (const o of list) greenDone.current.add(o);
+    setGreen((g) => ({ omos: [...new Set([...(tapped ? [] : g?.omos || []), ...list])], undo: undo || (tapped ? "" : g?.undo || "") }));
+  };
+  useEffect(() => { if (!green) return; const t = window.setTimeout(() => setGreen(null), green.undo ? 4500 : 3000); return () => window.clearTimeout(t); }, [green]);
+  const [settled, setSettled] = useState(false); // the emails, marks and other phones' answers come in one after another
+  useEffect(() => { if (!ready || !rows.length) return; const t = window.setTimeout(() => setSettled(true), 4000); return () => window.clearTimeout(t); }, [ready, rows.length > 0]); // eslint-disable-line react-hooks/exhaustive-deps
+  const openKey = [...openOmos].sort().join(",");
+  useEffect(() => {
+    if (!settled || !ready || !rows.length) return;
+    let was: string[] = [];
+    try { was = JSON.parse(localStorage.getItem("hpd-board-todo-v1") || "[]"); } catch { /* private mode */ }
+    for (const o of openOmos) greenDone.current.delete(o); // back again: it can light up again
+    showGreen(was.filter((o) => !openOmos.has(o) && rows.some((r) => r.omo === o)));
+    try { localStorage.setItem("hpd-board-todo-v1", JSON.stringify([...openOmos])); } catch { /* private mode */ }
+  }, [settled, ready, openKey]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // By voice (22 Oct "answer the notice for ER01987"): that row on screen, its AI reply being written. Sending still
   // takes the two taps.
   const autoDone = useRef("");
@@ -245,6 +305,7 @@ export default function NoticeBoard({ withMap = false, onMapToggle, onRouteNextD
       // Nothing goes out without its own two taps.
       const sentTo = d.to;
       if (reply.nudge) return; // a follow-up on a sent one: stay on it
+      if (viewRef.current === "one") { showGreen([row.omo], true); setReply(null); setMoved(null); return; } // green, archived, the next one comes up
       window.setTimeout(() => {
         const next = rows
           .filter((r) => r.key !== row.key && r.next && boardSide(r) === "tosend" && r.to)
@@ -387,7 +448,8 @@ export default function NoticeBoard({ withMap = false, onMapToggle, onRouteNextD
     if (!text) void writeWithAi(row, note);
   };
   const fixHref = (row: BoardRow) => `/paperwork/?job=${encodeURIComponent(row.omo)}&fix=${encodeURIComponent(row.problem?.at || "")}&reason=${encodeURIComponent(noJunk(row.problem?.text || "").slice(0, 280))}&auto=1${row.to ? "&vt=1" : ""}${row.problem?.pdf ? `&marked=${encodeURIComponent(row.problem.threadId || row.threadId)}` : ""}`;
-  const doThis = (row: BoardRow, address: string) => {
+  const SHORT: Record<string, string> = { completed_by_others: "👷 By others", partial_work_completed: "🔁 Going back" };
+  const doThis = (row: BoardRow, address: string, short = false) => {
     if (!row.next || (row.next === "confirmed" && !row.problem)) return null; // waiting / no answer: the line further down says it
     const vd = visitOf?.(row.omo) || "";
     const fx: PlainFix | null = plainFix(row, { now, visit: vd ? shortDay(vd) : "", award: awardOf?.(row.omo) || "" });
@@ -405,11 +467,30 @@ export default function NoticeBoard({ withMap = false, onMapToggle, onRouteNextD
         {/* "open the document and look at it" (9 Nov): what you sent, right here, next to their fix notes. */}
         {row.problem?.pdf ? <HpdMarked threadId={row.problem.threadId || row.threadId} name={row.problem.pdf} omo={row.omo} /> : fx.action === "correct" || fx.action === "resend" ? <HpdMarked threadId="" omo={row.omo} /> : null}
         {fx.action === "correct" || fx.action === "resend" ? <SentPaperwork omo={row.omo} /> : null}
-        {fx.action === "paperwork" ? <div className="fc-prio-outcomes">{OUTCOMES.map(([k, label]) => <a key={k} href={paperHref(row, k)} onClick={() => rememberSend(row)} data-hpd-smoke={`fc-board-outcome-${k}`}>{label}</a>)}</div> : btn}
+        {fx.action === "paperwork" ? <div className="fc-prio-outcomes">{OUTCOMES.map(([k, label]) => <a key={k} href={paperHref(row, k)} onClick={() => rememberSend(row)} data-hpd-smoke={`fc-board-outcome-${k}`}>{(short && SHORT[k]) || label}</a>)}</div> : btn}
         {vd && fx.action !== "visit" && !row.steps.sent.done ? <button type="button" className="fc-board-do-visit" data-hpd-smoke="fc-board-do-visit" onClick={() => { const v = visitUpdate(row, address, vtDay(vd)); openReply(row, address, "", v.text); }}>📅 You go {shortDay(vd)}: tell {/lewis/i.test(row.who) ? "Lewis" : (row.who || "them").split(/\s+/)[0]}</button> : null}
       </div>
     );
   };
+  const replyBox = (row: BoardRow) => (reply?.key === row.key ? (
+          <div className="fc-ack" data-hpd-smoke="fc-board-reply-box">
+            <b>Email to {row.who}{reply.to ? ` <${reply.to}>` : ""}</b>
+            {!reply.to ? <p className="fc-ack-status">No @hpd.nyc.gov address in their email: use 💬 Their email -&gt; Reply in Gmail.</p> : null}
+            {ai.key === row.key && ai.msg ? <p className={`fc-ai-msg${ai.busy ? " is-busy" : ""}`} data-hpd-smoke="fc-board-ai-msg">{ai.msg}</p> : null}
+            <div className="fc-ai-ask">
+              <input data-hpd-smoke="fc-board-ai-note" placeholder="Tell the AI what to add (optional), e.g. we went back Friday" value={ai.key === row.key ? ai.note : ""} onChange={(e) => setAi({ ...ai, key: row.key, note: e.target.value })} />
+              <button type="button" data-hpd-smoke="fc-board-ai-write" disabled={ai.busy} onClick={() => void writeWithAi(row, ai.key === row.key ? ai.note : "")}>✨ {ai.key === row.key && ai.msg && !ai.busy ? "Write again" : "Write with AI"}</button>
+            </div>
+            <label>Subject<input value={reply.subject} onChange={(e) => setReply({ ...reply, subject: e.target.value, armed: false })} /></label>
+            <label>Message<textarea data-hpd-smoke="fc-board-reply-text" rows={8} value={reply.text} onChange={(e) => setReply({ ...reply, text: e.target.value, armed: false })} /></label>
+            <div className="fc-ack-actions">
+              <button type="button" className={reply.armed ? "is-armed" : ""} data-hpd-smoke="fc-board-reply-send" disabled={!reply.to || reply.status === "Sending…"} onClick={() => void send(row, false)}>{reply.armed ? `✅ Tap again: send to ${reply.to}` : "✉ Send"}</button>
+              <button type="button" disabled={reply.status === "Sending…"} onClick={() => void send(row, true)}>📨 Send to me first</button>
+              <button type="button" onClick={() => setReply(null)}>Close</button>
+            </div>
+            {reply.status ? <p className={`fc-ack-status${reply.status.startsWith("✓") ? " is-ok" : ""}`}>{reply.status === "Sending…" ? <><span className="hpd-spin" aria-hidden="true" /> Sending<span className="hpd-dots" /></> : reply.status}</p> : null}
+          </div>
+  ) : null);
   const card = (row: BoardRow) => {
     const h = hoursLeft(row, now);
     const late = !row.steps.sent.done && h < 0;
@@ -526,38 +607,120 @@ export default function NoticeBoard({ withMap = false, onMapToggle, onRouteNextD
           {row.next === "sent" ? <a className="fc-board-send" data-hpd-smoke="fc-board-send" href={paperHref(row, "")} onClick={() => rememberSend(row)}>📤 Send the paperwork</a> : null}
           {hasJob(row.omo) ? <button type="button" onClick={() => onOpenJob(row.omo)}>Open job</button> : null}
         </div>
-        {reply?.key === row.key ? (
-          <div className="fc-ack" data-hpd-smoke="fc-board-reply-box">
-            <b>Email to {row.who}{reply.to ? ` <${reply.to}>` : ""}</b>
-            {!reply.to ? <p className="fc-ack-status">No @hpd.nyc.gov address in their email: use 💬 Their email -&gt; Reply in Gmail.</p> : null}
-            {ai.key === row.key && ai.msg ? <p className={`fc-ai-msg${ai.busy ? " is-busy" : ""}`} data-hpd-smoke="fc-board-ai-msg">{ai.msg}</p> : null}
-            <div className="fc-ai-ask">
-              <input data-hpd-smoke="fc-board-ai-note" placeholder="Tell the AI what to add (optional), e.g. we went back Friday" value={ai.key === row.key ? ai.note : ""} onChange={(e) => setAi({ ...ai, key: row.key, note: e.target.value })} />
-              <button type="button" data-hpd-smoke="fc-board-ai-write" disabled={ai.busy} onClick={() => void writeWithAi(row, ai.key === row.key ? ai.note : "")}>✨ {ai.key === row.key && ai.msg && !ai.busy ? "Write again" : "Write with AI"}</button>
-            </div>
-            <label>Subject<input value={reply.subject} onChange={(e) => setReply({ ...reply, subject: e.target.value, armed: false })} /></label>
-            <label>Message<textarea data-hpd-smoke="fc-board-reply-text" rows={8} value={reply.text} onChange={(e) => setReply({ ...reply, text: e.target.value, armed: false })} /></label>
-            <div className="fc-ack-actions">
-              <button type="button" className={reply.armed ? "is-armed" : ""} data-hpd-smoke="fc-board-reply-send" disabled={!reply.to || reply.status === "Sending…"} onClick={() => void send(row, false)}>{reply.armed ? `✅ Tap again: send to ${reply.to}` : "✉ Send"}</button>
-              <button type="button" disabled={reply.status === "Sending…"} onClick={() => void send(row, true)}>📨 Send to me first</button>
-              <button type="button" onClick={() => setReply(null)}>Close</button>
-            </div>
-            {reply.status ? <p className={`fc-ack-status${reply.status.startsWith("✓") ? " is-ok" : ""}`}>{reply.status === "Sending…" ? <><span className="hpd-spin" aria-hidden="true" /> Sending<span className="hpd-dots" /></> : reply.status}</p> : null}
-          </div>
-        ) : null}
+        {replyBox(row)}
         </div>) : null}
       </li>
     );
   };
 
+  // One notice on the whole screen: the clock, where, what HPD asked, what's done, and the buttons.
+  const oneCard = (row: BoardRow) => {
+    const f = factsOf?.(row.omo) || null;
+    const address = addressOf(row.omo) || f?.address || "";
+    const h = hoursLeft(row, now);
+    const replied = boardSide(row) === "replied";
+    const asked = row.noticeAt ? new Date(row.noticeAt) : null;
+    const finish = asDay(f?.finish || "");
+    const who = (row.who || "HPD").split(/\s+/).pop();
+    const clockWords = replied ? `💬 ${who} replied ${day(row.lastTheirsAt)}` : row.kind === "docs" ? `📋 Waiting ${daysWaiting(row, now)} days` : h < 0 ? `⏱ ${clock(h).replace("OVERDUE ", "")} LATE` : `⏱ ${clock(h)}`;
+    const vd = visitOf?.(row.omo) || "";
+    const todo = plainFix(row, { now, visit: vd ? shortDay(vd) : "", award: awardOf?.(row.omo) || "" });
+    const writes = todo?.action === "reply" || todo?.action === "visit";
+    if (reply?.key === row.key) return (
+      <div className="fc-one-card is-reply" data-hpd-smoke="fc-one-card" data-omo={row.omo}>
+        <p className={`fc-one-clock${h < 0 && row.kind === "ppn" ? " is-late" : ""}`}>{clockWords}<small>{row.omo}</small></p>
+        {replyBox(row)}
+      </div>
+    );
+    return (
+      <div className="fc-one-card" data-hpd-smoke="fc-one-card" data-omo={row.omo}>
+        <p className={`fc-one-clock${replied ? " is-replied" : h < 0 && row.kind === "ppn" ? " is-late" : h < 6 && row.kind === "ppn" ? " is-hot" : ""}`} data-hpd-smoke="fc-one-clock">{clockWords}<small>{row.kind === "docs" ? "missing papers" : `${row.hours}-hour`}</small></p>
+        <p className="fc-one-where"><b>{address || row.omo}</b><span>{[row.omo, f?.borough, f?.amount ? `$${String(f.amount).replace(/^\$/, "").replace(/\.00$/, "")}` : "", finish ? `🏁 by ${finish.toLocaleDateString("en-US", { month: "short", day: "numeric" })}` : ""].filter(Boolean).join(" · ")}</span></p>
+        <dl className="fc-one-facts">
+          <div className="is-asked"><dt>📨 HPD asked</dt><dd>{asked ? asked.toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "-"} · {row.who || "HPD"}{row.kind === "docs" ? `: ${row.want}` : ""}</dd></div>
+          {f?.work ? <div><dt>🔧 Work</dt><dd><button type="button" className={`fc-one-work${workOpen ? " is-open" : ""}`} data-hpd-smoke="fc-one-work" aria-expanded={workOpen} onClick={() => setWorkOpen((o) => !o)}>{f.work}</button></dd></div> : null}
+          <div><dt>📋 Steps</dt><dd data-hpd-smoke="fc-one-steps">{([["replied", "Reply"], ["made", "Papers"], ["sent", "Sent"]] as const).map(([k, label]) => { const st = row.steps[k]; const on = st.done && !(k === "replied" && row.generalOnly); return <span key={k} className={on ? "is-done" : ""}>{on ? "✓" : "○"} {label}{on && st.at && st.at !== "closed" ? ` ${day(st.at)}` : ""}</span>; })}</dd></div>
+        </dl>
+        {row.problem ? <p className="fc-one-note is-bad">⚠️ {(row.who || "HPD").split(/\s+/)[0]} wrote {day(row.problem.at)}: “{noJunk(row.problem.text).slice(0, 160)}”</p>
+          : row.filed ? <p className="fc-one-note is-good">📎 Already emailed {day(row.filed.at)}. Just tell them the date.</p> : null}
+        {doThis(row, address, true)}
+        <div className="fc-one-acts">
+          {/* The big button above already writes the email for some notices: not twice. */}
+          {writes ? null : <button type="button" className="is-write" data-hpd-smoke="fc-one-reply" onClick={() => openReply(row, address)}>✨ Write the update</button>}
+          <button type="button" data-hpd-smoke="fc-one-email" onClick={() => onOpenThread(row.threadId, `${row.omo}: ${row.subject}`)}>💬 Their email</button>
+          {hasJob(row.omo) ? <button type="button" data-hpd-smoke="fc-one-job" onClick={() => onOpenJob(row.omo)}>Open job</button> : null}
+          <button type="button" data-hpd-smoke="fc-one-details" onClick={() => { setDetail(row.key); setResearch((r) => ({ ...r, [row.key]: true })); }}>🔎 All details</button>
+          {onHandled ? <button type="button" className={`is-ok${handledArmed === row.key ? " is-armed" : ""}`} data-hpd-smoke="fc-one-handled" onClick={() => { if (handledArmed !== row.key) { setHandledArmed(row.key); return; } setHandledArmed(""); showGreen([row.omo], true, row.omo); onHandled(row.omo, true); }}>{handledArmed === row.key ? "✅ Tap again" : "✅ Resolved"}</button> : null}
+        </div>
+      </div>
+    );
+  };
+  const checking = scanStatus === "Checking your email…";
+  const at = scanStatus.match(/(\d{1,2}:\d{2} [AP]M)/)?.[1] || "";
+  const oneScreen = () => {
+    const list = tabRows(tab);
+    const found = list.findIndex((r) => r.key === cur.key);
+    const i = found >= 0 ? found : Math.min(cur.i, Math.max(0, list.length - 1));
+    const row = list[i];
+    const PER = 6, pages = Math.max(1, Math.ceil(list.length / PER)), pg = Math.min(page, pages - 1);
+    const open1 = detail ? rows.find((r) => r.key === detail) : undefined;
+    return (
+      <>
+        {onScan && scanSignIn && !checking ? (
+          <form className="fc-one-mail is-sign" method="post" action="/api/drive/start?back=%2Fmap%2F%3Fview%3Dall%26map%3D1%26board%3D1" data-hpd-smoke="fc-one-sign"><span>📧 Email last read {at || "earlier"}</span><button type="submit">Sign in to check live</button></form>
+        ) : null}
+        <div className="fc-one-tabs" role="tablist">
+          {([["todo", "To answer"], ["again", "🔁 Asked again"], ["archive", "📦 Archive"]] as const).map(([k, label]) => (
+            <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? "is-on" : ""} data-hpd-smoke={`fc-one-tab-${k}`} onClick={() => { setTab(k); setPage(0); goTo(undefined, 0); }}>{label}<b>{ready ? tabRows(k).length : "…"}</b></button>
+          ))}
+        </div>
+        {green ? (
+          <div className="fc-one-green" role="status" data-hpd-smoke="fc-one-green" onClick={() => setGreen(null)}>
+            <span aria-hidden="true">✓</span><b>{green.omos.length > 1 ? `${green.omos.length} answered` : "Answered"}</b>
+            <p>{green.omos.length > 3 ? `${green.omos.slice(0, 3).join(", ")} and ${green.omos.length - 3} more` : green.omos.map((o) => [o, addressOf(o)].filter(Boolean).join(" · ")).join("\n")}</p>
+            <small>📦 In the archive. It comes back if HPD writes again.</small>
+            {green.undo && onHandled ? <button type="button" data-hpd-smoke="fc-one-undo" onClick={(e) => { e.stopPropagation(); onHandled(green.undo, false); setGreen(null); }}>↩ Undo</button> : null}
+          </div>
+        ) : open1 ? (
+          <div className="fc-one-detail" data-hpd-smoke="fc-one-detail"><button type="button" className="fc-one-back" data-hpd-smoke="fc-one-back" onClick={() => setDetail("")}>← Back</button><ol className="fc-board-list">{card(open1)}</ol></div>
+        ) : tab === "archive" ? (
+          <ol className="fc-one-arch" data-hpd-smoke="fc-one-arch">
+            {!list.length ? <li className="fc-one-empty">Nothing in the archive yet.</li> : null}
+            {list.slice(pg * PER, pg * PER + PER).map((r) => (
+              <li key={r.key}><button type="button" data-hpd-smoke="fc-one-arch-row" data-omo={r.omo} onClick={() => { setDetail(r.key); setResearch((x) => ({ ...x, [r.key]: true })); }}>
+                <i aria-hidden="true">✓</i><span><b>{addressOf(r.omo) || r.omo}</b><small>{r.omo} · {r.handledAt && !r.next ? `resolved ${day(r.handledAt)}` : r.next && sentTime(r) ? `answered ${day(new Date(sentTime(r)).toISOString())}, waiting on HPD` : r.sentAt ? `sent ${day(r.sentAt)}` : "done"}</small></span><em aria-hidden="true">›</em>
+              </button></li>
+            ))}
+          </ol>
+        ) : row ? oneCard(row) : (
+          <div className="fc-one-empty" data-hpd-smoke="fc-one-empty"><b>{ready ? "🎉" : "⏳"}</b>{!ready ? "Loading your notices…" : tab === "todo" ? "Every notice is answered." : "HPD asked for nothing again."}</div>
+        )}
+        {!open1 ? <div className="fc-one-pager">
+          {tab === "archive" ? <>
+            <button type="button" aria-label="Page before" disabled={pg === 0} onClick={() => setPage(pg - 1)}>‹</button>
+            <b>{list.length ? `${pg * PER + 1}–${Math.min(list.length, pg * PER + PER)} of ${list.length}` : "0"}</b>
+            <button type="button" className="is-next" disabled={pg >= pages - 1} data-hpd-smoke="fc-one-next" onClick={() => setPage(pg + 1)}>Next ›</button>
+          </> : <>
+            <button type="button" aria-label="The one before" data-hpd-smoke="fc-one-prev" disabled={!row || i === 0} onClick={() => goTo(list[i - 1], i - 1)}>‹</button>
+            <b data-hpd-smoke="fc-one-count">{row ? `${i + 1} of ${list.length}` : "0"}</b>
+            <button type="button" className="is-next" data-hpd-smoke="fc-one-next" disabled={list.length < 2} onClick={() => { const n = (i + 1) % list.length; goTo(list[n], n); }}>Next ›</button>
+          </>}
+          <button type="button" className="is-many" data-hpd-smoke="fc-one-many" onClick={() => { setReply(null); setDetail(""); setView("tools"); }}>⚡ Do many</button>
+        </div> : null}
+      </>
+    );
+  };
+  const one = view === "one" && !locked;
+
   return (
-    <div className={`fc-package-sheet fc-summary-sheet fc-board-sheet${withMap ? " is-with-map" : " is-full"}`} role="dialog" aria-label="Vendor tracking board" data-hpd-smoke="fc-board" data-with-map={withMap ? "1" : undefined}>
+    <div className={`fc-package-sheet fc-summary-sheet fc-board-sheet${withMap && !one ? " is-with-map" : " is-full"}${one ? " is-one" : view === "tools" && !locked ? " is-tools" : ""}`} role="dialog" aria-label="Vendor tracking board" data-hpd-smoke="fc-board" data-with-map={withMap ? "1" : undefined}>
       <header>
-        <strong>⏱ Vendor tracking board</strong>
-        {onMapToggle ? <button type="button" className="fc-board-map-btn" data-hpd-smoke="fc-board-map" onClick={onMapToggle}>{withMap ? "⬆ Full screen" : "🗺 Map"}</button> : null}
+        {one ? <div className="fc-one-title"><strong>⏱ Notices timer</strong>{onScan ? <button type="button" data-hpd-smoke="fc-one-mail" className={!checking && !(scanStatus.startsWith("✓") && !scanStatus.includes("the app reads it")) ? "is-old" : ""} aria-label="Check my email again" disabled={checking} onClick={onScan}>{checking || !scanStatus ? "📧 Checking your email…" : scanStatus.startsWith("✓") ? (scanStatus.includes("the app reads it") ? `📧 Email read ${at}` : `✓ Email checked ${at}`) : "📧 Email not checked, tap to try"}</button> : null}</div> : <strong>{view === "tools" && !locked ? "⚡ Do many" : "⏱ Vendor tracking board"}</strong>}
+        {onMapToggle ? <button type="button" className="fc-board-map-btn" data-hpd-smoke="fc-board-map" onClick={one ? onClose : onMapToggle}>{withMap && !one ? "⬆ Full screen" : "🗺 Map"}</button> : null}
         <button type="button" aria-label="Close" data-hpd-smoke="fc-board-close" onClick={onClose}>Close</button>
       </header>
-      <div className="fc-summary-body">
+      {one ? <div className="fc-summary-body fc-one">{oneScreen()}</div> : <div className="fc-summary-body">
+        {!locked ? <button type="button" className="fc-one-return" data-hpd-smoke="fc-one-return" onClick={() => { setBatch(null); setReply(null); setView("one"); }}>← One at a time</button> : null}
         {onScan ? (
           <div className="fc-scan" data-hpd-smoke="fc-scan">
             <button type="button" data-hpd-smoke="fc-scan-btn" disabled={scanStatus === "Checking your email…"} onClick={onScan}>{scanStatus === "Checking your email…" ? <><span className="hpd-spin" aria-hidden="true" /> Checking your email<span className="hpd-dots" /></> : "🔄 Check my emails now"}</button>
@@ -707,10 +870,11 @@ export default function NoticeBoard({ withMap = false, onMapToggle, onRouteNextD
             {replyable.length ? <button type="button" className="fc-batch-open" data-hpd-smoke="fc-batch-open" onClick={() => startBatch(batchRows("record").length ? "record" : "all")}>✉ Reply to many at once ({replyable.length})</button> : null}
             {side === "done" && onSide.length ? <p className="fc-follow-note" data-hpd-smoke="fc-board-done-note">✅ Fixed and sent, or confirmed by HPD: off the board, kept here. Undo puts one back.</p> : null}
             {!onSide.length ? <p className="fc-follow-note" data-hpd-smoke="fc-board-side-empty">{side === "tosend" ? "Nothing left to send. 🎉" : side === "waiting" ? "Nothing waiting on them." : side === "done" ? "Nothing done yet." : "No new answers from them."}</p> : null}
-            <ol className="fc-board-list">{onSide.map(card)}</ol>
+            {view === "tools" && onSide.length ? <button type="button" className="fc-batch-open" data-hpd-smoke="fc-tools-list" onClick={() => setView("list")}>☰ Show all {onSide.length} in one long list</button>
+              : <ol className="fc-board-list">{onSide.map(card)}</ol>}
           </>
         )}
-      </div>
+      </div>}
     </div>
   );
 }

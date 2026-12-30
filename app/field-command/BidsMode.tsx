@@ -13,7 +13,7 @@ import { tradeOf, beats, bidStats, easyWin, historyRows, filterHistory, myPrices
 import type { UpcomingBid } from "../../lib/bid-fill";
 import { HPD_STATUS_WORKER_URL } from "../../lib/paperwork";
 import { autoResendPlan, lineOf } from "../../lib/bid-records";
-import { bidHistory, currentRecord, earlierRounds, FAX_LINES, MAX_BATCH, sendBatchBidFax, type FaxLine, bidResult, bidsToCheck, checkBidFax, faxState, mergeServerBidsAndKeep, readBidRecords, readSession, saveSession, SESSION_KEY, todaySummary, withLog, type BiddingSession, saveBidRecord, sendBidFax, sendNoBidFax, winRate, type BidRecord } from "../../lib/bid-records";
+import { sentAlready, bidHistory, currentRecord, earlierRounds, FAX_LINES, MAX_BATCH, sendBatchBidFax, type FaxLine, bidResult, bidsToCheck, checkBidFax, faxState, mergeServerBidsAndKeep, readBidRecords, readSession, saveSession, SESSION_KEY, todaySummary, withLog, type BiddingSession, saveBidRecord, sendBidFax, sendNoBidFax, winRate, type BidRecord } from "../../lib/bid-records";
 import "./bids.css";
 import Skeleton from "./Skeleton";
 import BuildingFacts from "./BuildingFacts";
@@ -320,10 +320,11 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
   const setListCollapsed = (v: boolean | ((x: boolean) => boolean)) => setListSize((cur) => ((typeof v === "function" ? v(cur === "peek") : v) ? "peek" : cur === "peek" ? "half" : cur));
   const dragRef = useRef<{ y: number; size: "peek" | "half" | "full" } | null>(null);
   // Which day's invitations to show: all, today, tomorrow or the day after (remembered on the phone).
+  // Only for the day it was picked (30 Dec: "Tomorrow" from the night before hid the 14 bids due that day).
   const [dayPick, setDayPick] = useState<"all" | "0" | "1" | "2">(() => {
-    try { const v = localStorage.getItem("hpd-bids-day"); return v === "0" || v === "1" || v === "2" ? v : "all"; } catch { return "all"; }
+    try { if (localStorage.getItem("hpd-bids-day-on") !== NY_DAY.format(new Date())) return "all"; const v = localStorage.getItem("hpd-bids-day"); return v === "0" || v === "1" || v === "2" ? v : "all"; } catch { return "all"; }
   });
-  useEffect(() => { try { localStorage.setItem("hpd-bids-day", dayPick); } catch { /* private mode */ } }, [dayPick]);
+  useEffect(() => { try { localStorage.setItem("hpd-bids-day", dayPick); localStorage.setItem("hpd-bids-day-on", NY_DAY.format(new Date())); } catch { /* private mode */ } }, [dayPick]);
   // Max map (owner, 23 Oct: "I need max space on the map, auto hide all / today / tomorrow"): the day buttons fold into
   // one 📅 pill; tapping it opens them, picking a day (or 6 s without a tap) folds them away again.
   const [daysOpen, setDaysOpen] = useState(false);
@@ -433,6 +434,9 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
   // One borough only (the chat's "bids in Brooklyn"; the 📍 chip on top clears it). Not remembered.
   const [boroPick, setBoroPick] = useState("");
   const [refit, setRefit] = useState(0);
+  // The app left open overnight: "Tomorrow" would now be the wrong day.
+  const dayWas = useRef(dayKeys[0]);
+  useEffect(() => { if (dayWas.current !== dayKeys[0]) { dayWas.current = dayKeys[0]; setDayPick("all"); } }, [dayKeys]);
   const shownBids = useMemo(() => (bids || []).filter((b) => (dayPick === "all" || b.bidDue === dayKeys[Number(dayPick)]) && (!boroPick || String(b.borough || "").toUpperCase() === boroPick)), [bids, dayPick, dayKeys, boroPick]);
   // HPD's pages load fast: the job-description page of every bid already drawn on this phone shows as a small
   // picture on its row; the next bids due are drawn ahead (one at a time, after the list shows), so opening
@@ -796,7 +800,10 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
   const draftValue = Number(String(draft).replace(/[^0-9.]/g, ""));
 
   async function update(next: BidRecord) {
-    setRecords(await saveBidRecord(next, HPD_STATUS_WORKER_URL));
+    // The bids on screen are the truth, at once and after the save: a full phone must never forget one already sent (30 Dec).
+    recordsRef.current = { ...recordsRef.current, [next.omo]: next };
+    setRecords((cur) => ({ ...cur, [next.omo]: next }));
+    await saveBidRecord(next, HPD_STATUS_WORKER_URL, fetch, recordsRef.current);
   }
 
   // An alert about a new invitation opens that bid (21 Oct).
@@ -952,7 +959,17 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
     return () => window.removeEventListener("hpd-bid-come-back", on);
   }, []);
 
+  // The server's copy is read as the bid opens (30 Dec): saving a price replaces that copy, so a send from another phone has
+  // to be known before the save, not after. Already sent = the bid shows as sent and locked.
+  const sentCheck = useRef<{ omo: string; found: Promise<BidRecord | null> } | null>(null);
+  const showSent = (had: BidRecord) => {
+    recordsRef.current = { ...recordsRef.current, [had.omo]: had };
+    setRecords((cur) => ({ ...cur, [had.omo]: had }));
+  };
   function openBid(bid: UpcomingBid, page = false) {
+    const mine = currentRecord(bid, recordsRef.current);
+    sentCheck.current = mine && mine.status !== "saved" ? null : { omo: bid.omo, found: sentAlready(bid, HPD_STATUS_WORKER_URL) };
+    void sentCheck.current?.found.then((had) => { const now = currentRecord(bid, recordsRef.current); if (had && (!now || now.status === "saved")) showSent(had); });
     setShowDesc((n) => (page ? n + 1 : 0)); // 0: the bid card, no page on top
     setFullText(false);
     setShowSimilar(false);
@@ -1023,6 +1040,11 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
 
   async function savePrice() {
     if (!selected || !(draftValue > 0)) return;
+    if (sentCheck.current?.omo === selected.omo && currentRecord(selected, recordsRef.current)?.status !== "sent") {
+      const had = await sentCheck.current.found;
+      if (had) { sentCheck.current = null; showSent(had); setDraft(String(had.sentPrice || had.price)); setBusy(`Not sent: it already went to HPD at ${money2(had.sentPrice || had.price)}. Nothing was sent twice.`); return; }
+      sentCheck.current = null;
+    }
     const now = new Date().toISOString();
     const stored = records[selected.omo];
     const previous = currentRecord(selected, records);
@@ -1105,6 +1127,8 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
         const bid = (bids || []).find((b) => b.omo === r.omo);
         const rec = recordsRef.current[r.omo];
         if (!bid || !rec || !(rec.price > 0) || rec.status !== "saved") continue;
+        const had = await sentAlready(bid, HPD_STATUS_WORKER_URL); // never twice (30 Dec)
+        if (had) { recordsRef.current = { ...recordsRef.current, [r.omo]: had }; setRecords((cur) => ({ ...cur, [r.omo]: had })); continue; }
         setBatchBusy(`Filling bid ${i + 1} of ${rows.length} (${r.omo})…`);
         items.push({ bid, rec, ...(await buildPackageFor(bid, rec.price)) });
       }
@@ -1182,6 +1206,8 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
     resending.current.add(omo);
     try {
       setAutoNote(`📤 ${omo}: sending the saved price ${money2(rec.price)}…`);
+      const had = await sentAlready(bid, HPD_STATUS_WORKER_URL); // never twice (30 Dec)
+      if (had) { recordsRef.current = { ...recordsRef.current, [omo]: had }; setRecords((cur) => ({ ...cur, [omo]: had })); setAutoNote(`✓ ${omo}: already sent to HPD at ${money2(had.sentPrice || had.price)}. Nothing was sent twice.`); return; }
       const pkg = await buildPackageFor(bid, rec.price);
       const result = await sendBidFax(bid, rec.price, pkg.bytes, pkg.name, fetch, undefined, "main");
       if (!result.ok) {
@@ -1257,6 +1283,17 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
     void again;
     setBusy("Sending the fax…");
     const lineLabel = FAX_LINES.find((l) => l.id === line)!.label;
+    // Never twice (30 Dec): a first send checks the server first. Already sent = locked here too, nothing is faxed.
+    if (!again) {
+      const had = await sentAlready(selected, HPD_STATUS_WORKER_URL);
+      if (had) {
+        recordsRef.current = { ...recordsRef.current, [had.omo]: had };
+        setRecords((cur) => ({ ...cur, [had.omo]: had }));
+        setDraft(String(had.sentPrice || had.price));
+        setBusy(`Not sent: it already went to HPD at ${money2(had.sentPrice || had.price)}. Nothing was sent twice.`);
+        return;
+      }
+    }
     const result = await sendBidFax(selected, record.price, filled.bytes, filled.name, fetch, previous, line);
     if (!result.ok) {
       setBusy(`Not sent: ${result.error}`);
@@ -2111,6 +2148,12 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
           </div>
           {/* Price, Save and Send always at hand at the bottom (owner, 22 Oct: "too many scrolls; when I enter the bid
               price, Save and Send should be right next to it"). Same steps and the same two-tap send as below. */}
+          {/* 📤 30 Dec (owner: "it's not showing when in sending mode"): what is happening with this bid, big, above the price. */}
+          {busy === "Sending the fax…" ? (
+            <div className="fc-bid-sending is-sending" role="status" data-hpd-smoke="fc-bid-sending"><i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 3L10 14" /><path d="M21 3l-7 18-4-7-7-4z" /></svg></i><div><b>Sending {selected.omo} to HPD…</b><small>{record ? `${money2(record.price)} · ` : ""}don&apos;t tap again</small></div></div>
+          ) : sentLocked && state !== "failed" ? (
+            <div className="fc-bid-sending is-sent" role="status" data-hpd-smoke="fc-bid-sending"><i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6.5" /></svg></i><div><b>{selected.omo} sent ✓</b><small>{busy.startsWith("Not sent: it already") ? "It already went before. Nothing was sent twice." : "Locked: it can't go twice"}</small></div></div>
+          ) : null}
           <div className="fc-bid-quick" data-hpd-smoke="fc-bid-quick">
             {sentLocked ? (
               <p className={`fc-bid-quick-status is-${state}`} data-hpd-smoke="fc-bid-quick-status">
