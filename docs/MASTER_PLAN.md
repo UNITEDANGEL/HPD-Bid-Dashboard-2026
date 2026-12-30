@@ -39,7 +39,8 @@ the owner's tap. Dragon / ForexAgent is a separate program: never mixed in here.
 - ☐ A magnetic lock (not strike) is still counted as an entrance lock ($35); a full kit is $470 to $675 online.
 - Pins (owner: "b1 is better add", after 20 samples): smart pin 19 built: job picture in a ring that fills with the chance to win, price, time left; due within 3 hours glows; sent = small green check, Sending and Fax failed tags; bids too close share a "5 bids" box; pins lean so they never cover each other or leave the screen.
 - Pop-up B1 built: the building's Street View picture on top (free monthly count only), HPD's real pages under it (tap = big, 1 2 3 4 = any page), price, chance, materials, what's left; Open bid, Listen, Route. It never sends. No picture = the address on a plain header.
-- ☐ Ideas offered with it, not approved: swipe to the next bid; how far the building is from you; your past jobs in that building on the pop-up; price with − and + in the pop-up; night map button.
+- Swipe on the pop-up (owner, 30 Dec: "Add swipe"): left = the next bid still to send, right = the one before, most urgent first; ‹ › buttons do the same; the map moves to that bid and its pin glows blue. On HPD's big page a finger moves the page, not the bids.
+- ☐ Ideas offered with it, not approved: how far the building is from you; your past jobs in that building on the pop-up; price with − and + in the pop-up; night map button.
 - ☐ Suggested, not approved: record real receipts and hours; warn when a price is far from what HPD pays; "skip it" sign when the winning price won't cover the job.
 
 ## ⏱ 30 Dec: timer board without the long scroll (owner: "everything has to be scrolling down, I don't like that")

@@ -87,8 +87,8 @@ const TONE_ORDER: Record<string, number> = { today: 0, soon: 1, later: 2 };
 function byUrgency(a: UpcomingBid, b: UpcomingBid) {
   const ta = TONE_ORDER[dueWhen(a).tone], tb = TONE_ORDER[dueWhen(b).tone];
   if (ta !== tb) return ta - tb;
-  const key = (x: UpcomingBid) => `${x.bidDue} ${x.bidDueTime.replace(/^(\d):/, "0$1:")}`;
-  return key(a).localeCompare(key(b));
+  // By the real clock: 11:00 AM comes before 1:00 PM (as text it was the other way round).
+  return String(a.bidDue).localeCompare(String(b.bidDue)) || (dueMinutes(a.bidDueTime || "") || 0) - (dueMinutes(b.bidDueTime || "") || 0);
 }
 
 const FAX_TEXT = {
@@ -248,7 +248,11 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
   const pinClock = useRef<() => void>(() => {});
   const busyRef = useRef(false);
   // 📍 The pop-up of the pin you tapped (30 Dec, B1); "at" is which one, when several bids share one spot.
-  const [pop, setPop] = useState<{ omos: string[]; at: number } | null>(null);
+  const [pop, setPop] = useState<{ omos: string[]; at: number; from: number } | null>(null);
+  const popOmo = pop ? pop.omos[pop.at] : "";
+  const popRef = useRef(popOmo);
+  popRef.current = popOmo;
+  const pinLayoutRef = useRef<() => void>(() => {});
   useEffect(() => { if (selected || arriving || !open) setPop(null); }, [selected, arriving, open]);
   busyRef.current = Boolean(selected || arriving || pop);
   const walkRef = useRef(walk);
@@ -511,7 +515,14 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
       // left; due soon glows. Sent = a small green check, going out = a blue tag, a failed fax says so. Bids too close together
       // share one box ("5 bids"); lib/pin-layout.ts decides, again after every zoom.
       const now = () => { const [h, m] = NY_CLOCK.format(new Date()).split(":").map(Number); return h * 60 + m; };
-      const popOpen = (omos: string[]) => { try { navigator.vibrate?.(12); } catch { /* not on iPhone */ } setWelcome(false); setPop({ omos, at: 0 }); };
+      const popOpen = (picked: string[]) => { try { navigator.vibrate?.(12); } catch { /* not on iPhone */ } setWelcome(false);
+        // The line to swipe through: every bid still to send, most urgent first; the ones of one box stay together.
+        const inOrder = [...rows].sort((a, b) => byUrgency(a.bid, b.bid) || a.bid.omo.localeCompare(b.bid.omo));
+        const line = inOrder.filter((x) => x.todo).map((x) => x.bid.omo), omos = inOrder.map((x) => x.bid.omo).filter((o) => picked.includes(o));
+        const first = line.findIndex((o) => omos.includes(o));
+        const all = first < 0 ? [...omos, ...line] : [...line.slice(0, first).filter((o) => !omos.includes(o)), ...omos, ...line.slice(first).filter((o) => !omos.includes(o))];
+        setPop({ omos: all, at: all.indexOf(omos[0]), from: 0 });
+      };
       const rows = shownBids.filter((b) => Number.isFinite(b.lat) && Number.isFinite(b.lng)).map((bid) => {
         const tone = dueWhen(bid).tone;
         const rec = currentRecord(bid, records);
@@ -546,21 +557,24 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
           pane: "fc-bids", title: `${bid.omo} · ${kind.label} · ${bid.address} · ${dueLabel(bid)}${state ? ` · ${state}` : ""}${easyPin ? " · Easy win" : ""}`,
           icon: icon(undefined, false), zIndexOffset: (alertPin ? 4000 : todo ? 1000 : 0) - TONE_ORDER[tone] * 100,
         }).on("click", () => popOpen([bid.omo]));
-        return { bid, marker, icon, whenNow, w, todo, alertPin, today: tone === "today", rank: (todo || faxFailed ? 0 : 100) + (alertPin ? 0 : 1) + TONE_ORDER[tone] * 10 + (tone === "today" ? Math.max(0, mins) / 1440 : 0), look: "", full: false };
+        return { bid, marker, icon, whenNow, w, z: (alertPin ? 4000 : todo ? 1000 : 0) - TONE_ORDER[tone] * 100, todo, alertPin, today: tone === "today", rank: (todo || faxFailed ? 0 : 100) + (alertPin ? 0 : 1) + TONE_ORDER[tone] * 10 + (tone === "today" ? Math.max(0, mins) / 1440 : 0), look: "", full: false };
       });
       const markers = rows.map((x) => x.marker);
       const boxes: { remove: () => void }[] = [];
       const layout = () => {
         if (cancelled) return;
         const low = map.getSize().y < 420; // a sideways phone: small pins only
-        const spots = rows.map((x) => { const at = map.latLngToContainerPoint([x.bid.lat, x.bid.lng]); return { id: x.bid.omo, x: at.x, y: at.y, rank: x.rank, full: x.todo && !low, w: x.w }; });
+        const spots = rows.map((x) => { const picked = x.bid.omo === popRef.current; const at = map.latLngToContainerPoint([x.bid.lat, x.bid.lng]); return { id: x.bid.omo, x: at.x, y: at.y, rank: picked ? -1 : x.rank, full: x.todo && !low, w: x.w }; });
         const { full, groups } = pinLayout(spots, map.getSize().x);
         const inBox = new Set(groups.flatMap((g) => g.ids));
         for (const x of rows) {
-          const look = `${full.get(x.bid.omo)}|${inBox.has(x.bid.omo)}`;
+          const picked = x.bid.omo === popRef.current;
+          const look = `${picked}|${full.get(x.bid.omo)}|${inBox.has(x.bid.omo)}`;
           if (look === x.look) continue;
           x.look = look;
           x.marker.setIcon(x.icon(full.get(x.bid.omo), inBox.has(x.bid.omo)));
+          x.marker.getElement?.()?.classList.toggle("is-picked", picked);
+          x.marker.setZIndexOffset(picked ? 6000 : x.z);
         }
         boxes.splice(0).forEach((g) => g.remove());
         for (const g of groups) {
@@ -585,6 +599,7 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
       const area0 = L.latLngBounds(rows.map((x) => [x.bid.lat, x.bid.lng]));
       // "18 min left" counts down without drawing the pins again.
       pinClock.current = () => rows.forEach((x) => { const el = x.marker.getElement?.()?.querySelector(".fc-sp-when"); if (el) el.textContent = x.whenNow(); });
+      pinLayoutRef.current = layout;
       const closePop = () => setPop(null);
       map.on("zoomend resize", layout);
       map.on("click", closePop);
@@ -639,12 +654,19 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
       const area = map.getContainer().getBoundingClientRect();
       if (!box) return;
       const top = bannerRef.current ? bannerRef.current.getBoundingClientRect().bottom - area.top : 90;
-      const at = map.latLngToContainerPoint([b.lat, b.lng]);
+      pinLayoutRef.current();
       const y = Math.max(top + 66, (top + box.top - area.top) / 2 + 30);
-      try { map.panBy([at.x - area.width / 2, at.y - y], { duration: 0.4 }); } catch { /* map not ready */ }
+      // Inside a "5 bids" box: close enough to see its own pin.
+      const hidden = document.querySelector(`.fc-bid-pin.is-grouped[title^="${b.omo} "]`);
+      const zoom = hidden ? Math.min(17, Math.max(map.getZoom() + 2, 14)) : map.getZoom();
+      try {
+        const spot = map.project([b.lat, b.lng], zoom), size = map.getSize();
+        map.flyTo(map.unproject([spot.x, spot.y + size.y / 2 - y], zoom), zoom, { duration: 0.5 });
+      } catch { /* map not ready */ }
     }, 120);
     return () => window.clearTimeout(t);
-  }, [pop, map]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [popOmo, map]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!popOmo) pinLayoutRef.current(); }, [popOmo]);
   useEffect(() => () => { layerRef.current?.remove(); map?.getContainer?.()?.classList.remove("is-bids"); }, [map]);
 
   // HumbleFax emails a confirmation (or a failure) a few minutes after each fax: check Gmail for every
@@ -1772,7 +1794,7 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
             point={Number.isFinite(b.lat) && Number.isFinite(b.lng) ? { lat: b.lat as number, lng: b.lng as number } : null}
             pdfUrl={b.itbFile ? itbPdfUrl(b.itbFile) : ""} pageCount={b.pages || 3} descPages={b.descPages?.length ? b.descPages : [3]}
             say={told.lines.join(" ")} state={state} price={popPrice(b, rec?.price || 0)}
-            more={pop.omos.length > 1 ? `Bid ${pop.at + 1} of ${pop.omos.length} here · next ›` : undefined} onMore={() => setPop({ ...pop, at: (pop.at + 1) % pop.omos.length })}
+            at={pop.at} of={pop.omos.length} from={pop.from} onGo={(step) => setPop((cur) => (cur && cur.omos[cur.at + step] ? { ...cur, at: cur.at + step, from: step } : cur))}
             onOpen={() => { setPop(null); openBidRef.current(b, walkRef.current); }} onClose={() => { setPop(null); }} />
         );
       })() : null}

@@ -19,7 +19,7 @@ const bids = [
   mk("ER91003", "10 SENT STREET", "BK", 40.62, -73.93, 1),
   mk("ER91004", "20 SENDING STREET", "BK", 40.69, -73.98, 1),
   mk("ER91005", "30 FAILED STREET", "BX", 40.88, -73.86, 1),
-  mk("ER91006", "1 SAME STREET", "MN", 40.80, -73.95, 1),
+  mk("ER91006", "1 SAME STREET", "MN", 40.80, -73.95, 1, { bidDueTime: "1:00 PM" }),
   mk("ER91007", "3 SAME STREET", "MN", 40.8001, -73.9501, 1),
 ];
 const at = new Date(Date.now() - 3 * 60000).toISOString();
@@ -96,13 +96,37 @@ try {
   assert.equal(await page.locator('[data-hpd-smoke="fc-pop"]').count(), 0);
   await box.first().click();
   await q("fc-pop").waitFor();
-  const firstOmo = await q("fc-pop").getAttribute("data-omo");
-  assert.match(await q("fc-pop-more").innerText(), /Bid 1 of 2 here/);
-  await q("fc-pop-more").click();
-  assert.notEqual(await q("fc-pop").getAttribute("data-omo"), firstOmo);
+  // 👉 Swipe: every bid still to send, most urgent first (3 due tomorrow, then the one next week); never a sent one.
+  const swipe = async (dx, on = "fc-pop-work") => {
+    const b = await q(on).boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2;
+    const cdp = await context.newCDPSession(page);
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+    for (let i = 1; i <= 6; i++) await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: x + (dx * i) / 6, y }] });
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await cdp.detach();
+    await page.waitForTimeout(900);
+  };
+  const omo = () => q("fc-pop").getAttribute("data-omo");
+  while (await q("fc-pop-prev").isEnabled()) { await q("fc-pop-prev").click(); await page.waitForTimeout(150); }
+  assert.match(await q("fc-pop-count").innerText(), /^1 of 4 · swipe for the next$/);
+  const line = [await omo()];
+  await swipe(30); assert.equal(await omo(), line[0], "a small move is not a swipe");
+  await swipe(150); assert.equal(await omo(), line[0], "nothing before the first one");
+  for (let i = 0; i < 3; i++) { await swipe(-150); line.push(await omo()); }
+  assert.deepEqual([...line].sort(), ["ER91001", "ER91002", "ER91006", "ER91007"]);
+  assert.deepEqual(line, ["ER91001", "ER91007", "ER91006", "ER91002"], "by day, then by the real clock: 11:00 AM before 1:00 PM");
+  assert.equal(Math.abs(line.indexOf("ER91006") - line.indexOf("ER91007")), 1, "the two of one box stay together");
+  assert.match(await q("fc-pop-count").innerText(), /4 of 4 · last one/);
+  const see = await page.evaluate(() => { const p = document.querySelector('.fc-bid-pin[title^="ER91002 "]'), r = p.getBoundingClientRect(), b = document.querySelector('[data-hpd-smoke="fc-pop"]').getBoundingClientRect(); return { picked: p.classList.contains("is-picked"), above: r.bottom <= b.top + 2, inside: r.left >= 0 && r.right <= 390 && r.top > 0 }; });
+  assert.deepEqual(see, { picked: true, above: true, inside: true }, "the map moved to that bid");
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/pins-swipe.png` });
+  await swipe(150); assert.equal(await omo(), line[2], "swipe right goes back");
+  // On HPD's page a finger moves the page, not the bids.
+  await page.locator('[data-hpd-smoke="fc-pop-page"].is-work').click(); await page.waitForTimeout(400);
+  await swipe(-150, "fc-pop-paper"); assert.equal(await omo(), line[2]);
   await q("fc-pop-close").click();
   // A sent one: it says so, with no price to send again.
-  await pin("ER91003").click({ force: true });
+  await pin("ER91003").dispatchEvent("click"); // the swipes moved the map: its pin may be off the screen now
   assert.match(await q("fc-pop-state").innerText(), /Sent to HPD · \$409/);
   assert.equal(await page.locator('[data-hpd-smoke="fc-pop-price"]').count(), 0);
   await q("fc-pop-close").click();
