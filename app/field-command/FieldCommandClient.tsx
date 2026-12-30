@@ -3559,7 +3559,7 @@ export default function FieldCommandClient() {
       const a = fresh[fresh.length - 1];
       notify({ kind: "request", go: "job", omo: a.omo, who: a.who, title: `📨 ${a.who} asks · ${a.omo}`, text: (fresh.length > 1 ? `${fresh.length} new asks. ` : "") + (a.subject || "Open the job to answer").slice(0, 110) });
       const job = findAnyJob(a.omo);
-      if (job && !selectedJobRef.current) setSelectedJob(job);
+      if (job && !selectedJobRef.current && !noticeEngaged) setSelectedJob(job); // 30 Dec: working the notices = the banner only, nothing opens over them
     } catch { /* private mode */ }
   }, [vtNow.map((a) => `${a.omo}|${a.at}`).join()]); // eslint-disable-line react-hooks/exhaustive-deps
   const [showAnsweredRejections, setShowAnsweredRejections] = useState(false);
@@ -3869,6 +3869,7 @@ export default function FieldCommandClient() {
   const scanBusyRef = useRef(false);
   const scanAgainRef = useRef(false);
   const scanDoneAtRef = useRef(0); // when the last check came back (read at once, before the screen catches up)
+  const [scanSignIn, setScanSignIn] = useState(false); // this phone isn't signed in with Google: no live check (30 Dec)
   const runScan = async (tapped = false) => {
     if (scanBusyRef.current) { if (tapped) scanAgainRef.current = true; return; }
     scanBusyRef.current = true;
@@ -3879,6 +3880,7 @@ export default function FieldCommandClient() {
       // Only a real answer counts (an offline page or an error page falls back to the reader's copy, quietly).
       if (!r.ok || !Array.isArray(d.sent) || !Array.isArray(d.received)) {
         // Not signed in, no read access, or Gmail busy: the app's own email reader (every ~10 minutes) is enough.
+        setScanSignIn(r.status === 401 || r.status === 403);
         const fresh = await reloadConversations();
         if (fresh) { setThreads(fresh.threads); setThreadsAt((fresh as { generatedAt?: string }).generatedAt || ""); }
         const at = (fresh as { generatedAt?: string } | null)?.generatedAt;
@@ -3887,6 +3889,7 @@ export default function FieldCommandClient() {
         return;
       }
       scanDoneAtRef.current = Date.now();
+      setScanSignIn(false);
       setScan(d);
       // Emails from HPD not seen before on this phone: chime + banner (the first check only remembers what's there).
       try {
@@ -3922,10 +3925,10 @@ export default function FieldCommandClient() {
     if (threads && !scan && Date.now() - scanDoneAtRef.current > 120000) void runScan();
     return () => { window.clearInterval(timer); document.removeEventListener("visibilitychange", onShow); };
   }, [threads === null || threads === undefined ? 0 : 1, scan?.checkedAt]); // eslint-disable-line react-hooks/exhaustive-deps
-  // Opening the board checks your email by itself (at most every 10 minutes).
+  // Opening the board checks your email by itself (at most once a minute; 10 minutes until 30 Dec).
   useEffect(() => {
     if (!boardOpen || scanBusyRef.current || scanStatus === "Checking your email…") return;
-    if (Date.now() - scanDoneAtRef.current < 600000 || (scan && Date.now() - Date.parse(scan.checkedAt) < 600000)) return;
+    if (Date.now() - scanDoneAtRef.current < 60000 || (scan && Date.now() - Date.parse(scan.checkedAt) < 60000)) return;
     void runScan();
   }, [boardOpen]); // eslint-disable-line react-hooks/exhaustive-deps
   // The latest email with PDFs you sent about each job, in any thread (e.g. you sent EP22713's paperwork in its own thread).
@@ -9897,6 +9900,8 @@ ${link}`;
             // The four boxes are one tap away under Change ▴.
             const kind = !followLoaded || !pipLoaded || noticeSets.todo.size ? "todo" : noticeSets.again.size ? "again" : "priority";
             const already = followFilter === "notices" && noticeKind === kind;
+            // 📧 30 Dec (owner: "when I click Notices it should automatically check my email"): no button to press.
+            if (Date.now() - scanDoneAtRef.current > 60000) void runScan();
             closeScreens("notices");
             pickNotices(kind);
             if (already && mapRef.current) { // moved away on the map: bring all the notices back in view
@@ -14184,6 +14189,8 @@ ${link}`;
           initialShow={boardShow}
           onScan={() => void runScan(true)}
           scanStatus={scanStatus}
+          scanSignIn={scanSignIn}
+          lists={{ ready: followLoaded && pipLoaded && threads !== undefined, todo: noticeLists.todo, again: noticeLists.again }}
           scanChanged={scan && threads ? (() => { const before = new Map(buildBoard({ threads, sent: (followRef.current?.sent || {}) as Record<string, { sentAt?: string }>, marks: boardMarks, closed: closedJobs, handled: handledMap, fixed: Object.fromEntries(toPrint.map((c) => [c.omo, c.savedAt])) }).map((r) => [r.key, r.next])); return boardRows.filter((r) => before.has(r.key) && before.get(r.key) !== r.next).map((r) => ({ omo: r.omo, now: r.next === "confirmed" ? "📤 Sent, waiting on them" : r.next === null ? "✅ Confirmed" : `next: ${r.next}` })); })() : []}
           findingsOf={findingsFor}
           onHandled={(omo, on) => markHandled(omo, on)}

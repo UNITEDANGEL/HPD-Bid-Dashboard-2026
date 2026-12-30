@@ -19,6 +19,26 @@ the owner's tap. Dragon / ForexAgent is a separate program: never mixed in here.
 - Owner: "more options for the list, 7 to do etc, I don't like the look and layout": six pictures (docs/screens/notices-row-options.png); "do it, let's try": layout 1, one late notice at a time with Answer HPD / Open job / next.
 - Owner: "I need better Claude chat on phone, live like this": waiting for his OK on the free live connection (status server deploy).
 
+## 📨 30 Dec: bids sent twice, today's bids hidden (owner: "it keep repeating the jobs I already prices and send")
+- Cause: the phone's storage was full, so each save forgot the bids sent before it (ER09972 went twice, ER10659 three times). Fixed: the bids on screen are never dropped; the older ones leave the phone's copy when it's full; Send asks the server first and stops a bid that already went. Test: test-browser-bid-no-repeat.mjs.
+- 📅 Tomorrow picked the night before hid the 14 bids due that day: the pick now lasts only that day.
+- "Not showing when in sending mode": a big Sending / sent strip above the price.
+- Owner: "all those nice icon interactive, give me some choices"; "I don't like the scrolling part on bottom of bids, my price box got pushed, I need a better UI". Drawings shown: bid screen A (HPD page + price) or B (simple words + price); icons 1 on the pins, 2 tracking line, 3 three boxes. ☐ Waiting for his pick.
+- ☐ Invitations refresh: this PC's 20-minute program is open but hasn't started a refresh since at least 19 Dec; only the slow GitHub timer runs.
+
+## 🔮 30 Dec: prediction and real cost on every bid (owner asked; pictures first, nothing built yet)
+- ☐ All types of jobs, using all past HPD awards. New doors, lead abatement and AEP are expensive work. Replay of 372 past awards: same-kind-only helps new doors (62% to 67% won), hurts lead (51 past jobs); the best-price chance is too high (said 74%, won 63%). Show "not sure" when it isn't.
+- ☐ Materials + labor hours on every job. Owner's prices: hinge $15, lock $10, passage mortise lock $35, Securitech lock $1,500 and up (the app still has $1,000), buzzer from $100, hopper door from Oswald Plumbing (Bronx, contractor account, price to ask). Lock 2 hours, hinges 2 hours, more if the frame is out of line. Labor per hour: to ask.
+- ☐ Wrong reading found: ER13461 asks for an electro-magnetic strike plate and is priced like a plain lock ($385; strike jobs are typically won around $808).
+- ☐ 🔊 Read: say the address more clearly, and the approximate cost of the job at the end.
+- ☐ Better pins (6 shown), HPD's page and everything on one screen, no empty space at the top or bottom.
+- ☐ Suggested, not approved: record real receipts and hours; warn when a price is far from what HPD pays; "skip it" sign when the winning price won't cover the job.
+
+## ⏱ 30 Dec: timer board without the long scroll (owner: "everything has to be scrolling down, I don't like that")
+- Three drawings shown; he picked 2: "Let's do the one at a time ... every time something is done it should light up green and get archived ... when I click notice it automatically check my email".
+- Built in the test copy: one notice fills the screen (late days on top), answered = green, then 📦 Archive; HPD writing again brings it back; tapping Notices checks the email. Same count as the Notices button. ⚡ Do many keeps the old bulk buttons and the long list. While in Notices a new HPD email shows its banner but opens no job card over the screen. Owner, 30 Dec: "make sure to check everything and then yes put it live". New test: test-browser-notice-one.mjs.
+- Owner asked: "can we have the notices automatically check for emails". Idea told: a background check about every 15 minutes in work hours with a phone alert, inside the free limits. ☐ Waiting for his answer.
+
 ## ↩️ 30 Dec: Notices put back as before (owner: "NO GOOD MAKE AS BEFORE THIS")
 - Design 2 (list slides up, numbered pins) was live a few hours on 29 Dec and is REJECTED. Notices is again exactly the 28 Dec version below. Don't build it again unless he asks; kept on the branch notices-slide-up-saved (PC only).
 

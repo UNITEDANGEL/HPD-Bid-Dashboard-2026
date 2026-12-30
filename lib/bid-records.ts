@@ -95,13 +95,32 @@ export function readBidRecords(): Record<string, BidRecord> {
   try { return JSON.parse(localStorage.getItem(LOCAL_KEY) || "{}"); } catch { return {}; }
 }
 
+// Full phone storage (30 Dec: ER10659 and ER09972 went to HPD again): the write failed quietly, and the next save started
+// from the old copy, so the bids sent before it looked unsent. Now the older bids are left out until it fits (they stay on
+// the status server), and what is on screen never starts from the phone's old copy (saveBidRecord's `current`).
 function writeLocal(records: Record<string, BidRecord>) {
-  try { localStorage.setItem(LOCAL_KEY, JSON.stringify(records)); } catch { /* full: still in memory */ }
+  const all = Object.values(records).sort((a, b) => String(b.updatedAt || "").localeCompare(String(a.updatedAt || "")));
+  for (const keep of [all.length, 150, 60, 25]) {
+    if (keep > all.length) continue;
+    try { localStorage.setItem(LOCAL_KEY, JSON.stringify(keep === all.length ? records : Object.fromEntries(all.slice(0, keep).map((r) => [r.omo, r])))); return; } catch { /* full: fewer */ }
+  }
+}
+
+// The status server's copy of one bid, read right before a send: another phone (or this one before it forgot) may have sent it.
+export async function sentAlready(bid: { omo: string; bidDue: string }, workerUrl: string, fetcher: typeof fetch = fetch): Promise<BidRecord | null> {
+  try {
+    const r = await fetcher(`${workerUrl.replace(/\/$/, "")}/overrides`, { cache: "no-store", signal: AbortSignal.timeout(6000) });
+    const rec = r.ok ? ((await r.json())?.overrides?.[`${BID_KEY_PREFIX}${bid.omo}`] as BidRecord | undefined) : undefined;
+    if (!rec || rec.bidDue !== bid.bidDue || !rec.sentAt || rec.status === "failed") return null;
+    if (rec.rounds?.some((x) => x.sentAt === rec.sentAt)) return null; // that send was for an earlier due date
+    // "saved" with a sent time: a phone that had forgotten the send saved a price over it. It is still sent.
+    return rec.status === "saved" ? { ...rec, status: "sent", price: rec.sentPrice || rec.price } : rec;
+  } catch { return null; } // no answer: the send goes on (a deadline can't wait)
 }
 
 // Save on the phone at once, then on the status server (best effort; retried on the next save).
-export async function saveBidRecord(record: BidRecord, workerUrl: string, fetcher: typeof fetch = fetch) {
-  const all = { ...readBidRecords(), [record.omo]: record };
+export async function saveBidRecord(record: BidRecord, workerUrl: string, fetcher: typeof fetch = fetch, current: Record<string, BidRecord> = {}) {
+  const all = { ...readBidRecords(), ...current, [record.omo]: record };
   writeLocal(all);
   try {
     await fetcher(`${workerUrl.replace(/\/$/, "")}/override`, {

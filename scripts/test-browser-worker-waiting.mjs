@@ -47,6 +47,10 @@ try {
   await page.evaluate(() => window.dispatchEvent(new Event("online")));
   await page.waitForTimeout(1500);
   assert.deepEqual(waits, [1], "the same count is not sent again");
+  // 30 Dec: checks landing right as a try fails (the photo is "sending" for a moment) must not tell the card 0.
+  await page.evaluate(async () => { const end = Date.now() + 2500; while (Date.now() < end) { window.dispatchEvent(new Event("online")); await new Promise((ok) => setTimeout(ok, 0)); } });
+  await page.waitForTimeout(500);
+  assert.deepEqual(waits, [1], "never 0 while the photo is still on the phone");
   // Signal is back: the photo goes in by itself and the card's count goes to 0.
   photos = true;
   await page.evaluate(() => window.dispatchEvent(new Event("online")));
