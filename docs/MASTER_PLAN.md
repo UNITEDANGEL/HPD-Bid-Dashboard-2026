@@ -34,6 +34,10 @@ the owner's tap. Dragon / ForexAgent is a separate program: never mixed in here.
 - Owner's pick: "bars and A, but A I want to be able to go to any page on the bid and I want the actual page". Built: the list as bars (length = chance to win, green when sent), HPD's real page with a button for every page, prediction, what was counted, materials, hours, price and Send always in view; the sliding words are gone. Test: test-browser-bid-screen.mjs.
 - ☐ Jobs with doors named A & B can be counted as 1 door (ER09972: 3 locks read as 1); hours for a new door, leak, glass and the rest: to ask.
 - ☐ Better pins (6 shown), HPD's page and everything on one screen, no empty space at the top or bottom.
+- Owner: "check on line the prices". Store prices (Home Depot, suppliers) fill in Sheetrock $1/sq ft, paint $0.25/sq ft, floor tile $2.50/sq ft, push bar $160, window balances $40 a window; marked "store price", the owner's own numbers always win. Glass: owner said $20 to $40 a piece, counted $30. No size on the bid = named, not priced.
+- ☐ Oswald's hopper doors are online ($343 to $950 by make and size): cost them apart from steel doors once the owner says what the account pays.
+- ☐ A magnetic lock (not strike) is still counted as an entrance lock ($35); a full kit is $470 to $675 online.
+- ☐ Pins: 12 samples sent, waiting for the owner's number.
 - ☐ Suggested, not approved: record real receipts and hours; warn when a price is far from what HPD pays; "skip it" sign when the winning price won't cover the job.
 
 ## ⏱ 30 Dec: timer board without the long scroll (owner: "everything has to be scrolling down, I don't like that")

@@ -3,7 +3,7 @@
 // to show your profit and % at your price and at the market's best price. Kept on this phone, never published.
 // Starting numbers are the owner's own: hollow metal door ~$500, hopper door ~$300, hinges ~$15 each, door closer
 // ~$30, electric strike ~$150; 30 Dec: lock ~$10, passage mortise lock $35, Securitech lock $1,500 and up, buzzer from $100,
-// a lock 2 hours, hinges 2 hours (more when the frame isn't aligned). Everything else starts empty for the owner to fill in.
+// window glass $20 to $40 a piece (counted $30), a lock 2 hours, hinges 2 hours (more when the frame isn't aligned). Everything else starts empty for the owner to fill in.
 
 import { stampPricing } from "./pricing-sync";
 
@@ -43,6 +43,7 @@ export const DEFAULT_COSTS: Costs = {
   "entrance-lock": { material: 35, labor: 0 },
   "secure-tech": { material: 1500, labor: 0 },
   intercom: { material: 100, labor: 0 },
+  glass: { material: 30, labor: 0 },
   "electric-strike": { material: 150, labor: 0 },
 };
 
@@ -84,25 +85,35 @@ export function jobCost(lines: { key: string; qty: number; unit: string }[], cos
   return { material: Math.round(material), labor: Math.round(labor), trip: Math.round(trip), total, missing };
 }
 
+// Store prices looked up online on 30 Dec 2026 (Home Depot and suppliers), only for work the owner gave no number for;
+// the owner's own number always wins. Used on the bid screen, marked "store price", never in the profit numbers.
+// Sheetrock $20 a sheet (32 sq ft) + compound, tape, screws, waste; paint $116 / 5 gal, primer + 2 coats; tile about $1.50
+// + mortar and grout; fire-rated panic bar $123 to $162; two balances a window at $9 to $27 each.
+export const STORE_PRICES: Record<string, number> = { sheetrock: 1, paint: 0.25, floor: 2.5, pushbar: 160, "window-hardware": 40 };
 // Hours the owner gave (30 Dec): a lock usually 2, hinges 2. Other work has no hours until the owner says.
 export const JOB_HOURS: Record<string, number> = { lock: 2, "entrance-lock": 2, "secure-tech": 2, hinges: 2 };
 // What was counted, in the owner's words ("3 locks"), so a wrong count shows.
-const COUNTED: Record<string, string> = { lock: "lock", "entrance-lock": "mortise lock", "secure-tech": "Securitech lock", hinges: "door of hinges", closer: "door closer", "door-new": "new door", "electric-strike": "strike", intercom: "buzzer" };
-const some = (n: number, what: string) => `${n} ${n === 1 ? what : what === "door of hinges" ? "doors of hinges" : `${what}s`}`;
+const COUNTED: Record<string, string> = { lock: "lock", "entrance-lock": "mortise lock", "secure-tech": "Securitech lock", hinges: "door of hinges", closer: "door closer", "door-new": "new door", "electric-strike": "strike", intercom: "buzzer", pushbar: "push bar", glass: "piece of glass", "window-hardware": "window" };
+const some = (n: number, what: string) => `${n} ${n === 1 ? what : what === "door of hinges" ? "doors of hinges" : what === "piece of glass" ? "pieces of glass" : `${what}s`}`;
 // 🧮 Materials and hours of a bid, for its screen. A kind of work with no number is named, never guessed.
 export function quickCost(lines: { key: string; label: string; qty: number; unit: string }[], saved: Costs) {
   let material = 0, hours = 0;
   const noCost: string[] = [], noHours: string[] = [], counted: string[] = [];
+  let store = false;
   for (const l of lines) {
-    if (l.key === "door-adjust") continue; // part of the lock / hinge job
+    if (l.key === "door-adjust" || l.key === "aep") continue; // part of the lock / hinge job; AEP is a program, not work
+    const area = /sq ?ft/.test(l.unit);
     const own = saved[l.key];
     // $1,000 was the app's old starting number for a Securitech lock, not the owner's.
     const c = own && !(l.key === "secure-tech" && own.material === 1000) ? own : DEFAULT_COSTS[l.key];
     const qty = l.unit === "job" || /per job/.test(l.unit) ? 1 : Math.max(1, l.qty || 1);
-    if (c?.material) { material += c.material * qty; counted.push(some(qty, COUNTED[l.key] || l.label)); } else noCost.push(l.label);
+    const shop = !c?.material ? STORE_PRICES[l.key] : 0;
+    if (area && !(l.qty > 0)) noCost.push(`${l.label} (size not given)`); // never a cost for 1 sq ft
+    else if (shop) { material += shop * qty; store = true; counted.push(area ? `${Math.round(qty)} sq ft ${l.label}` : some(qty, COUNTED[l.key] || l.label)); }
+    else if (c?.material) { material += c.material * qty; counted.push(some(qty, COUNTED[l.key] || l.label)); } else noCost.push(l.label);
     if (JOB_HOURS[l.key]) hours += JOB_HOURS[l.key] * qty; else noHours.push(l.label);
   }
-  return { material: Math.round(material), hours, noCost, noHours, counted };
+  return { material: Math.round(material), hours, noCost, noHours, counted, store };
 }
 
 // Profit and % (of the price) at a price.
