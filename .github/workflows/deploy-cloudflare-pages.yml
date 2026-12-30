@@ -213,6 +213,7 @@ jobs:
           node scripts/test-auto-fix.mjs
           node scripts/test-bid-calc.mjs
           node scripts/test-costs.mjs
+          node scripts/test-pin-layout.mjs
           node scripts/test-priorities.mjs
           node scripts/test-notice-board.mjs
           node scripts/test-idb-retry.mjs

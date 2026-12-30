@@ -32,7 +32,7 @@ try {
     const countInView = () => page.evaluate(() => {
       const top = document.querySelector('[data-hpd-smoke="fc-bids-banner"]').getBoundingClientRect().bottom;
       const bottom = document.querySelector('[data-hpd-smoke="fc-bids-list"]').getBoundingClientRect().top;
-      const pins = [...document.querySelectorAll(".fc-bid-pin")].map((p) => p.getBoundingClientRect());
+      const pins = [...document.querySelectorAll(".fc-bid-pin:not(.is-grouped), .fc-bid-group")].map((p) => p.getBoundingClientRect());
       return { n: pins.length, ok: pins.filter((r) => r.top >= top - 4 && r.bottom <= bottom + 4 && r.left >= 0 && r.right <= innerWidth).length };
     });
     let inView = await countInView();

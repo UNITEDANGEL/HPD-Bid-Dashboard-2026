@@ -1,0 +1,119 @@
+// Smart bid pins and the pin's pop-up (owner's picks, 30 Dec: pin 19 and pop-up B1): job, price, chance and time on the pin; sent
+// = a small check, sending and failed say so; close ones share a box; a tap opens the building, HPD's real pages, the price.
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { chromium } from "playwright";
+import { routePrivate } from "./private-route-for-tests.mjs";
+
+const baseUrl = process.env.BASE_URL || "http://localhost:3000";
+const SHOTS = process.env.SHOTS || "";
+const fetched = JSON.parse(readFileSync("public/data/upcoming_bids.json", "utf8"));
+const real = fetched.bids.find((b) => b.itbFile && (b.pages || 0) >= 3 && Number.isFinite(b.lat));
+const ny = (d) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(d);
+const day = (n) => ny(new Date(Date.now() + n * 86400000));
+const lockWork = "AT STAIRWELL DOORS AT 4TH STORY REPLACE PASSAGE LOCKSET WITH NEW AND MAKE DOOR SELF CLOSING. TOTAL DOORS = 3";
+const mk = (omo, address, borough, lat, lng, due, extra = {}) => ({ ...real, omo, address, borough, lat, lng, bidDue: day(due), bidDueTime: "11:00 AM", description: lockWork, kind: undefined, lead: undefined, ...extra });
+const bids = [
+  mk("ER91001", "42-40 BOWNE STREET", "QN", 40.757, -73.823, 1),
+  mk("ER91002", "1331 BAY STREET", "SI", 40.612, -74.064, 4, { description: "TRACE AND REPAIR LEAK FROM ROOF. PAINT 180 SQ FT" }),
+  mk("ER91003", "10 SENT STREET", "BK", 40.62, -73.93, 1),
+  mk("ER91004", "20 SENDING STREET", "BK", 40.69, -73.98, 1),
+  mk("ER91005", "30 FAILED STREET", "BX", 40.88, -73.86, 1),
+  mk("ER91006", "1 SAME STREET", "MN", 40.80, -73.95, 1),
+  mk("ER91007", "3 SAME STREET", "MN", 40.8001, -73.9501, 1),
+];
+const at = new Date(Date.now() - 3 * 60000).toISOString();
+const rec = (b, status, more = {}) => ({ omo: b.omo, address: b.address, borough: b.borough, description: b.description, bidDue: b.bidDue, bidDueTime: b.bidDueTime, price: 409, sentPrice: 409, sentAt: at, updatedAt: at, status, ...more });
+const overrides = { "BID-ER91003": rec(bids[2], "confirmed", { confirmedAt: at }), "BID-ER91004": rec(bids[3], "sent"), "BID-ER91005": rec(bids[4], "failed", { confirmedAt: at, faxNote: "Test: busy", tries: 9 }) };
+const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
+try {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: "block" });
+  await routePrivate(context);
+  await context.addInitScript(() => { try { localStorage.setItem("hpd-bid-walk", "on"); } catch { /* private mode */ } });
+  await context.route(/hpd-status-worker\.[^/]+\.workers\.dev/, (r) => r.fulfill({ json: { ok: true, overrides, accepted: [] } }));
+  await context.route(/\/data\/upcoming_bids\.json/, (r) => r.fulfill({ json: { ...fetched, bids } }));
+  await context.route(/geosearch\.planninglabs\.nyc|data\.cityofnewyork\.us/, (r) => r.fulfill({ status: 503, body: "" }));
+  const faxes = [];
+  await context.route("**/api/drive/**", (r) => { if (r.request().method() === "POST" && /fax|send/.test(r.request().url())) faxes.push(`${r.request().url().split("/api/")[1]} ${String(r.request().postData() || "").slice(0, 300)}`); return r.fulfill({ json: { connected: true, canEmail: true, status: "waiting" } }); });
+  const page = await context.newPage();
+  page.setDefaultTimeout(40000);
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto(`${baseUrl}/map/?bids=1`, { waitUntil: "load", timeout: 120000 });
+  await page.waitForFunction(() => /\$/.test(document.querySelector('.fc-bid-pin[title^="ER91001 "] .fc-sp-price')?.textContent || ""));
+  const q = (k) => page.locator(`[data-hpd-smoke="${k}"]`).first();
+  const pin = (o) => page.locator(`.fc-bid-pin[title^="${o} "]`);
+  await page.waitForFunction(() => document.querySelector('.fc-bid-pin[title^="ER91003 "].is-sent') && document.querySelector('.fc-bid-pin[title^="ER91004 "].is-pending'));
+  await page.waitForTimeout(1500);
+  const later = q("fc-bids-welcome-later");
+  if (await later.isVisible().catch(() => false)) await later.click();
+
+  // Every bid is on the map: its own pin, or in the box of the two that share a corner.
+  assert.equal(await page.locator(".fc-bid-pin").count(), 7);
+  assert.match(await pin("ER91001").innerText(), /\$[\d,]+\s*Tomorrow/, "price and time on the pin");
+  assert.match(await pin("ER91001").locator(".fc-sp-ring").getAttribute("style"), /--p:[1-9]\d%/, "the ring is the chance");
+  assert.match(await pin("ER91003").innerText(), /^✓$/);
+  assert.match(await pin("ER91004").innerText(), /Sending/);
+  assert.match(await pin("ER91005").innerText(), /Fax failed/);
+  const box = page.locator(".fc-bid-group");
+  assert.equal(await box.count(), 1);
+  assert.match(await box.innerText(), /2 bids\s+2 to send/);
+  const rects = await page.locator(".fc-bid-pin:not(.is-grouped), .fc-bid-group").evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; }));
+  assert.ok(rects.every((r) => r[0] >= -2 && r[2] <= 392), `pins inside the screen: ${JSON.stringify(rects)}`);
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/pins-map.png` });
+
+  // Tap a pin: the pop-up, the pin still in view above it, HPD's real pages.
+  await pin("ER91001").click();
+  await q("fc-pop").waitFor();
+  assert.equal(await q("fc-pop-address").innerText(), "42-40 BOWNE STREET");
+  await q("fc-pop-page").waitFor();
+  const n = await page.locator('[data-hpd-smoke="fc-pop-page"]').count();
+  assert.ok(n >= 3, `every page (${n})`);
+  assert.match(await q("fc-pop-price").innerText(), /\d+%\s*to win[\s\S]*\$[\d,]+[\s\S]*3 locks \$30 · 6 hours[\s\S]*left for you/);
+  await page.waitForTimeout(900);
+  const over = await page.evaluate(() => { const p = document.querySelector('.fc-bid-pin[title^="ER91001 "]').getBoundingClientRect(), b = document.querySelector('[data-hpd-smoke="fc-pop"]').getBoundingClientRect(), top = document.querySelector('[data-hpd-smoke="fc-bids-banner"]').getBoundingClientRect(); return { pin: [p.top, p.bottom], pop: [b.top, b.bottom, b.left, b.right], banner: top.bottom }; });
+  assert.ok(over.pin[1] <= over.pop[0] + 2 && over.pop[1] <= 844 && over.pop[3] <= 390, `the pin shows above the pop-up: ${JSON.stringify(over)}`);
+  const cut = await page.locator('[data-hpd-smoke="fc-pop"] button, [data-hpd-smoke="fc-pop"] a').evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth + 1 || e.getBoundingClientRect().right > 388 || e.getBoundingClientRect().height < 40).map((e) => e.textContent));
+  assert.deepEqual(cut, [], "every button fits and is big enough");
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/pins-pop.png` });
+  // Any page, one tap, big right there; the price stays.
+  const seen = new Set();
+  await page.locator('[data-hpd-smoke="fc-pop-page"].is-work').click();
+  await q("fc-pop-paper").locator("img").waitFor();
+  if (SHOTS) { await page.waitForTimeout(500); await page.screenshot({ path: `${SHOTS}/pins-page.png` }); }
+  for (let i = 0; i < n; i++) {
+    await page.locator('[data-hpd-smoke="fc-pop-num"]').nth(i).click();
+    assert.equal(await page.locator('[data-hpd-smoke="fc-pop-num"]').nth(i).getAttribute("aria-current"), "page");
+    seen.add(await q("fc-pop-paper").locator("img").getAttribute("src"));
+  }
+  assert.equal(seen.size, n);
+  assert.ok(await q("fc-pop-price").isVisible());
+  await q("fc-pop-small").click();
+  await q("fc-pop-page").waitFor();
+  assert.match(await q("fc-pop-route").getAttribute("href"), /google\.com\/maps\/dir.*40\.757/);
+  // Close; then two at one spot: the pop-up goes through both.
+  await q("fc-pop-close").click();
+  assert.equal(await page.locator('[data-hpd-smoke="fc-pop"]').count(), 0);
+  await box.first().click();
+  await q("fc-pop").waitFor();
+  const firstOmo = await q("fc-pop").getAttribute("data-omo");
+  assert.match(await q("fc-pop-more").innerText(), /Bid 1 of 2 here/);
+  await q("fc-pop-more").click();
+  assert.notEqual(await q("fc-pop").getAttribute("data-omo"), firstOmo);
+  await q("fc-pop-close").click();
+  // A sent one: it says so, with no price to send again.
+  await pin("ER91003").click({ force: true });
+  assert.match(await q("fc-pop-state").innerText(), /Sent to HPD · \$409/);
+  assert.equal(await page.locator('[data-hpd-smoke="fc-pop-price"]').count(), 0);
+  await q("fc-pop-close").click();
+  await pin("ER91001").dispatchEvent("click");
+  // Open bid = the full bid screen, as before.
+  await q("fc-pop-open").click();
+  await q("fc-bid-sheet").waitFor();
+  assert.equal(await page.locator('[data-hpd-smoke="fc-pop"]').count(), 0);
+  assert.deepEqual(faxes.filter((f) => /fax-bid|send/.test(f.split(" ")[0])).map((f) => Buffer.from((/base64\r\n\r\n([\w+/=\r\n]+)/.exec(f)?.[1] || "").replace(/\s/g, ""), "base64").toString().slice(0, 19)).filter((t) => t !== "Bid for OMO ER91005"), [], "the pop-up never sends anything (only the app's own resend of the failed fax)");
+  assert.deepEqual(errors, []);
+  console.log(`PASS bid pins: price, chance and time on the pin, sent / sending / failed, 2 at one corner share a box, the pop-up with ${n} real pages, price, route, open bid; nothing sent`);
+} finally {
+  await browser.close();
+}
