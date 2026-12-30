@@ -38,7 +38,7 @@ export function noticeSheetHeight(o: { up: boolean; tabs: boolean; rows: number;
 
 /** Numbers that would cover each other step aside a little (two jobs in one building too). */
 export function spreadPins(root: HTMLElement) {
-  const pins = [...root.querySelectorAll<HTMLElement>(".fc-pin.is-num")].map((el) => { el.style.removeProperty("--nx"); el.style.removeProperty("--ny"); const r = el.parentElement!.getBoundingClientRect(); return { el, x0: r.left, y0: r.top, x: r.left, y: r.top }; });
+  const pins = [...root.querySelectorAll<HTMLElement>(".fc-pin.is-num")].map((el) => { el.style.transition = "none"; el.style.removeProperty("--nx"); el.style.removeProperty("--ny"); const r = el.parentElement!.getBoundingClientRect(); return { el, x0: r.left, y0: r.top, x: r.left, y: r.top }; });
   const GAP = 37;
   // They step aside inside the part of the map you see: under the top buttons, above the list (a pin is 35 px below its icon's top).
   const sheet = document.querySelector<HTMLElement>(".fc-nsheet"), bar = document.querySelector(".fc-borough-bar")?.getBoundingClientRect();

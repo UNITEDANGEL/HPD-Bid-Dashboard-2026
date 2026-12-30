@@ -35,6 +35,9 @@ try {
   const lit = await look();
   assert.deepEqual([lit.gone, lit.counts], [[], 0], "notices on: every job shows, no group numbers");
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/pins-notices.png` });
+  // 29 Dec (design 2): notices are plain numbers; ✕ = every job again, with its picture pins.
+  await page.locator('[data-hpd-smoke="fc-notice-chooser-close"]').click();
+  await page.waitForFunction(() => !document.querySelector(".fc-pin.is-num"), null, { timeout: 15000 });
   // Close up: the kind of work as a small picture on the pin.
   const rows = await (await fetch(`${baseUrl}/data/COA_Fetcher_2026.json`)).json();
   const list = Array.isArray(rows) ? rows : rows.jobs || [];

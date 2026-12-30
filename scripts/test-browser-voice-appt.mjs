@@ -35,8 +35,13 @@ try {
   while (await page.locator('[data-hpd-smoke="fc-critical-snooze"]').count()) await page.locator('[data-hpd-smoke="fc-critical-snooze"]').click();
   const mic = page.locator('[data-hpd-smoke="fc-search-mic"]');
   const reply = page.locator('[data-hpd-smoke="fc-agent-reply"]');
-  const say = async (sentence, expect) => {
+  // The chat moves itself to the side after 15 quiet seconds (a slow machine gets here later): open it, then close it.
+  const closeChat = async () => {
+    if (await page.locator('[data-hpd-smoke="fc-agent-bubble"]').count()) await page.locator('[data-hpd-smoke="fc-agent-bubble"]').click();
     if (await page.locator('[data-hpd-smoke="fc-agent-close"]').count()) await page.locator('[data-hpd-smoke="fc-agent-close"]').click();
+  };
+  const say = async (sentence, expect) => {
+    await closeChat();
     await page.evaluate((s) => { window.__hear = s; }, sentence);
     await mic.click();
     try { await page.waitForFunction((re) => new RegExp(re).test(document.querySelector('[data-hpd-smoke="fc-agent-reply"]')?.textContent || ""), expect.source, { timeout: 20000 }); }
@@ -145,7 +150,7 @@ try {
   await say("no", /nothing saved/i);
   // The job card lists every contact with the tenant, newest first.
   await say(`open ${JOB}`, /Here's/);
-  if (await page.locator('[data-hpd-smoke="fc-agent-close"]').count()) await page.locator('[data-hpd-smoke="fc-agent-close"]').click();
+  await closeChat();
   const history = page.locator('[data-hpd-smoke="jc-tenant-history"]');
   await history.waitFor({ timeout: 10000 });
   const lines = await history.locator("li").allInnerTexts();
@@ -161,7 +166,7 @@ try {
   await page.waitForFunction(() => /HPD owes you|PIP shows nothing owed/.test(document.querySelector('[data-hpd-smoke="fc-agent-reply"]')?.textContent || ""), null, { timeout: 20000 });
   assert.equal(await page.locator('[data-hpd-smoke="fc-agent-help"]').count(), 0, "the list folds away after a tap");
   // 8a. "What's next?" -> the pill at the bottom of the map, read out; Do it taps it.
-  if (await page.locator('[data-hpd-smoke="fc-agent-close"]').count()) await page.locator('[data-hpd-smoke="fc-agent-close"]').click();
+  await closeChat();
   const pillKind = await page.locator('[data-hpd-smoke="fc-next-chip"], [data-hpd-smoke="fc-focus-chip"]').first().getAttribute("data-hpd-smoke", { timeout: 3000 }).catch(() => "");
   const pill = pillKind === "fc-next-chip" ? ((await page.locator('[data-hpd-smoke="fc-next-chip"]').textContent()) || "").replace(/→/g, "").replace(/\s+/g, " ").replace(/^\W*Next:\s*/, "").trim() : pillKind ? "notice" : "";
   const nx = await say("what's next", /^Next: |Nothing urgent right now/);

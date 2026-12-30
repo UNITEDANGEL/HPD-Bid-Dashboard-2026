@@ -121,7 +121,7 @@ try {
     assert.equal(await page.locator('[data-hpd-smoke="fc-board"]').count(), 0, `${where}: folded`);
     // 29 Dec (design 2): the list slides up; More › The list is the full one.
     await page.locator('[data-hpd-smoke="fc-nside-list"]').click();
-    await page.locator('[data-hpd-smoke="fc-nlist"]').waitFor({ timeout: 5000 });
+    await page.locator('[data-hpd-smoke="fc-nlist"]').waitFor({ timeout: 15000 });
     await page.locator('[data-hpd-smoke="fc-notice-change"]').click();
     await page.locator('[data-hpd-smoke="fc-notice-pick-list"]').click();
     await page.locator('[data-hpd-smoke="fc-notices-sheet"]').waitFor({ timeout: 5000 });

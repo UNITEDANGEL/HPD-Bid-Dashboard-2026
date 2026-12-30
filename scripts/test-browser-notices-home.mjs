@@ -50,6 +50,8 @@ try {
   // borough buttons and that row, also on the second tap.
   const seesAll = async (when) => {
     await page.waitForTimeout(900);
+    // A slow machine is still moving the map: wait for the numbers to step aside (they must within 8 s; the check below decides).
+    await page.waitForFunction(() => { const r = [...document.querySelectorAll(".fc-pin.is-num")].map((e) => e.getBoundingClientRect()); return !r.some((a, i) => r.slice(i + 1).some((b) => Math.hypot(a.left - b.left, a.top - b.top) < 30)); }, null, { timeout: 8000 }).catch(() => {});
     const m = await page.evaluate(() => { const row = document.querySelector('[data-hpd-smoke="fc-notice-chooser"]').getBoundingClientRect(), bar = document.querySelector(".fc-borough-bar").getBoundingClientRect(), top = bar.height ? bar.bottom : 60; const pins = [...document.querySelectorAll(".fc-pin.is-num")].map((e) => e.getBoundingClientRect()); let over = 0; pins.forEach((a, i) => pins.slice(i + 1).forEach((b) => { if (Math.hypot(a.left - b.left, a.top - b.top) < 30) over++; })); return { row: row.height, top, sheet: row.top, over, all: pins.length, out: pins.filter((r) => !(r.top >= top - 4 && r.bottom <= row.top + 4 && r.left >= -2 && r.right <= innerWidth + 2)).map((r) => [Math.round(r.left), Math.round(r.top)]) }; });
     assert.ok(m.all > 0 && !m.out.length, `${when}: every notice pin is in view above the list: ${JSON.stringify(m)}`);
     assert.equal(m.over, 0, `${when}: no number covers another`);
