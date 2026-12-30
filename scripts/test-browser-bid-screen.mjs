@@ -16,7 +16,10 @@ assert.ok(other, "an invitation with its job description on page 3");
 const base = { ...other, bidDue: tomorrow, bidDueTime: "11:00 AM", borough: "QN", notes: "" };
 const lock = { ...base, omo: "ER90011", address: "42-40 BOWNE STREET", description: "AT STAIRWELL DOORS AT 4TH STORY REPLACE PASSAGE LOCKSET WITH NEW AND MAKE DOOR SELF CLOSING. TOTAL DOORS = 3" };
 const sentBid = { ...lock, omo: "ER90012", address: "10 SENT STREET" };
-const bids = [lock, sentBid];
+// Two more to bid, so Skip carries its long line ("next: ER... back at the end"); a latch job under AEP has too little to go on.
+const more = { ...lock, omo: "ER90013", address: "12 NEXT STREET" };
+const latch = { ...base, omo: "ER90014", address: "33-54 83 STREET", description: "ALTERNATIVE ENFORCEMENT PROGRAM (AEP) AT. APT # BULKHEAD - SECTION E INSTALL NEW DOOR LATCH ENSURE DOOR SELF- CLOSING. PROVIDE & INSTALL NEW DOOR LATCH AT BULKHEAD DOOR AT BUILDING E. REFIT ADJUST, ENSURE IT IS SELF- CLOSING." };
+const bids = [lock, sentBid, more, latch];
 const at = new Date(Date.now() - 3600000).toISOString();
 const overrides = { "BID-ER90012": { omo: "ER90012", address: "10 SENT STREET", bidDue: tomorrow, price: 409, sentPrice: 409, status: "confirmed", sentAt: at, confirmedAt: at, savedAt: at, updatedAt: at, attempts: 1 } };
 
@@ -50,7 +53,8 @@ try {
   assert.ok(Math.abs(share - Number(said[2])) < 2, `the bar is as long as the chance (${share.toFixed(0)} vs ${said[2]})`);
   assert.ok(Number(said[2]) < 100, "never a promise of 100%");
   assert.match(await side("ER90012"), /\$409.*✓ Sent/);
-  assert.match(await q("fc-bar-total").innerText(), /If you win the 1 with a price/);
+  assert.match(await q("fc-bar-total").innerText(), /If you win the 2 with a price/);
+  assert.match(await side("ER90014"), /You pick not sure/, "no made-up chance");
   const wide = await q("fc-bids-list").boundingBox();
   assert.ok(wide.width >= 370, `the list uses the whole width (${wide.width})`);
   if (SHOTS) { await row("ER90012").scrollIntoViewIfNeeded(); await page.screenshot({ path: `${SHOTS}/new-list.png` }); }
@@ -65,7 +69,8 @@ try {
   const order = ["fc-page-head", "fc-itb-nums", "fc-itb-zoombox", "fc-bid-pred", "fc-bid-quick-price"];
   let last = -1;
   const boxes = {};
-  for (const k of [...order, "fc-bid-quick-send"]) {
+  assert.match(await q("fc-itb-skip").innerText(), /next: ER/);
+  for (const k of [...order, "fc-bid-quick-send", "fc-itb-nobid-btn", "fc-itb-skip", "fc-itb-price"]) {
     const b = (boxes[k] = await q(k).boundingBox());
     assert.ok(b && b.x >= 0 && b.x + b.width <= 391 && b.y >= -1 && b.y + b.height <= 845, `${k} is on the screen: ${JSON.stringify(b)}`);
     if (order.includes(k)) { assert.ok(b.y > last, `${k} in order`); last = b.y; }
