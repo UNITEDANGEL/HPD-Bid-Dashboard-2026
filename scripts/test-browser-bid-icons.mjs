@@ -19,17 +19,13 @@ try {
   await page.goto(`${baseUrl}/map/?view=all&map=1`, { waitUntil: "load", timeout: 180000 });
   await page.locator('[data-hpd-smoke="fc-bids-open"]').click();
   await page.waitForFunction(() => document.querySelectorAll(".fc-bid-pin .fc-bid-ico").length > 0, null, { timeout: 30000 });
-  // The bids screen's colors load with it: wait until the pins have them (a moment under load).
-  await page.waitForFunction(() => [...document.querySelectorAll(".fc-bid-pin .fc-bid-in")].every((e) => !/^rgb\(255, 255, 255\)$/.test(getComputedStyle(e).backgroundColor)), null, { timeout: 15000 }).catch(() => {});
-  const pins = await page.locator(".fc-bid-pin").evaluateAll((els) => els.map((e) => ({ ico: e.querySelector(".fc-bid-ico")?.getAttribute("data-icon") || "", glyph: !!e.querySelector(".fc-bid-ico svg path, .fc-bid-ico svg rect, .fc-bid-ico svg circle"), kind: getComputedStyle(e.querySelector(".fc-bid-in")).backgroundColor, ring: getComputedStyle(e.querySelector(".fc-bid-in")).boxShadow, bang: e.querySelectorAll("em.is-bad").length, failed: e.classList.contains("is-fax-failed"), day: e.querySelector("b")?.textContent || "", title: e.getAttribute("title") || "" })));
-  assert.ok(pins.length > 0 && pins.every((p) => p.ico && p.day), `every pin has a picture and a day: ${JSON.stringify(pins.slice(0, 3))}`);
+  // Smart pins (30 Dec): a drawn job picture in the chance ring on every pin; the ones with room also show the price and the day.
+  await page.waitForFunction(() => document.querySelectorAll(".fc-bid-pin.is-full .fc-sp-price").length > 0, null, { timeout: 30000 });
+  const pins = await page.locator(".fc-bid-pin").evaluateAll((els) => els.map((e) => ({ ico: e.querySelector(".fc-bid-ico")?.getAttribute("data-icon") || "", glyph: !!e.querySelector(".fc-bid-ico svg path, .fc-bid-ico svg rect, .fc-bid-ico svg circle"), ring: !!e.querySelector(".fc-sp-ring"), full: e.classList.contains("is-full"), price: e.querySelector(".fc-sp-price")?.textContent || "", day: e.querySelector(".fc-sp-when")?.textContent || "", failed: /Fax failed/.test(e.textContent), title: e.getAttribute("title") || "" })));
+  assert.ok(pins.length > 0 && pins.every((p) => p.ico && p.glyph && p.ring), `every pin has a drawn picture in its ring: ${JSON.stringify(pins.slice(0, 3))}`);
+  assert.ok(pins.filter((p) => p.full).every((p) => /^\$[\d,]+$|^Not sure$/.test(p.price) && p.day), "price and day on the full pins");
   assert.ok(pins.every((p) => / · [A-Z][^·]+ · /.test(p.title)), "the kind of job is in the pin's name");
-  // A drawn picture (not an emoji) on a disc in the job's color, a due-color ring; "!" only on a failed fax.
-  assert.ok(pins.every((p) => p.glyph), "every pin has the drawn picture");
-  assert.ok(pins.every((p) => p.kind && p.kind !== "rgba(0, 0, 0, 0)" && p.kind !== "rgb(255, 255, 255)"), "colored disc");
-  assert.ok(pins.every((p) => /rgb/.test(p.ring)), "due ring");
-  assert.ok(pins.every((p) => p.bang === 0 || p.failed), "no ! except a failed fax");
-  const colors = new Set(pins.map((p) => p.kind));
+  assert.ok(pins.every((p) => !p.failed), "no failed fax said without one");
   const kinds = [...new Set(pins.map((p) => p.ico))];
   if (shots) await page.screenshot({ path: `${shots}/bid-icons-1.png` });
   await openBidList(page);
@@ -37,7 +33,7 @@ try {
   assert.ok(rowIcons.length > 0 && rowIcons.every(Boolean), "list rows show the picture");
   if (shots) await page.screenshot({ path: `${shots}/bid-icons-2.png` });
   assert.deepEqual(errors, []);
-  console.log(`PASS bid icons: ${pins.length} pins with a drawn job picture on its own color (${colors.size} colors for ${kinds.join(" ")}) + due ring and day, no stray "!", ${rowIcons.length} list rows with the picture`);
+  console.log(`PASS bid icons: ${pins.length} pins with a drawn job picture (${kinds.join(" ")}), ${pins.filter((p) => p.full).length} with price and day, ${rowIcons.length} list rows with the picture`);
   await context.close();
 } finally {
   await browser.close();

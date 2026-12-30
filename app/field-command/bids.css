@@ -625,7 +625,7 @@
 .fc-bid-reco small { grid-column: 1 / -1; color: #d6d3d1; font: 600 12.5px system-ui; }
 
 /* Bid pins show the kind of job (19 Oct): a big picture in the round pin, the due day as a tag under it. */
-.leaflet-marker-icon.fc-bid-pin { display: block; width: 40px !important; height: 40px !important; border-radius: 50%; }
+.leaflet-marker-icon.fc-bid-pin:not(.is-smart) { display: block; width: 40px !important; height: 40px !important; border-radius: 50%; }
 .fc-bid-pin .fc-bid-ico { position: absolute; inset: 0; display: grid; place-items: center; font-size: 22px; line-height: 1; }
 .fc-bid-pin b { position: absolute; left: 50%; bottom: -12px; transform: translateX(-50%); padding: 1px 6px; border-radius: 8px; background: #0f172a; color: #fff; border: 1.5px solid #fff; font: 900 11px/14px system-ui, sans-serif; white-space: nowrap; }
 .fc-bid-pin.is-today b { background: #b91c1c; }
@@ -638,7 +638,7 @@
 /* Bid pins, iPhone-size (owner, 19 Oct: "better icon so I can see it on the iPhone, much better interaction"): a big white
    pin with the job picture, a thick ring in the due color, the day in a bold tag under it, the status as a corner badge;
    it pops when tapped. The look is on the inner .fc-bid-in (the map moves the outer element with transform). */
-.leaflet-marker-icon.fc-bid-pin { width: 52px !important; height: 52px !important; background: transparent !important; border: 0 !important; box-shadow: none !important; border-radius: 0; }
+.leaflet-marker-icon.fc-bid-pin:not(.is-smart) { width: 52px !important; height: 52px !important; background: transparent !important; border: 0 !important; box-shadow: none !important; border-radius: 0; }
 .fc-bid-pin.is-easy { box-shadow: none !important; }
 .fc-bid-in { position: absolute; inset: 0; border-radius: 50%; background: #fff; border: 4px solid var(--due, #f97316); box-shadow: 0 4px 12px #0f172a66; color: #0f172a; }
 .fc-bid-pin.is-today { --due: #dc2626; }
@@ -716,7 +716,7 @@ i.is-won { background: #16a34a; }
 .fc-rate-bar { display: block; height: 6px; margin-top: 3px; border-radius: 3px; background: #16a34a; min-width: 2px; }
 /* Short sideways screens: slightly smaller pins so they all fit above the list bar. */
 @media (max-height: 500px) {
-  .leaflet-marker-icon.fc-bid-pin { width: 40px !important; height: 40px !important; margin-left: -20px !important; margin-top: -20px !important; }
+  .leaflet-marker-icon.fc-bid-pin:not(.is-smart) { width: 40px !important; height: 40px !important; margin-left: -20px !important; margin-top: -20px !important; }
   .fc-bid-in { border-width: 3px; }
   .fc-bid-pin .fc-bid-ico { font-size: 21px; }
   .fc-bid-pin b { bottom: -14px; font-size: 11px; line-height: 13px; padding: 1px 6px; }
@@ -1208,3 +1208,47 @@ i.is-won { background: #16a34a; }
 /* Three equal buttons under the page: a long line under Skip never pushes Details off the phone. */
 .fc-itb-full.is-docked .fc-itb-actions button { flex: 1 1 0; min-width: 0; padding: 4px 6px; } .fc-itb-full.is-docked .fc-itb-skip small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fc-pred-text span, .fc-pred-text b { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+
+/* 📍 Smart bid pins (owner's pick 19, 30 Dec): the job picture in a ring that fills with the chance to win, the price, the time left. */
+.fc-bid-pin.is-smart { --due: #ea580c; display: block; background: none !important; border: 0 !important; border-radius: 0; box-shadow: none !important; font: 800 14px/1.15 system-ui, sans-serif; }
+.fc-bid-pin.is-smart.is-today { --due: #dc2626; } .fc-bid-pin.is-smart.is-past { --due: #64748b; }
+.fc-bid-pin.is-smart.is-grouped { display: none !important; }
+.fc-bid-pin.is-smart .fc-bid-ico { position: static; display: grid; place-items: center; width: 33px; height: 33px; border-radius: 50%; background: #0f172a; }
+.fc-sp { position: relative; box-sizing: border-box; height: 54px; display: flex; align-items: center; gap: 7px; padding: 0 9px 0 4px; border: 3px solid var(--due); border-radius: 18px; background: #fff; color: #0f172a; box-shadow: 0 4px 10px #0f172a88; white-space: nowrap; }
+.fc-sp::after { content: ""; position: absolute; left: calc(50% + var(--lean, 0px)); bottom: -11px; margin-left: -8px; border: 8px solid transparent; border-bottom: 0; border-top-color: var(--due); }
+.fc-sp-ring { flex: none; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: conic-gradient(var(--c, #22c55e) var(--p), #cbd5e1 0); }
+.fc-sp-ring.is-fair { --c: #f59e0b; } .fc-sp-ring.is-low { --c: #ef4444; } .fc-sp-ring.is-unsure { background: repeating-conic-gradient(#94a3b8 0 12%, #e2e8f0 0 20%); }
+.fc-sp-text { display: grid; } .fc-sp-price { font: 900 18px/1.15 system-ui, sans-serif; } .fc-sp-when { font: 800 13px/1.2 system-ui, sans-serif; color: #9a3412; } .is-today .fc-sp-when { color: #b91c1c; }
+.fc-sp-dot { box-sizing: border-box; width: 100%; height: 100%; display: grid; place-items: center; border-radius: 50%; background: #fff; box-shadow: 0 0 0 3px var(--due), 0 3px 8px #0f172a88; }
+.fc-sp-mark { font: 900 17px/1 system-ui, sans-serif; color: #fff; }
+.is-smart.is-sent .fc-sp-dot { background: #15803d; box-shadow: 0 0 0 3px #fff, 0 3px 8px #0f172a88; } .is-smart.is-nobid .fc-sp-dot { background: #475569; box-shadow: 0 0 0 3px #fff, 0 3px 8px #0f172a88; } .fc-bid-pin.is-smart.is-nobid { filter: none; }
+.fc-sp-tag { position: absolute; left: 50%; transform: translateX(-50%); box-sizing: border-box; padding: 0 11px; height: 34px; display: flex; align-items: center; justify-content: center; border: 3px solid #fff; border-radius: 99px; background: #1d4ed8; color: #fff; font: 800 14px/1 system-ui, sans-serif; white-space: nowrap; box-shadow: 0 3px 8px #0f172a88; } .is-fax-failed .fc-sp-tag { background: #be123c; }
+.is-smart.is-alert .fc-sp, .is-smart.is-alert .fc-sp-dot { box-shadow: 0 0 0 5px #ef444466, 0 0 20px 6px #ef4444aa; } .is-smart.is-easy .fc-sp-price::after { content: " ★"; color: #15803d; font-size: 14px; }
+.fc-sp-lead { position: absolute; top: -13px; left: 50%; transform: translateX(-50%); padding: 1px 7px; border-radius: 8px; background: #facc15; color: #1c1917; font: 900 12px/1.3 system-ui, sans-serif; }
+.fc-bid-group { box-sizing: border-box; display: flex !important; flex-direction: column; align-items: center; justify-content: center; border: 3px solid #fff; border-radius: 16px; background: #0b1120; color: #fff; box-shadow: 0 3px 9px #0f172a99; font: 900 16px/1.15 system-ui, sans-serif; } .fc-bid-group small { color: #fdba74; white-space: nowrap; font: 800 12.5px/1.15 system-ui, sans-serif; } .fc-bid-group.is-done small { color: #86efac; } .fc-bid-group.is-alert { border-color: #ef4444; box-shadow: 0 0 0 4px #ef444466, 0 0 18px 5px #ef4444aa; }
+
+/* 🏠 The pop-up of a pin (owner's pick B1, 30 Dec): the building, HPD's real pages, the price. */
+.fc-pop { position: absolute; z-index: 1720; left: 8px; right: 8px; bottom: max(8px, env(safe-area-inset-bottom)); max-width: 460px; max-height: calc(100dvh - 90px); margin: 0 auto; display: flex; flex-direction: column; overflow: hidden; border: 2px solid #334155; border-radius: 24px; background: #0b1120; color: #fff; box-shadow: 0 -6px 34px #000b; font: 600 15px/1.3 system-ui, sans-serif; animation: fc-pop-up 0.22s ease-out; }
+@keyframes fc-pop-up { from { transform: translateY(40px); opacity: 0; } } @media (prefers-reduced-motion: reduce) { .fc-pop { animation: none; } }
+.fc-pop > header { position: relative; flex: none; padding: 10px 14px 9px; background: #7c2d12; } .fc-pop > header.is-urgent { background: #7f1d1d; }
+.fc-pop.has-photo > header { height: 128px; padding: 0; background: #0b1120; } .fc-pop.has-photo.is-page > header { height: 76px; }
+.fc-pop > header img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; } .fc-pop.has-photo > header::after { content: ""; position: absolute; inset: 0; background: linear-gradient(#0b112000 30%, #0b1120f2 82%); }
+.fc-pop-top { float: right; display: flex; gap: 8px; align-items: center; margin-left: 10px; } .fc-pop.has-photo .fc-pop-top { position: absolute; z-index: 1; top: 8px; right: 8px; }
+.fc-pop-due { padding: 5px 10px; border-radius: 10px; background: #c2410c; font: 800 15px/1.2 system-ui; white-space: nowrap; } .is-urgent .fc-pop-due { background: #dc2626; }
+.fc-pop-top button { width: 44px; height: 44px; border: 2px solid #94a3b8; border-radius: 13px; background: #0b1120e6; color: #fff; font: 800 17px/1 system-ui; }
+/* No photo: the address on its own line with the close, then the floor and the time left. */
+.fc-pop:not(.has-photo) > header { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; } .fc-pop:not(.has-photo) .fc-pop-top, .fc-pop:not(.has-photo) .fc-pop-name { display: contents; }
+.fc-pop:not(.has-photo) .fc-pop-name > b { order: 1; flex: 1 1 calc(100% - 52px); min-width: 0; } .fc-pop:not(.has-photo) .fc-pop-top button { order: 2; flex: none; } .fc-pop:not(.has-photo) .fc-pop-name small { order: 3; flex: 1 1 40%; min-width: 0; } .fc-pop:not(.has-photo) .fc-pop-due { order: 4; flex: none; }
+.fc-pop.has-photo .fc-pop-name { display: grid; } .fc-pop.has-photo .fc-pop-name { position: absolute; z-index: 1; left: 14px; right: 14px; bottom: 3px; } .fc-pop-name > b { font: 900 20px/1.2 system-ui; } .fc-pop-name small { font: 600 14.5px/1.3 system-ui; color: #f1f5f9; } .fc-pop-name i { position: absolute; left: 0; bottom: calc(100% + 2px); padding: 0 6px; border-radius: 6px; background: #0b1120cc; font: 600 12px/1.45 system-ui; color: #f1f5f9; }
+.fc-pop.is-page .fc-pop-name i { display: none; }
+.fc-pop-body { display: flex; flex-direction: column; min-height: 0; padding: 9px 12px 12px; gap: 9px; }
+.fc-pop p { margin: 0; } .fc-pop-work { font: 800 16px/1.3 system-ui; } .fc-pop-wait { color: #fde68a; font: 700 14.5px/1.35 system-ui; } .fc-pop-state { padding: 11px 12px; border-radius: 12px; background: #14532d; font: 800 16px/1.3 system-ui; }
+.fc-pop button, .fc-pop a { cursor: pointer; } .fc-pop-more { min-height: 44px; border: 2px solid #64748b; border-radius: 12px; background: #1e293b; color: #fff; font: 800 15px/1.2 system-ui; }
+.fc-pop-pages { display: grid; gap: 7px; } .fc-pop-pages button { padding: 0; border: 0; background: none; color: #e2e8f0; } .fc-pop-pages span { display: block; height: 84px; border: 3px solid #64748b; border-radius: 9px; background: #fff top center / 100% auto no-repeat; } .fc-pop-pages b { display: block; margin-top: 3px; font: 800 13px/1.2 system-ui; white-space: nowrap; }
+.fc-pop-pages .is-work span { border-color: #f59e0b; } .fc-pop-pages .is-work b { color: #fcd34d; }
+.fc-pop-big { display: flex; flex-direction: column; min-height: 0; gap: 8px; } .fc-pop-nums { flex: none; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; } .fc-pop-nums > b { flex: 1; font: 800 14.5px/1.2 system-ui; white-space: nowrap; }
+.fc-pop-nums button { min-width: 44px; height: 44px; border: 2px solid #64748b; border-radius: 11px; background: #1e293b; color: #fff; font: 800 17px/1 system-ui; } .fc-pop-nums [aria-current] { background: #c2410c; border-color: #fdba74; }
+.fc-pop-paper { height: min(40dvh, 340px); min-height: 90px; overflow: auto; border-radius: 10px; background: #fff; touch-action: none; } .fc-pop-paper img { display: block; max-width: none; }
+.fc-pop-price { display: flex; align-items: center; gap: 13px; } .fc-pop-price > div:last-child { min-width: 0; } .fc-pop-price > div > b { display: block; font: 900 26px/1.12 system-ui; } .fc-pop-price > div > b small { font: 700 14px/1.2 system-ui; color: #cbd5e1; } .fc-pop-price > div > span:not(:has(b)) { display: block; font: 700 14.5px/1.3 system-ui; color: #e2e8f0; } .fc-pop-price em { font-style: normal; color: #fde68a; } .fc-pop-price span.is-left { color: #4ade80 !important; font-weight: 800; } .fc-pop-price span.is-short { color: #fca5a5 !important; }
+.fc-pop-do { flex: none; display: flex; gap: 8px; } .fc-pop-do > * { flex: 1; min-height: 50px; display: flex; align-items: center; justify-content: center; gap: 7px; border: 0; border-radius: 14px; background: #334155; color: #fff !important; font: 800 16px/1 system-ui; text-decoration: none; } .fc-pop-do .is-open { flex: 1.3; background: #1d4ed8; }
+@media (max-height: 500px) { .fc-pop { max-height: calc(100dvh - 16px); overflow-y: auto; } .fc-pop.has-photo > header { height: 76px; } }
