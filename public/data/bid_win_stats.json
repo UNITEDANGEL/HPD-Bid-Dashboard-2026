@@ -1,39 +1,39 @@
 {
- "generatedAt": "2026-12-29T17:08:02.070Z",
+ "generatedAt": "2026-12-30T06:19:18.411Z",
  "note": "From the bids you faxed HPD (price read from each package) against HPD's awards. Totals only.",
  "ocrCheck": {
   "wonJobsChecked": 682,
   "exact": 630
  },
  "total": {
-  "bids": 1788,
+  "bids": 1792,
   "won": 682,
   "winRate": 38,
   "lostAboveBy": 440,
   "lostAbovePct": 43,
-  "closeLosses": 156,
-  "lostBelow": 138
+  "closeLosses": 157,
+  "lostBelow": 141
  },
  "last30": {
-  "since": "2026-11-29",
-  "awarded": 129,
-  "bid": 93,
-  "notBid": 36,
-  "notBidValue": 51310,
+  "since": "2026-11-30",
+  "awarded": 136,
+  "bid": 99,
+  "notBid": 37,
+  "notBidValue": 51855,
   "won": 24,
-  "lostHigher": 56,
+  "lostHigher": 57,
   "medianGapPct": 60,
-  "lostBelow": 1,
+  "lostBelow": 4,
   "byWork": [
+   {
+    "work": "lock / latch",
+    "lost": 9,
+    "medianGapPct": 18
+   },
    {
     "work": "window glass",
     "lost": 8,
     "medianGapPct": 208
-   },
-   {
-    "work": "lock / latch",
-    "lost": 8,
-    "medianGapPct": 60
    },
    {
     "work": "hinges",
@@ -52,6 +52,38 @@
    }
   ],
   "lostList": [
+   {
+    "omo": "ER13212",
+    "work": "lock / latch",
+    "boro": "Brooklyn",
+    "awardDate": "2026-12-28",
+    "winPrice": 1115,
+    "gapPct": 7
+   },
+   {
+    "omo": "ER13284",
+    "work": "painting",
+    "boro": "Queens",
+    "awardDate": "2026-12-28",
+    "winPrice": 1989,
+    "gapPct": -41
+   },
+   {
+    "omo": "ER13298",
+    "work": "new door",
+    "boro": "Queens",
+    "awardDate": "2026-12-28",
+    "winPrice": 1440,
+    "gapPct": -52
+   },
+   {
+    "omo": "ER13491",
+    "work": "hinges",
+    "boro": "Brooklyn",
+    "awardDate": "2026-12-28",
+    "winPrice": 580,
+    "gapPct": -29
+   },
    {
     "omo": "ER12076",
     "work": "new window",
@@ -139,38 +171,6 @@
     "awardDate": "2026-12-17",
     "winPrice": 1885,
     "gapPct": 5
-   },
-   {
-    "omo": "ER10757",
-    "work": "floor / tile",
-    "boro": "Manhattan",
-    "awardDate": "2026-12-16",
-    "winPrice": 1494,
-    "gapPct": 402
-   },
-   {
-    "omo": "ER10899",
-    "work": "new door",
-    "boro": "Brooklyn",
-    "awardDate": "2026-12-16",
-    "winPrice": 1782,
-    "gapPct": 96
-   },
-   {
-    "omo": "ER10901",
-    "work": "entrance lock (Adams Rite / mortise)",
-    "boro": "Brooklyn",
-    "awardDate": "2026-12-16",
-    "winPrice": 498,
-    "gapPct": 18
-   },
-   {
-    "omo": "ER12568",
-    "work": "door closer",
-    "boro": "Queens",
-    "awardDate": "2026-12-16",
-    "winPrice": 780,
-    "gapPct": 14
    }
   ]
  },
@@ -199,9 +199,9 @@
   {
    "work": "new door",
    "kind": "losing",
-   "lost": 6,
+   "lost": 5,
    "of": 6,
-   "gapPct": 87
+   "gapPct": 96
   },
   {
    "work": "new window",
@@ -262,11 +262,11 @@
  ],
  "vsBest": {
   "total": {
-   "bids": 1788,
+   "bids": 1792,
    "won": 682,
    "wonAmount": 471278,
-   "bestWon": 1137,
-   "bestAmount": 952839,
+   "bestWon": 1140,
+   "bestAmount": 955033,
    "abovePct": 20,
    "over15Pct": 54,
    "chanceYours": 35,
@@ -431,14 +431,14 @@
    },
    {
     "month": "2026-12",
-    "bids": 80,
+    "bids": 84,
     "won": 24,
     "wonAmount": 12271,
-    "bestWon": 48,
-    "bestAmount": 36800,
-    "abovePct": 36,
-    "over15Pct": 66,
-    "chanceYours": 20,
+    "bestWon": 51,
+    "bestAmount": 38994,
+    "abovePct": 34,
+    "over15Pct": 64,
+    "chanceYours": 22,
     "chanceBest": 79
    }
   ]
@@ -446,23 +446,23 @@
  "byWork": [
   {
    "work": "lock / latch",
-   "bids": 321,
+   "bids": 322,
    "won": 149,
    "winRate": 46,
-   "lostAboveBy": 190,
+   "lostAboveBy": 189,
    "lostAbovePct": 29,
-   "closeLosses": 36,
+   "closeLosses": 37,
    "lostBelow": 27
   },
   {
    "work": "hinges",
-   "bids": 280,
+   "bids": 281,
    "won": 157,
    "winRate": 56,
    "lostAboveBy": 70,
    "lostAbovePct": 17,
    "closeLosses": 28,
-   "lostBelow": 35
+   "lostBelow": 36
   },
   {
    "work": "door closer",
@@ -486,13 +486,13 @@
   },
   {
    "work": "new door",
-   "bids": 156,
+   "bids": 157,
    "won": 14,
    "winRate": 9,
    "lostAboveBy": 719,
    "lostAbovePct": 39,
    "closeLosses": 9,
-   "lostBelow": 10
+   "lostBelow": 11
   },
   {
    "work": "entrance lock (Adams Rite / mortise)",
@@ -625,6 +625,16 @@
    "lostBelow": 2
   },
   {
+   "work": "painting",
+   "bids": 13,
+   "won": 4,
+   "winRate": 31,
+   "lostAboveBy": 309,
+   "lostAbovePct": 55,
+   "closeLosses": 1,
+   "lostBelow": 3
+  },
+  {
    "work": "push bar / panic bar",
    "bids": 13,
    "won": 5,
@@ -645,16 +655,6 @@
    "lostBelow": 3
   },
   {
-   "work": "painting",
-   "bids": 12,
-   "won": 4,
-   "winRate": 33,
-   "lostAboveBy": 309,
-   "lostAbovePct": 55,
-   "closeLosses": 1,
-   "lostBelow": 2
-  },
-  {
    "work": "heat / radiator",
    "bids": 5,
    "won": 1,
@@ -668,13 +668,13 @@
  "byBoro": [
   {
    "boro": "Brooklyn",
-   "bids": 615,
+   "bids": 617,
    "won": 238,
    "winRate": 39,
-   "lostAboveBy": 395,
+   "lostAboveBy": 394,
    "lostAbovePct": 37,
-   "closeLosses": 57,
-   "lostBelow": 52
+   "closeLosses": 58,
+   "lostBelow": 53
   },
   {
    "boro": "Bronx",
@@ -698,13 +698,13 @@
   },
   {
    "boro": "Queens",
-   "bids": 270,
+   "bids": 272,
    "won": 110,
-   "winRate": 41,
+   "winRate": 40,
    "lostAboveBy": 410,
    "lostAbovePct": 38,
    "closeLosses": 20,
-   "lostBelow": 33
+   "lostBelow": 35
   },
   {
    "boro": "Staten Island",
@@ -850,13 +850,13 @@
   },
   {
    "month": "2026-12",
-   "bids": 80,
+   "bids": 84,
    "won": 24,
-   "winRate": 30,
-   "lostAboveBy": 650,
-   "lostAbovePct": 67,
-   "closeLosses": 8,
-   "lostBelow": 1
+   "winRate": 29,
+   "lostAboveBy": 578,
+   "lostAbovePct": 64,
+   "closeLosses": 9,
+   "lostBelow": 4
   }
  ]
 }
