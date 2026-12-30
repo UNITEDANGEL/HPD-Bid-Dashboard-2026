@@ -40,7 +40,7 @@ try {
   // Lewis's emails here are minutes old: a new email opens its job card by itself (2 Dec); close it to use Notices.
   if (await page.locator(".fc-job-sheet-close").first().waitFor({ timeout: 15000 }).then(() => true, () => false)) await page.locator(".fc-job-sheet-close").first().click();
   await page.locator('[data-hpd-smoke="fc-notices-open"]').click();
-  await page.locator('[data-hpd-smoke="fc-board"]').waitFor({ timeout: 5000 }).catch(() => {}); if (!(await page.locator('[data-hpd-smoke="fc-board"]').count())) await page.locator('[data-hpd-smoke="fc-notice-board-open"]').click(); // Notices opens the board itself (10 Nov)
+  await page.locator('[data-hpd-smoke="fc-board"]').waitFor({ timeout: 5000 }).catch(() => {}); if (!(await page.locator('[data-hpd-smoke="fc-board"]').count())) { { const l = page.locator('[data-hpd-smoke="fc-nside-list"]'); if (await l.count()) { await l.click(); await page.locator('[data-hpd-smoke="fc-notice-change"]').click(); } } await page.locator('[data-hpd-smoke="fc-notice-board-open"]').click(); }; // Notices opens the board itself (10 Nov)
   const all = page.locator('[data-hpd-smoke="fc-board-fix-all"]');
   await all.waitFor({ timeout: 20000 });
   assert.match(await all.innerText(), /^🔧 Fix all \d+, one by one$/);

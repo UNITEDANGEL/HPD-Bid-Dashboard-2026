@@ -45,13 +45,15 @@ try {
   assert.ok(inView > 0, "notice pins on the screen");
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/nhome-0-map.png` });
   // Every notice to answer is on the map: the same number as on the button (owner, 28 Dec: "show all 35 on the map").
-  assert.equal(Number((await smoke("fc-notice-chooser-title").innerText()).match(/(\d+)\s*$/)?.[1]), Number(await smoke("fc-notices-badge").innerText()) - 1, "the map has as many as the button (less the made-up job, which has no address)");
+  assert.equal(Number((await smoke("fc-notice-chooser-title").innerText()).match(/(\d+) to answer/)?.[1]), Number(await smoke("fc-notices-badge").innerText()) - 1, "the map has as many as the button (less the made-up job, which has no address)");
   // The map, not a box (owner, 28 Dec: "I should see the map right away"): one thin row, and every notice pin between the
   // borough buttons and that row, also on the second tap.
   const seesAll = async (when) => {
-    const m = await page.evaluate(() => { const q = (s) => document.querySelector(s).getBoundingClientRect(); const row = q('[data-hpd-smoke="fc-notice-chooser"]'), top = q(".fc-borough-bar").bottom; const pins = [...document.querySelectorAll(".leaflet-marker-icon.is-glow")].map((e) => (e.querySelector(".fc-pin") || e).getBoundingClientRect()); return { row: row.height, all: pins.length, seen: pins.filter((r) => r.top >= top - 6 && r.bottom <= row.top + 6 && r.left >= -2 && r.right <= innerWidth + 2).length }; });
-    assert.ok(m.row <= 50, `${when}: a thin row, not a box: ${m.row}px`);
-    assert.equal(m.seen, m.all, `${when}: every notice pin is in view`);
+    await page.waitForTimeout(900);
+    const m = await page.evaluate(() => { const row = document.querySelector('[data-hpd-smoke="fc-notice-chooser"]').getBoundingClientRect(), bar = document.querySelector(".fc-borough-bar").getBoundingClientRect(), top = bar.height ? bar.bottom : 60; const pins = [...document.querySelectorAll(".fc-pin.is-num")].map((e) => e.getBoundingClientRect()); let over = 0; pins.forEach((a, i) => pins.slice(i + 1).forEach((b) => { if (Math.hypot(a.left - b.left, a.top - b.top) < 30) over++; })); return { row: row.height, top, sheet: row.top, over, all: pins.length, out: pins.filter((r) => !(r.top >= top - 4 && r.bottom <= row.top + 4 && r.left >= -2 && r.right <= innerWidth + 2)).map((r) => [Math.round(r.left), Math.round(r.top)]) }; });
+    assert.ok(m.all > 0 && !m.out.length, `${when}: every notice pin is in view above the list: ${JSON.stringify(m)}`);
+    assert.equal(m.over, 0, `${when}: no number covers another`);
+    return m;
   };
   assert.equal(await page.locator(".fc-orb-say:visible, .fc-chat-nudge:visible").count(), 0, "no speech bubble over the pins");
   // They look like notices, not like the job pins (owner, 28 Dec: "the map remains on jobs"): an envelope on every one, no job pins.
@@ -60,13 +62,61 @@ try {
   await seesAll("first tap");
   // Only what's left to answer comes first (owner, 29 Dec: "show only the 7 late ones first"); sent / done jobs HPD asked about
   // again after that are one tap away, never lost.
-  const words = () => page.locator('[data-hpd-smoke="fc-notice-pin"] .fc-pin-num').evaluateAll((els) => els.map((e) => e.textContent));
+  const words = () => page.locator('[data-hpd-smoke="fc-notice-pin"]').evaluateAll((els) => els.map((e) => e.dataset.word || e.textContent));
   assert.ok((await words()).every((w) => !/SENT|DONE|AGAIN/.test(w)), `first tap: nothing sent or done: ${await words()}`);
-  await smoke("fc-notice-change").click();
-  const again = Number(await smoke("fc-notice-pick-again").locator("em").innerText());
+  // Design 2 (29 Dec): the list slides up, the map moves up with it, a number in the list is the same number on the map.
+  const shots = async (n) => { if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/ns-${n}.png` }); };
+  await shots("1-down");
+  const down = await seesAll("list down"); assert.ok(down.row <= 70, `list down: one thin bar: ${down.row}px`);
+  const bar = await smoke("fc-nside-list").boundingBox(), hx = bar.x + bar.width / 2, hy = bar.y + 20;
+  await page.mouse.move(hx, hy); await page.mouse.down(); await page.mouse.move(hx, hy - 60, { steps: 4 }); await page.mouse.up();
+  await smoke("fc-nlist").waitFor({ timeout: 5000 });
+  const up = await seesAll("list up"); assert.ok(up.row > 200 && up.row <= 844 * 0.49 && up.sheet - up.top > 250, `about half list, half map: ${JSON.stringify(up)}`);
+  await shots("2-up");
+  const pins = () => page.locator(".fc-pin.is-num").evaluateAll((els) => els.map((e) => Number(e.innerText)).sort((a, b) => a - b));
+  const nums = () => page.locator(".fc-nsheet-num").evaluateAll((els) => els.map((e) => Number(e.innerText)));
+  const n0 = await nums();
+  assert.deepEqual(n0, n0.map((_, i) => i + 1), "numbered 1, 2, 3…"); assert.deepEqual(await pins(), n0, "the same numbers on the map");
+  assert.equal(await page.locator('[data-hpd-smoke="fc-nlist"] [data-hpd-smoke="fc-ns-answer"]').count(), n0.length, "each has its Answer");
+  // Borough buttons: only those in the list, the counts add up, the map goes there.
+  const boro = await smoke("fc-nsheet-boro").evaluateAll((els) => els.map((e) => ({ b: e.dataset.boro, n: Number(/(\d+)$/.exec(e.textContent)[1]) })));
+  if (boro.length) {
+    assert.equal(boro.slice(1).reduce((a, x) => a + x.n, 0), boro[0].n, `the boroughs add up: ${JSON.stringify(boro)}`);
+    for (const x of boro.slice(1)) {
+      await page.locator(`[data-hpd-smoke="fc-nsheet-boro"][data-boro="${x.b}"]`).click(); await page.waitForTimeout(900);
+      const now = await nums(); assert.equal(now.length, x.n, `${x.b}: ${x.n} in the list`);
+      const lit = await page.evaluate(() => { const top = document.querySelector('[data-hpd-smoke="fc-notice-chooser"]').getBoundingClientRect().top; return [...document.querySelectorAll(".fc-pin.is-num:not(.is-dim)")].filter((e) => { const r = e.getBoundingClientRect(); return r.top > 50 && r.bottom <= top + 4 && r.left >= 0 && r.right <= innerWidth; }).map((e) => Number(e.innerText)).sort((a, b) => a - b); });
+      assert.deepEqual(lit, now, `${x.b}: its jobs are on the map above the list`);
+      if (x === boro[1]) await shots("3-borough");
+    }
+    await page.locator('[data-hpd-smoke="fc-nsheet-boro"][data-boro="All"]').click(); await seesAll("back to All");
+  }
+  // Tap a job in the list: its pin gets bigger, Open job shows; tap a number on the map: the list goes to it.
+  const last = smoke("fc-nlist-row").last(), lo = await last.getAttribute("data-omo"), ln = await last.locator(".fc-nsheet-num").innerText();
+  await last.locator('[data-hpd-smoke="fc-nlist-pick"]').click(); await page.waitForTimeout(900);
+  assert.equal(await page.locator(".fc-pin.is-num.is-on").innerText(), ln, "its number is the big one"); await shots("4-picked");
+  const at = await page.locator(".fc-pin.is-num.is-on").boundingBox(), sh = await smoke("fc-notice-chooser").boundingBox();
+  assert.ok(at.y > 50 && at.y + at.height <= sh.y + 4, "the picked job is above the list");
+  await last.locator('[data-hpd-smoke="fc-nlist-open"]').click();
+  await page.locator("#fc-job-card").waitFor({ timeout: 8000 }); assert.ok((await page.locator("#fc-job-card").innerText()).includes(lo), "Open job opens that job");
+  await page.locator("#fc-job-card button[aria-label='Close']").first().click(); await smoke("fc-nside-list").waitFor({ timeout: 8000 }); // back where you were
+  await smoke("fc-notices-open").click(); await smoke("fc-nside-list").waitFor({ timeout: 8000 }); await page.waitForTimeout(900);
+  const pb = await page.evaluate(() => { const e = document.querySelector(".fc-pin.is-num"), r = e.getBoundingClientRect(); return { n: e.innerText, x: r.x, y: r.y, width: r.width, height: r.height }; }), p1 = pb.n; // read at once: the map redraws its pins
+  await page.mouse.click(pb.x + pb.width / 2, pb.y + pb.height / 2);
+  await page.locator(".fc-nsheet-row.is-on").waitFor({ timeout: 5000 }); await page.waitForTimeout(700);
+  assert.equal(await page.locator(".fc-nsheet-row.is-on .fc-nsheet-num").innerText(), p1, "a number on the map opens the list at that job");
+  // Down again: the whole map.
+  await smoke("fc-nside-list").click(); await smoke("fc-nlist").waitFor({ state: "detached" }); await seesAll("slid down");
+  await smoke("fc-nside-list").click();
+  const plain = page.locator('[data-hpd-smoke="fc-nlist-row"]:has(button[data-hpd-smoke="fc-ns-answer"])').first(), po = await plain.getAttribute("data-omo");
+  await plain.locator('[data-hpd-smoke="fc-ns-answer"]').click();
+  await smoke("fc-board").waitFor({ timeout: 8000 });
+  assert.ok((await smoke("fc-board").innerText()).includes(po), "Answer opens that job's notice");
+  await smoke("fc-notices-open").click(); await smoke("fc-nside-list").waitFor({ timeout: 8000 }); await smoke("fc-nside-list").click();
+  const again = (await smoke("fc-nside-again").count()) ? Number(/(\d+)/.exec(await smoke("fc-nside-again").innerText())[1]) : 0;
   if (again) {
-    await smoke("fc-notice-pick-again").click();
-    await page.waitForFunction(() => document.querySelectorAll('[data-hpd-smoke="fc-notice-pin"]').length && [...document.querySelectorAll('[data-hpd-smoke="fc-notice-pin"] .fc-pin-num')].every((e) => /AGAIN/.test(e.textContent)), null, { timeout: 8000 });
+    await smoke("fc-nside-again").click();
+    await page.waitForFunction(() => document.querySelectorAll('[data-hpd-smoke="fc-notice-pin"]').length && [...document.querySelectorAll('[data-hpd-smoke="fc-notice-pin"]')].every((e) => /AGAIN/.test(e.dataset.word)), null, { timeout: 8000 });
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/notices-again.png` });
   }
   await smoke("fc-notices-open").click();
@@ -78,7 +128,7 @@ try {
   await smoke("fc-notices-open").click();
   await page.waitForTimeout(800);
   assert.ok((await pinsInView()) > 0 && (await smoke("fc-nhome").count()) === 0 && (await smoke("fc-notice-chooser").count()) === 1, "second tap stays on the map");
-  await smoke("fc-notice-change").click();
+  await smoke("fc-nside-list").click(); await smoke("fc-notice-change").click();
   await smoke("fc-notice-boxes").click();
   await smoke("fc-nhome").waitFor({ timeout: 10000 });
   await page.waitForFunction(() => /^\d+$/.test(document.querySelector('[data-hpd-smoke="fc-nhome-answer"] em')?.textContent || ""), null, { timeout: 20000 });
@@ -149,7 +199,7 @@ try {
   // On the map, and ✕ goes back to every job.
   await smoke("fc-nhome-map").click();
   await smoke("fc-notice-chooser").waitFor();
-  await smoke("fc-notice-change").click(); await smoke("fc-notice-boxes").click(); // from the notice map: the boxes again
+  await smoke("fc-nside-list").click(); await smoke("fc-notice-change").click(); await smoke("fc-notice-boxes").click(); // from the notice map: the boxes again
   await smoke("fc-nhome").waitFor();
   await smoke("fc-nhome-close").click();
   await smoke("fc-nhome").waitFor({ state: "detached" });

@@ -6,6 +6,7 @@
 // On the light map: no dark floating pieces; the job card is light all the way down and every line of text is easy to read.
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
+import { routePrivate } from "./private-route-for-tests.mjs";
 
 const baseUrl = process.env.BASE_URL || "http://localhost:3000";
 const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
@@ -65,8 +66,9 @@ try {
     }, lumJs);
     assert.ok(res.sheet < 0.5, `job card ${n} is dark again, like before 15 Dec (${res.sheet.toFixed(2)})`);
   }
+  await routePrivate(c); // signed in from here: Notices needs the emails
   // Bids and Notices on the light map: their bars and boxes are light too (colour only on Start bidding / Answer / counts).
-  for (const [open, sel] of [["fc-bids-open", ".fc-bids-banner, .fc-bids-welcome, .fc-bids-list"], ["fc-notices-open", ".fc-notice-chooser"]]) {
+  for (const [open, sel] of [["fc-bids-open", ".fc-bids-banner, .fc-bids-welcome, .fc-bids-list"], ["fc-notices-open", ".fc-notice-chooser, .fc-nsheet"]]) {
     await page.evaluate(() => { try { localStorage.removeItem("hpd-map-view-v1"); } catch { /* */ } });
     await page.goto(`${baseUrl}/map/?view=all&map=1`, { waitUntil: "load", timeout: 180000 });
     await page.waitForFunction(() => document.querySelectorAll(".leaflet-marker-icon").length > 3, null, { timeout: 120000 });
@@ -81,14 +83,11 @@ try {
   // 15 Dec (owner: "look at the screen ... I don't like this"): with Notices open the box is two short lines (no
   // filter chips while the list is folded), no two tags on the map cover each other, and the tags are light.
   {
+    // 29 Dec (design 2): one thin bar, and a number on every pin instead of tags; no number on top of another.
     const box = await page.locator('[data-hpd-smoke="fc-notice-chooser"]').evaluate((e) => e.getBoundingClientRect().height);
-    assert.ok(box <= 140, `folded Notices box is small (${Math.round(box)} px)`);
-    assert.equal(await page.locator('[data-hpd-smoke="fc-notice-chooser"] .fc-notice-picks').isVisible(), false, "no chip row while folded");
-    await page.locator('[data-hpd-smoke="fc-notice-tray-toggle"]').click();
-    assert.ok(await page.locator('[data-hpd-smoke="fc-notice-chooser"] .fc-notice-picks').isVisible(), "chips come back with the list");
-    await page.locator('[data-hpd-smoke="fc-notice-tray-toggle"]').click();
-    const tags = await page.evaluate(([src]) => { const lum = eval(src); const rs = [...document.querySelectorAll(".leaflet-marker-icon .fc-glow-tag")].filter((t) => getComputedStyle(t).display !== "none").map((t) => ({ r: t.getBoundingClientRect(), bg: lum(getComputedStyle(t).backgroundColor) })).filter((x) => x.r.width); let hits = 0; for (let i = 0; i < rs.length; i++) for (let j = i + 1; j < rs.length; j++) { const a = rs[i].r, b = rs[j].r; if (a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top) hits++; } return { n: rs.length, hits, dark: rs.filter((x) => x.bg < 0.8).length }; }, [lumJs]);
-    assert.ok(tags.n > 0 && tags.hits === 0, `tags: none on top of another: ${JSON.stringify(tags)}`);
+    assert.ok(box <= 70, `folded Notices bar is small (${Math.round(box)} px)`);
+    const nums = await page.locator(".fc-pin.is-num").evaluateAll((els) => { const r = els.map((e) => e.getBoundingClientRect()); let hits = 0; r.forEach((a, i) => r.slice(i + 1).forEach((b) => { if (Math.hypot(a.left - b.left, a.top - b.top) < 30) hits++; })); return { n: r.length, hits }; });
+    assert.ok(nums.n > 0 && nums.hits === 0, `numbers: none on top of another: ${JSON.stringify(nums)}`);
   }
   assert.deepEqual(errors, []);
   console.log("PASS back to the darker look: two job cards dark, Bids and Notices bars dark; Notices box still two lines, tags never pile up");

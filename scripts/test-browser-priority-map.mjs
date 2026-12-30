@@ -21,7 +21,7 @@ try {
   await page.waitForFunction(() => document.querySelectorAll(".fc-pin, .leaflet-marker-icon").length > 20, null, { timeout: 120000 });
 
   // 20 Nov: Notices opens the map (the thin bar); Change ▴ opens the picks.
-  if (!(await page.locator('[data-hpd-smoke="fc-notice-chooser"]').count())) await page.locator('[data-hpd-smoke="fc-notices-open"]').click(); await page.locator('[data-hpd-smoke="fc-notice-chooser"]').waitFor(); if (await page.locator('[data-hpd-smoke="fc-notice-chooser"].is-mini').count()) await page.locator('[data-hpd-smoke="fc-notice-change"]').click(); /* Notices opens the map (20 Nov); Change ▴ shows the picks */
+  if (!(await page.locator('[data-hpd-smoke="fc-notice-chooser"]').count())) await page.locator('[data-hpd-smoke="fc-notices-open"]').click(); await page.locator('[data-hpd-smoke="fc-notice-chooser"]').waitFor(); if (await page.locator('[data-hpd-smoke="fc-notice-chooser"].is-mini').count()) { { const l = page.locator('[data-hpd-smoke="fc-nside-list"]'); if (await l.count()) await l.click(); } await page.locator('[data-hpd-smoke="fc-notice-change"]').click(); }; /* Notices opens the map (20 Nov); Change ▴ shows the picks */
   const chooser = page.locator('[data-hpd-smoke="fc-notice-chooser"]');
   await chooser.waitFor();
   for (const k of ["all", "priority", "rejected", "corrections", "print", "list"]) assert.equal(await chooser.locator(`[data-hpd-smoke="fc-notice-pick-${k}"]`).count(), 1, `picker has ${k}`);
@@ -40,7 +40,7 @@ try {
   if (shots) await page.screenshot({ path: `${shots}/1-all.png` });
 
   // Priority: just those jobs, glowing with the hours left.
-  await page.locator('[data-hpd-smoke="fc-notice-change"]').click();
+  { { const l = page.locator('[data-hpd-smoke="fc-nside-list"]'); if (await l.count()) await l.click(); } await page.locator('[data-hpd-smoke="fc-notice-change"]').click(); };
   await chooser.locator('[data-hpd-smoke="fc-notice-pick-priority"]').click();
   // Priority opens the map with the 📋 list at the bottom, oldest ask first (10 Nov: "it should open the map where
   // all the jobs are that need attention, with a small drop-down window at the bottom"); no board over it.
@@ -96,7 +96,7 @@ try {
   await page.locator(".fc-job-sheet-close").click();
 
   // The picker comes back: Payment rejected switches the map.
-  await page.locator('[data-hpd-smoke="fc-notice-change"]').click();
+  { { const l = page.locator('[data-hpd-smoke="fc-nside-list"]'); if (await l.count()) await l.click(); } await page.locator('[data-hpd-smoke="fc-notice-change"]').click(); };
   await page.locator('[data-hpd-smoke="fc-notice-pick-rejected"]').click();
   assert.match(await title.innerText(), /Payment rejected · \d+/);
   await page.waitForFunction(() => document.querySelector(".leaflet-marker-icon.is-glow .fc-glow-tag")?.textContent === "💵 Fix", null, { timeout: 15000 });

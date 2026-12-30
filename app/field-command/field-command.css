@@ -6801,3 +6801,44 @@ body:has(.fc-notice-chooser.is-mini) :is(.fc-chat-nudge, .fc-orb-say) { display:
 .fc-notice-chooser.is-mini:has(.fc-notice-tray:not(.is-open)) .fc-notice-tray-fold { margin-left: 3px !important; }
 /* 🔁 Asked again (29 Dec): sent or done, and vendor tracking wrote after that. */
 .fc-notice-pick.is-again { border-color: #ea580c; } .fc-nbox.is-again { --nb: #a16207; }
+
+/* 📩 Notices on the map, design 2 (29 Dec): the list slides up from the bottom and pushes the map; numbers match the pins. */
+.fc-nsheet { position: fixed; z-index: 1190; left: 10px; right: 10px; bottom: calc(env(safe-area-inset-bottom, 0px) + 98px); max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; overflow: hidden; border-radius: 24px; background: #111a2c; color: #f8fafc; font-family: system-ui, sans-serif; box-shadow: 0 -4px 20px rgba(2, 6, 23, .4); transition: height .45s cubic-bezier(.2, .8, .2, 1); }
+.fc-nsheet.is-up { left: 0; right: 0; }
+.fc-nsheet button, .fc-nsheet a { font-family: system-ui, sans-serif; font-weight: 800 !important; text-decoration: none; cursor: pointer; }
+.fc-nsheet-head { flex: none; position: relative; display: flex; align-items: center; justify-content: space-between; width: 100%; height: 62px; padding: 12px 18px 4px; border: 0; background: transparent; color: #f8fafc; font-size: 19px; text-align: left; touch-action: none; }
+.fc-nsheet-head::before { content: ""; position: absolute; top: 8px; left: 50%; width: 48px; height: 5px; margin-left: -24px; border-radius: 3px; background: #94a3b8; }
+.fc-nsheet:not(.is-up) .fc-nsheet-head { padding-right: 60px; }
+.fc-nsheet-x { position: absolute; top: 9px; right: 6px; width: 48px; height: 48px; border: 0; background: transparent; color: #f8fafc; font-size: 18px; }
+.fc-nsheet-head b { color: #f8fafc; font: 800 20px/1.2 system-ui, sans-serif; }
+.fc-nsheet-head span { color: #fcd34d; font-size: 15px; }
+.fc-nsheet-tabs { flex: none; display: flex; gap: 6px; height: 54px; padding: 2px 12px 8px; overflow-x: auto; scrollbar-width: none; }
+.fc-nsheet-tabs button { flex: 1 0 auto; min-height: 44px; padding: 0 10px; border: 0; border-radius: 12px; background: #26334b; color: #f8fafc; font-size: 14px; white-space: nowrap; }
+.fc-nsheet-tabs button[aria-pressed="true"] { background: #fcd34d; color: #1c1400; }
+.fc-nsheet-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.fc-nsheet-body > p { margin: 0; padding: 18px; text-align: center; color: #cbd5e1; font-size: 17px; }
+.fc-nsheet-row { border-top: 1px solid #2b3950; }
+.fc-nsheet-row.is-on { background: #26334b; }
+.fc-nsheet-line { display: flex; align-items: center; gap: 10px; height: 63px; padding: 0 12px; }
+.fc-nsheet-job { flex: 1; min-width: 0; min-height: 48px; display: flex; align-items: center; gap: 11px; padding: 0; border: 0; background: transparent; color: #f8fafc; text-align: left; }
+.fc-nsheet-num { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 17px; background: #c2410c; color: #fff; font: 800 16px/1 system-ui, sans-serif; }
+.fc-nsheet-num.is-late { background: #dc2626; }
+.fc-nsheet-text { min-width: 0; }
+.fc-nsheet-text b { display: block; color: #f8fafc; font: 800 17px/1.25 system-ui, sans-serif; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fc-nsheet-text small { color: #fecaca; font: 600 14px system-ui, sans-serif; }
+.fc-nsheet .is-main { flex: none; display: grid; place-items: center; min-height: 46px; min-width: 78px; padding: 0 12px; border: 0; border-radius: 12px; background: #f97316; color: #1c0a00; font-size: 15px; }
+.fc-nsheet-open { display: block; width: calc(100% - 24px); height: 46px; margin: 0 12px 10px; border: 0; border-radius: 12px; background: #111a2c; color: #f8fafc; font-size: 15px; }
+.fc-nsheet-foot { display: flex; flex-direction: column; border-top: 1px solid #2b3950; }
+.fc-nsheet-foot button { min-height: 48px; border: 0; background: transparent; color: #fcd34d; font-size: 15px; }
+/* Only the notices on this map; with the list up, the top buttons make room for the pins too. */
+body:has(.fc-nsheet) :is(.fc-stale-btn, .fc-side-tab, .fc-chatbar, .fc-orb-say, .fc-chat-nudge, .fc-wx-row, .fc-pc-where) { display: none !important; }
+body:has(.fc-nsheet.is-up) :is(.fc-borough-bar, .fc-map-controls, .fc-signin-bar) { display: none !important; }
+.fc-pin.is-notice.is-num { position: absolute; left: 1px; top: 35px; width: 34px; height: 34px; display: grid; place-items: center; box-sizing: border-box; border: 3px solid #fff; border-radius: 50%; background: var(--pin); box-shadow: 0 2px 6px rgba(2, 6, 23, .5); animation: none !important; filter: none !important; transform: translate(var(--nx, 0px), var(--ny, 0px)) !important; transform-origin: 50% 50%; }
+.fc-pin.is-notice.is-num::before, .fc-pin.is-notice.is-num::after { display: none !important; }
+.fc-pin.is-notice.is-num .fc-pin-num { position: static; margin: 0; padding: 0; color: #fff; font: 800 17px/1 system-ui, sans-serif; }
+.fc-pin.is-notice.is-num.is-on { transform: translate(var(--nx, 0px), var(--ny, 0px)) scale(1.4) !important; outline: 4px solid #0f172a; }
+.fc-pin.is-notice.is-num.is-dim { opacity: .4; }
+.fc-label-marker.is-nsel { z-index: 5000 !important; }
+@media (prefers-reduced-motion: reduce) { .fc-nsheet { transition: none; } }
+/* A phone on its side: the list goes on the left, the map stays on the right. */
+@media (orientation: landscape) and (max-height: 520px) { .fc-nsheet, .fc-nsheet.is-up { left: 10px; right: auto; width: min(400px, 52vw); margin: 0; } }

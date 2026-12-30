@@ -38,7 +38,7 @@ try {
   while (await page.locator('[data-hpd-smoke="fc-critical-snooze"]').count()) await page.locator('[data-hpd-smoke="fc-critical-snooze"]').click();
   if (!(await page.locator('[data-hpd-smoke="fc-board"]').count())) await page.locator('[data-hpd-smoke="fc-notices-open"]').click();
   await page.locator('[data-hpd-smoke="fc-board"]').waitFor({ timeout: 5000 }).catch(() => {});
-  if (!(await page.locator('[data-hpd-smoke="fc-board"]').count())) await page.locator('[data-hpd-smoke="fc-notice-board-open"]').click();
+  if (!(await page.locator('[data-hpd-smoke="fc-board"]').count())) { { const l = page.locator('[data-hpd-smoke="fc-nside-list"]'); if (await l.count()) { await l.click(); await page.locator('[data-hpd-smoke="fc-notice-change"]').click(); } } await page.locator('[data-hpd-smoke="fc-notice-board-open"]').click(); };
   const board = page.locator('[data-hpd-smoke="fc-board"]');
   await board.waitFor();
   if (await board.locator('[data-hpd-smoke="fc-board-map"]').count() && (await board.getAttribute("data-with-map"))) await board.locator('[data-hpd-smoke="fc-board-map"]').click();
