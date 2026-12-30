@@ -1,0 +1,27 @@
+// 🚪 Public hallway or apartment (owner, 30 Dec), on real invitation texts, shortened.
+import assert from "node:assert/strict";
+import { loadLib } from "./daily-report.mjs";
+const { placeOf } = await loadLib("bid-place");
+const is = (text, want) => { const p = placeOf(text); assert.equal([p.label, p.detail].filter(Boolean).join(" | "), want, text); };
+is("LOCATION: APARTMENT 6, 4TH STORY, 1ST APARTMENT FROM WEST AT NORTH (SELF CLOSE/ LATCH) AT ENTRANCE DOOR TO APARTMENT", "Apartment 6 | 4th floor");
+is("AT APT: #1D LOCATION: NW(1) AKA BEDROOM", "Apartment 1D");
+is("AT APT I, INSTALL NEW WOOD FLOOR IN KITCHEN", "Apartment I");
+is("AEP AT APT # 1AB REPAIR WATER LEAKS", "Apartment 1AB");
+is("DOOR LOCATED AT THE ENTRANCE TO APT 2CW, 2ND FLOOR..", "Apartment 2CW | 2nd floor");
+is("AT APT: 1ST FLOOR LOCATION: ROOM EAST/NORTH (1) AKA LIVING ROOM", "Apartment | 1st floor");
+is("LOCATED AT 3RD FLOOR APT.. REMOVE ALL DEFECTIVE VINYL FLOORING", "Apartment | 3rd floor");
+is("***IN APT.22 – KITCHEN, PVT HALL & ENTRANCE DOOR***", "Apartment 22");
+is("AT APT 610 LOCATION OF WORK : ROOM NORTH 2 (CEILING) AND ROOF. THE PROBABLE SOURCE IS ROOF.", "Apartment 610 | also roof");
+is("AT APT#1R 1ST STORY AT BASEMENT - MAKE ALL NECESSARY REPAIRS TO BOILER", "Apartment 1R | 1st floor · also basement");
+is("ALIGN COMPACTOR CLOSET DOOR AND INSTALL PASSAGE LOCKS AT 4TH STORY STAIRWELL DOORS", "Public hallway | 4th floor · compactor closet");
+is("AT COMPACTOR CLOSET DOOR AT PUBLIC HALL 4TH STORY. 3RD STORY HOPPER DOOR", "Public hallway | 3rd + 4th floor · compactor closet");
+is("AT PH STAIRS ,3RD STORY. REPLACE LOWER SASH WINDOW", "Public hallway | 3rd floor · stairs");
+is("AT BUILDING ENTRANCE DOOR, 1ST. STORY PUBLIC HALL, INSTALL NEW LOWER GLASS PANE", "Public hallway | 1st floor · building entrance");
+is("AEP AT BASEMENT / REAR YARD / FRONT YARD. REPLACE BASEMENT METAL DOOR, INSTALL STAIR TREAD", "Public area | basement");
+is("REPAIR ROOF DOOR AND PUSHBAR AT 1ST BULKHEAD FROM EAST", "Public area | roof");
+is("REPLACE 2ND STY MAILROOM DOOR", "Public area | mail room · 2nd floor");
+is("MAKE THE BLDGE ENTRANCE DOOR SELF CLOSING", "Public area | building entrance");
+is("REPAIR DEFECTIVE FLOOR IN THE BATHROOM", "Apartment | HPD gives no number");
+is("REPLACE THE DEFECTIVE PART. RESTORE TO SAFE WORKING ORDER.", "");
+is("", "");
+console.log("bid place: public hallway or apartment, never guessed");
