@@ -688,8 +688,8 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
       <div className="fc-bid-pred" data-hpd-smoke="fc-bid-pred">
         <div className={`fc-pred-ring${chance === null ? " is-unsure" : chance >= 65 ? " is-good" : chance >= 45 ? " is-fair" : " is-low"}`} style={{ "--p": `${chance ?? 0}%` } as React.CSSProperties}><span><b>{chance === null ? "?" : `${chance}%`}</b>{chance === null ? null : <small>to win</small>}</span></div>
         <div className="fc-pred-text">
-          {p?.sure ? <b>Best price {money(p.price)}{p.vary ? <em> · not sure, prices vary</em> : null}</b> : <b>Not sure{p ? <em>: only {p.n} like it, {money(p.low)} to {money(p.high)}</em> : <em>: no jobs like it yet</em>}</b>}
-          <span>{[c.material ? `${c.counted.join(" + ")} ${money(c.material)}` : "", c.hours && !c.noHours.length ? `${c.hours} hours` : ""].filter(Boolean).join(" · ")}{c.noCost.length || c.noHours.length ? <em>{c.material ? " · " : ""}no cost yet: {[...new Set([...c.noCost, ...c.noHours.map((x) => (c.noCost.includes(x) ? x : `hours for ${x}`))])].join(", ")}</em> : null}</span>
+          {p?.sure ? <b>Best price {money(p.price)}{p.vary ? <em> · not sure, prices vary</em> : null}</b> : <b>Not sure{p ? <em>: {p.n < 5 ? `only ${p.n} like it, ` : "jobs like it went for "}{money(p.low)} to {money(p.high)}</em> : <em>: no jobs like it yet</em>}</b>}
+          <span>{[c.material ? `${c.counted.join(" + ")} ${money(c.material)}` : "", c.hours && !c.noHours.length ? `${c.hours} hours` : ""].filter(Boolean).join(" · ")}{c.noCost.length || c.noHours.length ? <em>{c.material ? " · " : ""}{[c.noCost.length ? `no cost yet: ${c.noCost.join(", ")}` : "", c.noHours.some((x) => !c.noCost.includes(x)) ? "hours?" : ""].filter(Boolean).join(" · ")}</em> : null}</span>
           {whole && at ? <span className={at - c.material > 0 ? "is-left" : "is-short"}>{at - c.material > 0 ? `At ${money(at)}: ${money(at - c.material)} left · ${money((at - c.material) / c.hours)}/hour` : `${money(c.material - at)} under your materials`}</span> : null}
         </div>
         {p?.sure && draftValue !== p.price ? <button type="button" data-hpd-smoke="fc-pred-use" onClick={() => setDraft(String(p.price))}>Use<br />{money(p.price)}</button> : null}
@@ -985,7 +985,8 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
     const h = rowHelp.get(b.omo);
     if (!h) return null;
     const best = bestWithFloor(h, floors[floorKind(b.description)]);
-    return { price: best.price, chance: Math.round(best.chance * 100), sure: h.prices.length >= 5, vary: h.confidence === "low", low: h.low, high: h.high, n: h.prices.length };
+    return { price: best.price, chance: Math.round(best.chance * 100), // Prices far apart and a best price that would mostly lose (ER13232: $408 to $1,680, 27%) is no prediction.
+      sure: h.prices.length >= 5 && !(h.confidence === "low" && best.chance < 0.4), vary: h.confidence === "low", low: h.low, high: h.high, n: h.prices.length };
   };
   // 📊 A bid in the list as a bar (owner's pick, 30 Dec): its length is the chance to win; sent bids are full green, blue while it goes.
   const barLook = (b: UpcomingBid) => {

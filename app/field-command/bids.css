@@ -1205,3 +1205,6 @@ i.is-won { background: #16a34a; }
 .fc-itb-full.is-docked .fc-itb-bar > button { flex: none; padding: 0 10px; }
 @media (max-width: 600px) { .fc-app.fc-bids-mode .fc-bids-list.is-half, .fc-app.fc-bids-mode .fc-bids-list.is-full { right: 8px; width: auto; } }
 .fc-bids-list .fc-bars li .fc-bid-pages-btn { margin: 0; border-radius: 0; background: #111a2e; }
+/* Three equal buttons under the page: a long line under Skip never pushes Details off the phone. */
+.fc-itb-full.is-docked .fc-itb-actions button { flex: 1 1 0; min-width: 0; padding: 4px 6px; } .fc-itb-full.is-docked .fc-itb-skip small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fc-pred-text span, .fc-pred-text b { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
