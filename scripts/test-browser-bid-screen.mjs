@@ -19,7 +19,8 @@ const sentBid = { ...lock, omo: "ER90012", address: "10 SENT STREET" };
 // Two more to bid, so Skip carries its long line ("next: ER... back at the end"); a latch job under AEP has too little to go on.
 const more = { ...lock, omo: "ER90013", address: "12 NEXT STREET" };
 const latch = { ...base, omo: "ER90014", address: "33-54 83 STREET", description: "ALTERNATIVE ENFORCEMENT PROGRAM (AEP) AT. APT # BULKHEAD - SECTION E INSTALL NEW DOOR LATCH ENSURE DOOR SELF- CLOSING. PROVIDE & INSTALL NEW DOOR LATCH AT BULKHEAD DOOR AT BUILDING E. REFIT ADJUST, ENSURE IT IS SELF- CLOSING." };
-const bids = [lock, sentBid, more, latch];
+const glass = { ...base, omo: "ER90015", address: "217 GLASS STREET", description: "REPLACE BROKEN GLASS PANE 30 X 30 AT KITCHEN WINDOW. REPLACE DEFECTIVE PUSH BAR AT LOBBY DOOR" };
+const bids = [lock, sentBid, more, latch, glass];
 const at = new Date(Date.now() - 3600000).toISOString();
 const overrides = { "BID-ER90012": { omo: "ER90012", address: "10 SENT STREET", bidDue: tomorrow, price: 409, sentPrice: 409, status: "confirmed", sentAt: at, confirmedAt: at, savedAt: at, updatedAt: at, attempts: 1 } };
 
@@ -53,7 +54,7 @@ try {
   assert.ok(Math.abs(share - Number(said[2])) < 2, `the bar is as long as the chance (${share.toFixed(0)} vs ${said[2]})`);
   assert.ok(Number(said[2]) < 100, "never a promise of 100%");
   assert.match(await side("ER90012"), /\$409.*✓ Sent/);
-  assert.match(await q("fc-bar-total").innerText(), /If you win the 2 with a price/);
+  assert.match(await q("fc-bar-total").innerText(), /If you win the 3 with a price/);
   assert.match(await side("ER90014"), /You pick not sure/, "no made-up chance");
   const wide = await q("fc-bids-list").boundingBox();
   assert.ok(wide.width >= 370, `the list uses the whole width (${wide.width})`);
@@ -111,6 +112,15 @@ try {
   await q("fc-itb-price").click();
   assert.equal(await full.count(), 0);
   await q("fc-bid-price").waitFor();
+  // Glass at the owner's own price; a push bar, which has none, at a store price that says so.
+  await page.goto(`${baseUrl}/map/?bids=1`, { waitUntil: "load" });
+  await page.waitForFunction(() => document.querySelectorAll(".fc-bid-pin").length > 0);
+  await page.waitForTimeout(1500);
+  await openBidList(page); await page.waitForTimeout(1500); await openBidList(page);
+  await row("ER90015").click();
+  await q("fc-bid-pred").waitFor();
+  assert.match(await q("fc-bid-pred").innerText(), /(?=.*1 piece of glass)(?=.*1 push bar).*~\$190 \(store price\)/s);
+  if (SHOTS) { await full.locator('[data-hpd-smoke="fc-itb-zoombox"] img').waitFor(); await page.waitForTimeout(800); await page.screenshot({ path: `${SHOTS}/new-glass.png` }); }
   assert.deepEqual(errors, []);
   console.log(`PASS bid screen: bars list ($${said[1]}, ${said[2]}% to win; the sent one green), HPD's real page with ${n} page buttons, prediction, materials $30 and 6 hours, price and Send all in view, no moving words`);
 } finally {
