@@ -16,7 +16,8 @@ assert.ok(bids.length >= 12, "enough real invitations");
 const at = new Date(Date.now() - 3 * 60000).toISOString();
 const rec = (b, i, status) => ({ omo: b.omo, address: b.address, borough: b.borough, description: b.description, bidDue: b.bidDue, bidDueTime: b.bidDueTime, price: 385 + i * 37, sentPrice: 385 + i * 37, sentAt: at, updatedAt: at, confirmedAt: status === "confirmed" ? at : undefined, status });
 const done = [...bids.slice(0, 7).map((b, i) => rec(b, i, "confirmed")), rec(bids[7], 7, "sent")];
-const overrides = Object.fromEntries(done.map((r) => [`BID-${r.omo}`, r]));
+const none = bids[8]; // you said no bid on this one: it never counts as money
+const overrides = { ...Object.fromEntries(done.map((r) => [`BID-${r.omo}`, r])), [`NOBID-${none.omo}`]: { omo: none.omo, bidDue: none.bidDue, reason: "Too far", at } };
 const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
 const run = async (width, height) => {
   const tag = `${width}x${height}`;
@@ -33,7 +34,7 @@ const run = async (width, height) => {
   const q = (k) => page.locator(`[data-hpd-smoke="${k}"]`).first();
   await page.goto(`${baseUrl}/map/?bids=1`, { waitUntil: "load", timeout: 120000 });
   await q("fc-bidall").waitFor();
-  await page.waitForFunction(() => document.querySelectorAll(".fc-bidall-chip").length === 8 && [...document.querySelectorAll(".fc-bidall-tile b")].some((e) => /\$/.test(e.textContent)));
+  await page.waitForFunction(() => document.querySelectorAll(".fc-bidall-chip").length === 9 && [...document.querySelectorAll(".fc-bidall-tile b")].some((e) => /\$/.test(e.textContent)));
   const later = q("fc-bids-welcome-later");
   if (await later.isVisible().catch(() => false)) await later.click();
   await page.waitForTimeout(1500);
@@ -58,10 +59,13 @@ const run = async (width, height) => {
   assert.deepEqual(seenNow.bad, [], tag);
   assert.equal(await page.locator(".fc-bid-group").count(), 0, "no boxes of bids");
   assert.deepEqual([seenNow.pins, new Set(seenNow.tiles).size], [bids.length, bids.length], "every bid, on the map and in the panel");
-  assert.match(await q("fc-bidall-left").innerText(), new RegExp(`^${bids.length - 8} to send$`));
-  assert.match(await q("fc-bidall-gone").innerText(), /^✓ 7 sent · ✈ 1 sending$/);
+  assert.match(await q("fc-bidall-left").innerText(), new RegExp(`^${bids.length - 9} to send$`));
+  assert.match(await q("fc-bidall-gone").innerText(), /^✓ 7 sent · ✈ 1 sending · ✕ 1 no bid$/);
   assert.match(await page.locator(".fc-bidall-head.is-gone span").innerText(), /^\$4,116$/, "the money of the ones sent");
-  assert.deepEqual(seenNow.tiles.slice(-8).sort(), done.map((r) => r.omo).sort(), "the sent ones come last");
+  const added = (sel) => page.locator(sel).evaluateAll((els) => els.reduce((t, e) => t + (Number((/\$([\d,]+)/.exec(e.textContent)?.[1] || "0").replace(/,/g, "")) || 0), 0));
+  assert.equal(await added(".fc-bidall-chip b"), await added(".fc-bidall-head.is-gone span"), "the sent total is what the sent bids add up to");
+  assert.equal(await added(".fc-bidall-tile b"), await added(".fc-bidall-head:not(.is-gone) span"), "the to-send total is what those tiles add up to");
+  assert.deepEqual(seenNow.tiles.slice(-9).sort(), [...done.map((r) => r.omo), none.omo].sort(), "the sent ones come last");
   // Tap a tile: that job's pop-up, its building in sight above it; close: the panel is back.
   const omo = seenNow.tiles[2];
   await page.locator(`.fc-bidall-tile[data-omo="${omo}"]`).click();
@@ -71,6 +75,8 @@ const run = async (width, height) => {
   await page.waitForTimeout(1800);
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/all-pop-${tag}.png` });
   // HPD's page comes in a moment later, the pop-up grows and the map moves once more.
+  await page.locator('[data-hpd-smoke="fc-pop-paper"] img').first().waitFor({ timeout: 15000 }).catch(() => {});
+  await page.waitForTimeout(900);
   await page.waitForFunction((o) => document.querySelector(`.fc-bid-pin[title^="${o} "]`).getBoundingClientRect().bottom <= document.querySelector('[data-hpd-smoke="fc-pop"]').getBoundingClientRect().top + 2, omo, { timeout: 12000 }).catch(() => {});
   const spot = await page.evaluate((o) => { const e = document.querySelector(`.fc-bid-pin[title^="${o} "]`), r = e.getBoundingClientRect(), b = document.querySelector('[data-hpd-smoke="fc-pop"]').getBoundingClientRect(); return { picked: e.classList.contains("is-picked"), above: r.bottom <= b.top + 2 && r.bottom > 0 }; }, omo);
   assert.deepEqual(spot, { picked: true, above: true }, `${tag}: its building shows above the pop-up`);
