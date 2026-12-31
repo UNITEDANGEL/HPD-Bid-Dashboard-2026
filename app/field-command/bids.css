@@ -1344,3 +1344,4 @@ i.is-won { background: #16a34a; }
 @media (max-width: 360px) { .fc-app .fc-bl-days button { padding: 0 4px; font-size: 12.5px; } }
 .is-two .fc-bl-row b i { display: block; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; font-size: 12px; font-weight: 600; font-style: normal; color: #cbd5e1; }
 .is-two .fc-bl-row strong { flex: none; } /* the address gives way, never the price */
+@media (max-height: 560px) { .fc-app .fc-day li { gap: 4px; padding: 0 7px; } .fc-app .fc-day li b { font-size: 13px; } }
