@@ -132,14 +132,14 @@ export default function BidPopup({ omo, address, where, place, work, due, urgent
           ) : <p role="status">Getting the building…</p>}
           {photo ? <i data-hpd-smoke="fc-pop-credit">{credit}</i> : null}
           {photo ? <span className="fc-pop-photo-do">
-            {around ? <a href={around} target="_blank" rel="noreferrer" data-hpd-smoke="fc-pop-360">360° view</a> : null}
+            {around && (look || !shown.length) ? <a href={around} target="_blank" rel="noreferrer" data-hpd-smoke="fc-pop-360">360° view</a> : null}
             <button type="button" data-hpd-smoke="fc-pop-look" onClick={() => (look ? setLook(false) : openLook())}>{look ? "▾ Smaller" : "Bigger"}</button>
           </span> : null}
         </div>
       ) : null}
       <header className={urgent ? "is-urgent" : ""}>
         <span className="fc-pop-top"><b className="fc-pop-due" data-hpd-smoke="fc-pop-due">{due}</b><button type="button" aria-label="Close" data-hpd-smoke="fc-pop-close" onClick={onClose}>✕</button></span>
-        <span className="fc-pop-name"><b data-hpd-smoke="fc-pop-address">{address}</b><small>{where}</small></span>
+        <span className="fc-pop-name"><b data-hpd-smoke="fc-pop-address">{address}</b><small>{where}{of > 1 ? <i data-hpd-smoke="fc-pop-count">{` · ${at + 1} of ${of}`}</i> : null}</small></span>
       </header>
       <div className="fc-pop-body">
         {!look ? <div className="fc-pop-bar">
@@ -163,15 +163,12 @@ export default function BidPopup({ omo, address, where, place, work, due, urgent
         ) : null}
         {state ? <p className="fc-pop-state" data-hpd-smoke="fc-pop-state">{state}</p> : price}
         {voiceNote ? <p className="fc-pop-wait" role="status">{voiceNote}</p> : null}
-        {of > 1 ? <div className="fc-pop-nav" data-hpd-smoke="fc-pop-nav">
-          <button type="button" aria-label="The bid before" data-hpd-smoke="fc-pop-prev" disabled={!can(-1)} onClick={() => onGo(-1)}>‹</button>
-          <b data-hpd-smoke="fc-pop-count">{at + 1} of {of}{can(1) ? " · swipe for the next" : " · last one"}</b>
-          <button type="button" aria-label="The next bid" data-hpd-smoke="fc-pop-next" disabled={!can(1)} onClick={() => onGo(1)}>›</button>
-        </div> : null}
         <div className="fc-pop-do">
+          {of > 1 ? <button type="button" className="is-nav" aria-label="The bid before" data-hpd-smoke="fc-pop-prev" disabled={!can(-1)} onClick={() => onGo(-1)}>‹</button> : null}
           <button type="button" className="is-open" data-hpd-smoke="fc-pop-open" onClick={onOpen}>Open bid</button>
           {say && canReadAloud() ? <button type="button" data-hpd-smoke="fc-pop-listen" onClick={listen}><S d={talking ? "M6 5h4v14H6zM14 5h4v14h-4z" : "M4 9v6h4l5 4V5L8 9zM17 9a4 4 0 0 1 0 6"} />{talking ? "Stop" : "Listen"}</button> : null}
           {road ? <a href={road} target="_blank" rel="noreferrer" data-hpd-smoke="fc-pop-route"><S d="M12 21s7-6.500 7-12a7 7 0 0 0-14 0c0 5.500 7 12 7 12zM12 7v4M10 9h4" />Route</a> : null}
+          {of > 1 ? <button type="button" className="is-nav" aria-label="The next bid" data-hpd-smoke="fc-pop-next" disabled={!can(1)} onClick={() => onGo(1)}>›</button> : null}
         </div>
       </div>
     </section>
