@@ -1345,3 +1345,6 @@ i.is-won { background: #16a34a; }
 .is-two .fc-bl-row b i { display: block; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; font-size: 12px; font-weight: 600; font-style: normal; color: #cbd5e1; }
 .is-two .fc-bl-row strong { flex: none; } /* the address gives way, never the price */
 @media (max-height: 560px) { .fc-app .fc-day li { gap: 4px; padding: 0 7px; } .fc-app .fc-day li b { font-size: 13px; } }
+/* A card beside its building: a line to the dot on the building (owner, 31 Dec: "some show out of place when I zoom"). */
+.fc-bc-lines { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; z-index: -100000; pointer-events: none; }
+.fc-bc-lines line { stroke: #0f172a; stroke-width: 2; stroke-linecap: round; } .fc-bc-lines .is-edge { stroke: #fff; stroke-width: 5; } .fc-bc-lines circle { fill: #0f172a; stroke: #fff; stroke-width: 2; }
