@@ -1334,3 +1334,12 @@ i.is-won { background: #16a34a; }
 @media (orientation: landscape) and (max-height: 500px) { .fc-bids-welcome.fc-day { left: auto; right: 8px; transform: none; top: calc(env(safe-area-inset-top, 0px) + 8px); width: min(360px, calc(100vw - 480px)); max-height: calc(100vh - 100px); overflow-y: auto; } }
 /* A job is open: the bar behind it is gone at once, no flash of it under the card. */
 .fc-app:has(.fc-pop) .fc-bids-list.is-collapsed, .fc-app:has(.fc-pop) .fc-chatbar { visibility: hidden; }
+/* Pick a day: only that day's bids, in the bar, the list and on the map; All = every one (owner, 31 Dec). */
+.fc-bl-days { display: flex; gap: 6px; } .fc-bidall > .fc-bl-days { position: absolute; z-index: 1; left: 8px; right: 8px; top: 15px; height: 32px; }
+.fc-app .fc-bl-days button { flex: 1 1 auto; min-width: 0; min-height: 32px; height: 32px; margin: 0; padding: 0 8px; border: 1.5px solid #475569; border-radius: 10px; background: #1e293b; color: #fff; font: 800 14px/1 system-ui, sans-serif; white-space: nowrap; } .fc-app .fc-bl-days button b { display: inline; margin-left: 2px; font: inherit; color: #fdba74; }
+.fc-app .fc-bl-days button.is-on { border-color: #fff; background: #1d4ed8; } .fc-app .fc-bl-days button.is-on b { color: #fff; }
+.fc-app .fc-bl-days.is-many { gap: 4px; } .fc-app .fc-bl-days.is-many button { padding: 0 4px; font-size: 13px; }
+.fc-app .fc-day .fc-bl-days { margin-top: 10px; } .fc-app .fc-day .fc-bl-days button { height: 40px; }
+@media (max-height: 560px) { .fc-app .fc-day .fc-bl-days { margin-top: 7px; } .fc-app .fc-day .fc-bl-days button { height: 32px; min-height: 32px; } }
+@media (max-width: 360px) { .fc-app .fc-bl-days button { padding: 0 4px; font-size: 12.5px; } }
+.is-two .fc-bl-row b i { display: block; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; font-size: 12px; font-weight: 600; font-style: normal; color: #cbd5e1; }

@@ -43,7 +43,7 @@ const run = async (width, height) => {
   await q("fc-bids-welcome").waitFor();
   await page.waitForTimeout(700);
   const day = { head: await q("fc-bids-welcome-count").innerText(), due: await q("fc-bids-welcome-due").innerText(), boros: await page.locator('[data-hpd-smoke="fc-day-boro"]').allInnerTexts() };
-  assert.match(day.head, new RegExp(`^Today: ${toSend} bids · \\$[\\d,]+\\+?$`));
+  assert.match(day.head, new RegExp(`^All days: ${toSend} bids · \\$[\\d,]+\\+?$`));
   assert.equal(day.due, `2 due today, ${toSend - 2} later`);
   assert.equal(day.boros.reduce((t, x) => t + Number(/(\d+) bids?/.exec(x)[1]), 0), toSend, "every bid is in one borough");
   assert.equal(day.boros.reduce((t, x) => t + dollars(x), 0), dollars(day.head), "the boroughs add up to the total");
@@ -53,8 +53,8 @@ const run = async (width, height) => {
   assert.deepEqual(card, { inside: true, cut: [] }, `${tag}: your day fits`);
   await shot("day");
   await q("fc-day-say").click();
-  await page.waitForFunction(() => window.__said.some((t) => /Today you have/.test(t)));
-  assert.match(await page.evaluate(() => window.__said.join(" ")), new RegExp(`Today you have ${toSend} bids to send, (more than )?\\$[\\d,]+\\. 2 due today`));
+  await page.waitForFunction(() => window.__said.some((t) => /All days: /.test(t)));
+  assert.match(await page.evaluate(() => window.__said.join(" ")), new RegExp(`All days: ${toSend} bids to send, (more than )?\\$[\\d,]+\\. 2 due today`));
   await q("fc-bids-welcome-later").click();
   await page.waitForTimeout(700);
 
@@ -81,7 +81,8 @@ const run = async (width, height) => {
   if (process.env.SHOW) console.log(tag, JSON.stringify(bar));
   assert.deepEqual(bar.bad, [], tag);
   assert.equal(bar.pins, bids.length, "every bid on the map");
-  assert.ok(bar.height <= 72, `the bar is slim: ${bar.height} px`);
+  assert.ok(bar.height <= 72 + 37, // 37 = the day buttons (31 Dec)
+    `the bar is slim: ${bar.height} px`);
   assert.ok(dueToday.includes(bar.bar), "one due today comes first");
   assert.deepEqual(bar.on, [bar.bar], "the bid in the bar is the blue pin");
   assert.match(await q("fc-bidbar").innerText(), /Today · /);

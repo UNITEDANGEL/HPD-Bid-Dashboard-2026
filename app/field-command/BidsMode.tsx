@@ -31,7 +31,7 @@ import { bidSay } from "../../lib/bid-say";
 import { placeOf } from "../../lib/bid-place";
 import { cardLayout, type Box } from "../../lib/pin-layout";
 import BidPopup from "./BidPopup";
-import AllBids, { DayCard, isLeft, sentWords, sumOf, type BidTile, type BidView } from "./AllBids";
+import AllBids, { DayCard, isLeft, sentWords, sumOf, type BidDay, type BidTile, type BidView } from "./AllBids";
 import MyBids from "./MyBids";
 import BidDetail from "./BidDetail";
 import type { ChatCard } from "../../lib/chat-cards";
@@ -85,6 +85,7 @@ export function stillOpen(bid: UpcomingBid, now = new Date()) {
   return dueMinutes(bid.bidDueTime || "") > h * 60 + m;
 }
 
+const dayAfter = (d: string, n: number) => new Date(Date.parse(`${d}T12:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
 const TONE_ORDER: Record<string, number> = { today: 0, soon: 1, later: 2 };
 function byUrgency(a: UpcomingBid, b: UpcomingBid) {
   const ta = TONE_ORDER[dueWhen(a).tone], tb = TONE_ORDER[dueWhen(b).tone];
@@ -341,8 +342,9 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
   const dragRef = useRef<{ y: number; size: "peek" | "half" | "full" } | null>(null);
   // Which day's invitations to show: all, today, tomorrow or the day after (remembered on the phone).
   // Only for the day it was picked (30 Dec: "Tomorrow" from the night before hid the 14 bids due that day).
-  const [dayPick, setDayPick] = useState<"all" | "0" | "1" | "2">(() => {
-    try { if (localStorage.getItem("hpd-bids-day-on") !== NY_DAY.format(new Date())) return "all"; const v = localStorage.getItem("hpd-bids-day"); return v === "0" || v === "1" || v === "2" ? v : "all"; } catch { return "all"; }
+  // "all" or the day itself (31 Dec: "let me pick Monday or Tuesday"): any day with bids, not only the next three.
+  const [dayPick, setDayPick] = useState<string>(() => {
+    try { const now = NY_DAY.format(new Date()), v = localStorage.getItem("hpd-bids-day") || ""; return localStorage.getItem("hpd-bids-day-on") === now && /^\d{4}-\d\d-\d\d$/.test(v) && v >= now ? v : "all"; } catch { return "all"; }
   });
   useEffect(() => { try { localStorage.setItem("hpd-bids-day", dayPick); localStorage.setItem("hpd-bids-day-on", NY_DAY.format(new Date())); } catch { /* private mode */ } }, [dayPick]);
   // Max map (owner, 23 Oct: "I need max space on the map, auto hide all / today / tomorrow"): the day buttons fold into
@@ -457,7 +459,7 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
   // The app left open overnight: "Tomorrow" would now be the wrong day.
   const dayWas = useRef(dayKeys[0]);
   useEffect(() => { if (dayWas.current !== dayKeys[0]) { dayWas.current = dayKeys[0]; setDayPick("all"); } }, [dayKeys]);
-  const shownBids = useMemo(() => (bids || []).filter((b) => (dayPick === "all" || b.bidDue === dayKeys[Number(dayPick)]) && (!boroPick || String(b.borough || "").toUpperCase() === boroPick)), [bids, dayPick, dayKeys, boroPick]);
+  const shownBids = useMemo(() => (bids || []).filter((b) => (dayPick === "all" || b.bidDue === dayPick) && (!boroPick || String(b.borough || "").toUpperCase() === boroPick)), [bids, dayPick, boroPick]);
   // HPD's pages load fast: the job-description page of every bid already drawn on this phone shows as a small
   // picture on its row; the next bids due are drawn ahead (one at a time, after the list shows), so opening
   // them is instant.
@@ -1002,7 +1004,7 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
   // ask"): the day picked on the list, else the day of the bid open (one of tomorrow's tapped), else today.
   // Nothing at all was due today: the next day with bids is the day.
   function workDay(omo = "") {
-    if (dayPick !== "all") return dayKeys[Number(dayPick)];
+    if (dayPick !== "all") return dayPick;
     const b = omo ? (bids || []).find((x) => x.omo === omo) : null;
     if (b) return b.bidDue > dayKeys[0] ? b.bidDue : dayKeys[0];
     const all = bids || [];
@@ -1076,7 +1078,7 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
       setArriving(null);
       setSelected(null);
       setListSize("peek");
-      setDayPick(chat.day);
+      setDayPick(chat.day === "all" ? "all" : dayKeys[Number(chat.day)]);
       setBoroPick(chat.boro);
       setRefit((n) => n + 1);
       const todo = pool.filter((b) => !noBidOf(b) && !["sent", "confirmed"].includes(currentRecord(b, records)?.status || ""));
@@ -1092,9 +1094,9 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
       return;
     }
     const reply2 = (t: string) => onChat?.(t, []);
-    if (chat.day && dayPick !== chat.day) {
+    if (chat.day && dayPick !== (dayKeys[Number(chat.day)])) {
       // "Next bid tomorrow": that day's bids on the list, then the first of them.
-      setDayPick(chat.day);
+      setDayPick(dayKeys[Number(chat.day)]);
       const day = dayKeys[Number(chat.day)];
       const first = [...bids].filter((b) => b.bidDue === day && !noBidOf(b) && !["sent", "confirmed"].includes(currentRecord(b, records)?.status || "")).sort(byDue)[0];
       if (!first) { reply(`No bids left to price or send ${chat.day === "1" ? "tomorrow" : "today"}. 👍`); return; }
@@ -1734,6 +1736,12 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
     const when = !today ? dueLabel(b).split(" · ")[0] : left <= 0 ? "Past due" : left < 60 ? `${left} min left` : left <= 180 ? `${Math.floor(left / 60)} h left` : "Today";
     return { omo: b.omo, address: b.address || b.omo, boro: BORO_NAME[String(b.borough || "").toUpperCase()] || b.borough || "", picture: kind.picture, label: kind.label, more: kind.more, price: f.price === "Not sure" ? "Price?" : f.price, dollars: state === "nobid" ? 0 : f.dollars, when, today, state };
   }) : [];
+  // The days with bids, for the buttons in the black box: how many are left to send on each.
+  const dayName = (d: string) => (d === dayKeys[0] ? "Today" : d === dayKeys[1] ? "Tomorrow" : new Date(`${d}T12:00:00`).toLocaleDateString("en-US", d <= dayAfter(dayKeys[0], 6) ? { weekday: "long" } : { month: "short", day: "numeric" }));
+  const perDay = new Map<string, number>();
+  for (const b of (open && bids) || []) if (!boroPick || String(b.borough || "").toUpperCase() === boroPick) { const f = faceOf(b); perDay.set(b.bidDue, (perDay.get(b.bidDue) || 0) + (f.todo || f.faxFailed ? 1 : 0)); }
+  const days: BidDay[] = perDay.size > 1 ? [...[...perDay].sort(([a], [b]) => a.localeCompare(b)).map(([key, n]) => ({ key, name: dayName(key), left: n })), { key: "all", name: "All", left: [...perDay.values()].reduce((t, n) => t + n, 0) }] : [];
+  const pickDay = (key: string) => { setBarOmo(""); setDayPick(key); };
   const toSend = tiles.filter(isLeft), done = tiles.filter((t) => !isLeft(t));
   const inBar = (toSend.length ? toSend : done).find((t) => t.omo === barOmo) || toSend[0] || done[0];
   barOmoRef.current = allOn && inBar ? inBar.omo : "";
@@ -1749,7 +1757,7 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
         <span>{bids === null ? "Loading…" : error || `${list.length} open to bid · due today or later${list.some((b) => !Number.isFinite(b.lat)) ? ` · ${list.filter((b) => !Number.isFinite(b.lat)).length} without a map spot` : ""}`}{bids ? <small className="fc-bids-read" data-hpd-smoke="fc-bids-today"> · {bids.filter((b) => b.receivedAt && new Date(b.receivedAt).toLocaleDateString("en-US", { timeZone: "America/New_York" }) === new Date().toLocaleDateString("en-US", { timeZone: "America/New_York" })).length} received today</small> : null}{bidsReadAt ? <small className="fc-bids-read" data-hpd-smoke="fc-bids-read"> · emails last checked {new Date(bidsReadAt).toLocaleString("en-US", { timeZone: "America/New_York", weekday: "short", hour: "numeric", minute: "2-digit" })}</small> : null}</span>
         {unread.length ? <p className="fc-bids-unread" role="alert" data-hpd-smoke="fc-bids-unread">⚠️ {unread.length} invitation{unread.length > 1 ? "s" : ""} couldn&apos;t be read, open in your email: {unread.map((u) => `${u.omo || u.file} (${u.why})`).join(", ")}</p> : null}
         <button type="button" className={`fc-bids-daypick${dayPick !== "all" ? " is-set" : ""}`} aria-expanded={daysOpen} data-hpd-smoke="fc-bids-day-pick" onClick={() => { setWelcome(false); setDaysOpen((o) => !o); }}>
-          📅 {dayPick === "all" ? "All" : dayPick === "0" ? "Today" : dayPick === "1" ? "Tomorrow" : new Date(`${dayKeys[2]}T12:00:00`).toLocaleDateString("en-US", { weekday: "short" })}
+          📅 {dayPick === "all" ? "All" : /^(Today|.* \d+)$/.test(dayName(dayPick)) ? dayName(dayPick) : dayName(dayPick) === "Tomorrow" ? "Tmrw" : dayName(dayPick).slice(0, 3)}
         </button>
         {boroPick ? <button type="button" className="fc-bids-boro" aria-label={`Only ${BORO_NAME[boroPick] || boroPick}: tap to show every borough`} data-hpd-smoke="fc-bids-boro" onClick={() => { setBoroPick(""); setRefit((n) => n + 1); }}>📍 {BORO_NAME[boroPick] || boroPick} ✕</button> : null}
         {onNotifications ? <button type="button" className={`fc-bids-notif${notifUnread ? " has-new" : ""}`} aria-label="Notifications" data-hpd-smoke="fc-bids-notif" onClick={onNotifications}>🔔{notifUnread ? <b>{notifUnread}</b> : null}</button> : null}
@@ -1760,7 +1768,7 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
             const dayList = key === "all" ? list : list.filter((b) => b.bidDue === dayKeys[Number(key)]);
             const first = [...dayList].sort((a, b) => (a.bidDue + minutesOf(a.bidDueTime)).localeCompare(b.bidDue + minutesOf(b.bidDueTime)))[0];
             return (
-              <button key={key} type="button" className={dayPick === key ? "is-active" : ""} aria-pressed={dayPick === key} data-hpd-smoke={`fc-bids-day-${key}`} onClick={() => { setDayPick(key); setDaysOpen(false); }}>
+              <button key={key} type="button" className={dayPick === (key === "all" ? key : dayKeys[Number(key)]) ? "is-active" : ""} aria-pressed={dayPick === (key === "all" ? key : dayKeys[Number(key)])} data-hpd-smoke={`fc-bids-day-${key}`} onClick={() => { setDayPick(key === "all" ? key : dayKeys[Number(key)]); setDaysOpen(false); }}>
                 <b>{label}</b> <span>{dayList.length}</span>{key !== "all" && first ? <small>first due {first.bidDueTime}</small> : null}
               </button>
             );
@@ -1813,8 +1821,9 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
       ) : null}
       {welcome && !selected && !arriving && !(sitting && !sitting.done) && bids && tab === "open" ? (() => {
         const todo = checklist.todo;
-        const first = todo.length ? (bids || []).find((b) => b.omo === todo[0].omo) : nextToBid("", true);
-        return <DayCard bids={tiles} onClose={() => setWelcome(false)} onStart={first ? () => { setWelcome(false); if (todo.length) openFromChecklist(first.omo); else goToBid(first); } : null} />;
+        // A day picked: Start does that day's bids, one after the other, and stops when they are done.
+        const picked = dayPick !== "all", first = picked ? shownBids.find((b) => b.omo === toSend[0]?.omo) : todo.length ? (bids || []).find((b) => b.omo === todo[0].omo) : nextToBid("", true);
+        return <DayCard bids={tiles} days={days} day={dayPick} onDay={pickDay} onClose={() => setWelcome(false)} onStart={first ? () => { setWelcome(false); if (!picked && todo.length) openFromChecklist(first.omo); else goToBid(first); } : null} />;
       })() : null}
       {arriving ? (
         <div className="fc-bid-arriving" role="status" data-hpd-smoke="fc-bid-arriving">
@@ -2434,7 +2443,7 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
           </div>
         ) : null}
         <aside className={`fc-bids-list is-${listSize}${listCollapsed ? " is-collapsed" : ""}${allOn && !pop ? " has-all" : ""}`} data-size={listSize} style={listRoom && !listCollapsed ? { height: `${Math.round(listSize === "full" ? listRoom : Math.min(listRoom - 60, Math.max(Math.min(340, listRoom * 0.8), listRoom * 0.6)))}px`, maxHeight: `${Math.round(listRoom)}px` } : undefined} aria-label="Invitations to bid" data-hpd-smoke="fc-bids-list">
-          {allOn && !pop ? <AllBids bids={tiles} room={Math.round((listRoom + 36) * 0.68)} small={typeof window !== "undefined" && window.innerHeight < 560} current={barOmo} view={barView} onCurrent={setBarOmo} onMore={() => { setBarView("bar"); setListSize("half"); }}
+          {allOn && !pop ? <AllBids bids={tiles} days={days} day={dayPick} onDay={(d) => { setWelcome(false); pickDay(d); }} room={Math.round((listRoom + 36) * 0.68)} small={typeof window !== "undefined" && window.innerHeight < 560} current={barOmo} view={barView} onCurrent={setBarOmo} onMore={() => { setBarView("bar"); setListSize("half"); }}
             onView={(v) => { setWelcome(false); setBarView(v); }} onHeight={(px) => { const first = !barHeight.current; barHeight.current = px; fitRef.current(first ? 0 : 0.6); }}
             onPick={(omo) => { const b = shownBids.find((x) => x.omo === omo); if (b && Number.isFinite(b.lat) && Number.isFinite(b.lng)) popOpenRef.current([omo]); else if (b) openBid(b); }} /> : null}
           {!(allOn && !pop) ? <button type="button" className="fc-bids-handle" data-hpd-smoke="fc-bids-collapse" aria-label={listSize === "full" ? "Make the list smaller" : "Show more of the list"}
@@ -2616,7 +2625,7 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
                 // The first day with bids still to send: today, tomorrow or the day after.
                 const left = (d: string) => list.filter((b) => b.bidDue === d && !noBidOf(b) && !["sent", "confirmed"].includes(currentRecord(b, records)?.status || ""));
                 const n = dayKeys.findIndex((d) => left(d).length > 0);
-                return <MyBids stats={stats} loading={market === null} due={n < 0 ? null : { count: left(dayKeys[n]).length, label: ["today", "tomorrow", "in 2 days"][n] }} onStart={() => { setDayPick(String(n) as typeof dayPick); setTab("open"); goToBid(left(dayKeys[n])[0]); }} />;
+                return <MyBids stats={stats} loading={market === null} due={n < 0 ? null : { count: left(dayKeys[n]).length, label: ["today", "tomorrow", "in 2 days"][n] }} onStart={() => { setDayPick(dayKeys[n]); setTab("open"); goToBid(left(dayKeys[n])[0]); }} />;
               })() : null}
               {statsPage === "progress" ? <BidProgress bids={list} mine={mine} awarded={awarded} today={today} rate={rate} /> : null}
               {statsPage === "costs" ? (

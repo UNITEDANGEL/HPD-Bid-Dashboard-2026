@@ -12,6 +12,10 @@ the owner's tap. Dragon / ForexAgent is a separate program: never mixed in here.
 **Owner rule (12 Nov):** do not build ideas on your own. Build only plan items, or an idea after the owner taps Build. Auto-upgrade stays within the plan.
 ---
 
+## 📅 31 Dec: pick a day
+
+Owner: "Monday, these are the ones ... I click on Tuesday, Monday disappeared ... if I click all, all of them come in that black box ... let me pick like that." Day buttons (each day with bids, and All) in the black box and on the "your day" card; pins, list and money follow the day; Start stays on it. Test: `test-browser-bids-days.mjs`.
+
 ## 📋 31 Dec: one bid at a time (owner: "taking up too much space on the screen", picked 2)
 - A slim bar (69 px) with the bid to do next: job picture, name, address, price; ‹ › or a swipe goes through them, due today first; a tap opens the job. Swipe up: every bid, one line each (two across when many); swipe down: the map back. The map moves together with it, no pin hidden, none touching.
 - Pins: a white card with the job's picture, its name and the price. Orange = to send, red = due today, small green = sent, blue = the one in the bar (lib/pin-layout.ts).

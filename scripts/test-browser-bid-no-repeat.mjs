@@ -81,7 +81,7 @@ try {
     const p2 = await c.newPage(); p2.setDefaultTimeout(25000);
     const q = (k) => p2.locator(`[data-hpd-smoke="${k}"]`).first();
     // Yesterday's "Tomorrow" is not kept today.
-    await p2.addInitScript(() => { if (!sessionStorage.getItem("day-set")) { sessionStorage.setItem("day-set", "1"); localStorage.setItem("hpd-bids-day", "1"); localStorage.setItem("hpd-bids-day-on", "2026-01-01"); } });
+    await p2.addInitScript(() => { if (!sessionStorage.getItem("day-set")) { sessionStorage.setItem("day-set", "1"); localStorage.setItem("hpd-bids-day", "2099-01-01"); localStorage.setItem("hpd-bids-day-on", "2026-01-01"); } });
     await p2.goto(`${baseUrl}/map/?bids=1`, { waitUntil: "load" });
     assert.match(await q("fc-bids-day-pick").innerText(), /All/, "an older day's pick is dropped");
     await p2.waitForTimeout(1500); await openBidList(p2);
