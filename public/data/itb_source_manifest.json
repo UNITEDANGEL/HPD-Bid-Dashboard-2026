@@ -1,9 +1,9 @@
 {
-  "generatedAt": "2026-12-30T18:26:57.765Z",
+  "generatedAt": "2026-12-31T00:01:55.686Z",
   "page": 3,
   "dpi": 150,
-  "totalJobs": 748,
-  "uniqueItbRefs": 748,
+  "totalJobs": 752,
+  "uniqueItbRefs": 752,
   "sourceDirectories": [
     "/home/runner/work/HPD-Bid-Dashboard-2026/HPD-Bid-Dashboard-2026/ITB_Downloads_V5"
   ],
@@ -5236,11 +5236,39 @@
       "sourceFile": "/home/runner/work/HPD-Bid-Dashboard-2026/HPD-Bid-Dashboard-2026/ITB_Downloads_V5/ER13099_122826114023.pdf",
       "sourceMatch": "exact",
       "pdf": "/documents/itb/ER13099_122826114023.pdf"
+    },
+    "ER09972_122926103724.pdf": {
+      "page": 3,
+      "pageImage": "/documents/itb-pages/ER09972_122926103724-p3.png",
+      "sourceFile": "/home/runner/work/HPD-Bid-Dashboard-2026/HPD-Bid-Dashboard-2026/ITB_Downloads_V5/ER09972_122926103724.pdf",
+      "sourceMatch": "exact",
+      "pdf": "/documents/itb/ER09972_122926103724.pdf"
+    },
+    "ER12767_122826113647.pdf": {
+      "page": 3,
+      "pageImage": "/documents/itb-pages/ER12767_122826113647-p3.png",
+      "sourceFile": "/home/runner/work/HPD-Bid-Dashboard-2026/HPD-Bid-Dashboard-2026/ITB_Downloads_V5/ER12767_122826113647.pdf",
+      "sourceMatch": "exact",
+      "pdf": "/documents/itb/ER12767_122826113647.pdf"
+    },
+    "ER12899_122926112238.pdf": {
+      "page": 3,
+      "pageImage": "/documents/itb-pages/ER12899_122926112238-p3.png",
+      "sourceFile": "/home/runner/work/HPD-Bid-Dashboard-2026/HPD-Bid-Dashboard-2026/ITB_Downloads_V5/ER12899_122926112238.pdf",
+      "sourceMatch": "exact",
+      "pdf": "/documents/itb/ER12899_122926112238.pdf"
+    },
+    "ER10659_122926112937.pdf": {
+      "page": 3,
+      "pageImage": "/documents/itb-pages/ER10659_122926112937-p3.png",
+      "sourceFile": "/home/runner/work/HPD-Bid-Dashboard-2026/HPD-Bid-Dashboard-2026/ITB_Downloads_V5/ER10659_122926112937.pdf",
+      "sourceMatch": "exact",
+      "pdf": "/documents/itb/ER10659_122926112937.pdf"
     }
   },
   "summary": {
-    "rendered": 1,
-    "reused": 746,
+    "rendered": 4,
+    "reused": 747,
     "copiedPdfs": 0,
     "missingSource": 1,
     "failed": 0
