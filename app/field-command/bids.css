@@ -1277,6 +1277,12 @@ i.is-won { background: #16a34a; }
    the photo a strip, the price one line, the next-bid buttons beside Open bid. */
 .fc-pop.is-page .fc-pop-paper { max-height: none; } .fc-pop-name small i { font-style: normal; white-space: nowrap; } .fc-pop-do { gap: 6px; } .fc-pop-do > * { min-width: 0; padding: 0 4px; gap: 4px; font-size: 14.5px; } .fc-pop-do .is-nav { flex: none; width: 42px; border: 2px solid #64748b; background: #1e293b; font-size: 24px; } .fc-pop-do .is-nav:disabled { opacity: 0.35; }
 @media (max-width: 360px) { .fc-pop-do svg { display: none; } }
+/* 🎨 Color pictures of the job on the pins and in the list (owner, 31 Dec: "make bid icons better", picked 1): a white disc in the
+   chance ring, bigger; +5 = five more kinds of work on that job. */
+.is-smart .fc-sp { height: 62px; border-radius: 21px; } .is-smart.is-full .fc-sp-ring { width: 50px; height: 50px; } .fc-bid-pin.is-smart .fc-bid-ico { width: 34px; height: 34px; background: #fff; } .fc-bid-pin.is-smart.is-full .fc-bid-ico { width: 41px; height: 41px; }
+.fc-bid-pin.is-smart .fc-glyph { width: auto; height: auto; filter: none; } .fc-bid-pin.is-smart .fc-glyph[width="26"] { width: 26px; height: 26px; } .fc-bid-pin.is-smart .fc-glyph[width="31"] { width: 31px; height: 31px; }
+.fc-bid-pin .fc-sp-more { top: -10px; left: -8px; right: auto; width: auto; height: auto; padding: 1px 6px; border: 2px solid #fff; border-radius: 10px; background: #0f172a; color: #fff; font: 900 12.5px/1.25 system-ui, sans-serif; }
+.fc-bid-row-ico { width: 40px; height: 40px; background: #fff; }
 /* 🏢 The building big again, with the address, the time left and the close on it (owner, 30 Dec: "I want to see the building image
    like before", picked A): the photo costs almost no room, so the job description stays big, on a short screen too. */
 .fc-pop.is-over { --ph: clamp(150px, 25dvh, 215px); } .fc-pop.is-over .fc-pop-photo, .fc-pop.is-over.is-page .fc-pop-photo { display: block; height: var(--ph); }

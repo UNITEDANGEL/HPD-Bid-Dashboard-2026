@@ -6,7 +6,7 @@ export type PinSpot = { id: string; x: number; y: number; rank: number; full: bo
 export type PinGroup = { x: number; y: number; ids: string[] };
 type Box = [number, number, number, number]; // left, top, right, bottom
 
-const FULL_H = 62; // a full pin stands on its point
+const FULL_H = 70; // a full pin stands on its point
 const MINI = 21;   // half of a small round pin, centred on its point
 const hits = (a: Box, b: Box) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
 
@@ -42,7 +42,7 @@ export function pinLayout(spots: PinSpot[], width = 0, groupAt = 34): { full: Ma
   const full = new Map<string, number>();
   for (const s of single) {
     if (!s.full) continue;
-    for (const lean of [0, 1, -1].map((k) => k * Math.round(s.w / 2 - 22))) {
+    for (const lean of [0, 0.5, -0.5, 1, -1].map((k) => k * Math.round(s.w / 2 - 22))) {
       const box: Box = [s.x + lean - s.w / 2 - 2, s.y - FULL_H - 2, s.x + lean + s.w / 2 + 2, s.y + 2];
       if (width && s.x >= 0 && s.x <= width && (box[0] < 0 || box[2] > width)) continue; // never cut by the side of the phone
       if (taken.some((t) => hits(box, t)) || single.some((o) => o !== s && !full.has(o.id) && hits(box, mini(o)))) continue;

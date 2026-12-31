@@ -19,7 +19,7 @@ const many = Array.from({ length: 60 }, (_, i) => at(`P${i}`, rnd() * 390, rnd()
 r = pinLayout(many);
 const inBox = r.groups.flatMap((g) => g.ids);
 assert.equal(new Set(inBox).size, inBox.length);
-const boxes = many.filter((p) => r.full.has(p.id)).map((p) => [p.x + r.full.get(p.id) - 65, p.y - 62, p.x + r.full.get(p.id) + 65, p.y]);
+const boxes = many.filter((p) => r.full.has(p.id)).map((p) => [p.x + r.full.get(p.id) - 65, p.y - 70, p.x + r.full.get(p.id) + 65, p.y]);
 for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) assert.ok(!(boxes[i][0] < boxes[j][2] && boxes[j][0] < boxes[i][2] && boxes[i][1] < boxes[j][3] && boxes[j][1] < boxes[i][3]), "full pins never overlap");
 for (let i = 0; i < r.groups.length; i++) for (let j = i + 1; j < r.groups.length; j++) assert.ok(Math.abs(r.groups[i].x - r.groups[j].x) >= 84 || Math.abs(r.groups[i].y - r.groups[j].y) >= 46, "boxes never sit on each other");
 assert.deepEqual([...pinLayout([at("EDGE", 30, 300)], 390).full], [["EDGE", 43]], "at the side of the phone it leans in");

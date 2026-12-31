@@ -34,7 +34,7 @@ import BidPopup from "./BidPopup";
 import MyBids from "./MyBids";
 import BidDetail from "./BidDetail";
 import type { ChatCard } from "../../lib/chat-cards";
-import { jobGlyphSvg, jobIcon } from "../../lib/job-icon";
+import { jobIcon, jobPictureSvg } from "../../lib/job-icon";
 import { readRates, saveRate, unitWord, type Rates } from "../../lib/my-rates";
 import { syncPricing } from "../../lib/pricing-sync";
 import { calcContext, calcPrice } from "../../lib/bid-calc";
@@ -540,14 +540,15 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
         const p = predictFor(bid);
         const price = rec ? money2(rec.price).replace(/\.00$/, "") : p?.sure ? money(p.price) : "Not sure";
         const chance = p?.sure ? (rec && rowHelp.get(bid.omo) ? Math.round(winChance(rowHelp.get(bid.omo)!, rec.price) * 100) : p.chance) : null;
-        const w = 66 + Math.max(price.length * 10.5, when.length * 7.4);
+        const w = 74 + Math.max(price.length * 10.5, when.length * 7.4);
         const icon = (lean: number | undefined, hidden: boolean) => {
           const full = lean !== undefined;
           const cls = `fc-bid-pin is-smart is-${tone}${full ? " is-full" : ""}${hidden ? " is-grouped" : ""}${noBidPin ? " is-nobid" : ""}${sent ? " is-sent" : ""}${pendingFax ? " is-pending" : ""}${faxFailed ? " is-fax-failed" : ""}${alertPin ? " is-alert" : ""}${easyPin ? " is-easy" : ""}${bid.kind === "lead" ? " is-lead" : ""}`;
-          const pic = `<span class="fc-bid-ico" title="${kind.label}" data-icon="${kind.icon}">${jobGlyphSvg(kind.group, 20)}</span>`;
+          const pic = `<span class="fc-bid-ico" title="${kind.label}" data-icon="${kind.icon}">${jobPictureSvg(kind.picture, full ? 31 : 26)}</span>`;
           const ring = `<span class="fc-sp-ring${chance === null ? " is-unsure" : chance >= 65 ? " is-good" : chance >= 45 ? " is-fair" : " is-low"}" style="--p:${chance ?? 0}%">${pic}</span>`;
+          const more = kind.more ? `<em class="fc-sp-more">+${kind.more}</em>` : ""; // more kinds of work on the same job
           const lead = bid.kind === "lead" ? '<span class="fc-sp-lead">LEAD</span>' : "";
-          if (full) return L.divIcon({ className: cls, html: `<div class="fc-sp" style="--lean:${-(lean || 0)}px">${ring}<span class="fc-sp-text"><span class="fc-sp-price">${price}</span><span class="fc-sp-when">${whenNow()}</span></span>${lead}</div>`, iconSize: [w, 62], iconAnchor: [w / 2 - (lean || 0), 62] });
+          if (full) return L.divIcon({ className: cls, html: `<div class="fc-sp" style="--lean:${-(lean || 0)}px">${ring}${more}<span class="fc-sp-text"><span class="fc-sp-price">${price}</span><span class="fc-sp-when">${whenNow()}</span></span>${lead}</div>`, iconSize: [w, 70], iconAnchor: [w / 2 - (lean || 0), 70] });
           if (sent) return L.divIcon({ className: cls, html: '<div class="fc-sp-dot"><span class="fc-sp-mark">✓</span></div>', iconSize: [34, 34], iconAnchor: [17, 17] });
           if (pendingFax) return L.divIcon({ className: cls, html: '<div class="fc-sp-tag">✈ Sending</div>', iconSize: [104, 34], iconAnchor: [52, 17] });
           if (faxFailed) return L.divIcon({ className: cls, html: '<div class="fc-sp-tag">! Fax failed</div>', iconSize: [118, 34], iconAnchor: [59, 17] });
@@ -2547,7 +2548,7 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
                       <span className="fc-bar-main">
                         <span className="fc-bar-addr">{bid.address}{bid.borough ? ` · ${bid.borough}` : ""}</span>
                       {(() => { const sm = rowSummary.get(bid.omo); if (!sm?.lines.length) return null; const mp = calcPrice(sm, rates, calcContext(sm, readScope(bid.description).tasks, bid.borough || "")); return <span className="fc-bid-sum" data-hpd-smoke="fc-bid-sum">📋 {sm.lines.map(lineText).join(" + ")}{mp.complete ? <b data-hpd-smoke="fc-bid-row-mine"> · 🧮 My price {money(mp.total)}</b> : null}</span>; })()}
-                      <span className="fc-bid-row"><span className="fc-bid-row-ico" title={jobIcon(bid.description || "").label} data-icon={jobIcon(bid.description || "").icon} data-hpd-smoke="fc-bid-row-ico" style={{ background: jobIcon(bid.description || "").color }} dangerouslySetInnerHTML={{ __html: jobGlyphSvg(jobIcon(bid.description || "").group, 20) }} /><b>{bid.omo}</b> <span className={`fc-bid-chip is-${due.tone}`}>{dueLabel(bid)}</span>{b ? <span className={`fc-bid-chip is-${b.tone}`} data-hpd-smoke="fc-bid-badge">{b.text}</span> : null}{noBidOf(bid) && !b ? <span className="fc-bid-chip is-nobid" data-hpd-smoke="fc-bid-nobid-chip">🚫 No bid</span> : null}{again ? <span className="fc-bid-chip is-again" data-hpd-smoke="fc-bid-again-chip">🔁 bid before · {money(again.price)}</span> : null}{bid.kind === "lead" ? <span className="fc-bid-chip is-lead" data-hpd-smoke="fc-bid-lead-chip">☣️ Lead · 2 papers</span> : highPriceKind(bid.description || "") ? <span className="fc-bid-chip is-lead" data-hpd-smoke="fc-bid-highprice-chip">💲 High price · {highPriceKind(bid.description || "") === "lead" ? "lead" : "AEP"}</span> : null}{ew ? <span className="fc-bid-chip is-easy" data-hpd-smoke="fc-bid-easy-chip">Easy win · ~{money(ew.suggested)}</span> : null}</span>
+                      <span className="fc-bid-row"><span className="fc-bid-row-ico" title={jobIcon(bid.description || "").label} data-icon={jobIcon(bid.description || "").icon} data-hpd-smoke="fc-bid-row-ico" dangerouslySetInnerHTML={{ __html: jobPictureSvg(jobIcon(bid.description || "").picture, 28) }} /><b>{bid.omo}</b> <span className={`fc-bid-chip is-${due.tone}`}>{dueLabel(bid)}</span>{b ? <span className={`fc-bid-chip is-${b.tone}`} data-hpd-smoke="fc-bid-badge">{b.text}</span> : null}{noBidOf(bid) && !b ? <span className="fc-bid-chip is-nobid" data-hpd-smoke="fc-bid-nobid-chip">🚫 No bid</span> : null}{again ? <span className="fc-bid-chip is-again" data-hpd-smoke="fc-bid-again-chip">🔁 bid before · {money(again.price)}</span> : null}{bid.kind === "lead" ? <span className="fc-bid-chip is-lead" data-hpd-smoke="fc-bid-lead-chip">☣️ Lead · 2 papers</span> : highPriceKind(bid.description || "") ? <span className="fc-bid-chip is-lead" data-hpd-smoke="fc-bid-highprice-chip">💲 High price · {highPriceKind(bid.description || "") === "lead" ? "lead" : "AEP"}</span> : null}{ew ? <span className="fc-bid-chip is-easy" data-hpd-smoke="fc-bid-easy-chip">Easy win · ~{money(ew.suggested)}</span> : null}</span>
                         <small>{due.text}</small>
                       </span>
                       <span className="fc-bar-side" data-hpd-smoke="fc-bid-predict"><b>{look.price}</b><small>{look.word}</small></span>
