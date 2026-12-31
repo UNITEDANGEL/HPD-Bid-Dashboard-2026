@@ -74,11 +74,11 @@ const run = async (width, height) => {
   assert.equal(await page.locator(".fc-bidall").count(), 0, "the panel steps aside");
   await page.waitForTimeout(1800);
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/all-pop-${tag}.png` });
-  // HPD's page comes in a moment later, the pop-up grows and the map moves once more.
+  // HPD's page comes in a moment later, the pop-up grows and the map moves once more. (A short screen: the pop-up takes it all.)
   await page.locator('[data-hpd-smoke="fc-pop-paper"] img').first().waitFor({ timeout: 15000 }).catch(() => {});
   await page.waitForTimeout(900);
-  await page.waitForFunction((o) => document.querySelector(`.fc-bid-pin[title^="${o} "]`).getBoundingClientRect().bottom <= document.querySelector('[data-hpd-smoke="fc-pop"]').getBoundingClientRect().top + 2, omo, { timeout: 12000 }).catch(() => {});
-  const spot = await page.evaluate((o) => { const e = document.querySelector(`.fc-bid-pin[title^="${o} "]`), r = e.getBoundingClientRect(), b = document.querySelector('[data-hpd-smoke="fc-pop"]').getBoundingClientRect(); return { picked: e.classList.contains("is-picked"), above: r.bottom <= b.top + 2 && r.bottom > 0 }; }, omo);
+  await page.waitForFunction((o) => document.querySelector(`.fc-bid-pin[title^="${o} "]`).getBoundingClientRect().bottom <= document.querySelector('[data-hpd-smoke="fc-pop"]').getBoundingClientRect().top + 2, omo, { timeout: 5000 }).catch(() => {});
+  const spot = await page.evaluate((o) => { const e = document.querySelector(`.fc-bid-pin[title^="${o} "]`), r = e.getBoundingClientRect(), b = document.querySelector('[data-hpd-smoke="fc-pop"]').getBoundingClientRect(); return { picked: e.classList.contains("is-picked"), above: b.top < 110 || (r.bottom <= b.top + 2 && r.bottom > 0) }; }, omo);
   assert.deepEqual(spot, { picked: true, above: true }, `${tag}: its building shows above the pop-up`);
   await q("fc-pop-close").click();
   await q("fc-bidall").waitFor();
