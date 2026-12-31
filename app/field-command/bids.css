@@ -1275,3 +1275,4 @@ i.is-won { background: #16a34a; }
 @media (max-height: 560px) { .fc-pop.is-page:not(.is-tall) .fc-pop-photo, .fc-pop:has(.fc-pop-more) .fc-pop-nav { display: none; } .fc-pop-photo { height: 58px; } .fc-pop.is-look .fc-pop-photo { height: 44dvh; } .fc-pop.is-page .fc-pop-paper { height: 120px; } .fc-pop .fc-pop-body { gap: 7px; padding-top: 7px; } .fc-pop > header { padding-block: 6px; } }
 /* Bigger page: it takes the room of the price and the place on a small window. */
 @media (max-height: 700px) { .fc-pop.is-tall .fc-pop-bar, .fc-pop.is-tall .fc-pop-more, .fc-pop.is-tall .fc-pop-price { display: none; } .fc-pop.is-page.is-tall .fc-pop-paper { height: 52dvh; } }
+.fc-pop-paper { scrollbar-width: thin; scrollbar-color: #94a3b8 transparent; }
