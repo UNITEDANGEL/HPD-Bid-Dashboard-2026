@@ -1798,7 +1798,7 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
         const told = bidSay(b.description || "", b, { address: b.address, borough: b.borough });
         const state = look.tone === "sent" ? `✓ Sent to HPD · ${look.price.replace(/\.00$/, "")}` : look.tone === "sending" ? `✈ Going to HPD · ${look.price.replace(/\.00$/, "")}` : look.tone === "bad" ? `Fax failed · ${look.price.replace(/\.00$/, "")}. Open the bid to send it again.` : noBidOf(b) ? "You said no bid on this one" : "";
         return (
-          <BidPopup key={b.omo} omo={b.omo} address={b.address || b.omo} where={[BORO_NAME[String(b.borough || "").toUpperCase()] || b.borough, b.omo].filter(Boolean).join(" · ")} place={placeOf(b.description || "")}
+          <BidPopup key={b.omo} omo={b.omo} address={b.address || b.omo} where={[BORO_NAME[String(b.borough || "").toUpperCase()] || b.borough].filter(Boolean).join(" · ")} place={placeOf(b.description || "")}
             work={kinds.length ? kinds.slice(0, 3).join(" + ") + (kinds.length > 3 ? ` + ${kinds.length - 3} more` : "") : "Read HPD's page for the work"}
             due={when.tone === "today" ? (mins <= 0 ? "past due" : timeLeft(mins)) : `${when.tone === "soon" ? "tomorrow" : dueLabel(b).split(" ")[0]} ${b.bidDueTime || ""}`.trim()} urgent={when.tone === "today" && !state}
             point={Number.isFinite(b.lat) && Number.isFinite(b.lng) ? { lat: b.lat as number, lng: b.lng as number } : null}
