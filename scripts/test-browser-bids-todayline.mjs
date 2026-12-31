@@ -2,6 +2,7 @@
 // Two bids sent today ($900 + $1,000) and one three days ago ($5,000, not counted). Test data; nothing is faxed.
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
+import { openBidList } from "./bids-test-helpers.mjs";
 import { routePrivate } from "./private-route-for-tests.mjs";
 
 const baseUrl = process.env.BASE_URL || "http://localhost:3000";
@@ -22,7 +23,7 @@ try {
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto(`${baseUrl}/map/?bids=1`, { waitUntil: "load", timeout: 180000 });
   const line = page.locator('[data-hpd-smoke="fc-bids-todayline"]');
-  await page.getByText(/invitations/).first().click();
+  await openBidList(page, "half");
   await line.waitFor({ timeout: 90000 });
   const text = (await line.innerText()).trim();
   assert.match(text, /2 bids sent/, text);

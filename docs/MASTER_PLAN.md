@@ -12,6 +12,18 @@ the owner's tap. Dragon / ForexAgent is a separate program: never mixed in here.
 **Owner rule (12 Nov):** do not build ideas on your own. Build only plan items, or an idea after the owner taps Build. Auto-upgrade stays within the plan.
 ---
 
+## 📅 31 Dec: pick a day
+
+Owner: "Monday, these are the ones ... I click on Tuesday, Monday disappeared ... if I click all, all of them come in that black box ... let me pick like that." Day buttons (each day with bids, and All) in the black box and on the "your day" card; pins, list and money follow the day; Start stays on it. Test: `test-browser-bids-days.mjs`.
+
+## 📋 31 Dec: one bid at a time (owner: "taking up too much space on the screen", picked 2)
+- A slim bar (69 px) with the bid to do next: job picture, name, address, price; ‹ › or a swipe goes through them, due today first; a tap opens the job. Swipe up: every bid, one line each (two across when many); swipe down: the map back. The map moves together with it, no pin hidden, none touching.
+- Pins: a white card with the job's picture, its name and the price. Orange = to send, red = due today, small green = sent, blue = the one in the bar (lib/pin-layout.ts).
+- On top: "10 to send $18,060" and "✓ 8 sent $36,631"; a tap shows those bids. ☰ More = the checklist, Mine, Stats, History, as before.
+- 👋 Your day when Bids opens: how many bids, how much, borough by borough, 🔊 reads it, then ▶ Start bidding ("don't just start bidding").
+- Rejected on the way: the black Uber look, the white redesign, boxes that lump bids, the big panel. Test: test-browser-bids-all.mjs (six screen sizes, a real finger).
+- ☐ Next, agreed on 30 Dec: reading aloud with a clearer address and the approximate cost at the end.
+
 ## 🗣 29 Dec: bids told like a person, Bid stats on one screen, a new Notices row
 - Owner: "it needs to be more human ... tell me the address, the borough, apartment or hallway and then the description ... two things you need to do ... how many days": lib/bid-say.ts says it that way; no job number, no "Item 1", no HPD boilerplate; "Don't miss" for the small things (re-entry handle, transom, wired glass ...).
 - Owner: "a full work description page nice, and on the bottom a summary that's scrolling, highlighted": one low line of big words under HPD's page; one "Read it to me" button; the big summary box is gone.

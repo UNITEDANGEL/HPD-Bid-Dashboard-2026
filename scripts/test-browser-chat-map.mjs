@@ -43,7 +43,13 @@ try {
   const input = page.locator('[data-hpd-smoke="fc-chatbar-input"]');
   const reply = page.locator('[data-hpd-smoke="fc-agent-reply"]');
   const waitReply = (re) => page.waitForFunction((src) => new RegExp(src).test(document.querySelector('[data-hpd-smoke="fc-agent-reply"]')?.textContent || ""), re.source, { timeout: 30000 });
-  const say = async (text) => { await input.fill(text); await page.locator('[data-hpd-smoke="fc-chatbar-send"]').click(); };
+  // On the map: the chat bar. Over the bids it steps aside: you type in Claude's open answer.
+  const say = async (text) => {
+    if (await input.isVisible()) { await input.fill(text); await page.locator('[data-hpd-smoke="fc-chatbar-send"]').click(); return; }
+    const typed = page.locator('[data-hpd-smoke="fc-agent-type-input"]');
+    if (!(await typed.count())) await page.locator('[data-hpd-smoke="fc-agent-type-btn"]').click();
+    await typed.fill(text); await page.locator('[data-hpd-smoke="fc-agent-type-send"]').click();
+  };
   const rect = (sel) => page.evaluate((s) => { const r = document.querySelector(s)?.getBoundingClientRect(); return r && r.height ? { top: r.top, bottom: r.bottom, left: r.left, right: r.right } : null; }, sel);
   const clear = (a, b) => !a || !b || a.bottom <= b.top + 1 || b.bottom <= a.top + 1 || a.right <= b.left || b.right <= a.left;
 
@@ -62,12 +68,11 @@ try {
   assert.equal((await page.locator('[data-hpd-smoke="fc-bids-boro"]').innerText()).trim(), "📍 Queens ✕");
   const banner = await page.locator('[data-hpd-smoke="fc-bids-banner"]').evaluate((el) => el.scrollWidth <= el.clientWidth + 1);
   assert.ok(banner, "the bids' top bar still fits with the Queens chip");
-  await page.locator('[data-hpd-smoke="fc-agent-close"]').click();
 
-  // 3. Over the bids: the bar between the list's bar and the buttons, nothing overlapping.
-  await bar.waitFor();
-  const onBids = { bar: await rect('[data-hpd-smoke="fc-chatbar"]'), dock: await rect('[data-hpd-smoke="fc-dock"]'), list: await rect('[data-hpd-smoke="fc-bids-list"]') };
-  assert.ok(onBids.list.bottom <= onBids.bar.top + 1 && onBids.bar.bottom <= onBids.dock.top + 1, `list, bar, buttons stacked: ${JSON.stringify(onBids)}`);
+  // 3. Over the bids there is only the slim bar with one bid (owner, 31 Dec: "taking up too much space"), right above the buttons; you talk to Claude with the round button.
+  await page.locator('[data-hpd-smoke="fc-bidbar"]').waitFor();
+  const onBids = { dock: await rect('[data-hpd-smoke="fc-dock"]'), list: await rect('[data-hpd-smoke="fc-bids-list"]') };
+  assert.ok(!(await bar.isVisible()) && onBids.list.bottom <= onBids.dock.top + 1, `the bid bar above the buttons: ${JSON.stringify(onBids)}`);
   if (shots) await page.screenshot({ path: `${shots}/chat-bar-bids.png` });
 
   // 4. "Next bid": the first Queens bid by deadline (10 AM) opens; the chat says where it is and how many are left.
@@ -77,7 +82,6 @@ try {
   assert.ok(!(await bar.isVisible()), "the bar steps aside while the bid is open");
   // The bid's own "Next ▶" stays in Queens too.
   assert.equal(await page.locator('[data-hpd-smoke="fc-bid-next"]').getAttribute("aria-label"), `Next bid: ${bids[0].omo} (1 left)`);
-  await page.locator('[data-hpd-smoke="fc-agent-close"]').click();
   await page.locator('[data-hpd-smoke="fc-bid-to-map"]').click();
   // 📍 Queens ✕ shows every borough again.
   await page.locator('[data-hpd-smoke="fc-bids-boro"]').click();
@@ -87,7 +91,6 @@ try {
   await say("bids in Staten Island");
   await waitReply(/^No open bids in Staten Island\. The map shows all of them\.$/);
   assert.equal(await page.locator(".fc-bid-pin").count(), 3);
-  await page.locator('[data-hpd-smoke="fc-agent-close"]').click();
 
   // 5. "Where's my 3 PM": the bids close, the job with the 3 PM appointment opens on the map, with Waze / Google.
   await say("where's my 3 PM");

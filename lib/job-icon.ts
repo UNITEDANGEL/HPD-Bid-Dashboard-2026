@@ -78,6 +78,10 @@ export const JOB_PICTURES: Record<string, string> = {
 // A door closer or a door that needs adjusting is not a new door.
 const PICTURE_OF: Record<string, string> = { "closer": "closer", "ada-closer": "closer", "door-adjust": "closer" };
 
+// The job in a word or two, for the pins and the one-line list (owner, 31 Dec: "I need to see what type of job").
+const SHORT: Record<string, string> = { "Heat / radiator": "Heat", "Electrical": "Electric", "Smoke / CO detector": "Smoke alarm", "Window glass": "Glass", "Window hardware": "Window", "Secure Tech lock": "Security lock", "Electric strike": "Electric lock", "Lock / latch": "Lock", "ADA door closer": "ADA closer", "Door adjust": "Door fix", "Buzzer / intercom": "Intercom", "Hopper chute": "Hopper door", "Sheetrock / plaster": "Plaster", "Floor / tile": "Floor", "Railing / metal": "Railing", "Remove obstruction": "Clear out", "Seal / board up": "Board up", "Lead abatement": "Lead" };
+export const shortJob = (label: string) => SHORT[label] || label;
+
 export function jobPictureSvg(picture: string, size = 30) {
   return `<svg class="fc-glyph" viewBox="0 0 48 48" width="${size}" height="${size}" aria-hidden="true">${JOB_PICTURES[picture] || JOB_PICTURES.repair}</svg>`;
 }
