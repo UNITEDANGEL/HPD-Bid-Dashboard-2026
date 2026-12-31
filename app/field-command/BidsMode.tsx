@@ -1717,7 +1717,7 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
     const f = faceOf(b), kind = jobIcon(b.description || ""), tone = dueWhen(b).tone, left = dueMinutes(b.bidDueTime || "") - nowMin, day = dueLabel(b).split(" · ")[0];
     const state: BidTile["state"] = f.sent ? "sent" : f.pendingFax ? "sending" : f.noBidPin ? "nobid" : f.faxFailed ? "failed" : alertOmos.has(b.omo) || (tone === "today" && left <= 180) ? "hot" : "todo";
     const due = tone !== "today" ? day.split(" ")[0] : left <= 0 ? "Past" : left < 60 ? `${left} m` : `${Math.floor(left / 60)} h`;
-    return { omo: b.omo, address: b.address || b.omo, picture: kind.picture, label: kind.label, price: f.price === "Not sure" ? "Price?" : f.price, dollars: f.dollars, due, dueDay: tone !== "today" ? day : left <= 0 ? "past due" : `${due} left`, state };
+    return { omo: b.omo, address: b.address || b.omo, picture: kind.picture, label: kind.label, price: f.price === "Not sure" ? "Price?" : f.price, dollars: state === "nobid" ? 0 : f.dollars, due, dueDay: tone !== "today" ? day : left <= 0 ? "past due" : `${due} left`, state };
   }) : [];
   return (
     <>
