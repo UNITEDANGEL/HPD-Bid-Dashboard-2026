@@ -31,6 +31,7 @@ import { bidSay } from "../../lib/bid-say";
 import { placeOf } from "../../lib/bid-place";
 import { pinLayout } from "../../lib/pin-layout";
 import BidPopup from "./BidPopup";
+import AllBids, { type BidTile } from "./AllBids";
 import MyBids from "./MyBids";
 import BidDetail from "./BidDetail";
 import type { ChatCard } from "../../lib/chat-cards";
@@ -254,6 +255,11 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
   const popRef = useRef(popOmo);
   popRef.current = popOmo;
   const pinLayoutRef = useRef<() => void>(() => {});
+  const popOpenRef = useRef<(picked: string[]) => void>(() => {});
+  // 📋 Every bid in the panel under the map (31 Dec, owner's pick A); "▼ Map" folds it away, remembered on this phone.
+  const [allFolded, setAllFolded] = useState(() => { try { return localStorage.getItem("hpd-bids-all") === "off"; } catch { return false; } });
+  const foldAll = (off: boolean) => { setAllFolded(off); try { localStorage.setItem("hpd-bids-all", off ? "off" : "on"); } catch { /* private mode */ } setRefit((n) => n + 1); };
+  const allOnRef = useRef(false);
   useEffect(() => { if (selected || arriving || !open) setPop(null); }, [selected, arriving, open]);
   busyRef.current = Boolean(selected || arriving || pop);
   const walkRef = useRef(walk);
@@ -515,7 +521,8 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
       // 📍 Smart pins (owner's pick 19, 30 Dec): the job picture in a ring that fills with the chance to win, the price and the time
       // left; due soon glows. Sent (green, a check), going out (blue) and a failed fax (red) keep their price, chance and picture (owner,
       // 31 Dec: "only a green check and no data, I need all data, do not clutter them", picked A); no room = a slim tag with the price.
-      // Bids too close together share one box ("5 bids · $4,120"); lib/pin-layout.ts decides, again after every zoom.
+      // Every bid by itself, never lumped in a box (owner, 31 Dec: "I don't like the bids are cluttered together"): with the panel of all
+      // bids under the map, a small picture each; zoomed in or folded away, prices where there is room. lib/pin-layout.ts decides.
       const now = () => { const [h, m] = NY_CLOCK.format(new Date()).split(":").map(Number); return h * 60 + m; };
       const popOpen = (picked: string[]) => { try { navigator.vibrate?.(12); } catch { /* not on iPhone */ } setWelcome(false);
         // The line to swipe through: every bid still to send, most urgent first; the ones of one box stay together.
@@ -525,82 +532,59 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
         const all = first < 0 ? [...omos, ...line] : [...line.slice(0, first).filter((o) => !omos.includes(o)), ...omos, ...line.slice(first).filter((o) => !omos.includes(o))];
         setPop({ omos: all, at: all.indexOf(omos[0]), from: 0 });
       };
+      popOpenRef.current = popOpen;
       const rows = shownBids.filter((b) => Number.isFinite(b.lat) && Number.isFinite(b.lng)).map((bid) => {
         const tone = dueWhen(bid).tone;
-        const rec = currentRecord(bid, records);
-        const tone2 = badge(rec)?.tone;
-        const sent = tone2 === "sent", pendingFax = tone2 === "pending", faxFailed = tone2 === "failed";
+        const { rec, sent, pendingFax, faxFailed, noBidPin, todo, price, chance } = faceOf(bid);
         const alertPin = alertOmos.has(bid.omo);
         const easyPin = !sent && !rec && easyOmos.has(bid.omo);
-        const noBidPin = !sent && !pendingFax && !!noBidOf(bid);
         const kind = jobIcon(bid.description || "");
-        const todo = !sent && !pendingFax && !faxFailed && !noBidPin;
         const mins = dueMinutes(bid.bidDueTime || "") - now();
         const whenNow = (mins = dueMinutes(bid.bidDueTime || "") - now()) => tone === "today" ? (mins <= 0 ? "Past due" : mins < 60 ? `${mins} min left` : bid.bidDueTime || "Today") : tone === "soon" ? "Tomorrow" : dueLabel(bid).split(" · ")[0];
         const when = whenNow(mins);
-        const p = predictFor(bid);
-        const price = rec ? money2(rec.status !== "saved" ? rec.sentPrice || rec.price : rec.price).replace(/\.00$/, "") : p?.sure ? money(p.price) : "Not sure";
-        const chance = p?.sure ? (rec && rowHelp.get(bid.omo) ? Math.round(winChance(rowHelp.get(bid.omo)!, rec.status !== "saved" ? rec.sentPrice || rec.price : rec.price) * 100) : p.chance) : null;
         const line = (now = when) => sent ? `Sent${chance === null ? "" : ` · ${chance}%`}` : pendingFax ? "Sending…" : faxFailed ? "Fax failed" : now;
         const mark = sent ? "✓" : pendingFax ? "✈" : faxFailed ? "!" : "";
         const w = 74 + Math.max(price.length * 10.5, line().length * 7.4), slimW = 52 + price.length * 10;
-        const icon = (lean: number | undefined, hidden: boolean, slimLean?: number) => {
+        const icon = (lean: number | undefined, slimLean: number | undefined, [dx, dy]: [number, number], r: number) => {
           const full = lean !== undefined, slim = !full && slimLean !== undefined;
-          const cls = `fc-bid-pin is-smart is-${tone}${full ? " is-full" : ""}${slim ? " is-slim" : ""}${hidden ? " is-grouped" : ""}${noBidPin ? " is-nobid" : ""}${sent ? " is-sent" : ""}${pendingFax ? " is-pending" : ""}${faxFailed ? " is-fax-failed" : ""}${alertPin ? " is-alert" : ""}${easyPin ? " is-easy" : ""}${bid.kind === "lead" ? " is-lead" : ""}`;
-          const pic = `<span class="fc-bid-ico" title="${kind.label}" data-icon="${kind.icon}">${jobPictureSvg(kind.picture, full ? 31 : 26)}</span>`;
+          const cls = `fc-bid-pin is-smart is-${tone}${full ? " is-full" : ""}${slim ? " is-slim" : ""}${noBidPin ? " is-nobid" : ""}${sent ? " is-sent" : ""}${pendingFax ? " is-pending" : ""}${faxFailed ? " is-fax-failed" : ""}${alertPin ? " is-alert" : ""}${easyPin ? " is-easy" : ""}${bid.kind === "lead" ? " is-lead" : ""}`;
+          const pic = `<span class="fc-bid-ico" title="${kind.label}" data-icon="${kind.icon}">${jobPictureSvg(kind.picture, full ? 31 : slim ? 26 : Math.round(r * 1.25))}</span>`;
           const ring = `<span class="fc-sp-ring${chance === null ? " is-unsure" : chance >= 65 ? " is-good" : chance >= 45 ? " is-fair" : " is-low"}" style="--p:${chance ?? 0}%">${pic}</span>`;
           const more = kind.more ? `<em class="fc-sp-more">+${kind.more}</em>` : ""; // more kinds of work on the same job
           const lead = bid.kind === "lead" ? '<span class="fc-sp-lead">LEAD</span>' : "";
           const badge = mark ? `<em class="fc-sp-state">${mark}</em>` : "";
-          if (full) return L.divIcon({ className: cls, html: `<div class="fc-sp" style="--lean:${-(lean || 0)}px">${ring}${more}<span class="fc-sp-text"><span class="fc-sp-price">${price}</span><span class="fc-sp-when">${line(whenNow())}</span></span>${lead}${badge}</div>`, iconSize: [w, 70], iconAnchor: [w / 2 - (lean || 0), 70] });
-          if (slim) return L.divIcon({ className: cls, html: `<div class="fc-sp" style="--lean:${-(slimLean || 0)}px">${pic}<span class="fc-sp-price">${price}</span>${lead}${badge}</div>`, iconSize: [slimW, 48], iconAnchor: [slimW / 2 - (slimLean || 0), 48] });
-          return L.divIcon({ className: cls, html: `<div class="fc-sp-dot">${noBidPin ? '<span class="fc-sp-mark">✕</span>' : ring}${lead}${badge}</div>`, iconSize: [42, 42], iconAnchor: [21, 21] });
+          if (full) return L.divIcon({ className: cls, html: `<div class="fc-sp" style="--lean:${-(lean || 0)}px">${ring}${more}<span class="fc-sp-text"><span class="fc-sp-price">${price}</span><span class="fc-sp-when">${line(whenNow())}</span></span>${lead}${badge}</div>`, iconSize: [w, 70], iconAnchor: [w / 2 - (lean || 0) - dx, 70 - dy] });
+          if (slim) return L.divIcon({ className: cls, html: `<div class="fc-sp" style="--lean:${-(slimLean || 0)}px">${pic}<span class="fc-sp-price">${price}</span>${lead}${badge}</div>`, iconSize: [slimW, 48], iconAnchor: [slimW / 2 - (slimLean || 0) - dx, 48 - dy] });
+          return L.divIcon({ className: `${cls} is-dot${r < 17 ? " is-little" : ""}`, html: `<div class="fc-sp-dot">${noBidPin ? '<span class="fc-sp-mark">✕</span>' : r < 21 ? pic : ring}${lead}${badge}</div>`, iconSize: [2 * r, 2 * r], iconAnchor: [r - dx, r - dy] });
         };
         const state = sent ? "Sent" : pendingFax ? "Going to HPD" : faxFailed ? "Fax failed" : noBidPin ? "No bid" : "";
         const marker = L.marker([bid.lat, bid.lng], {
           pane: "fc-bids", title: `${bid.omo} · ${kind.label} · ${bid.address} · ${dueLabel(bid)}${state ? ` · ${state}` : ""}${easyPin ? " · Easy win" : ""}`,
-          icon: icon(undefined, false), zIndexOffset: (alertPin ? 4000 : todo ? 1000 : 0) - TONE_ORDER[tone] * 100,
+          icon: icon(undefined, undefined, [0, 0], 21), zIndexOffset: (alertPin ? 4000 : todo ? 1000 : 0) - TONE_ORDER[tone] * 100,
         }).on("click", () => popOpen([bid.omo]));
-        return { bid, marker, icon, whenNow: () => line(whenNow()), w, slimW, sent, faxFailed, pendingFax, noBidPin, dollars: Number(price.replace(/[$,]/g, "")) || 0, z: (alertPin ? 4000 : todo ? 1000 : 0) - TONE_ORDER[tone] * 100, todo, alertPin, today: tone === "today", rank: (todo || faxFailed ? 0 : 100) + (alertPin ? 0 : 1) + TONE_ORDER[tone] * 10 + (tone === "today" ? Math.max(0, mins) / 1440 : 0), look: "", full: false };
+        return { bid, marker, icon, whenNow: () => line(whenNow()), w, slimW, sent, faxFailed, pendingFax, noBidPin, z: (alertPin ? 4000 : todo ? 1000 : 0) - TONE_ORDER[tone] * 100, todo, alertPin, today: tone === "today", rank: (todo || faxFailed ? 0 : 100) + (alertPin ? 0 : 1) + TONE_ORDER[tone] * 10 + (tone === "today" ? Math.max(0, mins) / 1440 : 0), look: "", full: false };
       });
       const markers = rows.map((x) => x.marker);
-      const boxes: { remove: () => void }[] = [];
+      let wholeZoom = 0; // how far out the map is with every bid in sight
       const layout = () => {
         if (cancelled) return;
         const low = map.getSize().y < 420; // a sideways phone: small pins only
         const spots = rows.map((x) => { const picked = x.bid.omo === popRef.current; const at = map.latLngToContainerPoint([x.bid.lat, x.bid.lng]); return { id: x.bid.omo, x: at.x, y: at.y, rank: picked ? -1 : x.rank, full: !x.noBidPin && !low, w: x.w, slimW: x.noBidPin || low ? undefined : x.slimW }; });
-        const { full, slim, groups } = pinLayout(spots, map.getSize().x);
-        const inBox = new Set(groups.flatMap((g) => g.ids));
+        const area = map.getContainer().getBoundingClientRect(), size = map.getSize();
+        const rect = (e: Element | null | undefined) => { const r = e?.getBoundingClientRect(); return r && r.width && r.height ? [r.left - area.left, r.top - area.top, r.right - area.left, r.bottom - area.top] as [number, number, number, number] : null; };
+        const list = rect(document.querySelector('[data-hpd-smoke="fc-bids-list"]'));
+        const top = rect(bannerRef.current)?.[3] || 0;
+        // The buttons on the right of the map (Map, Locate) and the welcome card: no pin under them.
+        const keep = [...document.querySelectorAll('.fc-map-controls button, [data-hpd-smoke="fc-bids-welcome"]')].map(rect).filter((x) => x !== null);
+        const { full, slim, move, r } = pinLayout(spots, size.x, { free: [2, top + 2, size.x - 2, list && list[1] > top + 24 ? list[1] - 2 : size.y], keep, tags: !allOnRef.current || map.getZoom() >= wholeZoom + 1 });
         for (const x of rows) {
-          const picked = x.bid.omo === popRef.current;
-          const look = `${picked}|${full.get(x.bid.omo)}|${slim.get(x.bid.omo)}|${inBox.has(x.bid.omo)}`;
+          const id = x.bid.omo, picked = id === popRef.current, by = move.get(id) || [0, 0];
+          const look = `${picked}|${full.get(id)}|${slim.get(id)}|${by}|${r}`;
           if (look === x.look) continue;
           x.look = look;
-          x.marker.setIcon(x.icon(full.get(x.bid.omo), inBox.has(x.bid.omo), slim.get(x.bid.omo)));
+          x.marker.setIcon(x.icon(full.get(id), slim.get(id), by, r));
           x.marker.getElement?.()?.classList.toggle("is-picked", picked);
           x.marker.setZIndexOffset(picked ? 6000 : x.z);
-        }
-        boxes.splice(0).forEach((g) => g.remove());
-        for (const g of groups) {
-          const its = g.ids.map((id) => rows.find((x) => x.bid.omo === id)!);
-          const left = its.filter((x) => x.todo).length, today = its.filter((x) => x.todo && x.today).length, urgent = its.some((x) => x.alertPin);
-          const gone = its.filter((x) => x.sent).length, going = its.filter((x) => x.pendingFax).length, bad = its.filter((x) => x.faxFailed).length;
-          // The two things that matter most, so the box stays small; then all the money in it ("+" = a price not known yet).
-          const parts = ([[bad, "failed", "is-bad"], [left, "to send", ""], [going, "sending", "is-going"], [gone, "sent", "is-ok"]] as [number, string, string][]).filter(([n]) => n).slice(0, 2);
-          const said = today ? `${today} due today` : parts.map(([n, word]) => `${n} ${word}`).join(", ") || "all done";
-          const sum = its.reduce((t, x) => t + x.dollars, 0), known = its.every((x) => x.dollars || x.noBidPin);
-          const lines = parts.map(([n, word, cls]) => `<i class="${cls}">${word === "to send" && today ? `${today} due today` : `${n} ${word}`}</i>`).join(" · ") || "all done";
-          const box = L.marker(map.containerPointToLatLng([g.x, g.y]), { pane: "fc-bids", title: `${its.length} bids here · ${said}`, zIndexOffset: urgent ? 4500 : 1500,
-            icon: L.divIcon({ className: `fc-bid-group${urgent ? " is-alert" : left ? "" : " is-done"}`, html: `<span>${its.length} bids${sum ? ` · ${money(sum)}${known ? "" : "+"}` : ""}</span><small>${lines}</small>`, iconSize: [140, 52], iconAnchor: [70, 26] }) })
-            .on("click", () => {
-              // Zoom in until they come apart; the same building (or as close as the map goes): the pop-up goes through them.
-              const b = L.latLngBounds(its.map((x) => [x.bid.lat, x.bid.lng]));
-              const zoom = Math.min(18, map.getBoundsZoom(b, false, L.point(90, 160)));
-              if (zoom <= map.getZoom() + 0.2 || b.getNorthEast().distanceTo(b.getSouthWest()) < 25) popOpen(its.map((x) => x.bid.omo));
-              else map.flyTo(b.getCenter(), zoom, { duration: 0.6 });
-            });
-          box.addTo(layerRef.current);
-          boxes.push(box);
         }
       };
       if (!markers.length) return;
@@ -631,6 +615,15 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
         // left a few pins outside it.
         const snap = map.options.zoomSnap;
         map.options.zoomSnap = 0.25;
+        if (allOnRef.current && bar) {
+          const t0 = Math.max(top - 16, (document.querySelector('[data-hpd-smoke="fc-bids-welcome"]')?.getBoundingClientRect().bottom || 0) - area.top), b0 = area.bottom - bar.top;
+          const edge = Math.max(4, Math.min(area.height - t0 - b0 < 160 ? 15 : 24, (area.height - t0 - b0 - 30) / 2));
+          map.fitBounds(area0, { paddingTopLeft: [28, t0 + edge], paddingBottomRight: [92, b0 + edge], maxZoom: 14 });
+          map.options.zoomSnap = snap;
+          wholeZoom = map.getZoom();
+          layout();
+          return;
+        }
         // The real band between the header and the list when it's at least 30 px; else the old caps.
         const thin = area.height - (top + 30) - (below + 14) < 30;
         // Very thin (a sideways phone with the bigger dock, 24 Nov): use the exact strip between the header and the list's
@@ -644,6 +637,7 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
           ? { paddingTopLeft: [40, Math.min(top + 30, Math.max(50, area.height - 200))], paddingBottomRight: [104, Math.min(below + 14, Math.max(60, area.height - top - 110))], maxZoom: 14 }
           : { paddingTopLeft: [68, top + 56], paddingBottomRight: [104, below + 14], maxZoom: 14 });
         map.options.zoomSnap = snap;
+        wholeZoom = map.getZoom();
         layout();
       };
       layout();
@@ -669,10 +663,9 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
       const top = bannerRef.current ? bannerRef.current.getBoundingClientRect().bottom - area.top : 90;
       pinLayoutRef.current();
       const above = box.top - area.top;
-      const y = Math.min(above - 6, Math.max(top + 66, (top + above) / 2 + 30)); // a tall pop-up: the whole pin still above it
-      // Inside a "5 bids" box: close enough to see its own pin.
-      const hidden = document.querySelector(`.fc-bid-pin.is-grouped[title^="${b.omo} "]`);
-      const zoom = hidden ? Math.min(17, Math.max(map.getZoom() + 2, 14)) : map.getZoom();
+      const dot = (document.querySelector(".fc-bid-pin.is-picked.is-dot") as HTMLElement | null)?.offsetHeight || 0; // a round one sits centred on its point
+      const y = Math.min(above - 6 - (dot ? dot / 2 + 4 : 0), Math.max(top + 66, (top + above) / 2 + 30)); // a tall pop-up: the whole pin still above it
+      const zoom = map.getZoom();
       try {
         const spot = map.project([b.lat, b.lng], zoom), size = map.getSize();
         map.flyTo(map.unproject([spot.x, spot.y + size.y / 2 - y], zoom), zoom, { duration: 0.5 });
@@ -686,6 +679,16 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
     return () => { window.clearTimeout(t); grows?.disconnect(); };
   }, [popOmo, map]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (!popOmo) pinLayoutRef.current(); }, [popOmo]);
+  useEffect(() => { if (!welcome) setRefit((n) => n + 1); }, [welcome]); // the welcome strip is gone: its part of the map is free
+  // The panel's height changes with the bids in it: the map fits itself to what is left.
+  useEffect(() => {
+    const el = document.querySelector('[data-hpd-smoke="fc-bids-list"]');
+    if (!open || listSize !== "peek" || allFolded || popOmo || !el || typeof ResizeObserver === "undefined") return;
+    let last = 0, t = 0;
+    const ro = new ResizeObserver(() => { const h = el.getBoundingClientRect().height; if (Math.abs(h - last) < 6) return; const first = !last; last = h; if (first) return; window.clearTimeout(t); t = window.setTimeout(() => setRefit((n) => n + 1), 150); });
+    ro.observe(el);
+    return () => { window.clearTimeout(t); ro.disconnect(); };
+  }, [open, listSize, allFolded, popOmo, bids === null]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => { layerRef.current?.remove(); map?.getContainer?.()?.classList.remove("is-bids"); }, [map]);
 
   // HumbleFax emails a confirmation (or a failure) a few minutes after each fax: check Gmail for every
@@ -1111,6 +1114,15 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
     const best = bestWithFloor(h, floors[floorKind(b.description)]);
     return { price: best.price, chance: Math.round(best.chance * 100), // Prices far apart and a best price that would mostly lose (ER13232: $408 to $1,680, 27%) is no prediction.
       sure: h.prices.length >= 5 && !(h.confidence === "low" && best.chance < 0.4), vary: h.confidence === "low", low: h.low, high: h.high, n: h.prices.length };
+  };
+  // How a bid stands and its price, the same on its pin and in the panel.
+  const faceOf = (b: UpcomingBid) => {
+    const rec = currentRecord(b, records), tone = badge(rec)?.tone, p = predictFor(b), h = rowHelp.get(b.omo);
+    const sent = tone === "sent", pendingFax = tone === "pending", faxFailed = tone === "failed", noBidPin = !sent && !pendingFax && !!noBidOf(b);
+    const mine = rec ? (rec.status !== "saved" ? rec.sentPrice || rec.price : rec.price) : 0;
+    return { rec, sent, pendingFax, faxFailed, noBidPin, todo: !sent && !pendingFax && !faxFailed && !noBidPin,
+      price: rec ? money2(mine).replace(/\.00$/, "") : p?.sure ? money(p.price) : "Not sure", dollars: rec ? mine : p?.sure ? p.price : 0,
+      chance: p?.sure ? (rec && h ? Math.round(winChance(h, mine) * 100) : p.chance) : null };
   };
   // The pop-up's price: yours when saved, else the app's best; the chance, materials and what's left.
   const popPrice = (b: UpcomingBid, mine: number) => {
@@ -1697,6 +1709,16 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
               ) : <button type="button" className="fc-nobid-open" data-hpd-smoke="fc-nobid" onClick={() => setNoBidAsk(true)}>🚫 No bid</button>;
   }
 
+  // 📋 The panel of every bid: under the map, not on a sideways phone (no room), and out of the way while a pop-up or a bid is open.
+  const allOn = open && !!bids && shownBids.length > 0 && listCollapsed && !allFolded && listRoom >= 230;
+  allOnRef.current = allOn;
+  const nowMin = nyNow[0] * 60 + nyNow[1];
+  const tiles: BidTile[] = allOn ? [...shownBids].sort((a, b) => byUrgency(a, b) || a.omo.localeCompare(b.omo)).map((b) => {
+    const f = faceOf(b), kind = jobIcon(b.description || ""), tone = dueWhen(b).tone, left = dueMinutes(b.bidDueTime || "") - nowMin, day = dueLabel(b).split(" · ")[0];
+    const state: BidTile["state"] = f.sent ? "sent" : f.pendingFax ? "sending" : f.noBidPin ? "nobid" : f.faxFailed ? "failed" : alertOmos.has(b.omo) || (tone === "today" && left <= 180) ? "hot" : "todo";
+    const due = tone !== "today" ? day.split(" ")[0] : left <= 0 ? "Past" : left < 60 ? `${left} m` : `${Math.floor(left / 60)} h`;
+    return { omo: b.omo, address: b.address || b.omo, picture: kind.picture, label: kind.label, price: f.price === "Not sure" ? "Price?" : f.price, dollars: f.dollars, due, dueDay: tone !== "today" ? day : left <= 0 ? "past due" : `${due} left`, state };
+  }) : [];
   return (
     <>
       <div className={`fc-bids-banner is-compact${daysOpen ? " days-open" : ""}`} ref={bannerRef} data-hpd-smoke="fc-bids-banner">
@@ -2403,7 +2425,7 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
             </div>
           </div>
         ) : null}
-        <aside className={`fc-bids-list is-${listSize}${listCollapsed ? " is-collapsed" : ""}`} data-size={listSize} style={listRoom && !listCollapsed ? { height: `${Math.round(listSize === "full" ? listRoom : Math.min(listRoom - 60, Math.max(Math.min(340, listRoom * 0.8), listRoom * 0.6)))}px`, maxHeight: `${Math.round(listRoom)}px` } : undefined} aria-label="Invitations to bid" data-hpd-smoke="fc-bids-list">
+        <aside className={`fc-bids-list is-${listSize}${listCollapsed ? " is-collapsed" : ""}${allOn && !pop ? " has-all" : ""}`} data-size={listSize} style={listRoom && !listCollapsed ? { height: `${Math.round(listSize === "full" ? listRoom : Math.min(listRoom - 60, Math.max(Math.min(340, listRoom * 0.8), listRoom * 0.6)))}px`, maxHeight: `${Math.round(listRoom)}px` } : undefined} aria-label="Invitations to bid" data-hpd-smoke="fc-bids-list">
           <button type="button" className="fc-bids-handle" data-hpd-smoke="fc-bids-collapse" aria-label={listSize === "full" ? "Make the list smaller" : "Show more of the list"}
             onClick={() => setListSize((v) => (v === "peek" ? "half" : v === "half" ? "full" : "half"))}
             onPointerDown={(e) => { dragRef.current = { y: e.clientY, size: listSize }; try { (e.currentTarget as HTMLButtonElement).setPointerCapture(e.pointerId); } catch { /* old browser */ } }}
@@ -2419,8 +2441,11 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
             }}
             onClickCapture={(e) => { const t = e.currentTarget as HTMLButtonElement; if (t.dataset.dragged) { delete t.dataset.dragged; e.stopPropagation(); e.preventDefault(); } }}>
             <i className="fc-bids-grip" aria-hidden="true" />
-            {listCollapsed ? `▲ ${list.length} invitation${list.length === 1 ? "" : "s"}${todayInfo.total ? ` · ${todayInfo.sent} of ${todayInfo.total} due today sent` : checklist.todo.length ? ` · ${checklist.todo.length} to bid` : ""}` : listSize === "half" ? "▲ Pull up for the whole list" : "▼ Smaller (see the map)"}
+            {allOn && !pop ? "☰ List" : listCollapsed ? `▲ ${list.length} invitation${list.length === 1 ? "" : "s"}${todayInfo.total ? ` · ${todayInfo.sent} of ${todayInfo.total} due today sent` : checklist.todo.length ? ` · ${checklist.todo.length} to bid` : ""}` : listSize === "half" ? "▲ Pull up for the whole list" : "▼ Smaller (see the map)"}
           </button>
+          {allOn && !pop ? <AllBids bids={tiles} room={Math.round((listRoom + 36) * 0.68)} onFold={() => foldAll(true)}
+            onPick={(omo) => { const b = shownBids.find((x) => x.omo === omo); if (b && Number.isFinite(b.lat) && Number.isFinite(b.lng)) popOpenRef.current([omo]); else if (b) openBid(b); }} /> : null}
+          {listCollapsed && allFolded && shownBids.length && listRoom >= 230 ? <button type="button" className="fc-bidall-show" data-hpd-smoke="fc-bidall-show" onClick={() => foldAll(false)}>▦ All bids</button> : null}
           {!listCollapsed ? <button type="button" className="fc-bids-tomap" data-hpd-smoke="fc-bids-peek" onClick={() => setListSize("peek")}>🗺 Map</button> : null}
           {(() => { const sentToday = Object.values(records).filter((r) => r.status !== "saved" && r.sentAt && NY_DAY.format(new Date(r.sentAt)) === today); const total = sentToday.reduce((a, r) => a + (r.sentPrice || r.price || 0), 0);
             return <p className="fc-bids-todayline" data-hpd-smoke="fc-bids-todayline">💵 Today: {sentToday.length} bid{sentToday.length === 1 ? "" : "s"} sent · {money2(total)} in sight</p>; })()}
