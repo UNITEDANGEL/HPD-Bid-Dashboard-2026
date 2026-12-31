@@ -44,9 +44,11 @@ export function pinLayout(spots: PinSpot[], width = 0, groupAt = 46): { full: Ma
   const taken: Box[] = groups.map((g) => [g.x - BOX_W, g.y - BOX_H, g.x + BOX_W, g.y + BOX_H]);
   const full = new Map<string, number>(), slim = new Map<string, number>();
   const spots1 = new Map<string, Box>(); // the pins already placed
-  const place = (s: PinSpot, w: number, h: number, into: Map<string, number>) => {
-    for (const lean of [0, 0.25, -0.25, 0.5, -0.5, 0.75, -0.75, 1, -1].map((k) => Math.round(k * (w / 2 - 22)))) {
-      const box: Box = [s.x + lean - w / 2 - 2, s.y - h - 2, s.x + lean + w / 2 + 2, s.y + 2];
+  // Straight up first; the other two ways to try lean as far as they can, to leave room for a neighbor.
+  const LEANS = [[0, 0.25, -0.25, 0.5, -0.5, 0.75, -0.75, 1, -1], [1, -1, 0.75, -0.75, 0.5, -0.5, 0.25, -0.25, 0], [-1, 1, -0.75, 0.75, -0.5, 0.5, -0.25, 0.25, 0]];
+  const place = (s: PinSpot, w: number, h: number, into: Map<string, number>, way = 0) => {
+    for (const lean of LEANS[way].map((k) => Math.round(k * (w / 2 - 22)))) {
+      const box: Box = [s.x + lean - w / 2 - 2, s.y - h - 1, s.x + lean + w / 2 + 2, s.y];
       if (width && s.x >= 0 && s.x <= width && (box[0] < 0 || box[2] > width)) continue; // never cut by the side of the phone
       if (taken.some((t) => hits(box, t)) || single.some((o) => o !== s && hits(box, spots1.get(o.id) || mini(o)))) continue;
       into.set(s.id, lean);
@@ -57,9 +59,9 @@ export function pinLayout(spots: PinSpot[], width = 0, groupAt = 46): { full: Ma
   // Every bid gets its price first (a slim tag); then, the most urgent first, a pin grows to a full one where there is room.
   // One left without a tag because a neighbor took its spot: it goes first and all are placed again; the best try stays.
   let turn = single.filter((s) => s.slimW), best: { slim: [string, number][]; at: [string, Box][] } = { slim: [], at: [] };
-  for (let tries = 0; tries < 12; tries++) {
+  for (let tries = 0; tries < 18; tries++) {
     slim.clear(); spots1.clear();
-    for (const s of turn) place(s, s.slimW!, SLIM_H, slim);
+    for (const s of turn) place(s, s.slimW!, SLIM_H, slim, tries % 3);
     if (slim.size > best.slim.length) best = { slim: [...slim], at: [...spots1] };
     const out = turn.filter((s) => !slim.has(s.id));
     if (!out.length) break;
