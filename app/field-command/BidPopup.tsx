@@ -37,7 +37,7 @@ export default function BidPopup({ omo, address, where, place, work, due, urgent
   const [moved, setMoved] = useState(false); // you touched the page: the "+ page 4 below" tag goes away
   const [talking, setTalking] = useState(false);
   const [voiceNote, setVoiceNote] = useState("");
-  const { zoom, zoomTo, bind } = usePinchZoom();
+  const { zoom, openAt, bind } = usePinchZoom();
   const lat = point?.lat, lng = point?.lng;
   const workPages = pages?.filter((p) => descPages.includes(p.page)) || [];
   const otherPages = pages?.filter((p) => !descPages.includes(p.page)) || [];
@@ -56,8 +56,8 @@ export default function BidPopup({ omo, address, where, place, work, due, urgent
     return () => { live = false; };
   }, [omo, lat, lng]);
   const openLook = () => {
-    setLook(true); setMore(false); pic.zoomTo(1.7);
-    window.setTimeout(() => { const box = pic.bind.ref.current; if (box) { box.scrollLeft = (box.scrollWidth - box.clientWidth) / 2; box.scrollTop = (box.scrollHeight - box.clientHeight) / 2; } }, 60);
+    setLook(true); setMore(false);
+    window.setTimeout(() => pic.openAt(1.7, (box) => { box.scrollLeft = (box.scrollWidth - box.clientWidth) / 2; box.scrollTop = (box.scrollHeight - box.clientHeight) / 2; }), 60);
   };
   const credit = photo ? (photo.own ? "Your photo" : `Google Street View${photo.date ? ` · ${photo.date}` : ""}`) : "";
   const around = streetViewLink(point, photo?.pano || "", photo?.heading);
@@ -79,17 +79,12 @@ export default function BidPopup({ omo, address, where, place, work, due, urgent
     setOther(n); setLook(false);
     if (n) setMore(true);
   };
-  const start = () => {
-    const box = bind.ref.current;
-    if (!box) return;
-    zoomTo(1);
-    window.setTimeout(() => {
-      if (other) { box.scrollLeft = 0; box.scrollTop = 0; return; }
-      zoomTo(1.35);
-      // "Job Description:" sits a fifth of the way down page 3; on the order form (page 2, when page 3 is empty) past the middle.
-      window.setTimeout(() => { const img = box.querySelector("img"); box.scrollLeft = box.scrollWidth * 0.02; box.scrollTop = img ? img.offsetHeight * (workPages[0]?.page === 2 ? 0.54 : workPages[0]?.page === 3 ? 0.205 : 0) : 0; }, 60);
-    }, 40);
-  };
+  const start = () => openAt(other ? 1 : 1.35, (box) => {
+    // "Job Description:" sits a fifth of the way down page 3; on the order form (page 2, when page 3 is empty) past the middle.
+    const img = box.querySelector("img"), first = workPages[0]?.page;
+    box.scrollLeft = other ? 0 : box.scrollWidth * 0.02;
+    box.scrollTop = other || !img ? 0 : img.offsetHeight * (first === 2 ? 0.54 : first === 3 ? 0.205 : 0);
+  });
   const listen = () => {
     setVoiceNote("");
     if (talking) { stopReading(); setTalking(false); return; }

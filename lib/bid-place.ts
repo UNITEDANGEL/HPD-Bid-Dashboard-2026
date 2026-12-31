@@ -7,7 +7,8 @@ const list = (a: string[]) => (a.length < 2 ? a.join("") : `${a.slice(0, -1).joi
 
 export function placeOf(description: string): BidPlace {
   const t = String(description || "").toLowerCase().replace(/\s+/g, " ")
-    .replace(/\b(?:private|pvt\.?) hall(?:way)?s?\b/g, "foyer"); // inside an apartment
+    .replace(/\b(?:private|pvt\.?) hall(?:way)?s?\b/g, "foyer") // inside an apartment
+    .replace(/\bapt\b[\s.:#]*(?=(?:bulkhead|roof|public|cellar|basement|boiler|building|bldg|vestibule|lobby|stair|yard|compactor|hopper)\b)/g, ""); // "APT # BULKHEAD": HPD fills the apartment line with a public place
   if (!t.trim()) return { kind: "", label: "", detail: "" };
   const floors = [...new Set([...t.matchAll(/\b(\d{1,2})(?:st|nd|rd|th)[ .-]+(?:story|sty|floor|fl)\b/g)].map((m) => Number(m[1])))].sort((a, b) => a - b);
   const floor = !floors.length ? "" : floors.length > 3 ? `${floors.length} floors` : `${list(floors.map(th))} floor`;

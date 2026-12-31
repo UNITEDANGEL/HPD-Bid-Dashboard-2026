@@ -3,6 +3,7 @@
 // app is locked at 1x; a box using this zooms its own pictures from 1x to 5x around the fingers and pans with one finger.
 // Put {...bind} on the scrolling box (it gets data-zoomable) and width `${zoom * 100}%` on the pictures inside.
 import { useRef, useState, type TouchEvent } from "react";
+import { flushSync } from "react-dom";
 
 export function usePinchZoom(max = 5) {
   const [zoom, setZoom] = useState(1);
@@ -11,6 +12,7 @@ export function usePinchZoom(max = 5) {
   const pinch = useRef<{ d: number; z: number; mx: number; my: number } | null>(null);
   const pan = useRef<{ x: number; y: number; sx: number; sy: number } | null>(null);
   const lastTap = useRef(0);
+  const frame = useRef(0);
   const zoomTo = (z: number, cx?: number, cy?: number) => {
     const el = ref.current;
     const next = Math.min(max, Math.max(1, z));
@@ -21,7 +23,17 @@ export function usePinchZoom(max = 5) {
     const sx = (el.scrollLeft + px) * k - px, sy = (el.scrollTop + py) * k - py;
     zoomRef.current = next;
     setZoom(next);
-    requestAnimationFrame(() => { el.scrollLeft = sx; el.scrollTop = sy; });
+    cancelAnimationFrame(frame.current);
+    frame.current = requestAnimationFrame(() => { el.scrollLeft = sx; el.scrollTop = sy; });
+  };
+  // Open at a zoom and a spot, both at once: a zoom still waiting for its frame can't move the page away afterwards (30 Dec:
+  // on a slow screen the bid's page opened off the work).
+  const openAt = (z: number, place: (el: HTMLDivElement) => void) => {
+    cancelAnimationFrame(frame.current);
+    const next = Math.min(max, Math.max(1, z));
+    zoomRef.current = next;
+    flushSync(() => setZoom(next));
+    if (ref.current) place(ref.current);
   };
   const dist = (t: TouchEvent["touches"]) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
   const bind = {
@@ -54,5 +66,5 @@ export function usePinchZoom(max = 5) {
     },
     onTouchEnd: (e: TouchEvent) => { if (e.touches.length < 2) pinch.current = null; if (!e.touches.length) pan.current = null; },
   };
-  return { zoom, zoomTo, bind };
+  return { zoom, zoomTo, openAt, bind };
 }

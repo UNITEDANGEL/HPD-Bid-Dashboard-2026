@@ -216,6 +216,14 @@ try {
       await q("fc-pop-close").click();
     }
   }
+  // A slow screen (a busy phone, the owner's right pane): it still opens on the work, not above it or off to the side (30 Dec).
+  await page.evaluate(() => { const real = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = (f) => window.setTimeout(() => real(f), 400); window.cancelAnimationFrame = (id) => window.clearTimeout(id); });
+  for (const o of ["ER91001", "ER91002"]) {
+    await pin(o).dispatchEvent("click"); await paper().first().waitFor(); await page.waitForTimeout(1500);
+    const spot = await q("fc-pop-paper").evaluate((el) => ({ top: el.scrollTop / el.querySelector("img").offsetHeight, left: el.scrollLeft / el.scrollWidth }));
+    assert.ok(spot.top > 0.15 && spot.top < 0.24 && spot.left < 0.04, `${o} opens on the work on a slow screen: ${JSON.stringify(spot)}`);
+    await q("fc-pop-close").click();
+  }
   await page.setViewportSize({ width: 390, height: 844 });
   await pin("ER91001").dispatchEvent("click");
   await q("fc-pop-open").click();

@@ -23,5 +23,6 @@ is("REPLACE 2ND STY MAILROOM DOOR", "Public area | mail room · 2nd floor");
 is("MAKE THE BLDGE ENTRANCE DOOR SELF CLOSING", "Public area | building entrance");
 is("REPAIR DEFECTIVE FLOOR IN THE BATHROOM", "Apartment | HPD gives no number");
 is("REPLACE THE DEFECTIVE PART. RESTORE TO SAFE WORKING ORDER.", "");
+is("AEP AT. APT # BULKHEAD - SECTION E INSTALL NEW DOOR LATCH", "Public area | roof");
 is("", "");
 console.log("bid place: public hallway or apartment, never guessed");
