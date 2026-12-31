@@ -117,10 +117,13 @@ export default function BidPopup({ omo, address, where, place, work, due, urgent
     onTouchCancel: () => { drag.current = null; slide(0, 180); },
   };
   const road = point ? drivingLink(point) : null;
+  // The address, the time left and the close sit on the photo (owner, 30 Dec: "I want to see the building image like before",
+  // picked A), so the photo is big and the page keeps its room. No photo there = the red bar, as before.
+  const over = photo !== null && !look && !tall;
   const shown = other ? otherPages.filter((p) => p.page === other) : workPages;
 
   return (
-    <section ref={card} {...touch} className={`fc-pop${shown.length && !look ? " is-page" : ""}${tall && !look ? " is-tall" : ""}${look ? " is-look" : ""}${from > 0 ? " from-right" : from < 0 ? " from-left" : ""}`} role="dialog" aria-label={`Bid ${omo}`} data-hpd-smoke="fc-pop" data-omo={omo}>
+    <section ref={card} {...touch} className={`fc-pop${shown.length && !look ? " is-page" : ""}${tall && !look ? " is-tall" : ""}${look ? " is-look" : ""}${over ? " is-over" : ""}${from > 0 ? " from-right" : from < 0 ? " from-left" : ""}`} role="dialog" aria-label={`Bid ${omo}`} data-hpd-smoke="fc-pop" data-omo={omo}>
       {photo || photo === undefined ? (
         <div className="fc-pop-photo" data-hpd-smoke="fc-pop-building">
           {photo ? (
@@ -130,16 +133,16 @@ export default function BidPopup({ omo, address, where, place, work, due, urgent
                 onLoad={() => { if (!photo.own && counted.current !== photo.url) { counted.current = photo.url; countStreetViewPicture(); } }} onError={() => setPhoto(null)} />
             </div>
           ) : <p role="status">Getting the building…</p>}
-          {photo ? <i data-hpd-smoke="fc-pop-credit">{credit}</i> : null}
+          {photo && !over ? <i data-hpd-smoke="fc-pop-credit">{credit}</i> : null}
           {photo ? <span className="fc-pop-photo-do">
-            {around && (look || !shown.length) ? <a href={around} target="_blank" rel="noreferrer" data-hpd-smoke="fc-pop-360">360° view</a> : null}
-            <button type="button" data-hpd-smoke="fc-pop-look" onClick={() => (look ? setLook(false) : openLook())}>{look ? "▾ Smaller" : "Bigger"}</button>
+            {around && look ? <a href={around} target="_blank" rel="noreferrer" data-hpd-smoke="fc-pop-360">360° view</a> : null}
+            <button type="button" aria-label={look ? "Smaller photo" : "Bigger photo"} data-hpd-smoke="fc-pop-look" onClick={() => (look ? setLook(false) : openLook())}>{look ? "▾ Smaller" : <S d="M14 4h6v6M10 20H4v-6M20 4l-6 6M4 20l6-6" />}</button>
           </span> : null}
         </div>
       ) : null}
       <header className={urgent ? "is-urgent" : ""}>
         <span className="fc-pop-top"><b className="fc-pop-due" data-hpd-smoke="fc-pop-due">{due}</b><button type="button" aria-label="Close" data-hpd-smoke="fc-pop-close" onClick={onClose}>✕</button></span>
-        <span className="fc-pop-name"><b data-hpd-smoke="fc-pop-address">{address}</b><small>{where}{of > 1 ? <i data-hpd-smoke="fc-pop-count">{` · ${at + 1} of ${of}`}</i> : null}</small></span>
+        <span className="fc-pop-name"><b data-hpd-smoke="fc-pop-address">{address}</b><small>{where}{of > 1 ? <i data-hpd-smoke="fc-pop-count">{` · ${at + 1} of ${of}`}</i> : null}{photo && over ? <i className="fc-pop-credit" data-hpd-smoke="fc-pop-credit">{credit}</i> : null}</small></span>
       </header>
       <div className="fc-pop-body">
         {!look ? <div className="fc-pop-bar">

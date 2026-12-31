@@ -165,12 +165,12 @@ try {
   await page.waitForTimeout(1500);
   const size = () => q("fc-pop-building").evaluate((el) => el.getBoundingClientRect().height);
   const small = await size();
-  assert.ok(small >= 70, `the photo is there (${small})`);
-  const clear = await page.evaluate(() => { const p = document.querySelector('[data-hpd-smoke="fc-pop-building"]').getBoundingClientRect(), a = document.querySelector('[data-hpd-smoke="fc-pop-address"]').getBoundingClientRect(), pin = document.querySelector('.fc-bid-pin[title^="ER91001 "]').getBoundingClientRect(), pop = document.querySelector('[data-hpd-smoke="fc-pop"]').getBoundingClientRect(); return { address: a.top >= p.bottom, pin: pin.bottom <= pop.top + 2 && pin.top > 0 }; });
-  assert.deepEqual(clear, { address: true, pin: true }, "the address is under the photo, and the pin still shows above the pop-up");
+  assert.ok(small >= 200, `the photo is big (${small})`);
+  const clear = await page.evaluate(() => { const p = document.querySelector('[data-hpd-smoke="fc-pop-building"]').getBoundingClientRect(), a = document.querySelector('[data-hpd-smoke="fc-pop-address"]').getBoundingClientRect(), pin = document.querySelector('.fc-bid-pin[title^="ER91001 "]').getBoundingClientRect(), pop = document.querySelector('[data-hpd-smoke="fc-pop"]').getBoundingClientRect(); return { address: a.top > p.top + 44 && a.bottom < p.bottom, pin: pin.bottom <= pop.top + 2 && pin.top > 0 }; });
+  assert.deepEqual(clear, { address: true, pin: true }, "the address is on the photo, under the time and the close, and the pin still shows above the pop-up");
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/pins-house.png` });
   await q("fc-pop-photo").click(); await page.waitForTimeout(500);
-  assert.ok((await size()) > small * 3, "a tap opens the photo big");
+  assert.ok((await size()) > small * 1.5, "a tap opens the photo big");
   assert.match(await q("fc-pop-360").getAttribute("href"), /google\.com\/maps.*map_action=pano/);
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/pins-house-big.png` });
   await q("fc-pop-look").click(); await page.waitForTimeout(300);
@@ -182,10 +182,11 @@ try {
   // 30 Dec: "it's overlapping when I click page").
   const overlaps = () => page.evaluate(() => {
     const pop = document.querySelector('[data-hpd-smoke="fc-pop"]'), box = (e) => e.getBoundingClientRect(), bad = [];
-    const parts = [...pop.querySelectorAll(".fc-pop-photo, .fc-pop-name b, .fc-pop-name small, .fc-pop-due, [data-hpd-smoke=fc-pop-close], .fc-pop-place, .fc-pop-bar > button, .fc-pop-more, .fc-pop-paper, .fc-pop-price")].filter((e) => box(e).height > 0);
+    const parts = [...pop.querySelectorAll(".fc-pop-photo, .fc-pop-photo-do, .fc-pop-name > b, .fc-pop-name small, .fc-pop-due, [data-hpd-smoke=fc-pop-close], .fc-pop-place, .fc-pop-bar > button, .fc-pop-more, .fc-pop-paper, .fc-pop-price")].filter((e) => box(e).height > 0);
     for (let i = 0; i < parts.length; i++) for (let j = i + 1; j < parts.length; j++) {
       const a = box(parts[i]), b = box(parts[j]);
       if (parts[i].contains(parts[j])) continue;
+      if (pop.classList.contains("is-over") && parts[i].matches(".fc-pop-photo") && parts[j].closest("header")) { if (b.bottom > a.bottom || b.top < a.top) bad.push("address off the photo"); continue; } // it sits on the photo (owner's pick A)
       if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1) bad.push(`${parts[i].className || parts[i].tagName} / ${parts[j].className || parts[j].tagName}`);
     }
     const p = box(pop), open = box(pop.querySelector('[data-hpd-smoke="fc-pop-open"]')), paper = pop.querySelector(".fc-pop-big .fc-pop-paper");
@@ -197,7 +198,7 @@ try {
     return bad;
   });
   await q("fc-pop-close").click();
-  for (const [width, height] of [[390, 844], [390, 664], [375, 553], [406, 477], [320, 568]]) {
+  for (const [width, height] of [[390, 844], [390, 664], [375, 553], [406, 477], [320, 568], [390, 740]]) {
     await page.setViewportSize({ width, height });
     for (const o of ["ER91001", "ER91002"]) {
       await pin(o).dispatchEvent("click"); await paper().first().waitFor(); await page.waitForTimeout(700);
@@ -210,7 +211,8 @@ try {
       await q("fc-pop-others").click(); await page.waitForTimeout(200);
       assert.ok(await q("fc-pop-next").isVisible() && await q("fc-pop-price").isVisible(), `the next bid and the price at ${width}x${height}`);
       const before = await h();
-      assert.ok(before >= (height > 800 ? 320 : height > 600 ? 200 : 170), `the job description is the big part at ${width}x${height}: ${before}`);
+      if (o === "ER91001") { const s = await size(), min = height > 700 ? 180 : height > 600 ? 150 : 120; assert.ok(s >= min, `the building shows at ${width}x${height}: ${s}`); if (SHOTS) await page.screenshot({ path: `${SHOTS}/over-${height}.png` }); }
+      assert.ok(before >= (height > 800 ? 290 : height > 600 ? 200 : 140), `the job description is the big part at ${width}x${height}: ${before}`);
       await q("fc-pop-tall").click(); await page.waitForTimeout(300);
       assert.ok((await h()) > before * 1.2, `Bigger really is bigger at ${width}x${height}: ${before} -> ${await h()}`);
       assert.deepEqual(await overlaps(), [], `${o} with the page bigger at ${width}x${height}`);

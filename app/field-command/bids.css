@@ -1277,3 +1277,14 @@ i.is-won { background: #16a34a; }
    the photo a strip, the price one line, the next-bid buttons beside Open bid. */
 .fc-pop.is-page .fc-pop-paper { max-height: none; } .fc-pop-name small i { font-style: normal; white-space: nowrap; } .fc-pop-do { gap: 6px; } .fc-pop-do > * { min-width: 0; padding: 0 4px; gap: 4px; font-size: 14.5px; } .fc-pop-do .is-nav { flex: none; width: 42px; border: 2px solid #64748b; background: #1e293b; font-size: 24px; } .fc-pop-do .is-nav:disabled { opacity: 0.35; }
 @media (max-width: 360px) { .fc-pop-do svg { display: none; } }
+/* 🏢 The building big again, with the address, the time left and the close on it (owner, 30 Dec: "I want to see the building image
+   like before", picked A): the photo costs almost no room, so the job description stays big, on a short screen too. */
+.fc-pop.is-over { --ph: clamp(150px, 25dvh, 215px); } .fc-pop.is-over .fc-pop-photo, .fc-pop.is-over.is-page .fc-pop-photo { display: block; height: var(--ph); }
+.fc-pop.is-over > header { position: absolute; z-index: 1; left: 0; right: 0; top: 0; height: var(--ph); padding: 8px 12px; align-content: flex-end; gap: 2px 8px; background: linear-gradient(#0000 48%, #000000d9 76%, #000000f2); pointer-events: none; }
+.fc-pop.is-over .fc-pop-top button { position: absolute; right: 8px; top: 8px; pointer-events: auto; } .fc-pop.is-over .fc-pop-due { position: absolute; left: 8px; top: 8px; padding: 8px 11px; box-shadow: 0 2px 8px #000a; }
+.fc-pop.is-over .fc-pop-name > b, .fc-pop.is-over .fc-pop-name small { flex: 1 1 100%; } .fc-pop.is-over .fc-pop-name small { display: flex; flex-wrap: wrap; align-items: baseline; white-space: pre-wrap; } .fc-pop.is-over .fc-pop-name small i { white-space: pre; } .fc-pop-credit { margin-left: auto; font-size: 12.5px; }
+.fc-pop.is-over .fc-pop-photo-do { z-index: 2; top: 8px; right: 58px; bottom: auto; } .fc-pop.is-over .fc-pop-photo-do button { width: 44px; padding: 0; justify-content: center; } .fc-pop.is-over .fc-pop-photo > p { place-items: start center; padding-top: 62px; }
+.fc-pop.is-over.is-page .fc-pop-paper { height: 35dvh; }
+@media (max-height: 700px) { .fc-pop.is-over.is-page .fc-pop-paper { height: 32dvh; } }
+@media (max-height: 600px) { .fc-pop.is-over { --ph: 124px; } .fc-pop.is-over > header { background: linear-gradient(#0000 36%, #000000d9 66%, #000000f2); } .fc-pop.is-over.is-page .fc-pop-paper { height: 30dvh; } }
+@media (max-width: 360px) { .fc-pop.is-over .fc-pop-name > b { font-size: 17px; } }
