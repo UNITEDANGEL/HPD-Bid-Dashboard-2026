@@ -34,7 +34,7 @@ import BidPopup from "./BidPopup";
 import MyBids from "./MyBids";
 import BidDetail from "./BidDetail";
 import type { ChatCard } from "../../lib/chat-cards";
-import { jobGlyphSvg, jobIcon } from "../../lib/job-icon";
+import { jobIcon, jobPictureSvg } from "../../lib/job-icon";
 import { readRates, saveRate, unitWord, type Rates } from "../../lib/my-rates";
 import { syncPricing } from "../../lib/pricing-sync";
 import { calcContext, calcPrice } from "../../lib/bid-calc";
@@ -513,8 +513,9 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
       const pane = map.getPane("fc-bids") || map.createPane("fc-bids");
       pane.style.zIndex = "640";
       // 📍 Smart pins (owner's pick 19, 30 Dec): the job picture in a ring that fills with the chance to win, the price and the time
-      // left; due soon glows. Sent = a small green check, going out = a blue tag, a failed fax says so. Bids too close together
-      // share one box ("5 bids"); lib/pin-layout.ts decides, again after every zoom.
+      // left; due soon glows. Sent (green, a check), going out (blue) and a failed fax (red) keep their price, chance and picture (owner,
+      // 31 Dec: "only a green check and no data, I need all data, do not clutter them", picked A); no room = a slim tag with the price.
+      // Bids too close together share one box ("5 bids · $4,120"); lib/pin-layout.ts decides, again after every zoom.
       const now = () => { const [h, m] = NY_CLOCK.format(new Date()).split(":").map(Number); return h * 60 + m; };
       const popOpen = (picked: string[]) => { try { navigator.vibrate?.(12); } catch { /* not on iPhone */ } setWelcome(false);
         // The line to swipe through: every bid still to send, most urgent first; the ones of one box stay together.
@@ -538,42 +539,44 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
         const whenNow = (mins = dueMinutes(bid.bidDueTime || "") - now()) => tone === "today" ? (mins <= 0 ? "Past due" : mins < 60 ? `${mins} min left` : bid.bidDueTime || "Today") : tone === "soon" ? "Tomorrow" : dueLabel(bid).split(" · ")[0];
         const when = whenNow(mins);
         const p = predictFor(bid);
-        const price = rec ? money2(rec.price).replace(/\.00$/, "") : p?.sure ? money(p.price) : "Not sure";
-        const chance = p?.sure ? (rec && rowHelp.get(bid.omo) ? Math.round(winChance(rowHelp.get(bid.omo)!, rec.price) * 100) : p.chance) : null;
-        const w = 66 + Math.max(price.length * 10.5, when.length * 7.4);
-        const icon = (lean: number | undefined, hidden: boolean) => {
-          const full = lean !== undefined;
-          const cls = `fc-bid-pin is-smart is-${tone}${full ? " is-full" : ""}${hidden ? " is-grouped" : ""}${noBidPin ? " is-nobid" : ""}${sent ? " is-sent" : ""}${pendingFax ? " is-pending" : ""}${faxFailed ? " is-fax-failed" : ""}${alertPin ? " is-alert" : ""}${easyPin ? " is-easy" : ""}${bid.kind === "lead" ? " is-lead" : ""}`;
-          const pic = `<span class="fc-bid-ico" title="${kind.label}" data-icon="${kind.icon}">${jobGlyphSvg(kind.group, 20)}</span>`;
+        const price = rec ? money2(rec.status !== "saved" ? rec.sentPrice || rec.price : rec.price).replace(/\.00$/, "") : p?.sure ? money(p.price) : "Not sure";
+        const chance = p?.sure ? (rec && rowHelp.get(bid.omo) ? Math.round(winChance(rowHelp.get(bid.omo)!, rec.status !== "saved" ? rec.sentPrice || rec.price : rec.price) * 100) : p.chance) : null;
+        const line = (now = when) => sent ? `Sent${chance === null ? "" : ` · ${chance}%`}` : pendingFax ? "Sending…" : faxFailed ? "Fax failed" : now;
+        const mark = sent ? "✓" : pendingFax ? "✈" : faxFailed ? "!" : "";
+        const w = 74 + Math.max(price.length * 10.5, line().length * 7.4), slimW = 52 + price.length * 10;
+        const icon = (lean: number | undefined, hidden: boolean, slimLean?: number) => {
+          const full = lean !== undefined, slim = !full && slimLean !== undefined;
+          const cls = `fc-bid-pin is-smart is-${tone}${full ? " is-full" : ""}${slim ? " is-slim" : ""}${hidden ? " is-grouped" : ""}${noBidPin ? " is-nobid" : ""}${sent ? " is-sent" : ""}${pendingFax ? " is-pending" : ""}${faxFailed ? " is-fax-failed" : ""}${alertPin ? " is-alert" : ""}${easyPin ? " is-easy" : ""}${bid.kind === "lead" ? " is-lead" : ""}`;
+          const pic = `<span class="fc-bid-ico" title="${kind.label}" data-icon="${kind.icon}">${jobPictureSvg(kind.picture, full ? 31 : 26)}</span>`;
           const ring = `<span class="fc-sp-ring${chance === null ? " is-unsure" : chance >= 65 ? " is-good" : chance >= 45 ? " is-fair" : " is-low"}" style="--p:${chance ?? 0}%">${pic}</span>`;
+          const more = kind.more ? `<em class="fc-sp-more">+${kind.more}</em>` : ""; // more kinds of work on the same job
           const lead = bid.kind === "lead" ? '<span class="fc-sp-lead">LEAD</span>' : "";
-          if (full) return L.divIcon({ className: cls, html: `<div class="fc-sp" style="--lean:${-(lean || 0)}px">${ring}<span class="fc-sp-text"><span class="fc-sp-price">${price}</span><span class="fc-sp-when">${whenNow()}</span></span>${lead}</div>`, iconSize: [w, 62], iconAnchor: [w / 2 - (lean || 0), 62] });
-          if (sent) return L.divIcon({ className: cls, html: '<div class="fc-sp-dot"><span class="fc-sp-mark">✓</span></div>', iconSize: [34, 34], iconAnchor: [17, 17] });
-          if (pendingFax) return L.divIcon({ className: cls, html: '<div class="fc-sp-tag">✈ Sending</div>', iconSize: [104, 34], iconAnchor: [52, 17] });
-          if (faxFailed) return L.divIcon({ className: cls, html: '<div class="fc-sp-tag">! Fax failed</div>', iconSize: [118, 34], iconAnchor: [59, 17] });
-          return L.divIcon({ className: cls, html: `<div class="fc-sp-dot">${noBidPin ? '<span class="fc-sp-mark">✕</span>' : ring}${lead}</div>`, iconSize: [42, 42], iconAnchor: [21, 21] });
+          const badge = mark ? `<em class="fc-sp-state">${mark}</em>` : "";
+          if (full) return L.divIcon({ className: cls, html: `<div class="fc-sp" style="--lean:${-(lean || 0)}px">${ring}${more}<span class="fc-sp-text"><span class="fc-sp-price">${price}</span><span class="fc-sp-when">${line(whenNow())}</span></span>${lead}${badge}</div>`, iconSize: [w, 70], iconAnchor: [w / 2 - (lean || 0), 70] });
+          if (slim) return L.divIcon({ className: cls, html: `<div class="fc-sp" style="--lean:${-(slimLean || 0)}px">${pic}<span class="fc-sp-price">${price}</span>${lead}${badge}</div>`, iconSize: [slimW, 48], iconAnchor: [slimW / 2 - (slimLean || 0), 48] });
+          return L.divIcon({ className: cls, html: `<div class="fc-sp-dot">${noBidPin ? '<span class="fc-sp-mark">✕</span>' : ring}${lead}${badge}</div>`, iconSize: [42, 42], iconAnchor: [21, 21] });
         };
         const state = sent ? "Sent" : pendingFax ? "Going to HPD" : faxFailed ? "Fax failed" : noBidPin ? "No bid" : "";
         const marker = L.marker([bid.lat, bid.lng], {
           pane: "fc-bids", title: `${bid.omo} · ${kind.label} · ${bid.address} · ${dueLabel(bid)}${state ? ` · ${state}` : ""}${easyPin ? " · Easy win" : ""}`,
           icon: icon(undefined, false), zIndexOffset: (alertPin ? 4000 : todo ? 1000 : 0) - TONE_ORDER[tone] * 100,
         }).on("click", () => popOpen([bid.omo]));
-        return { bid, marker, icon, whenNow, w, z: (alertPin ? 4000 : todo ? 1000 : 0) - TONE_ORDER[tone] * 100, todo, alertPin, today: tone === "today", rank: (todo || faxFailed ? 0 : 100) + (alertPin ? 0 : 1) + TONE_ORDER[tone] * 10 + (tone === "today" ? Math.max(0, mins) / 1440 : 0), look: "", full: false };
+        return { bid, marker, icon, whenNow: () => line(whenNow()), w, slimW, sent, faxFailed, pendingFax, noBidPin, dollars: Number(price.replace(/[$,]/g, "")) || 0, z: (alertPin ? 4000 : todo ? 1000 : 0) - TONE_ORDER[tone] * 100, todo, alertPin, today: tone === "today", rank: (todo || faxFailed ? 0 : 100) + (alertPin ? 0 : 1) + TONE_ORDER[tone] * 10 + (tone === "today" ? Math.max(0, mins) / 1440 : 0), look: "", full: false };
       });
       const markers = rows.map((x) => x.marker);
       const boxes: { remove: () => void }[] = [];
       const layout = () => {
         if (cancelled) return;
         const low = map.getSize().y < 420; // a sideways phone: small pins only
-        const spots = rows.map((x) => { const picked = x.bid.omo === popRef.current; const at = map.latLngToContainerPoint([x.bid.lat, x.bid.lng]); return { id: x.bid.omo, x: at.x, y: at.y, rank: picked ? -1 : x.rank, full: x.todo && !low, w: x.w }; });
-        const { full, groups } = pinLayout(spots, map.getSize().x);
+        const spots = rows.map((x) => { const picked = x.bid.omo === popRef.current; const at = map.latLngToContainerPoint([x.bid.lat, x.bid.lng]); return { id: x.bid.omo, x: at.x, y: at.y, rank: picked ? -1 : x.rank, full: !x.noBidPin && !low, w: x.w, slimW: x.noBidPin || low ? undefined : x.slimW }; });
+        const { full, slim, groups } = pinLayout(spots, map.getSize().x);
         const inBox = new Set(groups.flatMap((g) => g.ids));
         for (const x of rows) {
           const picked = x.bid.omo === popRef.current;
-          const look = `${picked}|${full.get(x.bid.omo)}|${inBox.has(x.bid.omo)}`;
+          const look = `${picked}|${full.get(x.bid.omo)}|${slim.get(x.bid.omo)}|${inBox.has(x.bid.omo)}`;
           if (look === x.look) continue;
           x.look = look;
-          x.marker.setIcon(x.icon(full.get(x.bid.omo), inBox.has(x.bid.omo)));
+          x.marker.setIcon(x.icon(full.get(x.bid.omo), inBox.has(x.bid.omo), slim.get(x.bid.omo)));
           x.marker.getElement?.()?.classList.toggle("is-picked", picked);
           x.marker.setZIndexOffset(picked ? 6000 : x.z);
         }
@@ -581,9 +584,14 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
         for (const g of groups) {
           const its = g.ids.map((id) => rows.find((x) => x.bid.omo === id)!);
           const left = its.filter((x) => x.todo).length, today = its.filter((x) => x.todo && x.today).length, urgent = its.some((x) => x.alertPin);
-          const said = today ? `${today} due today` : left ? `${left} to send` : "all done";
+          const gone = its.filter((x) => x.sent).length, going = its.filter((x) => x.pendingFax).length, bad = its.filter((x) => x.faxFailed).length;
+          // The two things that matter most, so the box stays small; then all the money in it ("+" = a price not known yet).
+          const parts = ([[bad, "failed", "is-bad"], [left, "to send", ""], [going, "sending", "is-going"], [gone, "sent", "is-ok"]] as [number, string, string][]).filter(([n]) => n).slice(0, 2);
+          const said = today ? `${today} due today` : parts.map(([n, word]) => `${n} ${word}`).join(", ") || "all done";
+          const sum = its.reduce((t, x) => t + x.dollars, 0), known = its.every((x) => x.dollars || x.noBidPin);
+          const lines = parts.map(([n, word, cls]) => `<i class="${cls}">${word === "to send" && today ? `${today} due today` : `${n} ${word}`}</i>`).join(" · ") || "all done";
           const box = L.marker(map.containerPointToLatLng([g.x, g.y]), { pane: "fc-bids", title: `${its.length} bids here · ${said}`, zIndexOffset: urgent ? 4500 : 1500,
-            icon: L.divIcon({ className: `fc-bid-group${urgent ? " is-alert" : left ? "" : " is-done"}`, html: `<span>${its.length} bids</span><small>${said}</small>`, iconSize: [84, 46], iconAnchor: [42, 23] }) })
+            icon: L.divIcon({ className: `fc-bid-group${urgent ? " is-alert" : left ? "" : " is-done"}`, html: `<span>${its.length} bids${sum ? ` · ${money(sum)}${known ? "" : "+"}` : ""}</span><small>${lines}</small>`, iconSize: [140, 52], iconAnchor: [70, 26] }) })
             .on("click", () => {
               // Zoom in until they come apart; the same building (or as close as the map goes): the pop-up goes through them.
               const b = L.latLngBounds(its.map((x) => [x.bid.lat, x.bid.lng]));
@@ -2547,7 +2555,7 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
                       <span className="fc-bar-main">
                         <span className="fc-bar-addr">{bid.address}{bid.borough ? ` · ${bid.borough}` : ""}</span>
                       {(() => { const sm = rowSummary.get(bid.omo); if (!sm?.lines.length) return null; const mp = calcPrice(sm, rates, calcContext(sm, readScope(bid.description).tasks, bid.borough || "")); return <span className="fc-bid-sum" data-hpd-smoke="fc-bid-sum">📋 {sm.lines.map(lineText).join(" + ")}{mp.complete ? <b data-hpd-smoke="fc-bid-row-mine"> · 🧮 My price {money(mp.total)}</b> : null}</span>; })()}
-                      <span className="fc-bid-row"><span className="fc-bid-row-ico" title={jobIcon(bid.description || "").label} data-icon={jobIcon(bid.description || "").icon} data-hpd-smoke="fc-bid-row-ico" style={{ background: jobIcon(bid.description || "").color }} dangerouslySetInnerHTML={{ __html: jobGlyphSvg(jobIcon(bid.description || "").group, 20) }} /><b>{bid.omo}</b> <span className={`fc-bid-chip is-${due.tone}`}>{dueLabel(bid)}</span>{b ? <span className={`fc-bid-chip is-${b.tone}`} data-hpd-smoke="fc-bid-badge">{b.text}</span> : null}{noBidOf(bid) && !b ? <span className="fc-bid-chip is-nobid" data-hpd-smoke="fc-bid-nobid-chip">🚫 No bid</span> : null}{again ? <span className="fc-bid-chip is-again" data-hpd-smoke="fc-bid-again-chip">🔁 bid before · {money(again.price)}</span> : null}{bid.kind === "lead" ? <span className="fc-bid-chip is-lead" data-hpd-smoke="fc-bid-lead-chip">☣️ Lead · 2 papers</span> : highPriceKind(bid.description || "") ? <span className="fc-bid-chip is-lead" data-hpd-smoke="fc-bid-highprice-chip">💲 High price · {highPriceKind(bid.description || "") === "lead" ? "lead" : "AEP"}</span> : null}{ew ? <span className="fc-bid-chip is-easy" data-hpd-smoke="fc-bid-easy-chip">Easy win · ~{money(ew.suggested)}</span> : null}</span>
+                      <span className="fc-bid-row"><span className="fc-bid-row-ico" title={jobIcon(bid.description || "").label} data-icon={jobIcon(bid.description || "").icon} data-hpd-smoke="fc-bid-row-ico" dangerouslySetInnerHTML={{ __html: jobPictureSvg(jobIcon(bid.description || "").picture, 28) }} /><b>{bid.omo}</b> <span className={`fc-bid-chip is-${due.tone}`}>{dueLabel(bid)}</span>{b ? <span className={`fc-bid-chip is-${b.tone}`} data-hpd-smoke="fc-bid-badge">{b.text}</span> : null}{noBidOf(bid) && !b ? <span className="fc-bid-chip is-nobid" data-hpd-smoke="fc-bid-nobid-chip">🚫 No bid</span> : null}{again ? <span className="fc-bid-chip is-again" data-hpd-smoke="fc-bid-again-chip">🔁 bid before · {money(again.price)}</span> : null}{bid.kind === "lead" ? <span className="fc-bid-chip is-lead" data-hpd-smoke="fc-bid-lead-chip">☣️ Lead · 2 papers</span> : highPriceKind(bid.description || "") ? <span className="fc-bid-chip is-lead" data-hpd-smoke="fc-bid-highprice-chip">💲 High price · {highPriceKind(bid.description || "") === "lead" ? "lead" : "AEP"}</span> : null}{ew ? <span className="fc-bid-chip is-easy" data-hpd-smoke="fc-bid-easy-chip">Easy win · ~{money(ew.suggested)}</span> : null}</span>
                         <small>{due.text}</small>
                       </span>
                       <span className="fc-bar-side" data-hpd-smoke="fc-bid-predict"><b>{look.price}</b><small>{look.word}</small></span>

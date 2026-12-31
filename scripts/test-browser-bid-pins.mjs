@@ -56,14 +56,22 @@ try {
   assert.equal(await page.locator(".fc-bid-pin").count(), 7);
   assert.match(await pin("ER91001").innerText(), /\$[\d,]+\s*Tomorrow/, "price and time on the pin");
   assert.match(await pin("ER91001").locator(".fc-sp-ring").getAttribute("style"), /--p:[1-9]\d%/, "the ring is the chance");
-  assert.match(await pin("ER91003").innerText(), /^✓$/);
-  assert.match(await pin("ER91004").innerText(), /Sending/);
-  assert.match(await pin("ER91005").innerText(), /Fax failed/);
+  // A sent, sending or failed bid keeps its price (owner, 31 Dec: "only a green check and no data"), as a full pin or a slim tag.
+  for (const [o, mark, word] of [["ER91003", "✓", /Sent/], ["ER91004", "✈", /Sending/], ["ER91005", "!", /Fax failed/]]) {
+    const said = (await pin(o).innerText()).replace(/\s+/g, " ");
+    assert.ok(said.includes("$409") && said.includes(mark), `${o} shows its price and its mark: ${said}`);
+    if (await pin(o).evaluate((e) => e.classList.contains("is-full"))) assert.match(said, word);
+    assert.ok(await pin(o).locator(".fc-bid-ico svg").count(), `${o} shows the job`);
+  }
+  assert.ok(await page.locator(".fc-bid-pin.is-sent.is-full, .fc-bid-pin.is-sent.is-slim").count(), "never only a check");
   const box = page.locator(".fc-bid-group");
   assert.equal(await box.count(), 1);
-  assert.match(await box.innerText(), /2 bids\s+2 to send/);
+  assert.match(await box.innerText(), /2 bids · \$[\d,]+\+?\s+2 to send/);
   const rects = await page.locator(".fc-bid-pin:not(.is-grouped), .fc-bid-group").evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; }));
   assert.ok(rects.every((r) => r[0] >= -2 && r[2] <= 392), `pins inside the screen: ${JSON.stringify(rects)}`);
+  for (let i = 0; i < rects.length; i++) for (let j = i + 1; j < rects.length; j++) { const a = rects[i], b = rects[j]; assert.ok(!(a[0] < b[2] - 1 && b[0] < a[2] - 1 && a[1] < b[3] - 1 && b[1] < a[3] - 1), `pins never sit on each other: ${JSON.stringify([a, b])}`); }
+  const wide = await page.locator(".fc-bid-pin:not(.is-grouped) .fc-sp, .fc-bid-group").evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth + 12).map((e) => e.textContent));
+  assert.deepEqual(wide, [], "the words fit in the pin");
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/pins-map.png` });
 
   // Tap a pin: the pop-up, the pin still in view above it, HPD's real pages.
