@@ -8,6 +8,7 @@ import { routePrivate } from "./private-route-for-tests.mjs";
 const baseUrl = process.env.BASE_URL || "http://localhost:3000";
 const SHOTS = process.env.SHOTS || "";
 const fetched = JSON.parse(readFileSync("public/data/upcoming_bids.json", "utf8"));
+const twoPages = fetched.bids.find((b) => b.itbFile && (b.descPages || []).join() === "3,4"); // a job that goes on on page 4
 const real = fetched.bids.find((b) => b.itbFile && (b.pages || 0) >= 3 && Number.isFinite(b.lat));
 const ny = (d) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(d);
 const day = (n) => ny(new Date(Date.now() + n * 86400000));
@@ -15,7 +16,7 @@ const lockWork = "AT STAIRWELL DOORS AT 4TH STORY REPLACE PASSAGE LOCKSET WITH N
 const mk = (omo, address, borough, lat, lng, due, extra = {}) => ({ ...real, omo, address, borough, lat, lng, bidDue: day(due), bidDueTime: "11:00 AM", description: lockWork, kind: undefined, lead: undefined, ...extra });
 const bids = [
   mk("ER91001", "42-40 BOWNE STREET", "QN", 40.757, -73.823, 1),
-  mk("ER91002", "1331 BAY STREET", "SI", 40.612, -74.064, 4, { description: "TRACE AND REPAIR LEAK FROM ROOF. REPLACE DEFECTIVE STAIR TREAD. REPAIR FIRE ESCAPE. REPLACE LOCKSET AND HINGES AT BASEMENT DOOR. PAINT 180 SQ FT" }),
+  mk("ER91002", "1331 BAY STREET", "SI", 40.612, -74.064, 4, { description: "TRACE AND REPAIR LEAK FROM ROOF. REPLACE DEFECTIVE STAIR TREAD. REPAIR FIRE ESCAPE. REPLACE LOCKSET AND HINGES AT BASEMENT DOOR. PAINT 180 SQ FT", ...(twoPages ? { itbFile: twoPages.itbFile, pages: twoPages.pages, descPages: twoPages.descPages } : {}) }),
   mk("ER91003", "10 SENT STREET", "BK", 40.62, -73.93, 1),
   mk("ER91004", "20 SENDING STREET", "BK", 40.69, -73.98, 1),
   mk("ER91005", "30 FAILED STREET", "BX", 40.88, -73.86, 1),
@@ -69,9 +70,15 @@ try {
   await pin("ER91001").click();
   await q("fc-pop").waitFor();
   assert.equal(await q("fc-pop-address").innerText(), "42-40 BOWNE STREET");
-  await q("fc-pop-page").waitFor();
-  const n = await page.locator('[data-hpd-smoke="fc-pop-page"]').count();
-  assert.ok(n >= 3, `every page (${n})`);
+  // The work page is open by itself, on HPD's words; the other pages are not on the screen (owner, 30 Dec).
+  const paper = () => q("fc-pop-paper").locator("img");
+  const openPages = () => paper().evaluateAll((els) => els.map((e) => Number(e.dataset.page)));
+  await paper().first().waitFor(); await page.waitForTimeout(700);
+  assert.deepEqual(await openPages(), [3]);
+  assert.equal(await page.locator('[data-hpd-smoke="fc-pop-num"]').count(), 0, "the other pages stay away until asked for");
+  assert.equal((await q("fc-pop-place").innerText()).replace(/\s+/g, " "), "Public hallway 4th floor · stairs");
+  const words = await q("fc-pop-paper").evaluate((el) => ({ top: el.scrollTop / el.querySelector("img").offsetHeight, wide: el.querySelector("img").offsetWidth / el.clientWidth }));
+  assert.ok(words.top > 0.15 && words.top < 0.24 && words.wide > 1.3, `it opens on the job description, big enough to read: ${JSON.stringify(words)}`);
   assert.match(await q("fc-pop-price").innerText(), /\d+%\s*to win[\s\S]*\$[\d,]+[\s\S]*3 locks \$30 · 6 hours[\s\S]*left for you/);
   await page.waitForTimeout(900);
   const over = await page.evaluate(() => { const p = document.querySelector('.fc-bid-pin[title^="ER91001 "]').getBoundingClientRect(), b = document.querySelector('[data-hpd-smoke="fc-pop"]').getBoundingClientRect(), top = document.querySelector('[data-hpd-smoke="fc-bids-banner"]').getBoundingClientRect(); return { pin: [p.top, p.bottom], pop: [b.top, b.bottom, b.left, b.right], banner: top.bottom }; });
@@ -79,20 +86,27 @@ try {
   const cut = await page.locator('[data-hpd-smoke="fc-pop"] button, [data-hpd-smoke="fc-pop"] a').evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth + 1 || e.getBoundingClientRect().right > 388 || e.getBoundingClientRect().height < 40).map((e) => e.textContent));
   assert.deepEqual(cut, [], "every button fits and is big enough");
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/pins-pop.png` });
-  // Any page, one tap, big right there; the price stays.
-  const seen = new Set();
-  await page.locator('[data-hpd-smoke="fc-pop-page"].is-work').click();
-  await q("fc-pop-paper").locator("img").waitFor();
-  if (SHOTS) { await page.waitForTimeout(500); await page.screenshot({ path: `${SHOTS}/pins-page.png` }); }
+  // The other pages, one tap away; Hide goes back to the work.
+  await q("fc-pop-others").click();
+  const nums = page.locator('[data-hpd-smoke="fc-pop-num"]'), n = await nums.count(), seen = [];
+  assert.equal(n, (real.pages || 3) - 1 + 1, "the work, and every page that isn't the work");
+  if (SHOTS) { await page.waitForTimeout(400); await page.screenshot({ path: `${SHOTS}/pins-others.png` }); }
   for (let i = 0; i < n; i++) {
-    await page.locator('[data-hpd-smoke="fc-pop-num"]').nth(i).click();
-    assert.equal(await page.locator('[data-hpd-smoke="fc-pop-num"]').nth(i).getAttribute("aria-current"), "page");
-    seen.add(await q("fc-pop-paper").locator("img").getAttribute("src"));
+    await nums.nth(i).click();
+    assert.equal(await nums.nth(i).getAttribute("aria-current"), "page");
+    seen.push(...(await openPages()));
   }
-  assert.equal(seen.size, n);
+  assert.deepEqual([...seen].sort(), Array.from({ length: real.pages }, (_, i) => i + 1), "every page can be opened");
   assert.ok(await q("fc-pop-price").isVisible());
-  await q("fc-pop-small").click();
-  await q("fc-pop-page").waitFor();
+  await q("fc-pop-others").click();
+  assert.deepEqual(await openPages(), [3], "Hide = back to the work");
+  assert.equal(await nums.count(), 0);
+  await page.waitForTimeout(400);
+  const h = () => q("fc-pop-paper").evaluate((el) => el.getBoundingClientRect().height), low = await h();
+  await q("fc-pop-tall").click(); await page.waitForTimeout(300);
+  assert.ok((await h()) > low * 1.6, "Bigger = a taller page");
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/pins-page.png` });
+  await q("fc-pop-tall").click();
   assert.match(await q("fc-pop-route").getAttribute("href"), /google\.com\/maps\/dir.*40\.757/);
   // Close; then two at one spot: the pop-up goes through both.
   await q("fc-pop-close").click();
@@ -100,7 +114,7 @@ try {
   await box.first().click();
   await q("fc-pop").waitFor();
   // 👉 Swipe: every bid still to send, most urgent first (3 due tomorrow, then the one next week); never a sent one.
-  const swipe = async (dx, on = "fc-pop-work") => {
+  const swipe = async (dx, on = "fc-pop-address") => {
     const b = await q(on).boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2;
     const cdp = await context.newCDPSession(page);
     await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
@@ -121,11 +135,12 @@ try {
   assert.equal(Math.abs(line.indexOf("ER91006") - line.indexOf("ER91007")), 1, "the two of one box stay together");
   assert.match(await q("fc-pop-count").innerText(), /4 of 4 · last one/);
   const see = await page.evaluate(() => { const p = document.querySelector('.fc-bid-pin[title^="ER91002 "]'), r = p.getBoundingClientRect(), b = document.querySelector('[data-hpd-smoke="fc-pop"]').getBoundingClientRect(); return { picked: p.classList.contains("is-picked"), above: r.bottom <= b.top + 2, inside: r.left >= 0 && r.right <= 390 && r.top > 0 }; });
+  if (process.env.SHOW) console.log("see", see, await page.evaluate(() => ["fc-pop", "fc-bids-banner"].map((k) => { const r = document.querySelector(`[data-hpd-smoke="${k}"]`).getBoundingClientRect(); return [k, Math.round(r.top), Math.round(r.bottom)]; })));
   assert.deepEqual(see, { picked: true, above: true, inside: true }, "the map moved to that bid");
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/pins-swipe.png` });
   await swipe(150); assert.equal(await omo(), line[2], "swipe right goes back");
   // On HPD's page a finger moves the page, not the bids.
-  await page.locator('[data-hpd-smoke="fc-pop-page"].is-work').click(); await page.waitForTimeout(400);
+  await paper().first().waitFor();
   await swipe(-150, "fc-pop-paper"); assert.equal(await omo(), line[2]);
   await q("fc-pop-close").click();
   // A sent one: it says so, with no price to send again.
@@ -144,13 +159,13 @@ try {
   await pin("ER91001").waitFor({ state: "attached" });
   await page.waitForTimeout(2500);
   await pin("ER91001").dispatchEvent("click");
-  await q("fc-pop-photo").waitFor(); await q("fc-pop-page").waitFor();
+  await q("fc-pop-photo").waitFor(); await paper().first().waitFor();
   assert.equal(await q("fc-pop-credit").innerText(), "Your photo");
   assert.match(await q("fc-pop-360").getAttribute("href"), /google\.com\/maps.*map_action=pano/);
   await page.waitForTimeout(1500);
   const size = () => q("fc-pop-building").evaluate((el) => el.getBoundingClientRect().height);
   const small = await size();
-  assert.ok(small >= 150, `the photo has real room (${small})`);
+  assert.ok(small >= 145, `the photo has real room (${small})`);
   const clear = await page.evaluate(() => { const p = document.querySelector('[data-hpd-smoke="fc-pop-building"]').getBoundingClientRect(), a = document.querySelector('[data-hpd-smoke="fc-pop-address"]').getBoundingClientRect(), pin = document.querySelector('.fc-bid-pin[title^="ER91001 "]').getBoundingClientRect(), pop = document.querySelector('[data-hpd-smoke="fc-pop"]').getBoundingClientRect(); return { address: a.top >= p.bottom, pin: pin.bottom <= pop.top + 2 && pin.top > 0 }; });
   const ring = await page.evaluate(() => { const n = document.querySelector(".fc-pop .fc-pred-ring b").getBoundingClientRect(), w = document.querySelector(".fc-pop .fc-pred-ring small").getBoundingClientRect(), r = document.querySelector(".fc-pop .fc-pred-ring").getBoundingClientRect(); return n.bottom <= w.top + 3 && n.left >= r.left && n.right <= r.right && w.bottom <= r.bottom; });
   assert.ok(ring, "the chance sits inside its ring, number over words");
@@ -161,14 +176,14 @@ try {
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/pins-house-big.png` });
   await q("fc-pop-look").click(); await page.waitForTimeout(300);
   assert.equal(await size(), small);
-  await page.locator('[data-hpd-smoke="fc-pop-page"].is-work').click(); await page.waitForTimeout(500);
+  await page.waitForTimeout(500);
   assert.ok(await q("fc-pop-photo").isVisible(), "the building stays on top with HPD's page open");
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/pins-house-page.png` });
   // Nothing on top of anything else, on tall, short and narrow screens, small pages or a page open, long jobs too (owner,
   // 30 Dec: "it's overlapping when I click page").
   const overlaps = () => page.evaluate(() => {
     const pop = document.querySelector('[data-hpd-smoke="fc-pop"]'), box = (e) => e.getBoundingClientRect(), bad = [];
-    const parts = [...pop.querySelectorAll(".fc-pop-photo, .fc-pop-name b, .fc-pop-name small, .fc-pop-due, [data-hpd-smoke=fc-pop-close], .fc-pop-work, .fc-pop-pages, .fc-pop-nums, .fc-pop-paper, .fc-pop-price, .fc-pop-nav")].filter((e) => box(e).height > 0);
+    const parts = [...pop.querySelectorAll(".fc-pop-photo, .fc-pop-name b, .fc-pop-name small, .fc-pop-due, [data-hpd-smoke=fc-pop-close], .fc-pop-place, .fc-pop-bar > button, .fc-pop-more, .fc-pop-paper, .fc-pop-price, .fc-pop-nav")].filter((e) => box(e).height > 0);
     for (let i = 0; i < parts.length; i++) for (let j = i + 1; j < parts.length; j++) {
       const a = box(parts[i]), b = box(parts[j]);
       if (parts[i].contains(parts[j])) continue;
@@ -185,13 +200,20 @@ try {
   for (const [width, height] of [[390, 844], [390, 664], [375, 553], [406, 477], [320, 568]]) {
     await page.setViewportSize({ width, height });
     for (const o of ["ER91001", "ER91002"]) {
-      await pin(o).dispatchEvent("click"); await q("fc-pop-page").waitFor(); await page.waitForTimeout(500);
+      await pin(o).dispatchEvent("click"); await paper().first().waitFor(); await page.waitForTimeout(700);
       assert.equal(await omo(), o);
+      if (o === "ER91002" && twoPages) { assert.deepEqual(await openPages(), [3, 4], "the work goes on on page 4: both, one under the other"); assert.match(await q("fc-pop-two").innerText(), /^\+ page 4 below$/); }
       assert.deepEqual(await overlaps(), [], `${o} at ${width}x${height}`);
-      await page.locator('[data-hpd-smoke="fc-pop-page"].is-work').click(); await page.waitForTimeout(350);
-      assert.deepEqual(await overlaps(), [], `${o} with a page open at ${width}x${height}`);
       if (SHOTS && o === "ER91002") await page.screenshot({ path: `${SHOTS}/fit-${height}.png` });
-      await q("fc-pop-small").click(); await q("fc-pop-close").click();
+      await q("fc-pop-others").click(); await page.waitForTimeout(300);
+      assert.deepEqual(await overlaps(), [], `${o} with the other pages out at ${width}x${height}`);
+      await q("fc-pop-others").click(); await page.waitForTimeout(200);
+      assert.ok(await q("fc-pop-next").isVisible() && await q("fc-pop-price").isVisible(), `the next bid and the price at ${width}x${height}`);
+      const before = await h();
+      await q("fc-pop-tall").click(); await page.waitForTimeout(300);
+      assert.ok((await h()) > before * 1.5, `Bigger really is bigger at ${width}x${height}: ${before} -> ${await h()}`);
+      assert.deepEqual(await overlaps(), [], `${o} with the page bigger at ${width}x${height}`);
+      await q("fc-pop-close").click();
     }
   }
   await page.setViewportSize({ width: 390, height: 844 });

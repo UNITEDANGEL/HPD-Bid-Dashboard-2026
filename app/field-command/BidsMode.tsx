@@ -27,7 +27,8 @@ import { loadMeasured, parseMeasured, saveMeasured, withMeasured } from "../../l
 import { termsIn } from "../../lib/construction-terms";
 import { jobStory } from "../../lib/job-story";
 import { bidDetail } from "../../lib/bid-detail";
-import { bidSay, spotOf } from "../../lib/bid-say";
+import { bidSay } from "../../lib/bid-say";
+import { placeOf } from "../../lib/bid-place";
 import { pinLayout } from "../../lib/pin-layout";
 import BidPopup from "./BidPopup";
 import MyBids from "./MyBids";
@@ -655,11 +656,12 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
       const box = card?.getBoundingClientRect();
       const area = map.getContainer().getBoundingClientRect();
       // Again when the pop-up grows (HPD's pages and the photo come in a moment later), not while a page or the photo is open big.
-      if (!card || !box || card.matches(".is-page, .is-look") || Math.abs(box.height - placed) < 8) return;
+      if (!card || !box || card.matches(".is-tall, .is-look") || Math.abs(box.height - placed) < 8) return;
       placed = box.height;
       const top = bannerRef.current ? bannerRef.current.getBoundingClientRect().bottom - area.top : 90;
       pinLayoutRef.current();
-      const y = Math.max(top + 66, (top + box.top - area.top) / 2 + 30);
+      const above = box.top - area.top;
+      const y = Math.min(above - 6, Math.max(top + 66, (top + above) / 2 + 30)); // a tall pop-up: the whole pin still above it
       // Inside a "5 bids" box: close enough to see its own pin.
       const hidden = document.querySelector(`.fc-bid-pin.is-grouped[title^="${b.omo} "]`);
       const zoom = hidden ? Math.min(17, Math.max(map.getZoom() + 2, 14)) : map.getZoom();
@@ -1794,10 +1796,9 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
         const js = jobSummary(b.description || "");
         const kinds = js.lines.filter((l) => l.key !== "aep").map(lineText);
         const told = bidSay(b.description || "", b, { address: b.address, borough: b.borough });
-        const spot = spotOf(b.description || "");
         const state = look.tone === "sent" ? `✓ Sent to HPD · ${look.price.replace(/\.00$/, "")}` : look.tone === "sending" ? `✈ Going to HPD · ${look.price.replace(/\.00$/, "")}` : look.tone === "bad" ? `Fax failed · ${look.price.replace(/\.00$/, "")}. Open the bid to send it again.` : noBidOf(b) ? "You said no bid on this one" : "";
         return (
-          <BidPopup key={b.omo} omo={b.omo} address={b.address || b.omo} where={[BORO_NAME[String(b.borough || "").toUpperCase()] || b.borough, spot, b.omo].filter(Boolean).join(" · ")}
+          <BidPopup key={b.omo} omo={b.omo} address={b.address || b.omo} where={[BORO_NAME[String(b.borough || "").toUpperCase()] || b.borough, b.omo].filter(Boolean).join(" · ")} place={placeOf(b.description || "")}
             work={kinds.length ? kinds.slice(0, 3).join(" + ") + (kinds.length > 3 ? ` + ${kinds.length - 3} more` : "") : "Read HPD's page for the work"}
             due={when.tone === "today" ? (mins <= 0 ? "past due" : timeLeft(mins)) : `${when.tone === "soon" ? "tomorrow" : dueLabel(b).split(" ")[0]} ${b.bidDueTime || ""}`.trim()} urgent={when.tone === "today" && !state}
             point={Number.isFinite(b.lat) && Number.isFinite(b.lng) ? { lat: b.lat as number, lng: b.lng as number } : null}
