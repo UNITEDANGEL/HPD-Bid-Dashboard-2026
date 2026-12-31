@@ -58,7 +58,15 @@ try {
   await page.waitForFunction(() => document.querySelectorAll(".leaflet-marker-icon, .fc-pin").length > 3, null, { timeout: 120000 });
   while (await page.locator('[data-hpd-smoke="fc-critical-snooze"]').count()) await page.locator('[data-hpd-smoke="fc-critical-snooze"]').click();
   const input = page.locator('[data-hpd-smoke="fc-chatbar-input"]');
-  const say = async (text) => { await input.fill(text); await page.locator('[data-hpd-smoke="fc-chatbar-send"]').click(); };
+  // On the map: the chat bar. Over the bids it steps aside: you type in Claude's open answer.
+  const say = async (text) => {
+    const typeBtn = page.locator('[data-hpd-smoke="fc-agent-type-btn"], [data-hpd-smoke="fc-agent-type-input"]');
+    if (!(await input.isVisible()) && !(await typeBtn.count())) { await page.locator('[data-hpd-smoke="fc-bids-close"]').click(); await input.waitFor(); } // the answer is closed: ask from the map
+    if (await input.isVisible()) { await input.fill(text); await page.locator('[data-hpd-smoke="fc-chatbar-send"]').click(); return; }
+    const typed = page.locator('[data-hpd-smoke="fc-agent-type-input"]');
+    if (!(await typed.count())) await page.locator('[data-hpd-smoke="fc-agent-type-btn"]').click();
+    await typed.fill(text); await page.locator('[data-hpd-smoke="fc-agent-type-send"]').click();
+  };
   const waitReply = (re) => page.waitForFunction((src) => new RegExp(src).test(document.querySelector('[data-hpd-smoke="fc-agent-reply"]')?.textContent || ""), re.source, { timeout: 30000 });
   const close = () => page.locator('[data-hpd-smoke="fc-agent-close"]').click();
   const cards = () => page.locator('[data-hpd-smoke="fc-chat-card"]').evaluateAll((els) => els.map((e) => ({ kind: e.dataset.kind, id: e.dataset.id, text: e.innerText.replace(/\s+/g, " ").trim() })));
