@@ -207,7 +207,11 @@ try {
       if (SHOTS && o === "ER91002") await page.screenshot({ path: `${SHOTS}/fit-${height}.png` });
       await q("fc-pop-others").click(); await page.waitForTimeout(300);
       assert.deepEqual(await overlaps(), [], `${o} with the other pages out at ${width}x${height}`);
-      await q("fc-pop-others").click(); await q("fc-pop-tall").click(); await page.waitForTimeout(300);
+      await q("fc-pop-others").click(); await page.waitForTimeout(200);
+      assert.ok(await q("fc-pop-next").isVisible() && await q("fc-pop-price").isVisible(), `the next bid and the price at ${width}x${height}`);
+      const before = await h();
+      await q("fc-pop-tall").click(); await page.waitForTimeout(300);
+      assert.ok((await h()) > before * 1.5, `Bigger really is bigger at ${width}x${height}: ${before} -> ${await h()}`);
       assert.deepEqual(await overlaps(), [], `${o} with the page bigger at ${width}x${height}`);
       await q("fc-pop-close").click();
     }
