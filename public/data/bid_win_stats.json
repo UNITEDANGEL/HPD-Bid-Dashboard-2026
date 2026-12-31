@@ -1,33 +1,33 @@
 {
- "generatedAt": "2026-12-30T06:19:18.411Z",
+ "generatedAt": "2026-12-31T06:15:49.748Z",
  "note": "From the bids you faxed HPD (price read from each package) against HPD's awards. Totals only.",
  "ocrCheck": {
   "wonJobsChecked": 682,
   "exact": 630
  },
  "total": {
-  "bids": 1792,
+  "bids": 1802,
   "won": 682,
   "winRate": 38,
   "lostAboveBy": 440,
   "lostAbovePct": 43,
   "closeLosses": 157,
-  "lostBelow": 141
+  "lostBelow": 143
  },
  "last30": {
-  "since": "2026-11-30",
-  "awarded": 136,
-  "bid": 99,
-  "notBid": 37,
-  "notBidValue": 51855,
+  "since": "2026-12-01",
+  "awarded": 146,
+  "bid": 110,
+  "notBid": 36,
+  "notBidValue": 51506,
   "won": 24,
-  "lostHigher": 57,
+  "lostHigher": 64,
   "medianGapPct": 60,
-  "lostBelow": 4,
+  "lostBelow": 6,
   "byWork": [
    {
     "work": "lock / latch",
-    "lost": 9,
+    "lost": 10,
     "medianGapPct": 18
    },
    {
@@ -46,12 +46,92 @@
     "medianGapPct": 30
    },
    {
-    "work": "trace & repair leak",
-    "lost": 4,
-    "medianGapPct": 94
+    "work": "floor / tile",
+    "lost": 5,
+    "medianGapPct": 67
    }
   ],
   "lostList": [
+   {
+    "omo": "ER10404",
+    "work": "walls",
+    "boro": "Brooklyn",
+    "awardDate": "2026-12-29",
+    "winPrice": 840,
+    "gapPct": 122
+   },
+   {
+    "omo": "ER12101",
+    "work": "floor / tile",
+    "boro": "Brooklyn",
+    "awardDate": "2026-12-29",
+    "winPrice": 1440,
+    "gapPct": 10
+   },
+   {
+    "omo": "ER12187",
+    "work": "floor / tile",
+    "boro": "Brooklyn",
+    "awardDate": "2026-12-29",
+    "winPrice": 1060,
+    "gapPct": 30
+   },
+   {
+    "omo": "ER12520",
+    "work": "hinges",
+    "boro": "Brooklyn",
+    "awardDate": "2026-12-29",
+    "winPrice": 410,
+    "gapPct": 0
+   },
+   {
+    "omo": "ER12532",
+    "work": "lock / latch",
+    "boro": "Bronx",
+    "awardDate": "2026-12-29",
+    "winPrice": 420,
+    "gapPct": 0
+   },
+   {
+    "omo": "ER12534",
+    "work": "hinges",
+    "boro": "Bronx",
+    "awardDate": "2026-12-29",
+    "winPrice": 877,
+    "gapPct": 46
+   },
+   {
+    "omo": "ER12593",
+    "work": "floor / tile",
+    "boro": "Bronx",
+    "awardDate": "2026-12-29",
+    "winPrice": 1987,
+    "gapPct": 222
+   },
+   {
+    "omo": "ER13219",
+    "work": "lock / latch",
+    "boro": "Brooklyn",
+    "awardDate": "2026-12-29",
+    "winPrice": 692,
+    "gapPct": 11
+   },
+   {
+    "omo": "ER13273",
+    "work": "door adjust (self-close & latch)",
+    "boro": "Queens",
+    "awardDate": "2026-12-29",
+    "winPrice": 490,
+    "gapPct": 41
+   },
+   {
+    "omo": "ER13589",
+    "work": "sheetrock / plaster",
+    "boro": "Queens",
+    "awardDate": "2026-12-29",
+    "winPrice": 585,
+    "gapPct": 101
+   },
    {
     "omo": "ER13212",
     "work": "lock / latch",
@@ -91,86 +171,6 @@
     "awardDate": "2026-12-26",
     "winPrice": 1180,
     "gapPct": 137
-   },
-   {
-    "omo": "ER12335",
-    "work": "buzzer / intercom",
-    "boro": "Brooklyn",
-    "awardDate": "2026-12-24",
-    "winPrice": 1516,
-    "gapPct": 466
-   },
-   {
-    "omo": "ER12102",
-    "work": "hinges",
-    "boro": "Brooklyn",
-    "awardDate": "2026-12-22",
-    "winPrice": 370,
-    "gapPct": 11
-   },
-   {
-    "omo": "ER12137",
-    "work": "lock / latch",
-    "boro": "Brooklyn",
-    "awardDate": "2026-12-22",
-    "winPrice": 350,
-    "gapPct": 17
-   },
-   {
-    "omo": "ER12688",
-    "work": "entrance lock (Adams Rite / mortise)",
-    "boro": "Manhattan",
-    "awardDate": "2026-12-22",
-    "winPrice": 1120,
-    "gapPct": 150
-   },
-   {
-    "omo": "ER12657",
-    "work": "sheetrock / plaster",
-    "boro": "Bronx",
-    "awardDate": "2026-12-18",
-    "winPrice": 2489,
-    "gapPct": 133
-   },
-   {
-    "omo": "ER05054",
-    "work": "hinges",
-    "boro": "Brooklyn",
-    "awardDate": "2026-12-17",
-    "winPrice": 370,
-    "gapPct": 9
-   },
-   {
-    "omo": "ER10915",
-    "work": "door adjust (self-close & latch)",
-    "boro": "Brooklyn",
-    "awardDate": "2026-12-17",
-    "winPrice": 974,
-    "gapPct": 21
-   },
-   {
-    "omo": "ER11717",
-    "work": "Secure Tech lock",
-    "boro": "Manhattan",
-    "awardDate": "2026-12-17",
-    "winPrice": 1800,
-    "gapPct": 317
-   },
-   {
-    "omo": "ER12861",
-    "work": "plumbing",
-    "boro": "Manhattan",
-    "awardDate": "2026-12-17",
-    "winPrice": 800,
-    "gapPct": 136
-   },
-   {
-    "omo": "ER13037",
-    "work": "sheetrock / plaster",
-    "boro": "Queens",
-    "awardDate": "2026-12-17",
-    "winPrice": 1885,
-    "gapPct": 5
    }
   ]
  },
@@ -194,7 +194,14 @@
    "kind": "losing",
    "lost": 6,
    "of": 6,
-   "gapPct": 210
+   "gapPct": 106
+  },
+  {
+   "work": "lock / latch",
+   "kind": "losing",
+   "lost": 4,
+   "of": 6,
+   "gapPct": 14
   },
   {
    "work": "new door",
@@ -250,7 +257,7 @@
    "kind": "losing",
    "lost": 5,
    "of": 6,
-   "gapPct": 37
+   "gapPct": 40
   },
   {
    "work": "window glass",
@@ -262,15 +269,15 @@
  ],
  "vsBest": {
   "total": {
-   "bids": 1792,
+   "bids": 1802,
    "won": 682,
    "wonAmount": 471278,
-   "bestWon": 1140,
-   "bestAmount": 955033,
-   "abovePct": 20,
-   "over15Pct": 54,
-   "chanceYours": 35,
-   "chanceBest": 80
+   "bestWon": 1116,
+   "bestAmount": 952273,
+   "abovePct": 19,
+   "over15Pct": 53,
+   "chanceYours": 37,
+   "chanceBest": 75
   },
   "byMonth": [
    {
@@ -278,191 +285,191 @@
     "bids": 113,
     "won": 38,
     "wonAmount": 35460,
-    "bestWon": 83,
-    "bestAmount": 71337,
-    "abovePct": 26,
-    "over15Pct": 61,
-    "chanceYours": 31,
-    "chanceBest": 78
+    "bestWon": 82,
+    "bestAmount": 69977,
+    "abovePct": 24,
+    "over15Pct": 60,
+    "chanceYours": 33,
+    "chanceBest": 75
    },
    {
     "month": "2025-12",
     "bids": 135,
     "won": 66,
     "wonAmount": 44155,
-    "bestWon": 64,
-    "bestAmount": 62765,
+    "bestWon": 63,
+    "bestAmount": 62389,
     "abovePct": 4,
     "over15Pct": 33,
-    "chanceYours": 61,
-    "chanceBest": 79
+    "chanceYours": 60,
+    "chanceBest": 76
    },
    {
     "month": "2026-01",
     "bids": 173,
     "won": 89,
     "wonAmount": 54823,
-    "bestWon": 104,
-    "bestAmount": 95580,
-    "abovePct": 12,
-    "over15Pct": 49,
-    "chanceYours": 47,
-    "chanceBest": 80
+    "bestWon": 98,
+    "bestAmount": 92141,
+    "abovePct": 11,
+    "over15Pct": 46,
+    "chanceYours": 48,
+    "chanceBest": 76
    },
    {
     "month": "2026-02",
     "bids": 89,
     "won": 46,
     "wonAmount": 28275,
-    "bestWon": 52,
-    "bestAmount": 45725,
-    "abovePct": 3,
+    "bestWon": 50,
+    "bestAmount": 44470,
+    "abovePct": 1,
     "over15Pct": 36,
-    "chanceYours": 63,
-    "chanceBest": 80
+    "chanceYours": 61,
+    "chanceBest": 76
    },
    {
     "month": "2026-03",
     "bids": 155,
     "won": 75,
     "wonAmount": 48573,
-    "bestWon": 90,
-    "bestAmount": 72836,
+    "bestWon": 87,
+    "bestAmount": 71185,
     "abovePct": 13,
-    "over15Pct": 49,
-    "chanceYours": 43,
-    "chanceBest": 80
+    "over15Pct": 48,
+    "chanceYours": 44,
+    "chanceBest": 76
    },
    {
     "month": "2026-04",
     "bids": 187,
     "won": 63,
     "wonAmount": 45270,
-    "bestWon": 120,
-    "bestAmount": 112679,
-    "abovePct": 21,
-    "over15Pct": 54,
-    "chanceYours": 37,
-    "chanceBest": 81
+    "bestWon": 119,
+    "bestAmount": 113016,
+    "abovePct": 20,
+    "over15Pct": 53,
+    "chanceYours": 39,
+    "chanceBest": 77
    },
    {
     "month": "2026-05",
     "bids": 154,
     "won": 60,
     "wonAmount": 35836,
-    "bestWon": 105,
-    "bestAmount": 64453,
-    "abovePct": 20,
-    "over15Pct": 53,
-    "chanceYours": 37,
-    "chanceBest": 81
+    "bestWon": 98,
+    "bestAmount": 60365,
+    "abovePct": 15,
+    "over15Pct": 51,
+    "chanceYours": 39,
+    "chanceBest": 76
    },
    {
     "month": "2026-06",
     "bids": 146,
     "won": 61,
     "wonAmount": 39919,
-    "bestWon": 97,
-    "bestAmount": 71493,
-    "abovePct": 23,
-    "over15Pct": 52,
-    "chanceYours": 43,
-    "chanceBest": 80
+    "bestWon": 95,
+    "bestAmount": 70505,
+    "abovePct": 22,
+    "over15Pct": 51,
+    "chanceYours": 44,
+    "chanceBest": 76
    },
    {
     "month": "2026-07",
     "bids": 189,
     "won": 75,
     "wonAmount": 59942,
-    "bestWon": 113,
-    "bestAmount": 110031,
-    "abovePct": 19,
+    "bestWon": 111,
+    "bestAmount": 111462,
+    "abovePct": 18,
     "over15Pct": 53,
-    "chanceYours": 31,
-    "chanceBest": 80
+    "chanceYours": 33,
+    "chanceBest": 75
    },
    {
     "month": "2026-08",
     "bids": 56,
     "won": 10,
     "wonAmount": 5584,
-    "bestWon": 40,
-    "bestAmount": 30190,
+    "bestWon": 39,
+    "bestAmount": 30290,
     "abovePct": 33,
     "over15Pct": 63,
-    "chanceYours": 22,
-    "chanceBest": 79
+    "chanceYours": 26,
+    "chanceBest": 74
    },
    {
     "month": "2026-09",
     "bids": 131,
     "won": 36,
     "wonAmount": 21369,
-    "bestWon": 98,
-    "bestAmount": 66014,
+    "bestWon": 97,
+    "bestAmount": 67855,
     "abovePct": 25,
     "over15Pct": 57,
-    "chanceYours": 20,
-    "chanceBest": 80
+    "chanceYours": 25,
+    "chanceBest": 75
    },
    {
     "month": "2026-10",
     "bids": 109,
     "won": 25,
     "wonAmount": 21555,
-    "bestWon": 73,
-    "bestAmount": 66461,
-    "abovePct": 53,
-    "over15Pct": 76,
-    "chanceYours": 14,
-    "chanceBest": 80
+    "bestWon": 72,
+    "bestAmount": 66333,
+    "abovePct": 50,
+    "over15Pct": 75,
+    "chanceYours": 19,
+    "chanceBest": 74
    },
    {
     "month": "2026-11",
     "bids": 71,
     "won": 14,
     "wonAmount": 18246,
-    "bestWon": 50,
-    "bestAmount": 46475,
-    "abovePct": 69,
+    "bestWon": 49,
+    "bestAmount": 49150,
+    "abovePct": 63,
     "over15Pct": 73,
-    "chanceYours": 7,
-    "chanceBest": 79
+    "chanceYours": 18,
+    "chanceBest": 73
    },
    {
     "month": "2026-12",
-    "bids": 84,
+    "bids": 94,
     "won": 24,
     "wonAmount": 12271,
-    "bestWon": 51,
-    "bestAmount": 38994,
-    "abovePct": 34,
-    "over15Pct": 64,
-    "chanceYours": 22,
-    "chanceBest": 79
+    "bestWon": 56,
+    "bestAmount": 43135,
+    "abovePct": 27,
+    "over15Pct": 61,
+    "chanceYours": 27,
+    "chanceBest": 73
    }
   ]
  },
  "byWork": [
   {
    "work": "lock / latch",
-   "bids": 322,
+   "bids": 323,
    "won": 149,
    "winRate": 46,
-   "lostAboveBy": 189,
-   "lostAbovePct": 29,
+   "lostAboveBy": 185,
+   "lostAbovePct": 28,
    "closeLosses": 37,
-   "lostBelow": 27
+   "lostBelow": 28
   },
   {
    "work": "hinges",
-   "bids": 281,
+   "bids": 283,
    "won": 157,
-   "winRate": 56,
+   "winRate": 55,
    "lostAboveBy": 70,
    "lostAbovePct": 17,
    "closeLosses": 28,
-   "lostBelow": 36
+   "lostBelow": 37
   },
   {
    "work": "door closer",
@@ -476,10 +483,10 @@
   },
   {
    "work": "floor / tile",
-   "bids": 161,
+   "bids": 164,
    "won": 28,
    "winRate": 17,
-   "lostAboveBy": 740,
+   "lostAboveBy": 723,
    "lostAbovePct": 61,
    "closeLosses": 6,
    "lostBelow": 6
@@ -526,11 +533,11 @@
   },
   {
    "work": "door adjust (self-close & latch)",
-   "bids": 69,
+   "bids": 70,
    "won": 43,
-   "winRate": 62,
-   "lostAboveBy": 438,
-   "lostAbovePct": 49,
+   "winRate": 61,
+   "lostAboveBy": 399,
+   "lostAbovePct": 48,
    "closeLosses": 2,
    "lostBelow": 7
   },
@@ -546,11 +553,11 @@
   },
   {
    "work": "walls",
-   "bids": 29,
+   "bids": 30,
    "won": 9,
-   "winRate": 31,
-   "lostAboveBy": 650,
-   "lostAbovePct": 81,
+   "winRate": 30,
+   "lostAboveBy": 682,
+   "lostAbovePct": 85,
    "closeLosses": 1,
    "lostBelow": 3
   },
@@ -566,11 +573,11 @@
   },
   {
    "work": "sheetrock / plaster",
-   "bids": 21,
+   "bids": 22,
    "won": 4,
-   "winRate": 19,
-   "lostAboveBy": 2128,
-   "lostAbovePct": 69,
+   "winRate": 18,
+   "lostAboveBy": 1202,
+   "lostAbovePct": 89,
    "closeLosses": 3,
    "lostBelow": 3
   },
@@ -596,11 +603,11 @@
   },
   {
    "work": "electric strike",
-   "bids": 16,
+   "bids": 17,
    "won": 6,
-   "winRate": 38,
-   "lostAboveBy": 684,
-   "lostAbovePct": 79,
+   "winRate": 35,
+   "lostAboveBy": 675,
+   "lostAbovePct": 72,
    "closeLosses": 1,
    "lostBelow": 0
   },
@@ -668,23 +675,23 @@
  "byBoro": [
   {
    "boro": "Brooklyn",
-   "bids": 617,
+   "bids": 622,
    "won": 238,
-   "winRate": 39,
-   "lostAboveBy": 394,
-   "lostAbovePct": 37,
+   "winRate": 38,
+   "lostAboveBy": 391,
+   "lostAbovePct": 36,
    "closeLosses": 58,
-   "lostBelow": 53
+   "lostBelow": 54
   },
   {
    "boro": "Bronx",
-   "bids": 505,
+   "bids": 508,
    "won": 174,
    "winRate": 34,
    "lostAboveBy": 390,
-   "lostAbovePct": 36,
+   "lostAbovePct": 37,
    "closeLosses": 53,
-   "lostBelow": 33
+   "lostBelow": 34
   },
   {
    "boro": "Manhattan",
@@ -698,7 +705,7 @@
   },
   {
    "boro": "Queens",
-   "bids": 272,
+   "bids": 274,
    "won": 110,
    "winRate": 40,
    "lostAboveBy": 410,
@@ -850,13 +857,13 @@
   },
   {
    "month": "2026-12",
-   "bids": 84,
+   "bids": 94,
    "won": 24,
-   "winRate": 29,
-   "lostAboveBy": 578,
-   "lostAbovePct": 64,
+   "winRate": 26,
+   "lostAboveBy": 473,
+   "lostAbovePct": 60,
    "closeLosses": 9,
-   "lostBelow": 4
+   "lostBelow": 6
   }
  ]
 }
