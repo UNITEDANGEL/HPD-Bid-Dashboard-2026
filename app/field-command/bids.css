@@ -1209,21 +1209,6 @@ i.is-won { background: #16a34a; }
 .fc-itb-full.is-docked .fc-itb-actions button { flex: 1 1 0; min-width: 0; padding: 4px 6px; } .fc-itb-full.is-docked .fc-itb-skip small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fc-pred-text span, .fc-pred-text b { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 
-/* 📍 Smart bid pins (owner's pick 19, 30 Dec): the job picture in a ring that fills with the chance to win, the price, the time left. */
-.fc-bid-pin.is-smart { --due: #ea580c; display: block; background: none !important; border: 0 !important; border-radius: 0; box-shadow: none !important; font: 800 14px/1.15 system-ui, sans-serif; }
-.fc-bid-pin.is-smart.is-today { --due: #dc2626; } .fc-bid-pin.is-smart.is-past { --due: #64748b; }
-.fc-bid-pin.is-smart .fc-bid-ico { position: static; display: grid; place-items: center; width: 33px; height: 33px; border-radius: 50%; background: #0f172a; }
-.fc-sp { position: relative; box-sizing: border-box; height: 54px; display: flex; align-items: center; gap: 7px; padding: 0 9px 0 4px; border: 3px solid var(--due); border-radius: 18px; background: #fff; color: #0f172a; box-shadow: 0 4px 10px #0f172a88; white-space: nowrap; }
-.fc-sp::after { content: ""; position: absolute; left: calc(50% + var(--lean, 0px)); bottom: -11px; margin-left: -8px; border: 8px solid transparent; border-bottom: 0; border-top-color: var(--due); }
-.fc-sp-ring { flex: none; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: conic-gradient(var(--c, #22c55e) var(--p), #cbd5e1 0); }
-.fc-sp-ring.is-fair { --c: #f59e0b; } .fc-sp-ring.is-low { --c: #ef4444; } .fc-sp-ring.is-unsure { background: repeating-conic-gradient(#94a3b8 0 12%, #e2e8f0 0 20%); }
-.fc-sp-text { display: grid; } .fc-sp-price { font: 900 18px/1.15 system-ui, sans-serif; } .fc-sp-when { font: 800 13px/1.2 system-ui, sans-serif; color: #9a3412; } .is-today .fc-sp-when { color: #b91c1c; }
-.fc-sp-dot { box-sizing: border-box; width: 100%; height: 100%; display: grid; place-items: center; border-radius: 50%; background: #fff; box-shadow: 0 0 0 3px var(--due), 0 3px 8px #0f172a88; }
-.fc-sp-mark { font: 900 17px/1 system-ui, sans-serif; color: #fff; }
-.is-smart.is-sent .fc-sp-dot { background: #15803d; box-shadow: 0 0 0 3px #fff, 0 3px 8px #0f172a88; } .is-smart.is-nobid .fc-sp-dot { background: #475569; box-shadow: 0 0 0 3px #fff, 0 3px 8px #0f172a88; } .fc-bid-pin.is-smart.is-nobid { filter: none; }
-.fc-sp-tag { position: absolute; left: 50%; transform: translateX(-50%); box-sizing: border-box; padding: 0 11px; height: 34px; display: flex; align-items: center; justify-content: center; border: 3px solid #fff; border-radius: 99px; background: #1d4ed8; color: #fff; font: 800 14px/1 system-ui, sans-serif; white-space: nowrap; box-shadow: 0 3px 8px #0f172a88; } .is-fax-failed .fc-sp-tag { background: #be123c; }
-.is-smart.is-alert .fc-sp, .is-smart.is-alert .fc-sp-dot { box-shadow: 0 0 0 5px #ef444466, 0 0 20px 6px #ef4444aa; } .is-smart.is-easy .fc-sp-price::after { content: " ★"; color: #15803d; font-size: 14px; }
-.fc-sp-lead { position: absolute; top: -13px; left: 50%; transform: translateX(-50%); padding: 1px 7px; border-radius: 8px; background: #facc15; color: #1c1917; font: 900 12px/1.3 system-ui, sans-serif; }
 
 /* 🏠 The pop-up of a pin (owner's pick B1, 30 Dec): the building, HPD's real pages, the price. */
 .fc-pop { position: absolute; z-index: 1720; left: 8px; right: 8px; bottom: max(8px, env(safe-area-inset-bottom)); max-width: 460px; max-height: calc(100dvh - 90px); margin: 0 auto; display: flex; flex-direction: column; overflow: hidden; border: 2px solid #334155; border-radius: 24px; background: #0b1120; color: #fff; box-shadow: 0 -6px 34px #000b; font: 600 15px/1.3 system-ui, sans-serif; animation: fc-pop-up 0.22s ease-out; }
@@ -1247,7 +1232,6 @@ i.is-won { background: #16a34a; }
 /* 👉 Swipe to the next bid (30 Dec): the card slides in from the side you're going to; the pin on screen is the bigger one. */
 .fc-pop { touch-action: pan-y; } .fc-pop.from-right { animation: fc-pop-r 0.22s ease-out; } .fc-pop.from-left { animation: fc-pop-l 0.22s ease-out; } @keyframes fc-pop-r { from { transform: translateX(70%); opacity: 0.2; } } @keyframes fc-pop-l { from { transform: translateX(-70%); opacity: 0.2; } }
 @media (prefers-reduced-motion: reduce) { .fc-pop.from-right, .fc-pop.from-left { animation: none; } }
-.fc-bid-pin.is-smart.is-picked .fc-sp, .fc-bid-pin.is-smart.is-picked .fc-sp-dot { box-shadow: 0 0 0 5px #2563eb, 0 0 20px 6px #2563ebaa; }
 /* 🏢 The building, clear, on top; its address under it (30 Dec). Tap = big, a finger moves it. Its room is kept while it loads, so nothing jumps. */
 .fc-pop-photo { position: relative; flex: none; height: clamp(110px, 22dvh, 190px); background: #1e293b; overflow: hidden; } .fc-pop.is-look .fc-pop-photo { height: min(44dvh, 380px); }
 .fc-pop-shot { height: 100%; } .fc-pop-shot img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 40%; } .fc-pop-photo .fc-pop-paper { height: 100%; border-radius: 0; background: #1e293b; } .fc-pop-photo > p { display: grid; place-items: center; height: 100%; color: #e2e8f0; font: 700 15px/1.3 system-ui; }
@@ -1275,20 +1259,7 @@ i.is-won { background: #16a34a; }
    the photo a strip, the price one line, the next-bid buttons beside Open bid. */
 .fc-pop.is-page .fc-pop-paper { max-height: none; } .fc-pop-name small i { font-style: normal; white-space: nowrap; } .fc-pop-do { gap: 6px; } .fc-pop-do > * { min-width: 0; padding: 0 4px; gap: 4px; font-size: 14.5px; } .fc-pop-do .is-nav { flex: none; width: 42px; border: 2px solid #64748b; background: #1e293b; font-size: 24px; } .fc-pop-do .is-nav:disabled { opacity: 0.35; }
 @media (max-width: 360px) { .fc-pop-do svg { display: none; } }
-/* 🎨 Color pictures of the job on the pins and in the list (owner, 31 Dec: "make bid icons better", picked 1): a white disc in the
-   chance ring, bigger; +5 = five more kinds of work on that job. */
-.is-smart .fc-sp { height: 62px; border-radius: 21px; } .is-smart.is-full .fc-sp-ring { width: 50px; height: 50px; } .fc-bid-pin.is-smart .fc-bid-ico { width: 34px; height: 34px; background: #fff; } .fc-bid-pin.is-smart.is-full .fc-bid-ico { width: 41px; height: 41px; }
-.fc-bid-pin.is-smart .fc-glyph { width: auto; height: auto; filter: none; } .fc-bid-pin.is-smart .fc-glyph[width="26"] { width: 26px; height: 26px; } .fc-bid-pin.is-smart .fc-glyph[width="31"] { width: 31px; height: 31px; }
-.fc-bid-pin .fc-sp-more { top: -10px; left: -8px; right: auto; width: auto; height: auto; padding: 1px 6px; border: 2px solid #fff; border-radius: 10px; background: #0f172a; color: #fff; font: 900 12.5px/1.25 system-ui, sans-serif; }
 .fc-bid-row-ico { width: 40px; height: 40px; background: #fff; }
-/* ✅ A sent bid keeps its price, chance and picture (owner, 31 Dec: "only a green check and no data ... do not clutter them", picked A):
-   green = sent, blue = going out, red = the fax failed; the mark on the corner. No room for a full pin = a slim tag with the price. */
-.fc-bid-pin.is-smart.is-sent { --due: #15803d; } .fc-bid-pin.is-smart.is-pending { --due: #1d4ed8; } .fc-bid-pin.is-smart.is-fax-failed { --due: #be123c; }
-.is-smart.is-sent .fc-sp { background: #ecfdf5; } .is-smart.is-pending .fc-sp { background: #eff6ff; } .is-smart.is-fax-failed .fc-sp { background: #fff1f2; }
-.is-smart.is-sent .fc-sp-when { color: #166534; } .is-smart.is-pending .fc-sp-when { color: #1e40af; } .is-smart.is-fax-failed .fc-sp-when { color: #9f1239; }
-.is-smart.is-sent .fc-sp-dot { background: #fff; box-shadow: 0 0 0 3px var(--due), 0 3px 8px #0f172a88; }
-.fc-bid-pin .fc-sp-state { top: -10px; right: -9px; left: auto; width: 23px; height: 23px; border: 2px solid #fff; background: var(--due); color: #fff; font: 900 13px/1 system-ui, sans-serif; }
-.is-smart.is-slim .fc-sp { height: 40px; gap: 5px; padding: 0 9px 0 4px; border-radius: 15px; } .is-smart.is-slim .fc-sp-price { font-size: 17px; } .is-smart.is-slim .fc-sp-price::after { content: none !important; } .fc-bid-pin.is-smart.is-slim .fc-bid-ico { flex: none; width: 27px; height: 27px; background: none; }
 /* 🏢 The building big again, with the address, the time left and the close on it (owner, 30 Dec: "I want to see the building image
    like before", picked A): the photo costs almost no room, so the job description stays big, on a short screen too. */
 .fc-pop.is-over { --ph: clamp(150px, 25dvh, 215px); } .fc-pop.is-over .fc-pop-photo, .fc-pop.is-over.is-page .fc-pop-photo { display: block; height: var(--ph); }
@@ -1300,31 +1271,66 @@ i.is-won { background: #16a34a; }
 @media (max-height: 700px) { .fc-pop.is-over.is-page .fc-pop-paper { height: 32dvh; } }
 @media (max-height: 600px) { .fc-pop.is-over { --ph: 124px; } .fc-pop.is-over > header { background: linear-gradient(#0000 36%, #000000d9 66%, #000000f2); } .fc-pop.is-over.is-page .fc-pop-paper { height: 30dvh; } }
 @media (max-width: 360px) { .fc-pop.is-over .fc-pop-name > b { font-size: 17px; } }
-/* 📋 Every bid on one screen under the map (owner's pick A, 31 Dec): to send first, sent small and green; small pictures on the map. */
-.fc-app .fc-bids-list.is-collapsed.has-all { left: 5px !important; right: 5px !important; width: auto !important; max-width: 470px; bottom: calc(var(--fc-dock-h) + 14px) !important; border: 1.5px solid #334155; border-radius: 20px; background: #0b1120; box-shadow: 0 -6px 24px #0009; }
+/* 📍 The bid pins (owner, 31 Dec: "clearly see which job is worth how much"): picture, job, price. Orange = to send, red = due today,
+   green and small = sent, blue = the one in the bar. lib/pin-layout.ts keeps them apart (the margins). */
+.leaflet-marker-icon.fc-bid-pin.is-smart { display: block; width: auto; height: auto; background: none !important; border: 0 !important; border-radius: 0; box-shadow: none !important; animation: none !important; filter: none; transition: margin 0.3s ease; }
+.leaflet-fc-bids-pane.is-live .fc-bid-pin.is-smart { transition: margin 0.12s linear; }
+.fc-bc { box-sizing: border-box; display: flex; align-items: center; gap: 5px; height: 38px; padding: 0 8px 0 4px; border: 2.5px solid #ea580c; border-radius: 11px; background: #fff; color: #111827; box-shadow: 0 3px 8px #0f172a66; white-space: nowrap; font: 900 15px/1 system-ui, sans-serif; }
+.fc-bc-pic { flex: none; display: grid; place-items: center; width: 29px; height: 29px; } .fc-bid-pin.is-smart .fc-bc-pic .fc-glyph { width: 100%; height: 100%; filter: none; }
+.fc-bc-text { display: grid; gap: 2px; } .fc-bc-text small { font: 800 10.5px/1 system-ui, sans-serif; color: #9a3412; } .fc-bc-price { font: inherit; }
+.is-today > .fc-bc, .is-fax-failed > .fc-bc { border-color: #dc2626; } .is-today .fc-bc-text small, .is-fax-failed .fc-bc-text small { color: #b91c1c; }
+.is-lead > .fc-bc { box-shadow: 0 0 0 3px #facc15, 0 3px 8px #0f172a66; }
+.is-sent > .fc-bc, .is-pending > .fc-bc, .is-nobid > .fc-bc { height: 24px; gap: 3px; padding: 0 6px 0 3px; border: 2px solid #15803d; background: #ecfdf5; color: #14532d; font-size: 12px; }
+.is-sent .fc-bc-pic, .is-pending .fc-bc-pic { width: 17px; height: 17px; } .is-pending > .fc-bc { border-color: #1d4ed8; background: #eff6ff; color: #1e3a8a; } .is-nobid > .fc-bc { padding: 0 7px; border-color: #fff; background: #475569; color: #fff; }
+/* Little map (the list is up, or a short screen): small cards, the sent ones only their picture. */
+.is-mini .fc-bc { height: 24px; gap: 2px; padding: 0 5px 0 2px; border-width: 2px; border-radius: 8px; font-size: 12px; } .is-mini .fc-bc-text small { display: none; } .is-mini .fc-bc-pic { width: 18px; height: 18px; }
+.is-mini .is-sent > .fc-bc, .is-mini .is-pending > .fc-bc, .is-mini .is-nobid > .fc-bc { justify-content: center; width: 20px; height: 20px; padding: 0; border-radius: 50%; } .is-mini .is-sent .fc-bc-pic, .is-mini .is-pending .fc-bc-pic { width: 14px; height: 14px; }
+.is-mini .is-sent .fc-bc-price, .is-mini .is-pending .fc-bc-price { display: none; } .is-mini .is-nobid .fc-bc-price { font-size: 0; } .is-mini .is-nobid .fc-bc-price::after { content: "✕"; font-size: 11px; }
+.is-tiny .fc-bc { height: 20px; padding: 0 3px 0 1px; font-size: 11px; } .is-tiny .fc-bc-pic { width: 15px; height: 15px; } .is-tiny .is-sent > .fc-bc, .is-tiny .is-pending > .fc-bc, .is-tiny .is-nobid > .fc-bc { width: 16px; height: 16px; border-width: 1.5px; } .is-tiny .is-sent .fc-bc-pic, .is-tiny .is-pending .fc-bc-pic { width: 11px; height: 11px; }
+/* The one in the bar, and the one whose pop-up is open: blue. */
+.fc-bid-pin.is-on > .fc-bc, .fc-bid-pin.is-picked > .fc-bc { border-color: #fff; background: #1d4ed8; color: #fff; box-shadow: 0 0 0 2.5px #1d4ed8, 0 4px 12px #0f172a99; } .fc-bid-pin.is-on .fc-bc-text small, .fc-bid-pin.is-picked .fc-bc-text small { color: #dbeafe; }
+.fc-bid-pin.is-on .fc-bc-pic, .fc-bid-pin.is-picked .fc-bc-pic { border-radius: 7px; background: #fff; }
+/* A pop-up is open: only its building on the map. */
+.leaflet-fc-bids-pane.is-one .fc-bid-pin:not(.is-picked) { visibility: hidden; }
+
+/* 📋 The slim bar with one bid; swipe up for the list, one line each (owner's pick 2, 31 Dec). */
+.fc-app .fc-bids-list.is-collapsed.has-all { left: 5px !important; right: 5px !important; width: auto !important; max-width: 470px; bottom: calc(var(--fc-dock-h) + 14px) !important; overflow: hidden; border: 1.5px solid #334155; border-radius: 20px; background: #0b1120; box-shadow: 0 -6px 24px #0009; }
 .fc-bids-list.is-collapsed.has-all > .fc-bidall { display: block; }
 .fc-app:has(.fc-bids-list.has-all) .fc-chatbar { display: none; }
-.fc-bids-list.is-collapsed.has-all > .fc-bids-handle { position: absolute; top: 4px; right: 82px; width: auto; min-height: 32px; padding: 0 11px; display: flex; align-items: center; border: 1px solid #475569; border-radius: 10px; background: #1e293b; color: #fff; font: 800 13px/1 system-ui, sans-serif; }
-.has-all > .fc-bids-handle .fc-bids-grip { display: none; }
-.fc-bidall { box-sizing: border-box; padding: 4px 8px 8px; overflow-y: auto; color: #fff; font-family: system-ui, sans-serif; }
-.fc-bidall-head { display: flex; align-items: center; gap: 8px; height: 32px; margin-bottom: 5px; padding: 0 3px; font: 900 15px/1.2 system-ui, sans-serif; white-space: nowrap; }
-.fc-bidall-head > b { color: #fdba74; }
-.fc-bidall-head button { margin-left: auto; min-height: 32px; padding: 0 11px; border: 1px solid #475569; border-radius: 10px; background: #1e293b; color: #fff; font: 800 13px/1 system-ui, sans-serif; }
-.fc-bidall-head.is-gone { justify-content: space-between; height: 20px; margin-top: 7px; margin-bottom: 4px; } .fc-bidall-head.is-gone > b { color: #86efac; }
-.fc-bidall-grid { display: grid; gap: 5px; }
-.fc-bidall-tile, .fc-bidall-chip { min-width: 0; box-sizing: border-box; margin: 0; overflow: hidden; border: 0; border-radius: 12px; background: #1e293b; color: #fff; text-align: left; white-space: nowrap; }
-.fc-bidall-tile { padding: 0 4px; border-left: 4px solid #f97316; } .fc-bidall-tile.is-hot, .fc-bidall-tile.is-failed { border-left-color: #ef4444; background: #3b1a24; }
-.fc-bidall-tile > span { display: flex; align-items: center; gap: 3px; }
-.fc-bidall-tile b { font: 900 14.5px/1.15 system-ui, sans-serif; } .fc-bidall-tile small { margin-left: auto; font: 800 11px/1.1 system-ui, sans-serif; color: #fdba74; } .fc-bidall-tile.is-hot small, .fc-bidall-tile.is-failed small { color: #fca5a5; }
-.fc-bidall-tile em { display: block; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; font: 600 11.5px/1.25 system-ui, sans-serif; color: #e2e8f0; }
-.fc-bidall-two { display: grid; } .fc-bidall-two small { margin: 0; font-size: 11px; } .is-mid .fc-bidall-tile b { font-size: 13px; } .is-low .fc-bidall-tile b { font-size: 12.5px; } .is-low .fc-bidall-tile { padding: 0 1px 0 2px; border-left-width: 3px; }
-.fc-bidall-pic { flex: none; display: grid; place-items: center; border-radius: 6px; background: #fff; } .fc-bidall-pic svg { display: block; }
-.fc-bidall-chip { display: flex; align-items: center; justify-content: center; gap: 3px; padding: 0 2px; border-radius: 10px; background: #14532d; } .fc-bidall-chip.is-sending { background: #1e3a8a; } .fc-bidall-chip.is-nobid { background: #334155; }
-.fc-bidall-chip b { font: 900 13.5px/1 system-ui, sans-serif; } .fc-bidall-chip small { font: 900 11px/1 system-ui, sans-serif; color: #86efac; } .fc-bidall-chip.is-sending small { color: #bfdbfe; } .is-mid .fc-bidall-chip b, .is-low .fc-bidall-chip b { font-size: 11.5px; }
-.fc-bidall-tile:active, .fc-bidall-chip:active { filter: brightness(1.35); }
-.fc-bids-list.is-collapsed > .fc-bidall-show { position: absolute; right: 0; bottom: calc(100% + 8px); display: block; min-height: 40px; padding: 0 14px; border: 2px solid #fdba74; border-radius: 14px; background: #0b1120; color: #fff; font: 900 15px/1 system-ui, sans-serif; box-shadow: 0 3px 10px #0f172a88; }
-.fc-bid-pin.is-smart.is-dot .fc-bid-ico { width: 100%; height: 100%; background: none; } .fc-bid-pin.is-smart.is-dot .fc-sp-ring .fc-bid-ico { width: 34px; height: 34px; background: #fff; }
-.is-smart.is-little .fc-sp-dot { box-shadow: 0 0 0 2.5px var(--due), 0 2px 6px #0f172a77; } .is-smart.is-little .fc-sp-state, .is-smart.is-little .fc-sp-lead { display: none; } .is-smart.is-little.is-sent .fc-sp-dot { background: #ecfdf5; }
-.is-little .fc-sp-dot::after { content: ""; position: absolute; inset: -5px; }
-/* A short screen: the panel would cut the Locate button in half; "▼ Map" brings it back. The welcome strip would leave no map. */
-@media (max-height: 560px) { .fc-app:has(.fc-bids-list.has-all) .fc-bids-welcome { display: none; } .fc-app:has(.fc-bids-list.has-all) .fc-map-controls button[aria-label="Locate me"] { visibility: hidden; } }
+.fc-bidall { position: relative; box-sizing: border-box; overflow: hidden; color: #fff; font-family: system-ui, sans-serif; touch-action: none; user-select: none; -webkit-user-select: none; transition: height 0.55s cubic-bezier(0.3, 0.7, 0.2, 1); }
+.fc-bidall.is-dragging { transition: none; }
+.fc-bidall button { margin: 0; border: 0; color: #fff; font-family: inherit; white-space: nowrap; }
+.fc-bl-grab { position: absolute; z-index: 2; left: 25%; right: 25%; top: 0; height: 17px; padding: 0; display: grid; place-items: center; background: none; } .fc-bl-grab i { width: 46px; height: 5px; border-radius: 3px; background: #94a3b8; }
+.fc-bidbar { position: absolute; left: 8px; right: 8px; top: 15px; height: 45px; display: flex; align-items: center; gap: 8px; } .is-small .fc-bidbar { height: 40px; }
+.fc-bidall .fc-bidbar-go { flex: none; width: 36px; height: 42px; min-height: 0; padding: 0 0 4px; border: 1px solid #64748b; border-radius: 10px; background: #1e293b; font: 900 30px/1 system-ui, sans-serif; } .fc-bidall.is-small .fc-bidbar-go { height: 38px; } .fc-bidbar-go:disabled { opacity: 0.35; }
+.fc-bidbar-one { flex: 1; min-width: 0; height: 100%; display: flex; align-items: center; gap: 9px; padding: 0; background: none; text-align: left; }
+.fc-bl-pic { flex: none; display: grid; place-items: center; border-radius: 10px; background: #fff; } .fc-bl-pic svg { display: block; }
+.fc-bidbar-text { flex: 1; min-width: 0; } .fc-bidbar-text b { display: block; overflow: hidden; text-overflow: ellipsis; font-size: 17px; font-weight: 900; line-height: 1.2; } .fc-bidbar-text b small { font-size: 13px; font-weight: 800; color: #cbd5e1; }
+.fc-bidbar-text em { display: block; overflow: hidden; text-overflow: ellipsis; font-size: 13.5px; font-weight: 600; font-style: normal; line-height: 1.35; color: #cbd5e1; } .fc-bidbar-text u { text-decoration: none; font-weight: 800; color: #fdba74; } .is-today .fc-bidbar-text u { color: #fca5a5; }
+.fc-bidbar-one strong { flex: none; font-size: 22px; font-weight: 900; line-height: 1; }
+.fc-bl { position: absolute; left: 8px; right: 8px; top: 15px; background: #0b1120; }
+.fc-bl-head { display: flex; align-items: center; gap: 6px; height: 41px; padding-bottom: 5px; box-sizing: border-box; }
+.fc-bl-head button { min-height: 34px; padding: 0 12px; border: 1.5px solid #475569; border-radius: 17px; background: #1e293b; font-size: 14px; font-weight: 800; } .fc-bl-head .is-on { border-color: #fb923c; background: #7c2d12; } .fc-bl-head .is-gone.is-on { border-color: #4ade80; background: #14532d; } .fc-bl-head .fc-bl-more { margin-left: auto; }
+.fc-bl-rows { display: grid; gap: 3px; align-content: start; } .fc-bl-rows.is-two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 3px 4px; } .fc-bl-rows.is-long { overflow-y: auto; touch-action: pan-y; } .fc-bl-rows p { margin: 6px 4px; font-size: 15px; font-weight: 800; color: #86efac; }
+.fc-bl-row { min-width: 0; display: flex; align-items: center; gap: 8px; padding: 0 10px 0 3px; border-radius: 10px; background: #1e293b; text-align: left; } .fc-bl-row.is-today, .fc-bl-row.is-failed { background: #45202b; } .fc-bl-row.is-sent { background: #14432a; } .fc-bl-row.is-sending { background: #1e3a8a; } .fc-bl-row.is-nobid { background: #334155; }
+.fc-bl-row .fc-bl-pic { border-radius: 7px; } .fc-bl-row b { flex: none; font-size: 14.5px; font-weight: 900; } .fc-bl-row em { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 13px; font-weight: 600; font-style: normal; color: #cbd5e1; } .fc-bl-row small { font-size: 11.5px; font-weight: 800; color: #fdba74; } .fc-bl-row.is-today small { color: #fecaca; } .fc-bl-row strong { min-width: 54px; margin-left: auto; text-align: right; font-size: 15.5px; font-weight: 900; }
+.is-two .fc-bl-row { gap: 6px; padding-right: 8px; } .is-two .fc-bl-row b { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 13px; } .is-two .fc-bl-row strong { min-width: 0; font-size: 13.5px; }
+.fc-bl-row:active, .fc-bidbar-one:active, .fc-bidbar-go:active { filter: brightness(1.35); }
+@media (max-width: 360px) { .fc-bidbar { gap: 5px; } .fc-bidall .fc-bidbar-go { width: 30px; } .fc-bidbar-one { gap: 6px; } .fc-bidbar-text b { font-size: 15px; } .fc-bidbar-text em { font-size: 12.5px; } .fc-bidbar-one strong { font-size: 18px; } .is-two .fc-bl-row { gap: 4px; padding-right: 5px; } .is-two .fc-bl-row .fc-bl-pic { width: 19px !important; height: 19px !important; } .is-two .fc-bl-row b, .is-two .fc-bl-row strong { font-size: 11.5px; } }
+/* A short screen with the list up: it would cut the Locate button in half. */
+@media (max-height: 560px) { .fc-app:has(.fc-bidall.is-up) .fc-map-controls button[aria-label="Locate me"] { visibility: hidden; } }
+@media (prefers-reduced-motion: reduce) { .fc-bidall, .fc-bid-pin.is-smart { transition: none !important; } }
+/* The money on top: what's left to send, what's sent. A tap shows those bids. */
+.fc-bids-banner.is-compact > strong.fc-bids-sums { display: grid; justify-items: start; gap: 0; font: 900 14px/1.1 system-ui, sans-serif; }
+.fc-app .fc-bids-banner .fc-bids-sums button { grid-column: auto; grid-row: auto; min-height: 18px; padding: 0; border: 0; border-radius: 4px; background: none; color: #fed7aa; font: inherit; white-space: nowrap; } .fc-app .fc-bids-banner .fc-bids-sums button.is-gone { color: #86efac; }
+
+/* 👋 Your day: how many bids, how much, borough by borough (owner, 31 Dec). */
+.fc-bids-welcome.fc-day { top: calc(env(safe-area-inset-top, 0px) + 64px); width: min(440px, calc(100vw - 20px)); gap: 0; padding: 13px 14px; border: 2px solid #f97316; border-radius: 18px; background: #0b1120; color: #fff; box-shadow: 0 10px 30px #0008; }
+.fc-day h3 { margin: 0; font: 900 22px/1.15 system-ui, sans-serif; color: #fff; } .fc-day h3 em { font: inherit; color: #fdba74; } .fc-day p { margin: 3px 0 0; font: 700 14.5px/1.3 system-ui, sans-serif; color: #cbd5e1; }
+.fc-day ul { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 5px; } .fc-day li { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 11px; border-radius: 10px; background: #1e293b; white-space: nowrap; font: 800 16px/1 system-ui, sans-serif; }
+.fc-day li span { display: inline; font: inherit; color: #fff; } .fc-day li small { display: inline; font: 700 13.5px/1 system-ui, sans-serif; color: #cbd5e1; } .fc-day li b { display: inline; margin-left: auto; font: 900 16px/1 system-ui, sans-serif; color: #fff; }
+.fc-day > div { display: flex; flex-wrap: nowrap; gap: 8px; margin-top: 11px; } .fc-day button { min-height: 46px; padding: 0 16px; border-radius: 23px; font-size: 16px; font-weight: 900; } .fc-day button.is-go { flex: 1; border-color: #fb923c; background: #c2410c; } .fc-day button.is-on { border-color: #93c5fd; background: #1d4ed8; } .fc-day button.is-later { margin-left: 0; padding: 0 16px; color: #fff; background: #1e293b; }
+@media (max-height: 560px) { .fc-bids-welcome.fc-day { padding: 10px 12px; } .fc-day h3 { font-size: 18px; } .fc-day p { font-size: 13px; } .fc-day ul { margin-top: 7px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .fc-day li { height: 30px; gap: 6px; padding: 0 9px; font-size: 13px; } .fc-day li small { font-size: 11.5px; } .fc-day li b { font-size: 13.5px; } .fc-day > div { margin-top: 8px; } .fc-day button { min-height: 38px; } }
+@media (orientation: landscape) and (max-height: 500px) { .fc-bids-welcome.fc-day { left: auto; right: 8px; transform: none; top: calc(env(safe-area-inset-top, 0px) + 8px); width: min(360px, calc(100vw - 480px)); max-height: calc(100vh - 100px); overflow-y: auto; } }
+/* A job is open: the bar behind it is gone at once, no flash of it under the card. */
+.fc-app:has(.fc-pop) .fc-bids-list.is-collapsed, .fc-app:has(.fc-pop) .fc-chatbar { visibility: hidden; }

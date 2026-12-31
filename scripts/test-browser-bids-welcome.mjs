@@ -30,16 +30,15 @@ try {
   // Tapping Bids starts with a hello: what's left to bid and the next one.
   const hello = page.locator('[data-hpd-smoke="fc-bids-welcome"]');
   await hello.waitFor({ timeout: 15000 });
-  // A slim strip under the top bar now, not a pop-up (10 Nov): the words are kept for the screen reader.
-  assert.match(await hello.textContent(), /Let's start bidding/);
-  assert.equal((await page.locator('[data-hpd-smoke="fc-bids-welcome-count"]').textContent()).trim(), "2 invitations still need a price: 2 due tomorrow.");
-  assert.match(await page.locator('[data-hpd-smoke="fc-bids-welcome-next"]').innerText(), /^Next: ER\d{5} · /);
-  assert.equal(await page.locator('[data-hpd-smoke="fc-bids-welcome-all"]').count(), 1, "bid all in a row");
+  // Your day (31 Dec: "today we have this many bids, this money in Manhattan, this money in Bronx, and then go ahead").
+  assert.match(await page.locator('[data-hpd-smoke="fc-bids-welcome-count"]').innerText(), /^Today: 2 bids/);
+  assert.equal(await page.locator('[data-hpd-smoke="fc-bids-welcome-due"]').innerText(), "None due today");
+  assert.ok((await page.locator('[data-hpd-smoke="fc-day-boro"]').allInnerTexts()).some((t) => /^Queens\s*[12] bids?\s*(\$[\d,]+\+?|Price\?)$/.test(t)), "Queens has its bids and money");
   const r = await hello.boundingBox();
   assert.ok(r && r.x >= 0 && r.x + r.width <= 390, "fits the iPhone");
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/bids-welcome.png` }).catch(() => {});
   // ▶ Start: the map flies to the building, then HPD's work description opens.
-  const nextOmo = (await page.locator('[data-hpd-smoke="fc-bids-welcome-next"]').innerText()).match(/ER\d{5}/)[0];
+  const nextOmo = await page.locator('[data-hpd-smoke="fc-bidbar"]').getAttribute("data-omo"); // the one in the bar
   await page.locator('[data-hpd-smoke="fc-bids-welcome-start"]').click();
   await page.locator('[data-hpd-smoke="fc-bid-arriving"]').waitFor({ timeout: 5000 });
   assert.equal(await hello.count(), 0, "the hello goes");

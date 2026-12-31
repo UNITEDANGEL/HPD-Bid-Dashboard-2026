@@ -43,7 +43,9 @@ try {
   const shot = async (n) => { if (SHOTS) await page.screenshot({ path: `${SHOTS}/bid-${n}.png` }); };
   const openOmo = () => page.evaluate(() => /E[A-Z]\d{5}/.exec(document.querySelector(".fc-bid-sheet header")?.innerText || "")?.[0] || "");
   await page.goto(`${baseUrl}/map/?bids=1`, { waitUntil: "load" });
-  await s("fc-bids-welcome-all").click();
+  await s("fc-bids-welcome-later").click();
+  await openBidList(page, "half");
+  await s("fc-sitting-start").click();
   const bidOnce = async (price, tag) => {
     await page.locator(".fc-bid-sheet").waitFor();
     if (await s("fc-itb-close").isVisible().catch(() => false)) await s("fc-itb-close").click();

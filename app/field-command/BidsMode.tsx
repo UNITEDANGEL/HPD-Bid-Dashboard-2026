@@ -29,13 +29,13 @@ import { jobStory } from "../../lib/job-story";
 import { bidDetail } from "../../lib/bid-detail";
 import { bidSay } from "../../lib/bid-say";
 import { placeOf } from "../../lib/bid-place";
-import { pinLayout } from "../../lib/pin-layout";
+import { cardLayout, type Box } from "../../lib/pin-layout";
 import BidPopup from "./BidPopup";
-import AllBids, { type BidTile } from "./AllBids";
+import AllBids, { DayCard, isLeft, sentWords, sumOf, type BidTile, type BidView } from "./AllBids";
 import MyBids from "./MyBids";
 import BidDetail from "./BidDetail";
 import type { ChatCard } from "../../lib/chat-cards";
-import { jobIcon, jobPictureSvg } from "../../lib/job-icon";
+import { jobIcon, jobPictureSvg, shortJob } from "../../lib/job-icon";
 import { readRates, saveRate, unitWord, type Rates } from "../../lib/my-rates";
 import { syncPricing } from "../../lib/pricing-sync";
 import { calcContext, calcPrice } from "../../lib/bid-calc";
@@ -247,18 +247,21 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
   // 🏢 The few seconds the building's photo is shown before HPD's page opens.
   const [looking, setLooking] = useState("");
   useEffect(() => () => window.clearTimeout(arriveTimer.current), []);
-  const pinClock = useRef<() => void>(() => {});
   const busyRef = useRef(false);
   // 📍 The pop-up of the pin you tapped (30 Dec, B1); "at" is which one, when several bids share one spot.
   const [pop, setPop] = useState<{ omos: string[]; at: number; from: number } | null>(null);
   const popOmo = pop ? pop.omos[pop.at] : "";
   const popRef = useRef(popOmo);
   popRef.current = popOmo;
-  const pinLayoutRef = useRef<() => void>(() => {});
+  const pinLayoutRef = useRef<(quick?: boolean) => void>(() => {});
+  const fitRef = useRef<(seconds?: number) => void>(() => {});
   const popOpenRef = useRef<(picked: string[]) => void>(() => {});
-  // 📋 Every bid in the panel under the map (31 Dec, owner's pick A); "▼ Map" folds it away, remembered on this phone.
-  const [allFolded, setAllFolded] = useState(() => { try { return localStorage.getItem("hpd-bids-all") === "off"; } catch { return false; } });
-  const foldAll = (off: boolean) => { setAllFolded(off); try { localStorage.setItem("hpd-bids-all", off ? "off" : "on"); } catch { /* private mode */ } setRefit((n) => n + 1); };
+  // 📋 The slim bar under the map shows one bid (31 Dec, owner's pick 2); swiped up it is the list: what's left to send, or the ones done.
+  const [barView, setBarView] = useState<BidView>("bar");
+  const [barOmo, setBarOmo] = useState("");
+  const barOmoRef = useRef("");
+  const barHeight = useRef(0);
+  useEffect(() => { if (!open) { setBarView("bar"); setBarOmo(""); } }, [open]);
   const allOnRef = useRef(false);
   useEffect(() => { if (selected || arriving || !open) setPop(null); }, [selected, arriving, open]);
   busyRef.current = Boolean(selected || arriving || pop);
@@ -503,6 +506,8 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
   }, [bids, records, clock]);
   const alertKey = [...alertOmos].sort().join();
 
+  const fitted = useRef("");
+  const pinSpots = useRef(new Map<string, [number, number]>()); // how far each pin sits from its building
   // Pins: blue hourglass while a fax goes through, green check once HumbleFax confirms, red ! if it
   // failed or a bid due within 3 hours isn't sent; a green ring and $ for an easy win. The job pins are hidden while the map shows bids.
   useEffect(() => {
@@ -518,12 +523,8 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
       const L = (mod as any).default || mod;
       const pane = map.getPane("fc-bids") || map.createPane("fc-bids");
       pane.style.zIndex = "640";
-      // 📍 Smart pins (owner's pick 19, 30 Dec): the job picture in a ring that fills with the chance to win, the price and the time
-      // left; due soon glows. Sent (green, a check), going out (blue) and a failed fax (red) keep their price, chance and picture (owner,
-      // 31 Dec: "only a green check and no data, I need all data, do not clutter them", picked A); no room = a slim tag with the price.
-      // Every bid by itself, never lumped in a box (owner, 31 Dec: "I don't like the bids are cluttered together"): with the panel of all
-      // bids under the map, a small picture each; zoomed in or folded away, prices where there is room. lib/pin-layout.ts decides.
-      const now = () => { const [h, m] = NY_CLOCK.format(new Date()).split(":").map(Number); return h * 60 + m; };
+      // 📍 A small card on each building (owner, 31 Dec: "clearly see which job is worth how much"): the job's picture, its name, the
+      // price. Red = due today, green and small = sent, blue = the one in the bar. Every bid by itself; lib/pin-layout.ts keeps them apart.
       const popOpen = (picked: string[]) => { try { navigator.vibrate?.(12); } catch { /* not on iPhone */ } setWelcome(false);
         // The line to swipe through: every bid still to send, most urgent first; the ones of one box stay together.
         const inOrder = [...rows].sort((a, b) => byUrgency(a.bid, b.bid) || a.bid.omo.localeCompare(b.bid.omo));
@@ -539,67 +540,76 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
         const alertPin = alertOmos.has(bid.omo);
         const easyPin = !sent && !rec && easyOmos.has(bid.omo);
         const kind = jobIcon(bid.description || "");
-        const mins = dueMinutes(bid.bidDueTime || "") - now();
-        const whenNow = (mins = dueMinutes(bid.bidDueTime || "") - now()) => tone === "today" ? (mins <= 0 ? "Past due" : mins < 60 ? `${mins} min left` : bid.bidDueTime || "Today") : tone === "soon" ? "Tomorrow" : dueLabel(bid).split(" · ")[0];
-        const when = whenNow(mins);
-        const line = (now = when) => sent ? `Sent${chance === null ? "" : ` · ${chance}%`}` : pendingFax ? "Sending…" : faxFailed ? "Fax failed" : now;
-        const mark = sent ? "✓" : pendingFax ? "✈" : faxFailed ? "!" : "";
-        const w = 74 + Math.max(price.length * 10.5, line().length * 7.4), slimW = 52 + price.length * 10;
-        const icon = (lean: number | undefined, slimLean: number | undefined, [dx, dy]: [number, number], r: number) => {
-          const full = lean !== undefined, slim = !full && slimLean !== undefined;
-          const cls = `fc-bid-pin is-smart is-${tone}${full ? " is-full" : ""}${slim ? " is-slim" : ""}${noBidPin ? " is-nobid" : ""}${sent ? " is-sent" : ""}${pendingFax ? " is-pending" : ""}${faxFailed ? " is-fax-failed" : ""}${alertPin ? " is-alert" : ""}${easyPin ? " is-easy" : ""}${bid.kind === "lead" ? " is-lead" : ""}`;
-          const pic = `<span class="fc-bid-ico" title="${kind.label}" data-icon="${kind.icon}">${jobPictureSvg(kind.picture, full ? 31 : slim ? 26 : Math.round(r * 1.25))}</span>`;
-          const ring = `<span class="fc-sp-ring${chance === null ? " is-unsure" : chance >= 65 ? " is-good" : chance >= 45 ? " is-fair" : " is-low"}" style="--p:${chance ?? 0}%">${pic}</span>`;
-          const more = kind.more ? `<em class="fc-sp-more">+${kind.more}</em>` : ""; // more kinds of work on the same job
-          const lead = bid.kind === "lead" ? '<span class="fc-sp-lead">LEAD</span>' : "";
-          const badge = mark ? `<em class="fc-sp-state">${mark}</em>` : "";
-          if (full) return L.divIcon({ className: cls, html: `<div class="fc-sp" style="--lean:${-(lean || 0)}px">${ring}${more}<span class="fc-sp-text"><span class="fc-sp-price">${price}</span><span class="fc-sp-when">${line(whenNow())}</span></span>${lead}${badge}</div>`, iconSize: [w, 70], iconAnchor: [w / 2 - (lean || 0) - dx, 70 - dy] });
-          if (slim) return L.divIcon({ className: cls, html: `<div class="fc-sp" style="--lean:${-(slimLean || 0)}px">${pic}<span class="fc-sp-price">${price}</span>${lead}${badge}</div>`, iconSize: [slimW, 48], iconAnchor: [slimW / 2 - (slimLean || 0) - dx, 48 - dy] });
-          return L.divIcon({ className: `${cls} is-dot${r < 17 ? " is-little" : ""}`, html: `<div class="fc-sp-dot">${noBidPin ? '<span class="fc-sp-mark">✕</span>' : r < 21 ? pic : ring}${lead}${badge}</div>`, iconSize: [2 * r, 2 * r], iconAnchor: [r - dx, r - dy] });
-        };
+        const small = sent || pendingFax || noBidPin;
+        const cls = `fc-bid-pin is-smart is-${tone}${noBidPin ? " is-nobid" : ""}${sent ? " is-sent" : ""}${pendingFax ? " is-pending" : ""}${faxFailed ? " is-fax-failed" : ""}${alertPin ? " is-alert" : ""}${easyPin ? " is-easy" : ""}${bid.kind === "lead" ? " is-lead" : ""}`;
+        const pic = noBidPin ? "" : `<span class="fc-bc-pic" title="${kind.label}" data-icon="${kind.icon}">${jobPictureSvg(kind.picture, 29)}</span>`;
+        const worth = `<span class="fc-bc-price">${noBidPin ? "No bid" : price === "Not sure" ? "Price?" : price}</span>`;
+        const html = `<div class="fc-bc">${pic}${small ? worth : `<span class="fc-bc-text"><small>${faxFailed ? "Fax failed" : shortJob(kind.label)}</small>${worth}</span>`}</div>`;
         const state = sent ? "Sent" : pendingFax ? "Going to HPD" : faxFailed ? "Fax failed" : noBidPin ? "No bid" : "";
+        const z = (alertPin ? 4000 : todo ? 1000 : 0) - TONE_ORDER[tone] * 100;
         const marker = L.marker([bid.lat, bid.lng], {
           pane: "fc-bids", title: `${bid.omo} · ${kind.label} · ${bid.address} · ${dueLabel(bid)}${state ? ` · ${state}` : ""}${easyPin ? " · Easy win" : ""}`,
-          icon: icon(undefined, undefined, [0, 0], 21), zIndexOffset: (alertPin ? 4000 : todo ? 1000 : 0) - TONE_ORDER[tone] * 100,
+          icon: L.divIcon({ className: cls, html, iconSize: null }), zIndexOffset: z,
         }).on("click", () => popOpen([bid.omo]));
-        return { bid, marker, icon, whenNow: () => line(whenNow()), w, slimW, sent, faxFailed, pendingFax, noBidPin, z: (alertPin ? 4000 : todo ? 1000 : 0) - TONE_ORDER[tone] * 100, todo, alertPin, today: tone === "today", rank: (todo || faxFailed ? 0 : 100) + (alertPin ? 0 : 1) + TONE_ORDER[tone] * 10 + (tone === "today" ? Math.max(0, mins) / 1440 : 0), look: "", full: false };
+        return { bid, marker, todo, z, size: {} as Record<string, [number, number]>, look: "" };
       });
       const markers = rows.map((x) => x.marker);
-      let wholeZoom = 0; // how far out the map is with every bid in sight
-      const layout = () => {
-        if (cancelled) return;
-        const low = map.getSize().y < 420; // a sideways phone: small pins only
-        const spots = rows.map((x) => { const picked = x.bid.omo === popRef.current; const at = map.latLngToContainerPoint([x.bid.lat, x.bid.lng]); return { id: x.bid.omo, x: at.x, y: at.y, rank: picked ? -1 : x.rank, full: !x.noBidPin && !low, w: x.w, slimW: x.noBidPin || low ? undefined : x.slimW }; });
-        const area = map.getContainer().getBoundingClientRect(), size = map.getSize();
-        const rect = (e: Element | null | undefined) => { const r = e?.getBoundingClientRect(); return r && r.width && r.height ? [r.left - area.left, r.top - area.top, r.right - area.left, r.bottom - area.top] as [number, number, number, number] : null; };
+      let scale = "", flying = false, sig = "";
+      const SCALES = ["", "is-mini", "is-tiny"];
+      const layout = (quick = false) => {
+        if (cancelled || !layerRef.current) return;
+        const size = map.getSize(), area = map.getContainer().getBoundingClientRect();
+        const rect = (e: Element | null | undefined): Box | null => { const r = e?.getBoundingClientRect(); return r && r.width && r.height && getComputedStyle(e!).visibility !== "hidden" ? [r.left - area.left, r.top - area.top, r.right - area.left, r.bottom - area.top] : null; };
         const list = rect(document.querySelector('[data-hpd-smoke="fc-bids-list"]'));
-        const top = rect(bannerRef.current)?.[3] || 0;
-        // The buttons on the right of the map (Map, Locate) and the welcome card: no pin under them.
-        const keep = [...document.querySelectorAll('.fc-map-controls button, [data-hpd-smoke="fc-bids-welcome"]')].map(rect).filter((x) => x !== null);
-        const { full, slim, move, r } = pinLayout(spots, size.x, { free: [2, top + 2, size.x - 2, list && list[1] > top + 24 ? list[1] - 2 : size.y], keep, tags: !allOnRef.current || map.getZoom() >= wholeZoom + 1 });
-        for (const x of rows) {
-          const id = x.bid.omo, picked = id === popRef.current, by = move.get(id) || [0, 0];
-          const look = `${picked}|${full.get(id)}|${slim.get(id)}|${by}|${r}`;
-          if (look === x.look) continue;
+        const top = Math.max(0, rect(bannerRef.current)?.[3] || 0), bottom = list && list[1] > top + 24 ? list[1] : size.y;
+        const picked = popRef.current, free: Box = [2, top + 3, size.x - 2, bottom - 3];
+        // The buttons on the right of the map (Map, Locate), their words too: no pin under them.
+        const keep = [...document.querySelectorAll(".fc-map-controls button")].map(rect).filter((x): x is Box => x !== null && x[1] < bottom);
+        pane.classList.toggle("is-live", quick);
+        pane.classList.toggle("is-one", !!picked);
+        // Name and price; on a small piece of map, or with too many bids for it, the smaller cards.
+        const tryAt = (s: string) => {
+          scale = s; // always said again: the pins may be new ones in a pane that was small
+          for (const k of SCALES) if (k) pane.classList.toggle(k, k === s || (k === "is-mini" && s === "is-tiny"));
+          const cards = rows.map((x) => {
+            const el = x.marker.getElement() as HTMLElement | undefined, at = map.latLngToContainerPoint([x.bid.lat, x.bid.lng]);
+            const [w, h] = (x.size[s] ||= [el?.offsetWidth || 0, el?.offsetHeight || 0]);
+            if (!w) delete x.size[s];
+            return { id: x.bid.omo, x: at.x, y: at.y, w, h, fixed: x.bid.omo === picked };
+          });
+          return { cards, ...cardLayout(picked ? cards.filter((c) => c.fixed) : cards, { free, keep: picked ? [] : keep, quick, from: pinSpots.current }) };
+        };
+        let got = tryAt(quick ? scale : picked || bottom - top >= 230 ? "" : "is-mini");
+        while (!quick && got.touching && scale !== "is-tiny") got = tryAt(SCALES[SCALES.indexOf(scale) + 1]);
+        if (!picked) pinSpots.current = got.move;
+        rows.forEach((x, i) => {
+          const el = x.marker.getElement() as HTMLElement | undefined, c = got.cards[i]; if (!el || !c.w) return;
+          const [dx, dy] = got.move.get(c.id) || [0, 0], on = !picked && c.id === barOmoRef.current;
+          const fresh = !el.style.margin; // drawn again just now: right in its place, not sliding there
+          if (fresh) el.style.transition = "none";
+          // A pop-up is open: the others are hidden and keep their place for when it closes.
+          if (fresh || !picked || c.id === picked) el.style.margin = `${Math.round(dy - c.h / 2)}px 0 0 ${Math.round(dx - c.w / 2)}px`;
+          if (fresh) { void el.offsetWidth; el.style.transition = ""; }
+          const look = `${c.id === picked}|${on}`;
+          if (look === x.look) return;
           x.look = look;
-          x.marker.setIcon(x.icon(full.get(id), slim.get(id), by, r));
-          x.marker.getElement?.()?.classList.toggle("is-picked", picked);
-          x.marker.setZIndexOffset(picked ? 6000 : x.z);
-        }
+          el.classList.toggle("is-picked", c.id === picked); el.classList.toggle("is-on", on);
+          x.marker.setZIndexOffset(c.id === picked || on ? 6000 : x.z);
+        });
       };
       if (!markers.length) return;
       layerRef.current = L.featureGroup(markers).addTo(map);
       const area0 = L.latLngBounds(rows.map((x) => [x.bid.lat, x.bid.lng]));
-      // "18 min left" counts down without drawing the pins again.
-      pinClock.current = () => rows.forEach((x) => { const el = x.marker.getElement?.()?.querySelector(".fc-sp-when"); if (el) el.textContent = x.whenNow(); });
       pinLayoutRef.current = layout;
       const closePop = () => setPop(null);
-      map.on("zoomend resize", layout);
+      const settle = () => { flying = false; layout(); }, along = () => { if (flying) layout(true); }; // the pins ride along while the map flies
+      map.on("moveend resize", settle);
+      map.on("move", along);
       map.on("click", closePop);
-      stopPins = () => { map.off("zoomend resize", layout); map.off("click", closePop); };
+      stopPins = () => { map.off("moveend resize", settle); map.off("move", along); map.off("click", closePop); };
       // Fit the pins in the map you can actually see: below the header, above the list's bar, left of the buttons.
       // Again a moment later: the screen settles (header, list bar) after the bids open.
-      const fit = () => {
+      const fit = (seconds = 0) => {
         if (cancelled || !layerRef.current) return;
         // A bid open or the map gliding to one (18 Nov: "sometimes it does not zoom in and out correctly"): a refresh
         // of the pins (a fax checked, a price saved) must not pull the map back out to every pin.
@@ -616,12 +626,17 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
         const snap = map.options.zoomSnap;
         map.options.zoomSnap = 0.25;
         if (allOnRef.current && bar) {
-          const t0 = Math.max(top - 16, (document.querySelector('[data-hpd-smoke="fc-bids-welcome"]')?.getBoundingClientRect().bottom || 0) - area.top), b0 = area.bottom - bar.top;
-          const edge = Math.max(4, Math.min(area.height - t0 - b0 < 160 ? 15 : 24, (area.height - t0 - b0 - 30) / 2));
-          map.fitBounds(area0, { paddingTopLeft: [28, t0 + edge], paddingBottomRight: [92, b0 + edge], maxZoom: 14 });
+          // The slim bar, or the list pulled up: the map moves together with it, to where it is going to be.
+          const h = barHeight.current ? barHeight.current + 3 : bar.height;
+          const t0 = top - 16, b0 = area.bottom - bar.bottom + h + 3, room = area.height - t0 - b0, edge = Math.max(4, Math.min(room < 200 ? 16 : 30, (room - 30) / 2));
+          const next = `${Math.round(t0)}|${Math.round(b0)}|${area.width}|${area.height}`;
+          if (flying && next === sig) return; // already on its way there
+          sig = next;
+          map.options.zoomSnap = 0.05;
+          const o = { paddingTopLeft: [barHeight.current < 100 ? 40 : 46, t0 + edge] as [number, number], paddingBottomRight: [area.height < 560 ? 70 : barHeight.current < 100 ? 44 : 60, b0 + edge] as [number, number], maxZoom: 14 };
+          if (seconds && map.flyToBounds && !matchMedia("(prefers-reduced-motion: reduce)").matches) { flying = true; map.flyToBounds(area0, { ...o, duration: seconds, easeLinearity: 0.5 }); }
+          else { map.stop?.(); map.fitBounds(area0, { ...o, animate: false }); layout(); }
           map.options.zoomSnap = snap;
-          wholeZoom = map.getZoom();
-          layout();
           return;
         }
         // The real band between the header and the list when it's at least 30 px; else the old caps.
@@ -637,16 +652,16 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
           ? { paddingTopLeft: [40, Math.min(top + 30, Math.max(50, area.height - 200))], paddingBottomRight: [104, Math.min(below + 14, Math.max(60, area.height - top - 110))], maxZoom: 14 }
           : { paddingTopLeft: [68, top + 56], paddingBottomRight: [104, below + 14], maxZoom: 14 });
         map.options.zoomSnap = snap;
-        wholeZoom = map.getZoom();
         layout();
       };
+      fitRef.current = fit;
       layout();
-      fit();
-      window.setTimeout(fit, 450);
+      // A price saved or a fax checked draws the pins again, but leaves the map where you moved it.
+      const what = `${refit}|${rows.map((x) => x.bid.omo).sort().join()}`;
+      if (fitted.current !== what) { if (!busyRef.current) fitted.current = what; fit(); window.setTimeout(fit, 450); }
     });
-    return () => { cancelled = true; stopPins(); };
+    return () => { cancelled = true; stopPins(); fitRef.current = () => {}; if (!open) fitted.current = ""; };
   }, [open, bids, map, records, easyOmos, alertKey, shownBids, noBids, refit, rowHelp, floors]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { pinClock.current(); }, [clock]);
   // The tapped building moves into the part of the map left above the pop-up.
   useEffect(() => {
     if (!pop || !map) return;
@@ -663,8 +678,8 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
       const top = bannerRef.current ? bannerRef.current.getBoundingClientRect().bottom - area.top : 90;
       pinLayoutRef.current();
       const above = box.top - area.top;
-      const dot = (document.querySelector(".fc-bid-pin.is-picked.is-dot") as HTMLElement | null)?.offsetHeight || 0; // a round one sits centred on its point
-      const y = Math.min(above - 6 - (dot ? dot / 2 + 4 : 0), Math.max(top + 66, (top + above) / 2 + 30)); // a tall pop-up: the whole pin still above it
+      const half = ((document.querySelector(".fc-bid-pin.is-picked") as HTMLElement | null)?.offsetHeight || 38) / 2; // the card sits centred on its building
+      const y = Math.min(above - half - 8, Math.max(top + half + 8, (top + above) / 2)); // a tall pop-up: the whole pin still above it
       const zoom = map.getZoom();
       try {
         const spot = map.project([b.lat, b.lng], zoom), size = map.getSize();
@@ -678,17 +693,17 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
     if (card) grows?.observe(card);
     return () => { window.clearTimeout(t); grows?.disconnect(); };
   }, [popOmo, map]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (!popOmo) pinLayoutRef.current(); }, [popOmo]);
-  useEffect(() => { if (!welcome) setRefit((n) => n + 1); }, [welcome]); // the welcome strip is gone: its part of the map is free
-  // The panel's height changes with the bids in it: the map fits itself to what is left.
+  // The pop-up or the bid is closed: back to every bid.
+  const looking1 = !selected && !arriving && !pop;
+  useEffect(() => { if (open && looking1) { fitRef.current(0.6); } }, [looking1]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (open && listRoom) fitRef.current(); }, [listRoom]); // eslint-disable-line react-hooks/exhaustive-deps
+  // The bid in the bar is the blue pin; one you moved off the screen: the map goes back to all of them.
   useEffect(() => {
-    const el = document.querySelector('[data-hpd-smoke="fc-bids-list"]');
-    if (!open || listSize !== "peek" || allFolded || popOmo || !el || typeof ResizeObserver === "undefined") return;
-    let last = 0, t = 0;
-    const ro = new ResizeObserver(() => { const h = el.getBoundingClientRect().height; if (Math.abs(h - last) < 6) return; const first = !last; last = h; if (first) return; window.clearTimeout(t); t = window.setTimeout(() => setRefit((n) => n + 1), 150); });
-    ro.observe(el);
-    return () => { window.clearTimeout(t); ro.disconnect(); };
-  }, [open, listSize, allFolded, popOmo, bids === null]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (!open || pop) return;
+    pinLayoutRef.current();
+    const r = document.querySelector(".fc-bid-pin.is-on")?.getBoundingClientRect(), box = document.querySelector('[data-hpd-smoke="fc-bids-list"]')?.getBoundingClientRect(), top = bannerRef.current?.getBoundingClientRect().bottom || 0;
+    if (r && box && (r.left < 0 || r.right > window.innerWidth || r.top < top - 2 || r.bottom > box.top + 2)) fitRef.current(0.6);
+  }, [barOmo]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => { layerRef.current?.remove(); map?.getContainer?.()?.classList.remove("is-bids"); }, [map]);
 
   // HumbleFax emails a confirmation (or a failure) a few minutes after each fax: check Gmail for every
@@ -1710,19 +1725,26 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
   }
 
   // 📋 The panel of every bid: under the map, not on a sideways phone (no room), and out of the way while a pop-up or a bid is open.
-  const allOn = open && !!bids && shownBids.length > 0 && listCollapsed && !allFolded && listRoom >= 230;
+  const allOn = open && !!bids && shownBids.length > 0 && listCollapsed && listRoom >= 230;
   allOnRef.current = allOn;
   const nowMin = nyNow[0] * 60 + nyNow[1];
-  const tiles: BidTile[] = allOn ? [...shownBids].sort((a, b) => byUrgency(a, b) || a.omo.localeCompare(b.omo)).map((b) => {
-    const f = faceOf(b), kind = jobIcon(b.description || ""), tone = dueWhen(b).tone, left = dueMinutes(b.bidDueTime || "") - nowMin, day = dueLabel(b).split(" · ")[0];
-    const state: BidTile["state"] = f.sent ? "sent" : f.pendingFax ? "sending" : f.noBidPin ? "nobid" : f.faxFailed ? "failed" : alertOmos.has(b.omo) || (tone === "today" && left <= 180) ? "hot" : "todo";
-    const due = tone !== "today" ? day.split(" ")[0] : left <= 0 ? "Past" : left < 60 ? `${left} m` : `${Math.floor(left / 60)} h`;
-    return { omo: b.omo, address: b.address || b.omo, picture: kind.picture, label: kind.label, price: f.price === "Not sure" ? "Price?" : f.price, dollars: state === "nobid" ? 0 : f.dollars, due, dueDay: tone !== "today" ? day : left <= 0 ? "past due" : `${due} left`, state };
+  const tiles: BidTile[] = open && bids ? [...shownBids].sort((a, b) => byUrgency(a, b) || a.omo.localeCompare(b.omo)).map((b) => {
+    const f = faceOf(b), kind = jobIcon(b.description || ""), today = dueWhen(b).tone === "today", left = dueMinutes(b.bidDueTime || "") - nowMin;
+    const state: BidTile["state"] = f.sent ? "sent" : f.pendingFax ? "sending" : f.noBidPin ? "nobid" : f.faxFailed ? "failed" : alertOmos.has(b.omo) || (today && left <= 180) ? "hot" : "todo";
+    const when = !today ? dueLabel(b).split(" · ")[0] : left <= 0 ? "Past due" : left < 60 ? `${left} min left` : left <= 180 ? `${Math.floor(left / 60)} h left` : "Today";
+    return { omo: b.omo, address: b.address || b.omo, boro: BORO_NAME[String(b.borough || "").toUpperCase()] || b.borough || "", picture: kind.picture, label: kind.label, more: kind.more, price: f.price === "Not sure" ? "Price?" : f.price, dollars: state === "nobid" ? 0 : f.dollars, when, today, state };
   }) : [];
+  const toSend = tiles.filter(isLeft), done = tiles.filter((t) => !isLeft(t));
+  const inBar = (toSend.length ? toSend : done).find((t) => t.omo === barOmo) || toSend[0] || done[0];
+  barOmoRef.current = allOn && inBar ? inBar.omo : "";
+  const showBids = (v: BidView) => { setWelcome(false); setListSize("peek"); setBarView(v); };
   return (
     <>
       <div className={`fc-bids-banner is-compact${daysOpen ? " days-open" : ""}`} ref={bannerRef} data-hpd-smoke="fc-bids-banner">
-        <strong>📨 {bids === null ? "Bids" : `${list.length} bids`}<em data-hpd-smoke="fc-bids-due-today">{bids ? ` · ${list.filter((b) => b.bidDue === dayKeys[0]).length} today` : ""}</em></strong>
+        {tiles.length ? <strong className="fc-bids-sums" data-hpd-smoke="fc-bids-sums">
+          <button type="button" data-hpd-smoke="fc-bids-sum-left" onClick={() => showBids("left")}>{toSend.length ? `${toSend.length} to send ${sumOf(toSend)}` : "Nothing left to send"}</button>
+          {done.some((t) => t.state !== "nobid") ? <button type="button" className="is-gone" data-hpd-smoke="fc-bids-sum-gone" onClick={() => showBids("gone")}>{sentWords(done)} {sumOf(done)}</button> : null}
+        </strong> : <strong>📨 {bids === null ? "Bids" : "0 bids"}</strong>}
         {autoNote ? <small className="fc-bids-autonote" data-hpd-smoke="fc-bids-autonote">{autoNote}</small> : null}
         <span>{bids === null ? "Loading…" : error || `${list.length} open to bid · due today or later${list.some((b) => !Number.isFinite(b.lat)) ? ` · ${list.filter((b) => !Number.isFinite(b.lat)).length} without a map spot` : ""}`}{bids ? <small className="fc-bids-read" data-hpd-smoke="fc-bids-today"> · {bids.filter((b) => b.receivedAt && new Date(b.receivedAt).toLocaleDateString("en-US", { timeZone: "America/New_York" }) === new Date().toLocaleDateString("en-US", { timeZone: "America/New_York" })).length} received today</small> : null}{bidsReadAt ? <small className="fc-bids-read" data-hpd-smoke="fc-bids-read"> · emails last checked {new Date(bidsReadAt).toLocaleString("en-US", { timeZone: "America/New_York", weekday: "short", hour: "numeric", minute: "2-digit" })}</small> : null}</span>
         {unread.length ? <p className="fc-bids-unread" role="alert" data-hpd-smoke="fc-bids-unread">⚠️ {unread.length} invitation{unread.length > 1 ? "s" : ""} couldn&apos;t be read, open in your email: {unread.map((u) => `${u.omo || u.file} (${u.why})`).join(", ")}</p> : null}
@@ -1792,21 +1814,7 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
       {welcome && !selected && !arriving && !(sitting && !sitting.done) && bids && tab === "open" ? (() => {
         const todo = checklist.todo;
         const first = todo.length ? (bids || []).find((b) => b.omo === todo[0].omo) : nextToBid("", true);
-        const todayN = todo.filter((r) => r.day === "today").length;
-        const what = first ? [first.omo, BORO_NAME[String(first.borough || "").toUpperCase()] || first.borough, jobSummary(first.description || "").lines.map(lineText)[0], dueLabel(first)].filter(Boolean).join(" · ") : "";
-        return (
-          <div className="fc-bids-welcome" role="status" aria-label="Start bidding" data-hpd-smoke="fc-bids-welcome">
-            <b>👋 {todo.length ? "Let's start bidding" : first ? "Nothing due today or tomorrow" : "No bids open right now"}</b>
-            <span data-hpd-smoke="fc-bids-welcome-count">{todo.length ? `${todo.length} invitation${todo.length === 1 ? "" : "s"} still need${todo.length === 1 ? "s" : ""} a price: ${todayN ? `${todayN} due today` : ""}${todayN && todo.length - todayN ? ", " : ""}${todo.length - todayN ? `${todo.length - todayN} due tomorrow` : ""}.` : first ? "Everything due today and tomorrow is sent. Want to get ahead on the next one?" : "New invitations show up here as soon as HPD sends them."}</span>
-            {first ? <em data-hpd-smoke="fc-bids-welcome-next">Next: {what}</em> : null}
-            <div>
-              {first ? <button type="button" className="is-go" data-hpd-smoke="fc-bids-welcome-start" onClick={() => { setWelcome(false); if (todo.length) openFromChecklist(first.omo); else goToBid(first); }}>▶ Start bidding</button> : null}
-              {(todayN || todo.length) > 1 ? <button type="button" data-hpd-smoke="fc-bids-welcome-all" onClick={() => { setWelcome(false); startSitting(); }}>🎯 All {todayN || todo.length} in a row</button> : null}
-              <button type="button" className="is-later" aria-label="Later" data-hpd-smoke="fc-bids-welcome-later" onClick={() => setWelcome(false)}>✕</button>
-            </div>
-            {first && walk ? <small>Each one: the map flies slowly to the building, shows its photo, then reads HPD&apos;s work description with you. After you send, it goes to the next one of {todayN ? "today's" : "the day's"} by itself and stops when they&apos;re done.</small> : null}
-          </div>
-        );
+        return <DayCard bids={tiles} onClose={() => setWelcome(false)} onStart={first ? () => { setWelcome(false); if (todo.length) openFromChecklist(first.omo); else goToBid(first); } : null} />;
       })() : null}
       {arriving ? (
         <div className="fc-bid-arriving" role="status" data-hpd-smoke="fc-bid-arriving">
@@ -2426,7 +2434,10 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
           </div>
         ) : null}
         <aside className={`fc-bids-list is-${listSize}${listCollapsed ? " is-collapsed" : ""}${allOn && !pop ? " has-all" : ""}`} data-size={listSize} style={listRoom && !listCollapsed ? { height: `${Math.round(listSize === "full" ? listRoom : Math.min(listRoom - 60, Math.max(Math.min(340, listRoom * 0.8), listRoom * 0.6)))}px`, maxHeight: `${Math.round(listRoom)}px` } : undefined} aria-label="Invitations to bid" data-hpd-smoke="fc-bids-list">
-          <button type="button" className="fc-bids-handle" data-hpd-smoke="fc-bids-collapse" aria-label={listSize === "full" ? "Make the list smaller" : "Show more of the list"}
+          {allOn && !pop ? <AllBids bids={tiles} room={Math.round((listRoom + 36) * 0.68)} small={typeof window !== "undefined" && window.innerHeight < 560} current={barOmo} view={barView} onCurrent={setBarOmo} onMore={() => { setBarView("bar"); setListSize("half"); }}
+            onView={(v) => { setWelcome(false); setBarView(v); }} onHeight={(px) => { const first = !barHeight.current; barHeight.current = px; fitRef.current(first ? 0 : 0.6); }}
+            onPick={(omo) => { const b = shownBids.find((x) => x.omo === omo); if (b && Number.isFinite(b.lat) && Number.isFinite(b.lng)) popOpenRef.current([omo]); else if (b) openBid(b); }} /> : null}
+          {!(allOn && !pop) ? <button type="button" className="fc-bids-handle" data-hpd-smoke="fc-bids-collapse" aria-label={listSize === "full" ? "Make the list smaller" : "Show more of the list"}
             onClick={() => setListSize((v) => (v === "peek" ? "half" : v === "half" ? "full" : "half"))}
             onPointerDown={(e) => { dragRef.current = { y: e.clientY, size: listSize }; try { (e.currentTarget as HTMLButtonElement).setPointerCapture(e.pointerId); } catch { /* old browser */ } }}
             onPointerCancel={() => { dragRef.current = null; }}
@@ -2441,11 +2452,8 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
             }}
             onClickCapture={(e) => { const t = e.currentTarget as HTMLButtonElement; if (t.dataset.dragged) { delete t.dataset.dragged; e.stopPropagation(); e.preventDefault(); } }}>
             <i className="fc-bids-grip" aria-hidden="true" />
-            {allOn && !pop ? "☰ List" : listCollapsed ? `▲ ${list.length} invitation${list.length === 1 ? "" : "s"}${todayInfo.total ? ` · ${todayInfo.sent} of ${todayInfo.total} due today sent` : checklist.todo.length ? ` · ${checklist.todo.length} to bid` : ""}` : listSize === "half" ? "▲ Pull up for the whole list" : "▼ Smaller (see the map)"}
-          </button>
-          {allOn && !pop ? <AllBids bids={tiles} room={Math.round((listRoom + 36) * 0.68)} onFold={() => foldAll(true)}
-            onPick={(omo) => { const b = shownBids.find((x) => x.omo === omo); if (b && Number.isFinite(b.lat) && Number.isFinite(b.lng)) popOpenRef.current([omo]); else if (b) openBid(b); }} /> : null}
-          {listCollapsed && allFolded && shownBids.length && listRoom >= 230 ? <button type="button" className="fc-bidall-show" data-hpd-smoke="fc-bidall-show" onClick={() => foldAll(false)}>▦ All bids</button> : null}
+            {listCollapsed ? `▲ ${list.length} invitation${list.length === 1 ? "" : "s"}${todayInfo.total ? ` · ${todayInfo.sent} of ${todayInfo.total} due today sent` : checklist.todo.length ? ` · ${checklist.todo.length} to bid` : ""}` : listSize === "half" ? "▲ Pull up for the whole list" : "▼ Smaller (see the map)"}
+          </button> : null}
           {!listCollapsed ? <button type="button" className="fc-bids-tomap" data-hpd-smoke="fc-bids-peek" onClick={() => setListSize("peek")}>🗺 Map</button> : null}
           {(() => { const sentToday = Object.values(records).filter((r) => r.status !== "saved" && r.sentAt && NY_DAY.format(new Date(r.sentAt)) === today); const total = sentToday.reduce((a, r) => a + (r.sentPrice || r.price || 0), 0);
             return <p className="fc-bids-todayline" data-hpd-smoke="fc-bids-todayline">💵 Today: {sentToday.length} bid{sentToday.length === 1 ? "" : "s"} sent · {money2(total)} in sight</p>; })()}

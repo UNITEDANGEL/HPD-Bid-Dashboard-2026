@@ -45,7 +45,9 @@ try {
       await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x, y - dy, { steps: 6 }); await page.mouse.up();
       await page.waitForTimeout(350);
     };
-    await drag(80);
+    // Upright: the slim bar (31 Dec); pulled up it is one line for each bid, and ☰ More opens the whole panel.
+    const more = async () => { const up = page.locator('[data-hpd-smoke="fc-bidbar-grab"]'); if (!(await up.count())) return false; await up.click(); await page.waitForTimeout(700); assert.equal(await page.locator('[data-hpd-smoke="fc-bidall-tile"]').count(), await page.locator(".fc-bl-row").count()); await page.locator('[data-hpd-smoke="fc-bids-collapse"]').click(); return true; };
+    if (!(await more())) await drag(80);
     assert.equal(await list.getAttribute("data-size"), "half", `${where}: short pull -> half`);
     assert.equal(await list.locator("ol").first().isVisible(), true);
     const half = (await list.boundingBox()).height;
@@ -55,7 +57,7 @@ try {
     // A row still opens its bid; Map folds the list back.
     await page.locator('[data-hpd-smoke="fc-bids-peek"]').click();
     assert.equal(await list.getAttribute("data-size"), "peek", `${where}: Map folds the list`);
-    await page.locator('[data-hpd-smoke="fc-bids-collapse"]').click();
+    if (!(await more())) await page.locator('[data-hpd-smoke="fc-bids-collapse"]').click();
     assert.equal(await list.getAttribute("data-size"), "half", `${where}: tap the bar -> half`);
     await list.locator("ol > li > button:first-child").first().click();
     await page.locator('[data-hpd-smoke="fc-bid-sheet"]').waitFor({ timeout: 10000 });

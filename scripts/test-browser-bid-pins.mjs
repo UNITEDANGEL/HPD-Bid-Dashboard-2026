@@ -33,7 +33,7 @@ const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePa
 try {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: "block" });
   await routePrivate(context);
-  await context.addInitScript(() => { try { localStorage.setItem("hpd-bid-walk", "on"); localStorage.setItem("hpd-bids-all", "off"); } catch { /* private mode */ } });
+  await context.addInitScript(() => { try { localStorage.setItem("hpd-bid-walk", "on"); } catch { /* private mode */ } });
   await context.route(/hpd-status-worker\.[^/]+\.workers\.dev/, (r) => r.fulfill({ json: { ok: true, overrides, accepted: [] } }));
   await context.route(/\/data\/upcoming_bids\.json/, (r) => r.fulfill({ json: { ...fetched, bids } }));
   await context.route(/geosearch\.planninglabs\.nyc|data\.cityofnewyork\.us/, (r) => r.fulfill({ status: 503, body: "" }));
@@ -44,7 +44,7 @@ try {
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto(`${baseUrl}/map/?bids=1`, { waitUntil: "load", timeout: 120000 });
-  await page.waitForFunction(() => /\$/.test(document.querySelector('.fc-bid-pin[title^="ER91001 "] .fc-sp-price')?.textContent || ""));
+  await page.waitForFunction(() => /\$/.test(document.querySelector('.fc-bid-pin[title^="ER91001 "] .fc-bc-price')?.textContent || ""));
   const q = (k) => page.locator(`[data-hpd-smoke="${k}"]`).first();
   const pin = (o) => page.locator(`.fc-bid-pin[title^="${o} "]`);
   await page.waitForFunction(() => document.querySelector('.fc-bid-pin[title^="ER91003 "].is-sent') && document.querySelector('.fc-bid-pin[title^="ER91004 "].is-pending'));
@@ -54,21 +54,18 @@ try {
 
   // Every bid is on the map with its own pin, also the two that share a corner.
   assert.equal(await page.locator(".fc-bid-pin").count(), 7);
-  assert.match(await pin("ER91001").innerText(), /\$[\d,]+\s*Tomorrow/, "price and time on the pin");
-  assert.match(await pin("ER91001").locator(".fc-sp-ring").getAttribute("style"), /--p:[1-9]\d%/, "the ring is the chance");
-  // A sent, sending or failed bid keeps its price (owner, 31 Dec: "only a green check and no data"), as a full pin or a slim tag.
-  for (const [o, mark, word] of [["ER91003", "✓", /Sent/], ["ER91004", "✈", /Sending/], ["ER91005", "!", /Fax failed/]]) {
-    const said = (await pin(o).innerText()).replace(/\s+/g, " ");
-    assert.ok(said.includes("$409") && said.includes(mark), `${o} shows its price and its mark: ${said}`);
-    if (await pin(o).evaluate((e) => e.classList.contains("is-full"))) assert.match(said, word);
-    assert.ok(await pin(o).locator(".fc-bid-ico svg").count(), `${o} shows the job`);
+  assert.match(await pin("ER91001").innerText(), /^Lock\s*\$[\d,]+$/, "the job and what it is worth, on the pin");
+  // A sent, sending or failed bid keeps its price and picture (owner, 31 Dec: "only a green check and no data"): green, blue, red.
+  for (const [o, cls, words] of [["ER91003", "is-sent", "$409"], ["ER91004", "is-pending", "$409"], ["ER91005", "is-fax-failed", "Fax failed $409"]]) {
+    assert.equal((await pin(o).innerText()).replace(/\s+/g, " ").trim(), words);
+    assert.ok(await pin(o).evaluate((e, c) => e.classList.contains(c), cls), `${o}: its color says where it stands`);
+    assert.ok(await pin(o).locator(".fc-bc-pic svg").count(), `${o} shows the job`);
   }
-  assert.ok(await page.locator(".fc-bid-pin.is-sent.is-full, .fc-bid-pin.is-sent.is-slim").count(), "never only a check");
   assert.equal(await page.locator(".fc-bid-group").count(), 0, "bids are never lumped in a box");
   const rects = await page.locator(".fc-bid-pin").evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; }));
   assert.ok(rects.every((r) => r[0] >= -2 && r[2] <= 392), `pins inside the screen: ${JSON.stringify(rects)}`);
   for (let i = 0; i < rects.length; i++) for (let j = i + 1; j < rects.length; j++) { const a = rects[i], b = rects[j]; assert.ok(!(a[0] < b[2] - 1 && b[0] < a[2] - 1 && a[1] < b[3] - 1 && b[1] < a[3] - 1), `pins never sit on each other: ${JSON.stringify([a, b])}`); }
-  const wide = await page.locator(".fc-bid-pin .fc-sp").evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth + 12).map((e) => e.textContent));
+  const wide = await page.locator(".fc-bid-pin .fc-bc").evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth + 12).map((e) => e.textContent));
   assert.deepEqual(wide, [], "the words fit in the pin");
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/pins-map.png` });
 

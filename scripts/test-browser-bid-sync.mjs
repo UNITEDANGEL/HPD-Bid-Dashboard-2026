@@ -94,8 +94,9 @@ try {
   // 🗺 Map folds the list to its bar (the map shows), the bar keeps the count; tapping the bar brings it back.
   await page.locator('[data-hpd-smoke="fc-bids-peek"]').click();
   assert.equal(await page.locator('[data-hpd-smoke="fc-bids-list"] ol').isVisible(), false, "list hidden");
-  await page.locator('[data-hpd-smoke="fc-bidall-fold"]').click(); // every bid under the map (31 Dec); folded away, the bar
-  assert.match(await page.locator('[data-hpd-smoke="fc-bids-collapse"]').innerText(), /invitations · 1 of 2 due today sent/);
+  assert.match(await page.locator('[data-hpd-smoke="fc-bidbar"]').innerText(), /(min|1 h) left · /, "the bar shows the one due within the hour (31 Dec)");
+  assert.equal(await page.locator('[data-hpd-smoke="fc-bidbar"]').getAttribute("data-omo"), "ER77780");
+  await page.locator('[data-hpd-smoke="fc-bidbar-grab"]').click();
   await page.locator('[data-hpd-smoke="fc-bids-collapse"]').click();
   assert.equal(await page.locator('[data-hpd-smoke="fc-bids-list"]').getAttribute("data-size"), "half", "tap: half way up");
   assert.equal(await page.locator('[data-hpd-smoke="fc-bids-list"] ol').first().isVisible(), true);
