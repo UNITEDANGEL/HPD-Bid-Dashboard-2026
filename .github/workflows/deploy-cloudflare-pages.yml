@@ -494,6 +494,7 @@ jobs:
             scripts/test-browser-notice-route-touch.mjs \
             scripts/test-browser-scan.mjs \
             scripts/test-browser-bid-icons.mjs \
+            scripts/test-browser-bids-all.mjs \
             scripts/test-browser-open-fast.mjs \
             scripts/test-browser-day-nudge.mjs \
             scripts/test-browser-auto-resend.mjs \

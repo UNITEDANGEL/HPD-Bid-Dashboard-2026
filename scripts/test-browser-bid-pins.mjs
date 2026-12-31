@@ -1,5 +1,5 @@
 // Smart bid pins and the pin's pop-up (owner's picks, 30 Dec: pin 19 and pop-up B1): job, price, chance and time on the pin; sent
-// = a small check, sending and failed say so; close ones share a box; a tap opens the building, HPD's real pages, the price.
+// = a small check, sending and failed say so; every one by itself (no boxes, 31 Dec), here with the panel of all bids folded away; a tap opens the building, HPD's real pages, the price.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { chromium } from "playwright";
@@ -33,7 +33,7 @@ const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePa
 try {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: "block" });
   await routePrivate(context);
-  await context.addInitScript(() => { try { localStorage.setItem("hpd-bid-walk", "on"); } catch { /* private mode */ } });
+  await context.addInitScript(() => { try { localStorage.setItem("hpd-bid-walk", "on"); localStorage.setItem("hpd-bids-all", "off"); } catch { /* private mode */ } });
   await context.route(/hpd-status-worker\.[^/]+\.workers\.dev/, (r) => r.fulfill({ json: { ok: true, overrides, accepted: [] } }));
   await context.route(/\/data\/upcoming_bids\.json/, (r) => r.fulfill({ json: { ...fetched, bids } }));
   await context.route(/geosearch\.planninglabs\.nyc|data\.cityofnewyork\.us/, (r) => r.fulfill({ status: 503, body: "" }));
@@ -52,7 +52,7 @@ try {
   const later = q("fc-bids-welcome-later");
   if (await later.isVisible().catch(() => false)) await later.click();
 
-  // Every bid is on the map: its own pin, or in the box of the two that share a corner.
+  // Every bid is on the map with its own pin, also the two that share a corner.
   assert.equal(await page.locator(".fc-bid-pin").count(), 7);
   assert.match(await pin("ER91001").innerText(), /\$[\d,]+\s*Tomorrow/, "price and time on the pin");
   assert.match(await pin("ER91001").locator(".fc-sp-ring").getAttribute("style"), /--p:[1-9]\d%/, "the ring is the chance");
@@ -64,13 +64,11 @@ try {
     assert.ok(await pin(o).locator(".fc-bid-ico svg").count(), `${o} shows the job`);
   }
   assert.ok(await page.locator(".fc-bid-pin.is-sent.is-full, .fc-bid-pin.is-sent.is-slim").count(), "never only a check");
-  const box = page.locator(".fc-bid-group");
-  assert.equal(await box.count(), 1);
-  assert.match(await box.innerText(), /2 bids · \$[\d,]+\+?\s+2 to send/);
-  const rects = await page.locator(".fc-bid-pin:not(.is-grouped), .fc-bid-group").evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; }));
+  assert.equal(await page.locator(".fc-bid-group").count(), 0, "bids are never lumped in a box");
+  const rects = await page.locator(".fc-bid-pin").evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; }));
   assert.ok(rects.every((r) => r[0] >= -2 && r[2] <= 392), `pins inside the screen: ${JSON.stringify(rects)}`);
   for (let i = 0; i < rects.length; i++) for (let j = i + 1; j < rects.length; j++) { const a = rects[i], b = rects[j]; assert.ok(!(a[0] < b[2] - 1 && b[0] < a[2] - 1 && a[1] < b[3] - 1 && b[1] < a[3] - 1), `pins never sit on each other: ${JSON.stringify([a, b])}`); }
-  const wide = await page.locator(".fc-bid-pin:not(.is-grouped) .fc-sp, .fc-bid-group").evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth + 12).map((e) => e.textContent));
+  const wide = await page.locator(".fc-bid-pin .fc-sp").evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth + 12).map((e) => e.textContent));
   assert.deepEqual(wide, [], "the words fit in the pin");
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/pins-map.png` });
 
@@ -116,10 +114,10 @@ try {
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/pins-page.png` });
   await q("fc-pop-tall").click();
   assert.match(await q("fc-pop-route").getAttribute("href"), /google\.com\/maps\/dir.*40\.757/);
-  // Close; then two at one spot: the pop-up goes through both.
+  // Close; then one of the two at one corner.
   await q("fc-pop-close").click();
   assert.equal(await page.locator('[data-hpd-smoke="fc-pop"]').count(), 0);
-  await box.first().click();
+  await pin("ER91006").dispatchEvent("click");
   await q("fc-pop").waitFor();
   // 👉 Swipe: every bid still to send, most urgent first (3 due tomorrow, then the one next week); never a sent one.
   const swipe = async (dx, on = "fc-pop-address") => {
@@ -140,7 +138,7 @@ try {
   for (let i = 0; i < 3; i++) { await swipe(-150); line.push(await omo()); }
   assert.deepEqual([...line].sort(), ["ER91001", "ER91002", "ER91006", "ER91007"]);
   assert.deepEqual(line, ["ER91001", "ER91007", "ER91006", "ER91002"], "by day, then by the real clock: 11:00 AM before 1:00 PM");
-  assert.equal(Math.abs(line.indexOf("ER91006") - line.indexOf("ER91007")), 1, "the two of one box stay together");
+  assert.equal(Math.abs(line.indexOf("ER91006") - line.indexOf("ER91007")), 1, "the two at one corner stay together");
   assert.match(await q("fc-pop-count").innerText(), /4 of 4$/);
   await page.waitForFunction(() => { const r = document.querySelector('.fc-bid-pin[title^="ER91002 "]').getBoundingClientRect(), b = document.querySelector('[data-hpd-smoke="fc-pop"]').getBoundingClientRect(); return r.bottom <= b.top + 2 && r.top > 0; }, null, { timeout: 8000 }).catch(() => {}); // the map is still flying there
   const see = await page.evaluate(() => { const p = document.querySelector('.fc-bid-pin[title^="ER91002 "]'), r = p.getBoundingClientRect(), b = document.querySelector('[data-hpd-smoke="fc-pop"]').getBoundingClientRect(); return { picked: p.classList.contains("is-picked"), above: r.bottom <= b.top + 2, inside: r.left >= 0 && r.right <= 390 && r.top > 0 }; });
@@ -242,7 +240,7 @@ try {
   assert.equal(await page.locator('[data-hpd-smoke="fc-pop"]').count(), 0);
   assert.deepEqual(faxes.filter((f) => /fax-bid|send/.test(f.split(" ")[0])).map((f) => Buffer.from((/base64\r\n\r\n([\w+/=\r\n]+)/.exec(f)?.[1] || "").replace(/\s/g, ""), "base64").toString().slice(0, 19)).filter((t) => t !== "Bid for OMO ER91005"), [], "the pop-up never sends anything (only the app's own resend of the failed fax)");
   assert.deepEqual(errors, []);
-  console.log(`PASS bid pins: price, chance and time on the pin, sent / sending / failed, 2 at one corner share a box, the pop-up with ${n} real pages, price, route, open bid; nothing sent`);
+  console.log(`PASS bid pins: price, chance and time on the pin, sent / sending / failed, 2 at one corner side by side, the pop-up with ${n} real pages, price, route, open bid; nothing sent`);
 } finally {
   await browser.close();
 }
