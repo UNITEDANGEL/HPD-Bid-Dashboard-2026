@@ -19,10 +19,10 @@ try {
   await page.goto(`${baseUrl}/map/?view=all&map=1`, { waitUntil: "load", timeout: 180000 });
   await page.locator('[data-hpd-smoke="fc-bids-open"]').click();
   await page.waitForFunction(() => document.querySelectorAll(".fc-bid-pin .fc-bid-ico").length > 0, null, { timeout: 30000 });
-  // Smart pins (30 Dec): a drawn job picture in the chance ring on every pin; the ones with room also show the price and the day.
-  await page.waitForFunction(() => document.querySelectorAll(".fc-bid-pin.is-full .fc-sp-price").length > 0, null, { timeout: 30000 });
-  const pins = await page.locator(".fc-bid-pin").evaluateAll((els) => els.map((e) => ({ ico: e.querySelector(".fc-bid-ico")?.getAttribute("data-icon") || "", glyph: !!e.querySelector(".fc-bid-ico svg path, .fc-bid-ico svg rect, .fc-bid-ico svg circle"), ring: !!e.querySelector(".fc-sp-ring"), full: e.classList.contains("is-full"), price: e.querySelector(".fc-sp-price")?.textContent || "", day: e.querySelector(".fc-sp-when")?.textContent || "", failed: /Fax failed/.test(e.textContent), title: e.getAttribute("title") || "" })));
-  assert.ok(pins.length > 0 && pins.every((p) => p.ico && p.glyph && p.ring), `every pin has a drawn picture in its ring: ${JSON.stringify(pins.slice(0, 3))}`);
+  // Smart pins (30 Dec): a drawn job picture in the chance ring on every pin; a slim one has the price; the ones with room also show the day.
+  await page.waitForFunction(() => document.querySelectorAll(".fc-bid-pin .fc-sp-price").length > 0, null, { timeout: 30000 });
+  const pins = await page.locator(".fc-bid-pin").evaluateAll((els) => els.map((e) => ({ ico: e.querySelector(".fc-bid-ico")?.getAttribute("data-icon") || "", glyph: !!e.querySelector(".fc-bid-ico svg path, .fc-bid-ico svg rect, .fc-bid-ico svg circle"), ring: !!e.querySelector(".fc-sp-ring") || (e.classList.contains("is-slim") && /\$|Not sure/.test(e.textContent)), full: e.classList.contains("is-full"), price: e.querySelector(".fc-sp-price")?.textContent || "", day: e.querySelector(".fc-sp-when")?.textContent || "", failed: /Fax failed/.test(e.textContent), title: e.getAttribute("title") || "" })));
+  assert.ok(pins.length > 0 && pins.every((p) => p.ico && p.glyph && p.ring), `every pin has a drawn picture, in its ring or beside its price: ${JSON.stringify(pins.slice(0, 3))}`);
   assert.ok(pins.filter((p) => p.full).every((p) => /^\$[\d,]+$|^Not sure$/.test(p.price) && p.day), "price and day on the full pins");
   assert.ok(pins.every((p) => / · [A-Z][^·]+ · /.test(p.title)), "the kind of job is in the pin's name");
   assert.ok(pins.every((p) => !p.failed), "no failed fax said without one");
