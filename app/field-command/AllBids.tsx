@@ -33,9 +33,9 @@ const sayBid = (b: BidTile) => `${b.omo}, ${b.label}, ${b.state === "nobid" ? "n
 
 // Pick a day (owner, 31 Dec: "I click on Tuesday, Monday disappeared; if I click all, all of them come in that black box").
 function Days({ days, day, onDay }: { days: BidDay[]; day: string; onDay: (d: string) => void }) {
-  return <div className={`fc-bl-days${days.length > 4 ? " is-many" : ""}`} role="group" aria-label="Which day" data-hpd-smoke="fc-bl-days">
+  return <div className={`fc-bl-days${days.length > 3 ? " is-many" : ""}`} role="group" aria-label="Which day" data-hpd-smoke="fc-bl-days">
     {days.map((d) => <button key={d.key} type="button" className={d.key === day ? "is-on" : ""} aria-pressed={d.key === day} aria-label={`${d.name}, ${d.left ? `${d.left} to send` : "all done"}`} data-hpd-smoke="fc-bl-day" data-day={d.key} onClick={() => onDay(d.key)}>
-      {days.length > 4 && !/^(Today|All)$|\d/.test(d.name) ? (d.name === "Tomorrow" ? "Tmrw" : d.name.slice(0, 3)) : d.name} <b>{d.left || "✓"}</b></button>)}
+      {days.length > 3 && !/^(Today|All)$|\d/.test(d.name) ? (d.name === "Tomorrow" ? "Tmrw" : d.name.slice(0, 3)) : d.name} <b>{d.left || "✓"}</b></button>)}
   </div>;
 }
 

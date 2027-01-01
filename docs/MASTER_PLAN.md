@@ -12,6 +12,10 @@ the owner's tap. Dragon / ForexAgent is a separate program: never mixed in here.
 **Owner rule (12 Nov):** do not build ideas on your own. Build only plan items, or an idea after the owner taps Build. Auto-upgrade stays within the plan.
 ---
 
+## 📍 31 Dec: pins stay with their building
+
+Owner: "when I click Monday I see the jobs but they are too spread, some show out of place when I zoom." After your own zoom every pin goes back to its building; one that must sit beside it gets a line to a dot on the building; dragging moves nothing; if the app's own fit leaves a building under the bar it fits again. Test: `test-browser-bids-home.mjs`.
+
 ## 📅 31 Dec: pick a day
 
 Owner: "Monday, these are the ones ... I click on Tuesday, Monday disappeared ... if I click all, all of them come in that black box ... let me pick like that." Day buttons (each day with bids, and All) in the black box and on the "your day" card; pins, list and money follow the day; Start stays on it. Test: `test-browser-bids-days.mjs`.
