@@ -5,8 +5,17 @@ name: Deploy Cloudflare Status Worker
 # Note (2026-10-12): the live server is older than cloudflare-worker/src: it has no /sync, so the
 # phones' cloud sync of field records is still off. The first deploy from here turns that on for
 # every phone - decide that on purpose, not as a side effect.
+#
+# 🔒 The lock (1 Jan 2027): "watch" lets everyone in and only notes calls without the key (wrangler tail); "on" turns them
+# away. Turn it on after the site with /api/status is live and the phones have updated. "watch" again undoes it.
 on:
   workflow_dispatch:
+    inputs:
+      lock:
+        description: "Lock: on = only with the key; watch = let everyone in, note who has no key"
+        type: choice
+        options: ["on", "watch"]
+        default: "on"
 
 permissions:
   contents: read
@@ -36,7 +45,17 @@ jobs:
         run: |
           node cloudflare-worker/test-sync.mjs
           (cd cloudflare-worker && node test-store.mjs && node test-text.mjs)
+          node scripts/test-status-gate.mjs
           node scripts/test-override-sync.cjs
+
+      - name: Make the key
+        env:
+          HPD_PRIVATE_DATA_KEY: ${{ secrets.HPD_PRIVATE_DATA_KEY }}
+        run: |
+          key=$(node --input-type=module -e 'import { statusKey } from "./server/status-gate.mjs"; process.stdout.write(await statusKey(process.env.HPD_PRIVATE_DATA_KEY))')
+          test ${#key} -eq 64 || { echo "GitHub secret HPD_PRIVATE_DATA_KEY is missing"; exit 1; }
+          echo "::add-mask::$key"
+          echo "STATUS_KEY=$key" >> "$GITHUB_ENV"
 
       - name: Deploy status and sync Worker
         uses: cloudflare/wrangler-action@v4
@@ -44,4 +63,6 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           workingDirectory: cloudflare-worker
-          command: deploy
+          command: deploy --var LOCK:${{ inputs.lock == 'on' && '1' || '0' }}
+          secrets: |
+            STATUS_KEY

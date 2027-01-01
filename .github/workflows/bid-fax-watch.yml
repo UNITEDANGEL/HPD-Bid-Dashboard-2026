@@ -17,6 +17,9 @@ concurrency:
   group: hpd-bid-fax-watch
   cancel-in-progress: false
 
+env:
+  HPD_PRIVATE_DATA_KEY: ${{ secrets.HPD_PRIVATE_DATA_KEY }} # 🔒 opens the status server (scripts/status-key.mjs)
+
 jobs:
   check:
     runs-on: ubuntu-24.04

@@ -4,6 +4,7 @@
 //   node scripts/daily-report.mjs --send     email it (needs DAILY_REPORT_GOOGLE_TOKEN, see
 //                                            scripts/authorize-daily-report.mjs)
 // The token holds the Google client, a refresh token limited to sending mail, and the address.
+import "./status-key.mjs"; // 🔒 the status server answers only with the key
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";

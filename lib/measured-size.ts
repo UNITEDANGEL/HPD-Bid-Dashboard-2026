@@ -76,10 +76,11 @@ function writeLocal(all: Record<string, Record<string, number>>) { try { localSt
 
 let cache: { at: number; all: Record<string, Record<string, number>> } | null = null;
 // All measured sizes: the status server (kept 2 min), falling back to this phone's copy when offline.
-export async function loadMeasured(workerUrl: string): Promise<Record<string, Record<string, number>>> {
+// pass: the worker's job link (he isn't signed in): only his own job's sizes come back.
+export async function loadMeasured(workerUrl: string, mine?: { job: string; pass: string }): Promise<Record<string, Record<string, number>>> {
   if (cache && Date.now() - cache.at < 120000) return cache.all;
   try {
-    const r = await fetch(`${workerUrl.replace(/\/$/, "")}/overrides`, { cache: "no-store" });
+    const r = await fetch(`${workerUrl.replace(/\/$/, "")}${mine?.pass ? `/mine/overrides?job=${encodeURIComponent(mine.job)}&pass=${encodeURIComponent(mine.pass)}` : "/overrides"}`, { cache: "no-store" });
     const data = r.ok ? await r.json() : null;
     if (data?.overrides) { const all = { ...readLocal(), ...measuredFromOverrides(data.overrides) }; cache = { at: Date.now(), all }; writeLocal(all); return all; }
   } catch { /* offline */ }

@@ -1,5 +1,6 @@
 // The owner's "Ask for a change" requests from the app (status server keys CHANGE-REQUEST-<time>), oldest first.
 //     node scripts/list-change-requests.mjs
+import "./status-key.mjs"; // 🔒 the status server answers only with the key
 import fs from "node:fs";
 const HPD_STATUS_WORKER_URL = /HPD_STATUS_WORKER_URL = "([^"]+)"/.exec(fs.readFileSync(new URL("../lib/paperwork.ts", import.meta.url), "utf8"))[1];
 

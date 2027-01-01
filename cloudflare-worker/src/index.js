@@ -1,7 +1,7 @@
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, Authorization",
+  "Access-Control-Allow-Headers": "Content-Type, Authorization, X-HPD-Key",
 };
 function json(data, status = 200) {
   return new Response(JSON.stringify(data, null, 2), {
@@ -163,6 +163,19 @@ async function store(env, path, body) {
   return r.json();
 }
 
+// 🔒 The lock (1 Jan 2027): with LOCK = "1" only calls that carry the key get in (the app's own server adds it for the
+// signed-in owner and the worker's link, see server/status-gate.mjs; our reports add it with scripts/status-key.mjs).
+// LOCK = "0" lets everyone in and notes who would have been stopped. Locked without a key set = closed, never open.
+async function keyOk(request, env) {
+  const want = String(env.STATUS_KEY || ""), got = String(request.headers.get("X-HPD-Key") || "");
+  if (want.length < 32) return false;
+  const sum = async (v) => new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(v)));
+  const [a, b] = [await sum(want), await sum(got)];
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a[i] ^ b[i];
+  return diff === 0;
+}
+
 // Cloud sync of field records stays off until SYNC_ENABLED = "1" is set on the Worker.
 const syncOn = (env) => env.SYNC_ENABLED === "1";
 
@@ -183,6 +196,10 @@ async function handle(request, env) {
       return new Response(null, { headers: CORS_HEADERS });
     }
     const url = new URL(request.url);
+    if (url.pathname !== "/" && url.pathname !== "/health" && !(await keyOk(request, env))) {
+      if (env.LOCK === "1") return json({ ok: false, locked: true, error: "Private. Sign in to the app with Google." }, 401);
+      if (env.LOCK === "0") console.log(`no key: ${request.method} ${url.pathname} from ${request.headers.get("Origin") || request.headers.get("User-Agent") || "?"}`.slice(0, 200));
+    }
     if (!env.HPD_STATUS_OVERRIDES) {
       return json({ ok: false, error: "KV binding HPD_STATUS_OVERRIDES is missing." }, 500);
     }

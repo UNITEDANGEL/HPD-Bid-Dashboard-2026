@@ -3,6 +3,7 @@
 // plain result as WEEKLY-CHECKUP on the status server. Counts and messages only: no phone numbers, emails or names.
 //     node scripts/weekly-checkup.mjs            (check, print, save to the status server)
 //     node scripts/weekly-checkup.mjs --dry      (check and print only)
+import "./status-key.mjs"; // 🔒 the status server answers only with the key
 import fs from "node:fs";
 
 const URL_ = /HPD_STATUS_WORKER_URL = "([^"]+)"/.exec(fs.readFileSync(new URL("../lib/paperwork.ts", import.meta.url), "utf8"))[1];

@@ -12,6 +12,8 @@ still going through. Otherwise it stops right away.
 """
 import argparse
 import datetime
+import hashlib
+import hmac
 import json
 import os
 import re
@@ -21,6 +23,20 @@ import urllib.request
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WORKER = os.environ.get("HPD_STATUS_WORKER_URL", "https://hpd-status-worker.uac525.workers.dev").rstrip("/")
 UA = {"User-Agent": "hpd-bid-dashboard fax check", "Content-Type": "application/json"}
+
+
+def status_key():
+    """The status server answers only with this key (made like server/status-gate.mjs statusKey)."""
+    secret = os.environ.get("HPD_PRIVATE_DATA_KEY", "").strip()
+    path = os.path.join(ROOT, "data", "private", "HPD_PRIVATE_DATA_KEY.txt")
+    if not secret and os.path.exists(path):
+        with open(path, encoding="utf-8-sig") as f:
+            secret = f.read().strip()
+    return hmac.new(secret.encode(), b"hpd-status-key-v1", hashlib.sha256).hexdigest() if secret else ""
+
+
+if status_key():
+    UA["X-HPD-Key"] = status_key()
 SUBJECT = re.compile(r"(REVISED\s+)?Bid\s*-\s*OMO\s+([A-Z]{2}\d{5})\s*-\s*(.+?)\s*-\s*United Angel", re.I)
 PRICE = re.compile(r"_BID_(\d+(?:\.\d+)?)_", re.I)
 OMO = re.compile(r"\b([A-Z]{2}\d{5})\b")

@@ -279,7 +279,7 @@ export default function WorkerPage() {
   }, [job?.id, job?.pass]);
   // 📏 The size the owner measured on the bid (kept with the job) replaces HPD's in What to buy.
   const [measuredHere, setMeasuredHere] = useState<Record<string, number>>({});
-  useEffect(() => { const id = job?.id; if (!id) return; let live = true; void loadMeasured(HPD_STATUS_WORKER_URL).then((m) => { if (live) setMeasuredHere(m[id] || {}); }); return () => { live = false; }; }, [job?.id]);
+  useEffect(() => { const id = job?.id; if (!id) return; let live = true; void loadMeasured(HPD_STATUS_WORKER_URL, job?.pass && !navigator.webdriver ? { job: id, pass: job.pass } : undefined).then((m) => { if (live) setMeasuredHere(m[id] || {}); }); return () => { live = false; }; }, [job?.id]);
   const onePlace = (() => { if (!job) return ""; return workOnePlace(workRooms(job.full || job.work.join("\n"))); })();
   useEffect(() => {
     if (!onePlace) return;

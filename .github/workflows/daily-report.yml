@@ -14,6 +14,9 @@ concurrency:
   group: daily-report
   cancel-in-progress: false
 
+env:
+  HPD_PRIVATE_DATA_KEY: ${{ secrets.HPD_PRIVATE_DATA_KEY }} # 🔒 opens the status server (scripts/status-key.mjs)
+
 jobs:
   report:
     runs-on: ubuntu-24.04

@@ -13,6 +13,7 @@
 //        (17 Dec: a task given in the Claude chat gets its own request, so the app's 🤖 Claude live card shows it as it happens)
 //     --try "/map/?view=all&map=1&bids=1"   (with Done: the app's ▶ Try it opens that screen; a path on the site)
 //     Done or Waiting for you sends one phone alert (scripts/claude-alert.mjs); --no-alert leaves it out.
+import "./status-key.mjs"; // 🔒 the status server answers only with the key
 import fs from "node:fs";
 import { spawnSync } from "node:child_process";
 import { claudeAlert } from "./claude-alert.mjs";

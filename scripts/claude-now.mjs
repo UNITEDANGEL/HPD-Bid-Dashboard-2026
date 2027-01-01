@@ -16,6 +16,7 @@
 // The hook turns each step into a fixed plain phrase (never the command or file text, so nothing private goes out),
 // and only for HPD work. Every save is 2 KV writes (free plan: 1,000 a day), so it sends only when the phrase changes,
 // at most every 20 s, a still-working ping every 5 min, and at most 150 a day.
+import "./status-key.mjs"; // 🔒 the status server answers only with the key
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";

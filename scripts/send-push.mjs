@@ -8,6 +8,7 @@
 //
 //   node scripts/send-push.mjs            (CI)
 //   node scripts/send-push.mjs --dry-run  (show what would be sent, send nothing)
+import "./status-key.mjs"; // 🔒 the status server answers only with the key
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";

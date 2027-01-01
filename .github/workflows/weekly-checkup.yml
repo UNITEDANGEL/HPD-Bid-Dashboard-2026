@@ -9,6 +9,9 @@ on:
 permissions:
   contents: read
 
+env:
+  HPD_PRIVATE_DATA_KEY: ${{ secrets.HPD_PRIVATE_DATA_KEY }} # 🔒 opens the status server (scripts/status-key.mjs)
+
 jobs:
   checkup:
     runs-on: ubuntu-24.04

@@ -8,6 +8,7 @@
 // If the status server can't answer, the last saved copy of its data is kept (never replaced by nothing).
 //
 //   node scripts/build-master-file.mjs [--dir "C:/Users/.../OneDrive/HPD Master File"]
+import "./status-key.mjs"; // 🔒 the status server answers only with the key
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";

@@ -6,6 +6,7 @@
 //
 //   node scripts/restore-from-master.mjs [--file ".../master-2026-10-13.json"]           (shows what it would do)
 //   node scripts/restore-from-master.mjs [--file ...] --apply                            (puts them back)
+import "./status-key.mjs"; // 🔒 the status server answers only with the key
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";

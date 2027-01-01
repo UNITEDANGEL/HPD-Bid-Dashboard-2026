@@ -2,6 +2,7 @@
 // Read it at the start of every upgrade session and fix what's there.
 //     node scripts/app-errors.mjs            (last 7 days)
 //     node scripts/app-errors.mjs --days 30
+import "./status-key.mjs"; // 🔒 the status server answers only with the key
 import fs from "node:fs";
 
 const URL_ = /HPD_STATUS_WORKER_URL = "([^"]+)"/.exec(fs.readFileSync(new URL("../lib/paperwork.ts", import.meta.url), "utf8"))[1];

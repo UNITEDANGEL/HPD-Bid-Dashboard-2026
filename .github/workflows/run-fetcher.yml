@@ -23,6 +23,9 @@ concurrency:
   group: hpd-built-in-fetcher
   cancel-in-progress: false
 
+env:
+  HPD_PRIVATE_DATA_KEY: ${{ secrets.HPD_PRIVATE_DATA_KEY }} # 🔒 opens the status server (scripts/status-key.mjs)
+
 jobs:
   run-fetcher:
     runs-on: ubuntu-24.04
