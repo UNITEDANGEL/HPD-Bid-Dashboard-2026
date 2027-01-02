@@ -26,4 +26,16 @@ assert.deepEqual((await two.json()).map((x) => x.OMO), [a, b], "only the jobs wh
 assert.equal((await ask("/data/COA_Fetcher_2026.json", { "X-HPD-Worker": `${c}~${pa}` })).status, 401);
 for (const f of ["search-index.json", "pip_payments.json", "COA_Fetcher_2026.csv"]) assert.equal((await ask(`/data/${f}`, { "X-HPD-Worker": `${a}~${pa}` })).status, 401, `worker: ${f}`);
 const t0 = performance.now(); for (let i = 0; i < 20; i++) cutRows(text, [a, b, c]); const ms = (performance.now() - t0) / 20; assert.ok(ms < 6, `cutting 3 jobs took ${ms.toFixed(1)} ms`);
+// /jobs and /alerts pages
+{
+  const { guardPage } = await import("../server/data-door.mjs");
+  const ok = async () => new Response("<h1>ER10659 1184 60 STREET</h1>", { headers: { "Content-Type": "text/html" } });
+  const ask = (path, who, accept = "text/html") => guardPage(new Request(`https://x.test${path}`, { headers: { Accept: accept } }), {}, ok, who);
+  const out = await ask("/jobs/ER10659/", async () => false);
+  assert.equal(out.status, 302); assert.equal(out.headers.get("Location"), "/map/"); assert.equal(await out.text(), "");
+  for (const p of ["/jobs/index.txt", "/jobs/ER10659/index.html", "/alerts/index.txt"]) assert.equal((await ask(p, async () => false)).status, 401, p);
+  assert.equal((await ask("/jobs/", async () => { throw new Error("busy"); })).status, 302);
+  const mine = await ask("/jobs/ER10659/", async () => true);
+  assert.equal(mine.status, 200); assert.match(await mine.text(), /ER10659/); assert.match(mine.headers.get("Cache-Control"), /private/);
+}
 console.log(`PASS the job list's door (${rows.length} jobs, ${ms.toFixed(2)} ms to cut)`);

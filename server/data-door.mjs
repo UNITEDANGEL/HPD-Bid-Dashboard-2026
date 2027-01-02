@@ -58,3 +58,12 @@ export async function guardData(request, env, next, signedIn = signedInOwner) {
   if ((await signedIn(request, env).catch(() => false)) || (await keyOk(request, env))) return asPrivate(await next());
   return no();
 }
+
+// The older /jobs and /alerts pages are built with the whole job list inside them (address, scope, price), so the page
+// itself needs the same door. A stranger is sent to the map, which shows the sign-in screen.
+export async function guardPage(request, env, next, signedIn = signedInOwner) {
+  if (!["GET", "HEAD"].includes(request.method)) return new Response(null, { status: 405, headers: HEADERS });
+  if ((await signedIn(request, env).catch(() => false)) || (await keyOk(request, env))) return asPrivate(await next());
+  const page = (request.headers.get("Accept") || "").includes("text/html") && !/\.\w+$/.test(new URL(request.url).pathname);
+  return page ? new Response(null, { status: 302, headers: { Location: "/map/", "Cache-Control": "private, no-store", Vary: "Cookie" } }) : no();
+}
