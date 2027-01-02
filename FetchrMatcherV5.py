@@ -87,8 +87,9 @@ GOOGLE_API_KEY_FILE = os.path.join(BASE_DIR, "google_api_key.txt")
 
 
 def get_export_paths() -> Tuple[str, str]:
-    year = datetime.datetime.now().strftime("%Y")
-    base = f"COA_Fetcher_{year}"
+    # Always this name: it is the app's one running job list, whatever the year. Named by the calendar year, it turned
+    # into COA_Fetcher_2027 on January 1 and the merge (safe-merge-7day-fetch.js) could not find it: no new jobs came in.
+    base = "COA_Fetcher_2026"
     return (
         os.path.join(OUT_DIR, f"{base}.csv"),
         os.path.join(OUT_DIR, f"{base}.json"),
