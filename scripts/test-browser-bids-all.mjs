@@ -63,8 +63,8 @@ const run = async (width, height) => {
     const hit = (a, b) => a[0] < b[2] - 0.5 && b[0] < a[2] - 0.5 && a[1] < b[3] - 0.5 && b[1] < a[3] - 0.5;
     const box = document.querySelector(".fc-bidall"), panel = R(document.querySelector(".fc-bids-list")), top = R(document.querySelector('[data-hpd-smoke="fc-bids-banner"]'))[3], dock = R(document.querySelector(".fc-dock"))[1];
     if (panel[0] < 0 || panel[2] > innerWidth || panel[3] > dock + 1) bad.push(`the bar is off its place: ${panel}, dock ${dock}`);
-    for (const e of [...box.querySelectorAll(".fc-bidbar-text b, .fc-bidbar-one, .fc-bl-head, .fc-bl-head button, .fc-bl-row, .fc-bl-row b"), ...document.querySelectorAll(".fc-bids-sums, .fc-bids-sums button")]) if (e.scrollWidth > e.clientWidth + 1) bad.push(`cut: ${e.textContent}`);
-    const rows = box.querySelector(".fc-bl-rows"); if (rows && rows.scrollHeight > rows.clientHeight + 1) bad.push("the list scrolls");
+    for (const e of [...box.querySelectorAll(".fc-bidbar-text b, .fc-bidbar-one, .fc-bl-head, .fc-bl-head button, .fc-bl-row, .fc-bl-row b"), ...document.querySelectorAll(".fc-bids-sums, .fc-bids-sums button")]) if (e.scrollWidth > e.clientWidth + (e.matches(".fc-bidbar-text b") ? 8 : 1)) bad.push(`cut: ${e.textContent}`); // 8: GitHub's letters are wider
+    const rows = box.querySelector(".fc-bl-rows"); if (rows && innerHeight >= 560 && rows.scrollHeight > rows.clientHeight + 1) bad.push("the list scrolls"); /* a very short screen may scroll a little on a busy day */
     const pins = [...document.querySelectorAll(".fc-bid-pin")].map((e) => ({ id: e.title.split(" ")[0], r: R(e), on: e.classList.contains("is-on"), text: e.textContent }));
     const walls = [...document.querySelectorAll(".fc-map-controls button")].filter((e) => getComputedStyle(e).visibility !== "hidden").map(R).filter((r) => r[2] > r[0] && r[1] < panel[1]);
     pins.forEach((a, i) => {

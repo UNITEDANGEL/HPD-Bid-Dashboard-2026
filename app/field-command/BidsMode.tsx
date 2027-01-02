@@ -509,6 +509,7 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
   const alertKey = [...alertOmos].sort().join();
 
   const fitted = useRef("");
+  const handRef = useRef(false); // you zoomed or dragged the map yourself: it stays where you put it
   const pinSpots = useRef(new Map<string, [number, number]>()); // how far each pin sits from its building
   // Pins: blue hourglass while a fax goes through, green check once HumbleFax confirms, red ! if it
   // failed or a bid due within 3 hours isn't sent; a green ring and $ for an easy win. The job pins are hidden while the map shows bids.
@@ -556,7 +557,10 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
         return { bid, marker, todo, z, size: {} as Record<string, [number, number]>, look: "" };
       });
       const markers = rows.map((x) => x.marker);
-      let scale = "", flying = false, sig = "";
+      let scale = "", flying = false, sig = "", fitting = false, laidAt = -1, touchedAt = 0, again = 0;
+      // A thin line from a card that had to sit beside its building, with a dot on the building itself; under all the cards.
+      const lines = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      lines.setAttribute("class", "fc-bc-lines"); pane.append(lines);
       const SCALES = ["", "is-mini", "is-tiny"];
       const layout = (quick = false) => {
         if (cancelled || !layerRef.current) return;
@@ -579,11 +583,25 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
             if (!w) delete x.size[s];
             return { id: x.bid.omo, x: at.x, y: at.y, w, h, fixed: x.bid.omo === picked };
           });
-          return { cards, ...cardLayout(picked ? cards.filter((c) => c.fixed) : cards, { free, keep: picked ? [] : keep, quick, from: pinSpots.current }) };
+          return { cards, ...cardLayout(picked ? cards.filter((c) => c.fixed) : cards, { free, keep: picked ? [] : keep, quick, loose: handRef.current && !picked, from: pinSpots.current }) };
         };
         let got = tryAt(quick ? scale : picked || bottom - top >= 230 ? "" : "is-mini");
         while (!quick && got.touching && scale !== "is-tiny") got = tryAt(SCALES[SCALES.indexOf(scale) + 1]);
+        // Pushed far from their buildings: the smaller cards need less room, so they stay closer.
+        if (!quick && !picked && !got.touching && got.far > (handRef.current || bottom - top < 400 ? 48 : 90) && scale === "") { const was = got, less = tryAt("is-mini"); got = !less.touching && less.far < was.far * 0.75 ? less : tryAt(""); }
+        // Still the app's own view, but a building is under the header or the bar (a slow phone, something else moved the map): fit again.
+        if (!quick && !picked && allOnRef.current && !handRef.current && !busyRef.current) {
+          if (!got.cards.some((c) => c.x < 0 || c.x > size.x || c.y < top - 2 || c.y > bottom + 2)) again = 0;
+          else if (again < 4) { again++; window.setTimeout(() => { if (!cancelled && !popRef.current && !handRef.current && !flying) fitRef.current(0); }, 350); }
+        }
+        if (!quick) laidAt = picked ? -1 : map.getZoom(); // a drag at the same zoom changes nothing
         if (!picked) pinSpots.current = got.move;
+        lines.innerHTML = picked ? "" : got.cards.map((c, i) => {
+          const [dx, dy] = got.move.get(c.id) || [0, 0];
+          if (!c.w || (Math.abs(dx) < c.w / 2 - 3 && Math.abs(dy) < c.h / 2 - 3)) return ""; // the card is on its building
+          const at = map.latLngToLayerPoint([rows[i].bid.lat, rows[i].bid.lng]), l = `x1="${at.x}" y1="${at.y}" x2="${Math.round(at.x + dx)}" y2="${Math.round(at.y + dy)}"`;
+          return `<g data-omo="${c.id}"><line class="is-edge" ${l}/><line ${l}/><circle cx="${at.x}" cy="${at.y}" r="4.5"/></g>`;
+        }).join("");
         rows.forEach((x, i) => {
           const el = x.marker.getElement() as HTMLElement | undefined, c = got.cards[i]; if (!el || !c.w) return;
           const [dx, dy] = got.move.get(c.id) || [0, 0], on = !picked && c.id === barOmoRef.current;
@@ -604,11 +622,19 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
       const area0 = L.latLngBounds(rows.map((x) => [x.bid.lat, x.bid.lng]));
       pinLayoutRef.current = layout;
       const closePop = () => setPop(null);
-      const settle = () => { flying = false; layout(); }, along = () => { if (flying) layout(true); }; // the pins ride along while the map flies
+      const settle = () => { if (fitting) return; const only = handRef.current && !flying && laidAt === map.getZoom(); flying = false; if (!only || popRef.current) layout(); }, along = () => { if (flying || (handRef.current && pinching)) layout(true); }; // the pins ride along while the map flies
       map.on("moveend resize", settle);
       map.on("move", along);
+      // Your own zoom or drag: from now on the cards belong to their buildings only, until the map is fitted again.
+      let pinching = false;
+      const hand = () => { if (!flying && !fitting) handRef.current = true; };
+      // A zoom is yours only right after your finger (or the wheel) was on the map: the app zooms by itself too.
+      const touched = () => { touchedAt = Date.now(); }, onMap = map.getContainer(), TOUCH = ["touchstart", "touchmove", "touchend", "mousedown", "wheel", "dblclick", "keydown"] as const;
+      TOUCH.forEach((t) => onMap.addEventListener(t, touched, { passive: true, capture: true }));
+      const zoomOn = () => { if (Date.now() - touchedAt < 1200) hand(); pinching = true; if (!flying) lines.innerHTML = ""; }, zoomOff = () => { pinching = false; };
+      map.on("dragstart", hand); map.on("zoomstart", zoomOn); map.on("zoomend", zoomOff);
       map.on("click", closePop);
-      stopPins = () => { map.off("moveend resize", settle); map.off("move", along); map.off("click", closePop); };
+      stopPins = () => { map.off("moveend resize", settle); map.off("move", along); map.off("dragstart", hand); map.off("zoomstart", zoomOn); map.off("zoomend", zoomOff); lines.remove(); TOUCH.forEach((t) => onMap.removeEventListener(t, touched, { capture: true })); map.off("click", closePop); };
       // Fit the pins in the map you can actually see: below the header, above the list's bar, left of the buttons.
       // Again a moment later: the screen settles (header, list bar) after the bids open.
       const fit = (seconds = 0) => {
@@ -636,8 +662,8 @@ export default function BidsMode({ open, map, history, onClose, notifUnread = 0,
           sig = next;
           map.options.zoomSnap = 0.05;
           const o = { paddingTopLeft: [barHeight.current < 100 ? 40 : 46, t0 + edge] as [number, number], paddingBottomRight: [area.height < 560 ? 70 : barHeight.current < 100 ? 44 : 60, b0 + edge] as [number, number], maxZoom: 14 };
-          if (seconds && map.flyToBounds && !matchMedia("(prefers-reduced-motion: reduce)").matches) { flying = true; map.flyToBounds(area0, { ...o, duration: seconds, easeLinearity: 0.5 }); }
-          else { map.stop?.(); map.fitBounds(area0, { ...o, animate: false }); layout(); }
+          if (seconds && map.flyToBounds && !matchMedia("(prefers-reduced-motion: reduce)").matches) { fitting = flying = true; handRef.current = false; map.flyToBounds(area0, { ...o, duration: seconds, easeLinearity: 0.5 }); fitting = false; } // the glide before this one ends inside: not your hand
+          else { fitting = true; map.stop?.(); map.fitBounds(area0, { ...o, animate: false }); fitting = flying = handRef.current = false; layout(); }
           map.options.zoomSnap = snap;
           return;
         }
