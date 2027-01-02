@@ -22,6 +22,7 @@ import { keepLeft, leftPlaces, readLeft } from "../../lib/worker-left";
 import { smsHref } from "../../lib/tenant-text";
 import { buyText, materialList } from "../../lib/material-list";
 import { loadMeasured } from "../../lib/measured-size";
+import { fetchWorkerRows } from "../../lib/worker-jobs";
 import { HPD_STATUS_WORKER_URL } from "../../lib/paperwork";
 import { WorkerBuilding } from "./WorkerBuilding";
 import { WorkerAppointment } from "./WorkerAppointment";
@@ -207,8 +208,8 @@ export default function WorkerPage() {
     if (all) {
       setList(all);
       setReady(true);
-      void fetch("/data/COA_Fetcher_2026.json").then((r) => r.json()).then((d) => {
-        const rows: Record<string, unknown>[] = withTestJob(Array.isArray(d) ? d : d?.jobs || []);
+      void fetchWorkerRows(all).then((d) => {
+        const rows: Record<string, unknown>[] = withTestJob(d);
         const out: Record<string, { address: string; by: string; where: string; award?: string; lat?: number; lng?: number }> = {};
         for (const x of all) {
           const row = rows.find((y) => String(y.OMO || "") === x.id);
@@ -249,8 +250,8 @@ export default function WorkerPage() {
     try { saved = savedKey ? JSON.parse(localStorage.getItem(savedKey) || "null") : null; } catch { /* private mode */ }
     if (j && (!j.full || !j.address) && saved) fill(saved);
     if (j && (!j.full || !j.address)) {
-      void fetch("/data/COA_Fetcher_2026.json").then((r) => r.json()).then((d) => {
-        const rows: Record<string, unknown>[] = withTestJob(Array.isArray(d) ? d : d?.jobs || []);
+      void fetchWorkerRows([{ id: j.id, pass: j.pass }]).then((d) => {
+        const rows: Record<string, unknown>[] = withTestJob(d);
         const row = rows.find((x) => String(x.OMO || "") === j.id);
         if (!row) { if (!j.address && !saved) setLookup("missing"); return; }
         const s = (k: string) => String(row[k] || "").trim();
@@ -269,8 +270,8 @@ export default function WorkerPage() {
   useEffect(() => {
     if (!job?.id || !job.pass) return;
     let live = true;
-    void fetch("/data/COA_Fetcher_2026.json").then((r) => r.json()).then((d) => {
-      const rows: Record<string, unknown>[] = withTestJob(Array.isArray(d) ? d : d?.jobs || []);
+    void fetchWorkerRows([{ id: job.id, pass: job.pass }]).then((d) => {
+      const rows: Record<string, unknown>[] = withTestJob(d);
       const row = rows.find((x) => String(x.OMO || "") === job.id);
       const f = String(row?.ITBFile || row?.itbFile || "");
       if (live && f.startsWith(`${job.id}_`)) setItbFile(f);
@@ -679,8 +680,8 @@ export default function WorkerPage() {
   // New jobs in the list: their address, where and dates from the public job list.
   useEffect(() => {
     if (!list || list.every((x) => listRows[x.id])) return;
-    void fetch("/data/COA_Fetcher_2026.json").then((r) => r.json()).then((d) => {
-      const rows: Record<string, unknown>[] = withTestJob(Array.isArray(d) ? d : d?.jobs || []);
+    void fetchWorkerRows(list).then((d) => {
+      const rows: Record<string, unknown>[] = withTestJob(d);
       const add: typeof listRows = {};
       for (const x of list) {
         if (listRows[x.id]) continue;

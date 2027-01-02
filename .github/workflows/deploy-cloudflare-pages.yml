@@ -386,8 +386,11 @@ jobs:
       # bids panel once hid the History tab under the Stats tabs; only live caught it). Nothing real is sent: the
       # tests answer the private data, the status server and every send themselves.
       - name: Flow check on the live site
+        env:
+          HPD_PRIVATE_DATA_KEY: ${{ secrets.HPD_PRIVATE_DATA_KEY }} # opens /data for the test (scripts/live-door.mjs)
         run: |
-          BASE_URL=https://hpd-bid-dashboard-2026.pages.dev node scripts/run-browser-tests.mjs --jobs 3 scripts/test-browser-bids.mjs scripts/test-browser-flow.mjs scripts/test-browser-notice-map.mjs scripts/test-browser-paperwork.mjs
+          node scripts/live-door.mjs & sleep 2
+          BASE_URL=http://localhost:3900 node scripts/run-browser-tests.mjs --jobs 3 scripts/test-browser-bids.mjs scripts/test-browser-flow.mjs scripts/test-browser-notice-map.mjs scripts/test-browser-paperwork.mjs
 
       - name: Test paperwork, stats and route in a browser (after going live)
         if: ${{ !cancelled() }}

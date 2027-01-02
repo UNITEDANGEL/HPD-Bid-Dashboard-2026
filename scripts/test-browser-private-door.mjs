@@ -1,0 +1,25 @@
+// 🔒 Signed out, the app shows one sign-in screen, not an empty map; the worker's page asks with his passes only.
+import assert from "node:assert/strict";
+import { chromium } from "playwright";
+import { routePrivate } from "./private-route-for-tests.mjs";
+const BASE = process.env.BASE_URL || "http://localhost:3000";
+const browser = await chromium.launch({ ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}), args: ["--no-sandbox"] });
+const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: "block" });
+await ctx.addInitScript(() => { window.__hpdGate = true; });
+await routePrivate(ctx);
+let open = false; const asked = [];
+await ctx.route(/\/api\/status\//, (r) => r.fulfill({ json: { ok: true, overrides: {} } }));
+await ctx.route(/\/data\/[^?]+/, (r) => { const w = r.request().headers()["x-hpd-worker"]; if (w) { asked.push(w); return r.fulfill({ json: [{ OMO: "ER00001", BuildingAddress: "12 TEST STREET, 11201", JobDescription: "REPLACE LOCK" }] }); } return open ? r.continue() : r.fulfill({ status: 401, headers: { Vary: "Cookie, X-HPD-Worker" }, json: { ok: false, private: true } }); });
+const page = await ctx.newPage(), errors = []; page.on("pageerror", (e) => errors.push(String(e)));
+await page.goto(`${BASE}/map/?view=all&map=1`, { waitUntil: "load", timeout: 120000 });
+const door = page.locator('[data-hpd-smoke="private-door"]'); await door.waitFor({ timeout: 30000 });
+assert.equal(await page.locator('[data-hpd-smoke="private-door"] form').getAttribute("action"), "/api/drive/start?back=%2Fmap%2F%3Fview%3Dall%26map%3D1");
+if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
+open = true; await page.getByText("I signed in. Try again").click();
+await page.waitForFunction(() => document.querySelectorAll(".leaflet-marker-icon").length > 3, null, { timeout: 60000 }); assert.equal(await door.count(), 0);
+open = false; await page.goto(`${BASE}/worker/#o=ER00001&k=zz.aaaaaaaaaaaaaaaaaaaaaa`, { waitUntil: "load" }); await page.waitForTimeout(2500);
+assert.equal(await door.count(), 0, "the worker never sees the owner's sign-in");
+assert.deepEqual(errors, []);
+assert.equal(asked[0], "ER00001~zz.aaaaaaaaaaaaaaaaaaaaaa", "his own pass goes along");
+await browser.close();
+console.log("PASS the private door screen");

@@ -10,6 +10,7 @@ import DriveAutoBackup from "../components/DriveAutoBackup";
 import ServiceWorkerRegister from "../components/ServiceWorkerRegister";
 import SignalBanner from "../components/SignalBanner";
 import ErrorReporter from "../components/ErrorReporter";
+import PrivateDoor from "../components/PrivateDoor";
 
 export const metadata: Metadata = {
   title: "HPD Bid Dashboard 2026",
@@ -43,7 +44,7 @@ document.addEventListener("touchmove",function(e){if(e.touches&&e.touches.length
 // 🔒 Saved job steps go through the app's own server, which checks the Google sign-in (server/status-gate.mjs). Every screen
 // still asks the old address; this sends those calls to /api/status. Not on a developer's computer or in the robot tests.
 const STATUS_GATE = `(function(){var S="https://hpd-status-worker.uac525.workers.dev",f=window.fetch;if(!f||((navigator.webdriver||/^(localhost|127\\.0\\.0\\.1)$/.test(location.hostname))&&!window.__hpdGate))return;
-window.fetch=function(i,o){var u=typeof i==="string"?i:i instanceof URL?i.href:i&&i.url||"";if(u.indexOf(S+"/")!==0)return f.apply(this,arguments);var p="/api/status"+u.slice(S.length);
+window.fetch=function(i,o){var u=typeof i==="string"?i:i instanceof URL?i.href:i&&i.url||"";if(u.indexOf(S+"/")!==0){var r=f.apply(this,arguments);if(/^(https?:\\/\\/[^\\/]+)?\\/data\\//.test(u))r.then(function(x){if(x.status===401&&x.headers.get("vary")&&!(o&&o.headers&&o.headers["X-HPD-Worker"])){window.__hpdShut=true;window.dispatchEvent(new Event("hpd-private"))}},function(){});return r}var p="/api/status"+u.slice(S.length);
 if(typeof i==="string"||i instanceof URL)return f.call(this,p,Object.assign({},o,{credentials:"same-origin"}));return f.call(this,new Request(p,i),o)}})();`;
 const BIG_WORDS = `try{if(localStorage.getItem("hpd-big-words")==="1")document.documentElement.setAttribute("data-big-words","1")}catch(e){}`;
 const UPDATE_RECOVERY = `(function(){var K="hpd-update-reload",once=false;function again(){if(once)return;once=true;var n=0,t=0;try{var v=JSON.parse(sessionStorage.getItem(K)||"{}");n=v.n||0;t=v.t||0;if(Date.now()-t>300000)n=0;if(n>=2)return;sessionStorage.setItem(K,JSON.stringify({n:n+1,t:Date.now()}))}catch(e){}setTimeout(function(){location.reload()},1500)}
@@ -65,7 +66,8 @@ export default function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: NO_PAGE_ZOOM }} />
         <script dangerouslySetInnerHTML={{ __html: BIG_WORDS }} />
       </head>
-      <body><DriveSessionKeeper /><DriveAutoBackup /><ServiceWorkerRegister /><SignalBanner /><ErrorReporter />{children}</body>
+      <body><DriveSessionKeeper /><DriveAutoBackup /><ServiceWorkerRegister /><SignalBanner /><ErrorReporter />
+        <PrivateDoor />{children}</body>
     </html>
   );
 }

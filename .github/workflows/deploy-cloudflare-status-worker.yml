@@ -45,7 +45,7 @@ jobs:
         run: |
           node cloudflare-worker/test-sync.mjs
           (cd cloudflare-worker && node test-store.mjs && node test-text.mjs)
-          node scripts/test-status-gate.mjs
+          node scripts/test-status-gate.mjs && node scripts/test-data-door.mjs
           node scripts/test-override-sync.cjs
 
       - name: Make the key
