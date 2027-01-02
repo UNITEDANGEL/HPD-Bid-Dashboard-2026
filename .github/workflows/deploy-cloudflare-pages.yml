@@ -264,7 +264,11 @@ jobs:
           node cloudflare-worker/test-sync.mjs
 
       - name: Build Cloudflare Pages output
-        run: npm run build:cloudflare
+        run: |
+          npm run build:cloudflare
+          node scripts/check-built-pages-private.mjs
+          node scripts/test-data-door.mjs
+          python3 scripts/test-fetcher-new-year.py
 
       # Drive the built paperwork page in a real browser before it goes live: signed and print
       # packages, notary date, watermark. Google and the live status server are answered by the
@@ -369,7 +373,11 @@ jobs:
         run: npm ci
 
       - name: Build Cloudflare Pages output
-        run: npm run build:cloudflare
+        run: |
+          npm run build:cloudflare
+          node scripts/check-built-pages-private.mjs
+          node scripts/test-data-door.mjs
+          python3 scripts/test-fetcher-new-year.py
 
       - name: Install browser
         # The runner already has almost everything Chromium needs; --with-deps adds the rest from Ubuntu's package server.

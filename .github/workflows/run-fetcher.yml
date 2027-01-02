@@ -237,7 +237,11 @@ jobs:
         env:
           NEXT_PUBLIC_MAPTILER_KEY: ${{ secrets.NEXT_PUBLIC_MAPTILER_KEY }}
           NEXT_PUBLIC_GOOGLE_MAPS_KEY: ${{ secrets.NEXT_PUBLIC_GOOGLE_MAPS_KEY }}
-        run: npm run build:cloudflare
+        run: |
+          npm run build:cloudflare
+          node scripts/check-built-pages-private.mjs
+          node scripts/test-data-door.mjs
+          python3 scripts/test-fetcher-new-year.py
 
       - name: Resolve Cloudflare production branch
         id: pages-project

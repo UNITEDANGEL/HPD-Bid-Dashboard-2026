@@ -48,7 +48,11 @@ jobs:
         run: npm run lint
 
       - name: Build Cloudflare Pages output
-        run: npm run build:cloudflare
+        run: |
+          npm run build:cloudflare
+          node scripts/check-built-pages-private.mjs
+          node scripts/test-data-door.mjs
+          python3 scripts/test-fetcher-new-year.py
 
       - name: Deploy Cloudflare Pages preview
         uses: cloudflare/wrangler-action@v4
